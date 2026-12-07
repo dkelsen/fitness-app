@@ -1,0 +1,47 @@
+# Training
+
+Planning and logging training: the lifting plans you design and the sessions you actually perform.
+
+## Planning
+
+**Program**:
+A lifting plan you design yourself, made of one or more **Program Days**.
+_Avoid_: Routine, workout plan, template, split
+
+**Program Day**:
+One training day within a **Program**, made of **Prescriptions**.
+_Avoid_: Workout day, day template
+
+**Exercise**:
+A lifting movement, such as "Barbell Bench Press".
+_Avoid_: Lift, movement, workout
+
+**Prescription**:
+The planned target for one **Exercise** on a **Program Day**. A **Program Day** can hold several **Prescriptions** for the same **Exercise**.
+_Avoid_: Planned exercise, target, slot
+
+**Superset**:
+A group of **Prescriptions** performed back-to-back.
+_Avoid_: Circuit, giant set, group
+
+**Cycle**:
+One run of a **Program**, from its start to its end.
+_Avoid_: Mesocycle, block, phase
+
+## Logging
+
+**Session**:
+Training actually performed on a given date: either a **Lifting Session** or a **Cardio Session**.
+_Avoid_: Workout, training, log
+
+**Lifting Session**:
+A **Session** of lifting, either following a **Program Day** or done without one.
+_Avoid_: Gym session, strength workout
+
+**Cardio Session**:
+A **Session** of cardio, such as running or spinning. It is never part of a **Program**.
+_Avoid_: Cardio workout, activity
+
+**Set**:
+One performed effort of an **Exercise** within a **Lifting Session**.
+_Avoid_: Entry, rep

@@ -28,6 +28,10 @@ _Avoid_: Region, body part
 The planned target for one **Exercise** on a **Program Day**. A **Program Day** can hold several **Prescriptions** for the same **Exercise**.
 _Avoid_: Planned exercise, target, slot
 
+**Rep Range**:
+The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.
+_Avoid_: Rep target, rep scheme
+
 **Superset**:
 A group of **Prescriptions** performed back-to-back.
 _Avoid_: Circuit, giant set, group
@@ -35,6 +39,10 @@ _Avoid_: Circuit, giant set, group
 **Cycle**:
 One run of a **Program**, from its start to its end.
 _Avoid_: Mesocycle, block, phase
+
+**Archived**:
+The state of an **Exercise** or **Program** that is kept because something refers to it, but is hidden from picking.
+_Avoid_: Deleted, hidden, retired
 
 ## Logging
 
@@ -53,3 +61,7 @@ _Avoid_: Cardio workout, activity
 **Set**:
 One performed effort of an **Exercise** within a **Lifting Session**.
 _Avoid_: Entry, rep
+
+**Swap**:
+Doing a different **Exercise** from the one planned on the **Program Day**, during a **Lifting Session**. It applies to that Session only, or to the Program Day from then on.
+_Avoid_: Substitute, replace

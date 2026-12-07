@@ -13,8 +13,16 @@ One training day within a **Program**, made of **Prescriptions**.
 _Avoid_: Workout day, day template
 
 **Exercise**:
-A lifting movement, such as "Barbell Bench Press".
-_Avoid_: Lift, movement, workout
+A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**.
+_Avoid_: Lift, movement, workout, custom exercise
+
+**Muscle**:
+A muscle, or a part of one, that an **Exercise** can target, such as "Side delts". It belongs to one **Muscle Group**.
+_Avoid_: Target, muscle head
+
+**Muscle Group**:
+A body area that groups **Muscles**, such as Chest, Back or Legs.
+_Avoid_: Region, body part
 
 **Prescription**:
 The planned target for one **Exercise** on a **Program Day**. A **Program Day** can hold several **Prescriptions** for the same **Exercise**.

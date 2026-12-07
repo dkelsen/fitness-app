@@ -12,6 +12,10 @@ _Avoid_: Routine, workout plan, template, split
 One training day within a **Program**, made of **Prescriptions**.
 _Avoid_: Workout day, day template
 
+**Rotation**:
+The order of a **Program**'s **Program Days**. It repeats across **Cycle Weeks**.
+_Avoid_: Sequence, order
+
 **Exercise**:
 A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**.
 _Avoid_: Lift, movement, workout, custom exercise
@@ -39,6 +43,10 @@ _Avoid_: Circuit, giant set, group
 **Cycle**:
 One run of a **Program**, from its start to its end.
 _Avoid_: Mesocycle, block, phase
+
+**Cycle Week**:
+One week of a **Cycle**. It holds a set number of **Program Days**, taken in turn from the **Rotation**. It is not tied to calendar dates.
+_Avoid_: Week, calendar week, microcycle
 
 **Archived**:
 The state of an **Exercise** or **Program** that is kept because something refers to it, but is hidden from picking.

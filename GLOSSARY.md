@@ -5,15 +5,15 @@ Planning and logging training: the lifting plans you design and the sessions you
 ## Planning
 
 **Program**:
-A lifting plan you design yourself, made of one or more **Program Days**.
+A lifting plan you design yourself, made of one or more **Workout Days**.
 _Avoid_: Routine, workout plan, template, split
 
-**Program Day**:
-One training day within a **Program**, made of **Prescriptions**.
-_Avoid_: Workout day, day template
+**Workout Day**:
+One planned training day within a **Program**, made of **Prescriptions**.
+_Avoid_: Program Day, day template, workout
 
 **Rotation**:
-The order of a **Program**'s **Program Days**. It repeats across **Cycle Weeks**.
+The order of a **Program**'s **Workout Days**. It repeats across **Cycle Weeks**.
 _Avoid_: Sequence, order
 
 **Exercise**:
@@ -29,7 +29,7 @@ A body area that groups **Muscles**, such as Chest, Back or Legs.
 _Avoid_: Region, body part
 
 **Prescription**:
-The planned target for one **Exercise** on a **Program Day**. A **Program Day** can hold several **Prescriptions** for the same **Exercise**.
+The planned target for one **Exercise** on a **Workout Day**. A **Workout Day** can hold several **Prescriptions** for the same **Exercise**.
 _Avoid_: Planned exercise, target, slot
 
 **Rep Range**:
@@ -45,7 +45,7 @@ One run of a **Program**, from its start to its end.
 _Avoid_: Mesocycle, block, phase
 
 **Cycle Week**:
-One week of a **Cycle**. It holds a set number of **Program Days**, taken in turn from the **Rotation**. It is not tied to calendar dates.
+One week of a **Cycle**. It holds a set number of **Workout Days**, taken in turn from the **Rotation**. It is not tied to calendar dates.
 _Avoid_: Week, calendar week, microcycle
 
 **Archived**:
@@ -54,16 +54,20 @@ _Avoid_: Deleted, hidden, retired
 
 ## Logging
 
-**Session**:
-Training actually performed on a given date: either a **Lifting Session** or a **Cardio Session**.
-_Avoid_: Workout, training, log
+**Workout Session**:
+Training you actually did on a given date. It is either a **Lifting Session** or a **Cardio Session**.
+_Avoid_: Session, workout, training, log
 
 **Lifting Session**:
-A **Session** of lifting, either following a **Program Day** or done without one.
+A **Workout Session** where you lift weights. It is either a **Workout Day** from your **Program**, or a **Free Lifting Session**.
 _Avoid_: Gym session, strength workout
 
+**Free Lifting Session**:
+A **Lifting Session** that is not a **Workout Day** from a **Program**. It is never part of a **Cycle**.
+_Avoid_: Free lift, off-program session, ad-hoc session
+
 **Cardio Session**:
-A **Session** of cardio, such as running or spinning. It is never part of a **Program**.
+A **Workout Session** of cardio, such as running or spinning. It is never part of a **Program**.
 _Avoid_: Cardio workout, activity
 
 **Set**:
@@ -71,5 +75,5 @@ One performed effort of an **Exercise** within a **Lifting Session**.
 _Avoid_: Entry, rep
 
 **Swap**:
-Doing a different **Exercise** from the one planned on the **Program Day**, during a **Lifting Session**. It applies to that Session only, or to the Program Day from then on.
+Doing a different **Exercise** from the one planned on the **Workout Day**, during a **Lifting Session**. It applies to that Lifting Session only, or to the Workout Day from then on.
 _Avoid_: Substitute, replace

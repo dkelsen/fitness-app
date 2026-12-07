@@ -17,8 +17,12 @@ The order of a **Program**'s **Workout Days**. It repeats across **Cycle Weeks**
 _Avoid_: Sequence, order
 
 **Exercise**:
-A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**.
+A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**. It is measured in reps, or in time when it is a **Timed Exercise**.
 _Avoid_: Lift, movement, workout, custom exercise
+
+**Timed Exercise**:
+An **Exercise** measured in seconds held, not in reps, such as a plank.
+_Avoid_: Duration exercise, hold, isometric
 
 **Muscle**:
 A muscle, or a part of one, that an **Exercise** can target, such as "Side delts". It belongs to one **Muscle Group**.
@@ -29,12 +33,16 @@ A body area that groups **Muscles**, such as Chest, Back or Legs.
 _Avoid_: Region, body part
 
 **Prescription**:
-The planned target for one **Exercise** on a **Workout Day**. A **Workout Day** can hold several **Prescriptions** for the same **Exercise**.
+The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). A **Workout Day** can hold several **Prescriptions** for the same **Exercise**.
 _Avoid_: Planned exercise, target, slot
 
 **Rep Range**:
 The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.
 _Avoid_: Rep target, rep scheme
+
+**Time Range**:
+The span of seconds a **Prescription** of a **Timed Exercise** targets, such as 30–45 s.
+_Avoid_: Duration target, hold time
 
 **Superset**:
 A group of **Prescriptions** performed back-to-back.
@@ -71,7 +79,7 @@ A **Workout Session** of cardio, such as running or spinning. It is never part o
 _Avoid_: Cardio workout, activity
 
 **Set**:
-One performed effort of an **Exercise** within a **Lifting Session**.
+One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only; a negative weight is assistance.
 _Avoid_: Entry, rep
 
 **Swap**:

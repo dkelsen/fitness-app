@@ -3,138 +3,123 @@
   PROTOTYPE — THROWAWAY. Never merge. Lives on branch prototype/visual-direction.
   Question (wayfinder ticket "Prototype: visual direction and app shell", #4):
     What should the app look and feel like, and how is it navigated?
-  Plan: three structurally different app shells on one page, switchable via ?variant=A|B|C,
-  each clickable through Home, Programs, Exercises, History and a stub Lifting Session.
-  Fake data, no persistence. Open this file in a browser (or on the phone via any static server).
+  Round 2: round 1 (commit 4b943cf) picked the "dark hub" direction. This round explores it:
+  four dark home + navigation structures (?variant=1..4), with accent (?accent=) and
+  type (?type=) switchable on top of any of them. Fake data, no persistence.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PROTOTYPE · visual direction</title>
+<title>PROTOTYPE · dark hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body { background: #d9d9d9; font-family: system-ui, sans-serif; display: flex; gap: 32px; justify-content: center; align-items: center; min-height: 100vh; padding: 24px; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 
-  /* Android-sized viewport (Pixel-ish 412×892). On a real phone it fills the screen. */
   #phone { width: 412px; height: 892px; border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.25); flex: none; }
   .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
   .scroll { flex: 1; overflow-y: auto; }
-  .tabular { font-variant-numeric: tabular-nums; }
 
   /* Prototype chrome — deliberately not part of any design */
   #tokens { width: 300px; font: 12px/1.5 ui-monospace, monospace; background: #fff; border: 2px dashed #999; padding: 16px; border-radius: 4px; align-self: center; }
   #tokens h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 6px; color: #666; }
   #tokens h3:first-child { margin-top: 0; }
   #tokens .sw { display: inline-block; width: 14px; height: 14px; vertical-align: -3px; border: 1px solid #0003; margin-right: 6px; }
+  #tokens .opts button { border: 1px solid #999; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 3px; font-size: 12px; }
+  #tokens .opts button.on { background: #222; color: #fff; }
   #switcher { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 4px; background: #ff00aa; color: #fff; border-radius: 999px; padding: 6px; font: 600 13px ui-monospace, monospace; box-shadow: 0 4px 16px #0006; }
-  #switcher button { color: #fff; padding: 6px 12px; border-radius: 999px; }
+  #switcher button { color: #fff; padding: 6px 10px; border-radius: 999px; }
   #switcher button:hover { background: #fff3; }
-  #switcher span { padding: 0 8px; white-space: nowrap; }
+  #switcher span { padding: 0 6px; white-space: nowrap; }
   @media (max-width: 760px) {
     body { padding: 0; display: block; background: #000; }
     #phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
     #tokens { display: none; }
+    #switcher { bottom: auto; top: 8px; }
   }
 
-  /* ───────── Variant A — Calm tabs ───────── */
-  .vA { --bg:#F6F4EF; --surface:#FFFFFF; --ink:#1C1B19; --muted:#77736B; --line:#E6E2DA; --accent:#2F5D50; --accent-ink:#FFFFFF; --soft:#E3ECE8;
-        background: var(--bg); color: var(--ink); font: 15px/1.45 Inter, sans-serif; }
-  .vA .scroll { padding: 24px 16px 16px; }
-  .vA h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
-  .vA .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .vA .card { background: var(--surface); border-radius: 14px; padding: 16px; margin-top: 16px; border: 1px solid var(--line); }
-  .vA .eyebrow { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-  .vA .card h2 { font-size: 20px; font-weight: 700; margin: 4px 0 12px; }
-  .vA .rx { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .vA .rx small { display: block; color: var(--muted); font-size: 12px; }
-  .vA .rx .r { text-align: right; color: var(--muted); }
-  .vA .ss { border-left: 3px solid var(--accent); padding-left: 10px; margin-left: -13px; }
-  .vA .primary { display: block; width: 100%; text-align: center; background: var(--accent); color: var(--accent-ink); padding: 14px; border-radius: 12px; font-weight: 600; margin-top: 12px; }
-  .vA .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .vA .ghost { text-align: center; background: var(--soft); color: var(--accent); padding: 12px; border-radius: 12px; font-weight: 600; font-size: 14px; }
-  .vA .section { font-size: 13px; font-weight: 600; color: var(--muted); margin: 24px 0 8px; }
-  .vA .item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; border-radius: 14px; margin-bottom: 8px; width: 100%; }
-  .vA .item small { display: block; color: var(--muted); font-size: 13px; }
-  .vA .tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 8px 0 14px; }
-  .vA .tab { text-align: center; font-size: 12px; color: var(--muted); padding: 6px 0; }
-  .vA .tab i { display: block; font-style: normal; font-size: 18px; line-height: 1; margin-bottom: 4px; }
-  .vA .tab.on { color: var(--accent); font-weight: 600; }
-  .vA .tab.on i { background: var(--soft); border-radius: 999px; width: 48px; margin: 0 auto 4px; padding: 4px 0; }
-  .vA .topbar { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--bg); }
-  .vA .search { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--muted); margin-bottom: 12px; }
-  .vA .chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 16px; }
-  .vA .chip { white-space: nowrap; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; background: var(--surface); }
-  .vA .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  /* ───────── Shared dark tokens (accent + type are swapped by the prototype chrome) ───────── */
+  .dk { --bg:#0E0F11; --surface:#17191D; --raised:#1F2227; --ink:#EDEDED; --muted:#8B8F98; --dim:#4A4E57; --line:#2A2D33; --accent:#C6F432; --accent-ink:#0E0F11;
+        --ui:'Space Grotesk', sans-serif; --num:'JetBrains Mono', monospace;
+        background: var(--bg); color: var(--ink); font: 16px/1.4 var(--ui); }
+  .dk .n, .dk .k { font-family: var(--num); }
+  .dk .k { font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .dk .acc { color: var(--accent); }
+  .dk .pad { padding: 24px 20px 20px; }
+  .dk .hero { font-size: 56px; font-weight: 700; line-height: .95; letter-spacing: -.03em; margin: 8px 0 6px; }
+  .dk .go { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--accent); color: var(--accent-ink); padding: 20px 22px; border-radius: 6px; font-size: 20px; font-weight: 700; }
+  .dk .go small { font: 500 12px var(--num); opacity: .7; display: block; letter-spacing: .06em; }
+  .dk .alt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .dk .alt button { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: 14px; color: var(--muted); text-align: center; }
+  .dk .dock { padding: 12px 20px 20px; background: linear-gradient(transparent, var(--bg) 30%); }
+  /* secondary pages */
+  .dk .head { display: flex; align-items: center; gap: 16px; padding: 20px; border-bottom: 1px solid var(--line); }
+  .dk .head .back { font-size: 22px; color: var(--accent); }
+  .dk .head h1 { font-size: 22px; font-weight: 700; }
+  .dk .li { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); width: 100%; }
+  .dk .li small { display: block; font: 12px var(--num); color: var(--muted); margin-top: 2px; }
+  .dk .li .tag { font: 600 12px var(--num); color: var(--accent); }
+  .dk .grp { font: 11px var(--num); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 24px 0 0; }
+  .dk .search { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; color: var(--muted); margin: 16px 0 0; font: 14px var(--num); }
+  .dk .ss { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
 
-  /* ───────── Variant B — Dark hub ───────── */
-  .vB { --bg:#0E0F11; --surface:#1A1C20; --ink:#EDEDED; --muted:#8B8F98; --line:#2A2D33; --accent:#C6F432; --accent-ink:#0E0F11;
-        background: var(--bg); color: var(--ink); font: 16px/1.4 'Space Grotesk', sans-serif; }
-  .vB .mono { font-family: 'JetBrains Mono', monospace; }
-  .vB .scroll { padding: 28px 20px 20px; }
-  .vB .kicker { font: 12px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
-  .vB .hero { font-size: 56px; font-weight: 700; line-height: .95; letter-spacing: -.03em; margin: 8px 0 4px; }
-  .vB .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 24px 0; }
-  .vB .stat { background: var(--bg); padding: 14px 12px; }
-  .vB .stat b { display: block; font: 600 22px 'JetBrains Mono', monospace; }
-  .vB .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  .vB .nav a, .vB .navrow { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 22px; font-weight: 500; width: 100%; }
-  .vB .navrow em { font-style: normal; color: var(--muted); font: 13px 'JetBrains Mono', monospace; }
-  .vB .dock { padding: 12px 20px 20px; background: linear-gradient(transparent, var(--bg) 30%); }
-  .vB .go { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--accent); color: var(--accent-ink); padding: 20px 22px; border-radius: 6px; font-size: 20px; font-weight: 700; }
-  .vB .go small { font: 500 12px 'JetBrains Mono', monospace; opacity: .7; display: block; }
-  .vB .alt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .vB .alt button { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: 14px; color: var(--muted); text-align: center; }
-  .vB .head { display: flex; align-items: center; gap: 16px; padding: 20px; border-bottom: 1px solid var(--line); }
-  .vB .head button { font-size: 22px; color: var(--accent); }
-  .vB .head h1 { font-size: 22px; font-weight: 700; }
-  .vB .li { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); width: 100%; }
-  .vB .li small { display: block; font: 12px 'JetBrains Mono', monospace; color: var(--muted); margin-top: 2px; }
-  .vB .li .num { font: 600 14px 'JetBrains Mono', monospace; color: var(--accent); }
-  .vB .grp { font: 11px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 24px 0 0; }
+  /* 1 — Hub list (round-1 baseline) */
+  .v1 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 24px 0; }
+  .v1 .stat { background: var(--bg); padding: 14px 12px; }
+  .v1 .stat b { display: block; font: 600 22px var(--num); }
+  .v1 .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .v1 .navrow { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 22px; font-weight: 500; width: 100%; }
+  .v1 .navrow em { font-style: normal; color: var(--muted); font: 13px var(--num); }
 
-  /* ───────── Variant C — Paper journal ───────── */
-  .vC { --bg:#FBFAF7; --ink:#141414; --muted:#6E6B66; --line:#141414; --hair:#DEDAD2; --accent:#E4572E; --accent-ink:#FFFFFF;
-        background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', sans-serif; }
-  .vC .serif { font-family: 'Fraunces', serif; }
-  .vC .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 2px solid var(--line); }
-  .vC .bar button { font-size: 22px; }
-  .vC .bar .date { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
-  .vC .scroll { padding: 20px; }
-  .vC h1 { font: 600 40px/1.05 'Fraunces', serif; letter-spacing: -.02em; }
-  .vC .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .vC .week { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 20px 0; }
-  .vC .day { text-align: center; padding: 10px 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-right: 1px solid var(--hair); }
-  .vC .day:last-child { border-right: 0; }
-  .vC .day b { display: block; font: 600 18px 'Fraunces', serif; margin: 2px 0; text-transform: none; letter-spacing: 0; }
-  .vC .day .mk { display: block; height: 14px; font-size: 10px; color: var(--muted); }
-  .vC .day.done .mk { color: var(--ink); }
-  .vC .day.today { background: var(--ink); color: var(--bg); }
-  .vC .day.today .mk { color: var(--accent); }
-  .vC .entry { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hair); width: 100%; }
-  .vC .entry .when { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; padding-top: 3px; }
-  .vC .entry h3 { font: 600 19px 'Fraunces', serif; }
-  .vC .entry p { font-size: 13px; color: var(--muted); }
-  .vC .entry.next h3 { color: var(--accent); }
-  .vC .label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; margin-top: 24px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
-  .vC .fab { position: absolute; right: 20px; bottom: 24px; width: 64px; height: 64px; background: var(--accent); color: var(--accent-ink); font-size: 32px; text-align: center; line-height: 64px; box-shadow: 4px 4px 0 var(--ink); }
-  .vC .scrim { position: absolute; inset: 0; background: #14141466; }
-  .vC .drawer { position: absolute; top: 0; bottom: 0; left: 0; width: 78%; background: var(--bg); border-right: 2px solid var(--line); padding: 28px 24px; }
-  .vC .drawer button { display: block; width: 100%; font: 600 30px/1.1 'Fraunces', serif; padding: 12px 0; border-bottom: 1px solid var(--hair); }
-  .vC .drawer button.on { color: var(--accent); }
-  .vC .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 2px solid var(--line); padding: 20px; }
-  .vC .sheet button { display: block; width: 100%; padding: 16px 0; border-bottom: 1px solid var(--hair); }
-  .vC .sheet button b { font: 600 20px 'Fraunces', serif; display: block; }
-  .vC .sheet button span { color: var(--muted); font-size: 13px; }
-  .vC .rxC { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--hair); }
-  .vC .rxC .r { color: var(--muted); font-size: 13px; text-align: right; }
-  .vC .ssC { border-left: 3px solid var(--accent); padding-left: 10px; }
-  .vC .btn { display: block; width: 100%; text-align: center; background: var(--ink); color: var(--bg); padding: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; margin-top: 20px; }
+  /* 2 — Bento tiles */
+  .v2 .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .v2 .tile { background: var(--surface); border-radius: 6px; padding: 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; }
+  .v2 .tile .t { font-size: 18px; font-weight: 700; }
+  .v2 .tile .big { font: 700 34px var(--num); line-height: 1; }
+  .v2 .tile.start { grid-column: span 2; background: var(--accent); color: var(--accent-ink); min-height: 220px; }
+  .v2 .tile.start .k { color: var(--accent-ink); opacity: .65; }
+  .v2 .tile.start .hero { margin: 4px 0; }
+  .v2 .tile.start ul { list-style: none; font: 13px/1.6 var(--num); opacity: .8; }
+  .v2 .tile.wide { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; }
+  .v2 .bars { display: flex; gap: 4px; align-items: flex-end; height: 36px; }
+  .v2 .bars i { width: 10px; background: var(--dim); border-radius: 2px; }
+  .v2 .bars i.on { background: var(--accent); }
+
+  /* 3 — Day sheet (dense, data-first) with a persistent text command bar */
+  .v3 .bar3 { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--bg); }
+  .v3 .bar3 button { text-align: center; padding: 14px 0 18px; font: 600 12px var(--num); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .v3 .bar3 button.on { color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+  .v3 .top3 { display: flex; justify-content: space-between; align-items: baseline; }
+  .v3 .h3 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; }
+  .v3 table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  .v3 th { font: 11px var(--num); color: var(--muted); text-align: left; letter-spacing: .08em; text-transform: uppercase; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .v3 td { padding: 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .v3 td.n { font-size: 13px; text-align: right; white-space: nowrap; }
+  .v3 th.r { text-align: right; }
+  .v3 tr.ss td:first-child { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+  .v3 .go { margin-top: 16px; }
+  .v3 .mini { display: flex; gap: 16px; margin-top: 14px; font: 12px var(--num); color: var(--muted); }
+
+  /* 4 — Cycle grid + full-screen menu */
+  .v4 .top4 { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 0; }
+  .v4 .top4 button { font: 600 13px var(--num); letter-spacing: .1em; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+  .v4 .grid { display: grid; grid-template-columns: 40px repeat(4, 1fr); gap: 6px; margin: 24px 0; align-items: center; }
+  .v4 .grid .k { font-size: 10px; }
+  .v4 .cell { aspect-ratio: 1.6; border-radius: 4px; background: var(--surface); display: flex; align-items: center; justify-content: center; font: 11px var(--num); color: var(--dim); }
+  .v4 .cell.done { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); color: var(--accent); }
+  .v4 .cell.next { outline: 2px solid var(--accent); color: var(--ink); font-weight: 700; animation: pulse 1.6s ease-in-out infinite; }
+  .v4 .cell.miss { background: var(--surface); color: #ff5d5d; }
+  @keyframes pulse { 50% { outline-color: transparent; } }
+  .v4 .menu { position: absolute; inset: 0; background: var(--bg); padding: 18px 20px; display: flex; flex-direction: column; }
+  .v4 .menu .items { margin-top: auto; margin-bottom: 40px; }
+  .v4 .menu .items button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-size: 48px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+  .v4 .menu .items button em { font: 13px var(--num); font-style: normal; color: var(--muted); }
+  .v4 .menu .items button.on { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -144,31 +129,34 @@
   <button id="prev" title="Previous variant (←)">◀</button>
   <span id="label"></span>
   <button id="next" title="Next variant (→)">▶</button>
+  <button id="acc" title="Cycle accent (a)">◐</button>
+  <button id="typ" title="Cycle type (t)">Aa</button>
 </div>
 
 <script>
 // ───────── Fake data (glossary terms) ─────────
 const D = {
-  program: 'Upper / Lower', cycleWeek: 3, cycleWeeks: 6,
-  day: 'Upper A',
+  program: 'Upper / Lower', cycleWeek: 3, cycleWeeks: 6, day: 'Upper A',
+  days: ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
   rx: [
-    { ex: 'Barbell Bench Press', sets: 3, range: '6–8', last: '80 kg · 8, 8, 7' },
-    { ex: 'Chest-Supported Row', sets: 3, range: '8–10', last: '32 kg · 10, 10, 9' },
-    { ex: 'Incline Dumbbell Press', sets: 3, range: '8–10', last: '28 kg · 10, 9, 8' },
-    { ex: 'Lat Pulldown', sets: 3, range: '10–12', last: '65 kg · 12, 11, 10' },
-    { ex: 'Cable Lateral Raise', sets: 3, range: '12–15', last: '7.5 kg · 15, 14, 12', ss: 1 },
-    { ex: 'Triceps Pushdown', sets: 3, range: '12–15', last: '25 kg · 15, 15, 13', ss: 1 },
+    { ex: 'Barbell Bench Press', sets: 3, range: '6–8', last: '80 × 8,8,7' },
+    { ex: 'Chest-Supported Row', sets: 3, range: '8–10', last: '32 × 10,10,9' },
+    { ex: 'Incline Dumbbell Press', sets: 3, range: '8–10', last: '28 × 10,9,8' },
+    { ex: 'Lat Pulldown', sets: 3, range: '10–12', last: '65 × 12,11,10' },
+    { ex: 'Cable Lateral Raise', sets: 3, range: '12–15', last: '7.5 × 15,14,12', ss: 1 },
+    { ex: 'Triceps Pushdown', sets: 3, range: '12–15', last: '25 × 15,15,13', ss: 1 },
   ],
   recent: [
-    { when: 'Sat', title: 'Lower B', kind: 'Lifting Session', detail: '6 Exercises · 18 Sets · 58 min' },
-    { when: 'Fri', title: 'Run', kind: 'Cardio Session', detail: '5.2 km · 28:14' },
-    { when: 'Thu', title: 'Upper B', kind: 'Lifting Session', detail: '6 Exercises · 18 Sets · 62 min' },
-    { when: 'Mon', title: 'Lower A', kind: 'Lifting Session', detail: '5 Exercises · 15 Sets · 51 min' },
+    { when: 'Sat', title: 'Lower B', kind: 'LIFT', detail: '18 Sets · 58 min' },
+    { when: 'Fri', title: 'Run', kind: 'CARDIO', detail: '5.2 km · 28:14' },
+    { when: 'Thu', title: 'Upper B', kind: 'LIFT', detail: '18 Sets · 62 min' },
+    { when: 'Mon', title: 'Lower A', kind: 'LIFT', detail: '15 Sets · 51 min' },
   ],
-  week: [ ['Mon','30','Lower A','done'], ['Tue','1','',''], ['Wed','2','',''], ['Thu','3','Upper B','done'], ['Fri','4','Run','done'], ['Sat','5','Lower B','done'], ['Sun','6','Upper A','today'] ],
+  // Cycle grid: rows = weeks, cols = Program Days. d = done, n = next, m = missed, '' = upcoming
+  cycle: [['d','d','d','d'], ['d','d','m','d'], ['n','',' ',''], ['','','',''], ['','','',''], ['','','','']],
   programs: [
-    { name: 'Upper / Lower', detail: '4 Program Days · Cycle week 3 of 6', active: true },
-    { name: 'Push / Pull / Legs', detail: '6 Program Days · last run Jul–Aug' },
+    { name: 'Upper / Lower', detail: '4 Program Days · week 3/6', active: true },
+    { name: 'Push / Pull / Legs', detail: '6 Program Days · last run Aug' },
     { name: 'Full Body 3×', detail: '3 Program Days · never run' },
   ],
   groups: [
@@ -180,126 +168,147 @@ const D = {
   ],
   muscle: { 'Barbell Bench Press': 'Chest', 'Incline Dumbbell Press': 'Upper chest', 'Cable Fly': 'Chest', 'Chest-Supported Row': 'Upper back', 'Lat Pulldown': 'Lats', 'Pull-Up': 'Lats', 'Cable Lateral Raise': 'Side delts', 'Overhead Press': 'Front delts', 'Triceps Pushdown': 'Triceps', 'EZ-Bar Curl': 'Biceps', 'Back Squat': 'Quads', 'Romanian Deadlift': 'Hamstrings', 'Leg Press': 'Quads' },
 };
+const totalSets = D.rx.reduce((a, r) => a + r.sets, 0);
 
-// ───────── State ─────────
+// ───────── Options ─────────
 const VARIANTS = {
-  A: { name: 'Calm tabs', tokens: {
-      colours: { bg:'#F6F4EF', surface:'#FFFFFF', ink:'#1C1B19', muted:'#77736B', line:'#E6E2DA', accent:'#2F5D50', soft:'#E3ECE8' },
-      font: 'Inter 400/600/700 · 15px body, 28px title', spacing: '4px base · 8 / 16 / 24', radius: '14px cards, 12px buttons, pill chips',
-      nav: 'Bottom tab bar: Today · Programs · Exercises · History' } },
-  B: { name: 'Dark hub', tokens: {
-      colours: { bg:'#0E0F11', surface:'#1A1C20', ink:'#EDEDED', muted:'#8B8F98', line:'#2A2D33', accent:'#C6F432' },
-      font: 'Space Grotesk (UI) + JetBrains Mono (numbers) · 16px body, 56px hero', spacing: '4px base · 12 / 20 / 28', radius: '6px everywhere',
-      nav: 'Hub and spoke: Home is the menu, every page has ← back. Start button docked at thumb height.' } },
-  C: { name: 'Paper journal', tokens: {
-      colours: { bg:'#FBFAF7', ink:'#141414', muted:'#6E6B66', hair:'#DEDAD2', accent:'#E4572E' },
-      font: 'Fraunces (headings) + IBM Plex Sans (body) · 15px body, 40px title', spacing: '4px base · 12 / 20 / 24', radius: '0 — square corners, hard offset shadow',
-      nav: 'Drawer (☰) for pages; one + button opens a sheet to start any Session.' } },
+  1: { name: 'Hub list', nav: 'Home is the menu (rows); every page has ← back. Start docked at thumb height.' },
+  2: { name: 'Bento tiles', nav: 'Home is a tile grid; each tile is a door with a live number. Every page has ← back.' },
+  3: { name: 'Day sheet', nav: 'Home is the next Program Day as a dense table. Persistent text bar: Today · Programs · Exercises · History.' },
+  4: { name: 'Cycle grid', nav: 'Home shows the whole Cycle as weeks × Program Days. MENU opens a full-screen menu in huge type.' },
 };
-const keys = Object.keys(VARIANTS);
-const params = new URLSearchParams(location.search);
-let S = { variant: keys.includes(params.get('variant')) ? params.get('variant') : 'A', screen: params.get('screen') || 'home', overlay: null };
+const ACCENTS = { lime: '#C6F432', orange: '#FF6B2C', cyan: '#4CD7F0', violet: '#A78BFA', white: '#F2F2F2' };
+const TYPES = {
+  grotesk: { label: 'Space Grotesk + JetBrains Mono', ui: "'Space Grotesk', sans-serif", num: "'JetBrains Mono', monospace" },
+  inter:   { label: 'Inter + JetBrains Mono',         ui: "Inter, sans-serif",           num: "'JetBrains Mono', monospace" },
+  mono:    { label: 'JetBrains Mono everywhere',      ui: "'JetBrains Mono', monospace", num: "'JetBrains Mono', monospace" },
+};
+const vKeys = Object.keys(VARIANTS), aKeys = Object.keys(ACCENTS), tKeys = Object.keys(TYPES);
+const P = new URLSearchParams(location.search);
+const pick = (k, list, d) => list.includes(P.get(k)) ? P.get(k) : d;
+let S = { variant: pick('variant', vKeys, '1'), accent: pick('accent', aKeys, 'lime'), type: pick('type', tKeys, 'grotesk'), screen: P.get('screen') || 'home', overlay: null };
 
 function go(patch) {
   S = { ...S, overlay: null, ...patch };
-  const p = new URLSearchParams({ variant: S.variant, screen: S.screen });
-  history.replaceState(null, '', '?' + p);
+  history.replaceState(null, '', '?' + new URLSearchParams({ variant: S.variant, accent: S.accent, type: S.type, screen: S.screen }));
   render();
 }
 
-// ───────── Variant A — Calm tabs ─────────
-function A() {
-  const tabs = [['home','◐','Today'],['programs','▤','Programs'],['exercises','◎','Exercises'],['history','↺','History']];
-  const tabBar = `<nav class="tabs">${tabs.map(([k,i,l]) => `<button class="tab ${S.screen===k?'on':''}" onclick="go({screen:'${k}'})"><i>${i}</i>${l}</button>`).join('')}</nav>`;
-  const rxList = D.rx.map(r => `<div class="rx ${r.ss?'ss':''}"><div>${r.ex}<small>${r.sets} × ${r.range}${r.ss?' · Superset':''}</small></div><div class="r tabular"><small>Last time</small>${r.last}</div></div>`).join('');
-  let body;
-  if (S.screen === 'home') body = `
-    <h1>Today</h1><div class="sub">Sunday 6 December · ${D.program}, Cycle week ${D.cycleWeek} of ${D.cycleWeeks}</div>
-    <div class="card"><div class="eyebrow">Next up</div><h2>${D.day}</h2>${rxList}
-      <button class="primary" onclick="go({screen:'session'})">Start ${D.day}</button></div>
-    <div class="row2"><button class="ghost">+ Cardio Session</button><button class="ghost">+ Lifting Session</button></div>
-    <div class="section">This week</div>
-    ${D.recent.map(r => `<div class="item"><div>${r.title}<small>${r.when} · ${r.detail}</small></div><span class="sub">›</span></div>`).join('')}`;
-  else if (S.screen === 'programs') body = `<h1>Programs</h1><div class="sub">Design a Program, then run it as a Cycle.</div><div style="height:16px"></div>
-    ${D.programs.map(p => `<div class="item"><div>${p.name}${p.active?' <span class="eyebrow">· running</span>':''}<small>${p.detail}</small></div><span class="sub">›</span></div>`).join('')}
-    <button class="primary">+ New Program</button>`;
-  else if (S.screen === 'exercises') body = `<h1>Exercises</h1><div style="height:16px"></div><div class="search">Search Exercises…</div>
-    <div class="chips"><span class="chip on">All</span>${D.groups.map(g => `<span class="chip">${g[0]}</span>`).join('')}</div>
-    ${D.groups.flatMap(g => g[1]).map(e => `<div class="item"><div>${e}<small>${D.muscle[e]}</small></div></div>`).join('')}`;
-  else if (S.screen === 'history') body = `<h1>History</h1><div class="sub">All Sessions</div><div class="section">December</div>
-    ${D.recent.map(r => `<div class="item"><div>${r.title}<small>${r.kind} · ${r.when} · ${r.detail}</small></div><span class="sub">›</span></div>`).join('')}`;
-  else if (S.screen === 'session') return `<div class="screen vA"><div class="topbar"><button onclick="go({screen:'home'})">✕</button><b>${D.day}</b><span class="sub" style="margin-left:auto">00:04</span></div>
-    <div class="scroll" style="padding-top:0"><div class="sub">Stub — logging is its own prototype.</div><div class="card">${rxList}</div><button class="primary">Finish Session</button></div></div>`;
-  return `<div class="screen vA"><div class="scroll">${body}</div>${tabBar}</div>`;
+// ───────── Secondary pages (same content in every variant; nav wraps them) ─────────
+function pageBody(screen) {
+  if (screen === 'programs') return D.programs.map(p => `<button class="li"><span>${p.name}<small>${p.detail}</small></span><span class="tag">${p.active ? '● RUNNING' : ''}</span></button>`).join('')
+    + `<div style="margin-top:20px"><button class="go"><span>New Program</span><span>+</span></button></div>`;
+  if (screen === 'exercises') return `<div class="search">/ search Exercises</div>` + D.groups.map(g => `<div class="grp">${g[0]}</div>${g[1].map(e => `<div class="li"><span>${e}<small>${D.muscle[e]}</small></span></div>`).join('')}`).join('');
+  if (screen === 'history') return D.recent.map(r => `<button class="li"><span>${r.title}<small>${r.when.toUpperCase()} · ${r.detail}</small></span><span class="tag">${r.kind}</span></button>`).join('');
+  if (screen === 'session') return `<div class="k" style="margin-top:16px">Stub — logging is its own prototype</div>` + D.rx.map(r => `<div class="li ${r.ss ? 'ss' : ''}"><span>${r.ex}<small>${r.sets} × ${r.range}${r.ss ? ' · SUPERSET' : ''}</small></span><span class="n" style="font-size:13px;color:var(--muted)">${r.last}</span></div>`).join('');
+}
+const TITLES = { home: 'Today', programs: 'Programs', exercises: 'Exercises', history: 'History', session: D.day };
+const backPage = (s, cls) => `<div class="screen dk ${cls}"><div class="head"><button class="back" onclick="go({screen:'home'})">${s === 'session' ? '✕' : '←'}</button><h1>${TITLES[s]}</h1>${s === 'session' ? '<span class="n acc" style="margin-left:auto;font-size:14px">00:04</span>' : ''}</div><div class="scroll" style="padding:0 20px 20px">${pageBody(s)}</div></div>`;
+const dock = label => `<div class="dock"><button class="go" onclick="go({screen:'session'})"><span>Start ${D.day}<small>${label}</small></span><span>→</span></button><div class="alt"><button>+ Cardio</button><button>+ Free lift</button></div></div>`;
+
+// ───────── 1 — Hub list ─────────
+function V1() {
+  if (S.screen !== 'home') return backPage(S.screen, 'v1');
+  return `<div class="screen dk v1"><div class="scroll pad">
+    <div class="k">${D.program} · Week ${D.cycleWeek}/${D.cycleWeeks}</div>
+    <div class="hero">${D.day.toUpperCase()}</div>
+    <div class="k" style="color:var(--ink)">${D.rx.length} Exercises · ${totalSets} Sets · last 61 min</div>
+    <div class="stats"><div class="stat"><b>3/4</b><span>this week</span></div><div class="stat"><b>12</b><span>this Cycle</span></div><div class="stat"><b>1</b><span>cardio</span></div></div>
+    <button class="navrow" onclick="go({screen:'programs'})">Programs <em>3 →</em></button>
+    <button class="navrow" onclick="go({screen:'exercises'})">Exercises <em>13 →</em></button>
+    <button class="navrow" onclick="go({screen:'history'})">History <em>Sat →</em></button>
+  </div>${dock('NEXT IN CYCLE')}</div>`;
 }
 
-// ───────── Variant B — Dark hub ───────── (no tab bar; home is the menu)
-function B() {
-  const head = t => `<div class="head"><button onclick="go({screen:'home'})">←</button><h1>${t}</h1></div>`;
-  if (S.screen === 'home') return `<div class="screen vB"><div class="scroll">
-      <div class="kicker">${D.program} · Week ${D.cycleWeek}/${D.cycleWeeks}</div>
-      <div class="hero">${D.day.toUpperCase()}</div>
-      <div class="kicker" style="color:var(--ink)">${D.rx.length} Exercises · ${D.rx.reduce((a,r)=>a+r.sets,0)} Sets · last 61 min</div>
-      <div class="stats"><div class="stat"><b>3/4</b><span>this week</span></div><div class="stat"><b>12</b><span>this Cycle</span></div><div class="stat"><b>1</b><span>cardio</span></div></div>
-      <div class="nav">
-        <button class="navrow" onclick="go({screen:'programs'})">Programs <em>3 →</em></button>
-        <button class="navrow" onclick="go({screen:'exercises'})">Exercises <em>13 →</em></button>
-        <button class="navrow" onclick="go({screen:'history'})">History <em>Sat →</em></button>
-      </div></div>
-    <div class="dock"><button class="go" onclick="go({screen:'session'})"><span>Start ${D.day}<small>NEXT IN CYCLE</small></span><span>→</span></button>
-      <div class="alt"><button>+ Cardio</button><button>+ Free lift</button></div></div></div>`;
-  let body = '';
-  if (S.screen === 'programs') body = head('Programs') + `<div class="scroll" style="padding-top:0">${D.programs.map(p => `<button class="li"><span>${p.name}<small>${p.detail}</small></span><span class="num">${p.active?'● RUNNING':''}</span></button>`).join('')}</div>`;
-  if (S.screen === 'exercises') body = head('Exercises') + `<div class="scroll" style="padding-top:0">${D.groups.map(g => `<div class="grp">${g[0]}</div>${g[1].map(e => `<div class="li"><span>${e}<small>${D.muscle[e]}</small></span></div>`).join('')}`).join('')}</div>`;
-  if (S.screen === 'history') body = head('History') + `<div class="scroll" style="padding-top:0">${D.recent.map(r => `<button class="li"><span>${r.title}<small>${r.when.toUpperCase()} · ${r.detail}</small></span><span class="num">${r.kind==='Cardio Session'?'CARDIO':'LIFT'}</span></button>`).join('')}</div>`;
-  if (S.screen === 'session') body = head(D.day) + `<div class="scroll" style="padding-top:8px"><div class="kicker">Stub — logging is its own prototype</div>${D.rx.map(r => `<div class="li"><span>${r.ex}<small>${r.sets} × ${r.range}${r.ss?' · SUPERSET':''}</small></span><span class="num">${r.last.split(' · ')[0]}</span></div>`).join('')}</div>`;
-  return `<div class="screen vB">${body}</div>`;
+// ───────── 2 — Bento tiles ─────────
+function V2() {
+  if (S.screen !== 'home') return backPage(S.screen, 'v2');
+  return `<div class="screen dk v2"><div class="scroll pad">
+    <div class="k">Sun 6 Dec · ${D.program}</div>
+    <div class="bento">
+      <button class="tile start" onclick="go({screen:'session'})">
+        <div class="k">Next · week ${D.cycleWeek}/${D.cycleWeeks}</div>
+        <div><div class="hero">${D.day}</div><ul>${D.rx.slice(0, 3).map(r => `<li>${r.ex} · ${r.sets}×${r.range}</li>`).join('')}<li>+${D.rx.length - 3} more</li></ul></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:18px"><span>Start</span><span>→</span></div>
+      </button>
+      <button class="tile" onclick="go({screen:'history'})"><span class="t">History</span><span><span class="big">3/4</span><br><span class="k">this week</span></span></button>
+      <button class="tile"><span class="t">Cardio</span><span><span class="big">5.2</span><br><span class="k">km · Fri</span></span></button>
+      <button class="tile" onclick="go({screen:'programs'})"><span class="t">Programs</span><span><span class="big">3</span><br><span class="k">1 running</span></span></button>
+      <button class="tile" onclick="go({screen:'exercises'})"><span class="t">Exercises</span><span><span class="big">13</span><br><span class="k">5 Muscle Groups</span></span></button>
+      <button class="tile wide"><span><span class="t">Free lift</span><br><span class="k">Lifting Session, no Program</span></span><span style="margin-left:auto;font-size:22px">+</span></button>
+    </div>
+    <div class="tile wide" style="margin-top:8px;background:transparent;border:1px solid var(--line)"><span class="k">Sets / week</span>
+      <span class="bars" style="margin-left:auto">${[40, 55, 70, 62, 72, 30].map((h, i) => `<i class="${i === 5 ? 'on' : ''}" style="height:${h / 72 * 100}%"></i>`).join('')}</span></div>
+  </div></div>`;
 }
 
-// ───────── Variant C — Paper journal ───────── (drawer + start sheet)
-function C() {
-  const titles = { home: 'This week', programs: 'Programs', exercises: 'Exercises', history: 'History', session: D.day };
-  const bar = S.screen === 'session'
-    ? `<div class="bar"><button onclick="go({screen:'home'})">✕</button><span class="date">In progress · 00:04</span><span></span></div>`
-    : `<div class="bar"><button onclick="S.overlay='drawer';render()">☰</button><span class="date">Sun 6 Dec</span><span class="date">Wk ${D.cycleWeek}/${D.cycleWeeks}</span></div>`;
-  let body;
-  if (S.screen === 'home') body = `<h1>${titles.home}</h1><div class="meta">${D.program} · Cycle week ${D.cycleWeek} of ${D.cycleWeeks}</div>
-    <div class="week">${D.week.map(([d,n,t,s]) => `<div class="day ${s}">${d}<b>${n}</b><span class="mk">${s==='done'?'●':s==='today'?'NEXT':'·'}</span></div>`).join('')}</div>
-    <button class="entry next" onclick="go({screen:'session'})"><span class="when">Today</span><span><h3>${D.day} →</h3><p>${D.rx.map(r=>r.ex).slice(0,3).join(', ')} +${D.rx.length-3}</p></span></button>
-    ${D.recent.map(r => `<div class="entry"><span class="when">${r.when}</span><span><h3>${r.title}</h3><p>${r.kind} · ${r.detail}</p></span></div>`).join('')}`;
-  else if (S.screen === 'programs') body = `<h1>Programs</h1>${D.programs.map(p => `<div class="entry"><span class="when">${p.active?'Running':''}</span><span><h3>${p.name}</h3><p>${p.detail}</p></span></div>`).join('')}<button class="btn">New Program</button>`;
-  else if (S.screen === 'exercises') body = `<h1>Exercises</h1>${D.groups.map(g => `<div class="label">${g[0]}</div>${g[1].map(e => `<div class="rxC"><span>${e}</span><span class="r">${D.muscle[e]}</span></div>`).join('')}`).join('')}`;
-  else if (S.screen === 'history') body = `<h1>History</h1><div class="label">December</div>${D.recent.map(r => `<div class="entry"><span class="when">${r.when}</span><span><h3>${r.title}</h3><p>${r.kind} · ${r.detail}</p></span></div>`).join('')}`;
-  else if (S.screen === 'session') body = `<h1>${D.day}</h1><div class="meta">Stub — logging is its own prototype.</div><div style="height:12px"></div>${D.rx.map(r => `<div class="rxC ${r.ss?'ssC':''}"><span>${r.ex}<br><span class="meta">${r.sets} × ${r.range}</span></span><span class="r tabular">last<br>${r.last}</span></div>`).join('')}<button class="btn">Finish Session</button>`;
-  let overlay = '';
-  if (S.overlay === 'drawer') overlay = `<div class="scrim" onclick="S.overlay=null;render()"></div><div class="drawer"><div class="meta" style="margin-bottom:16px">PROTOTYPE · fitness</div>
-    ${['home','programs','exercises','history'].map(k => `<button class="${S.screen===k?'on':''}" onclick="go({screen:'${k}'})">${titles[k]}</button>`).join('')}</div>`;
-  if (S.overlay === 'sheet') overlay = `<div class="scrim" onclick="S.overlay=null;render()"></div><div class="sheet"><div class="label" style="margin-top:0">Start a Session</div>
-    <button onclick="go({screen:'session'})"><b>${D.day}</b><span>Next in your Cycle</span></button>
-    <button><b>Lifting Session</b><span>Without a Program</span></button>
-    <button><b>Cardio Session</b><span>Run, ride, row…</span></button></div>`;
-  const fab = S.screen === 'session' ? '' : `<button class="fab" onclick="S.overlay='sheet';render()">+</button>`;
-  return `<div class="screen vC">${bar}<div class="scroll">${body}<div style="height:96px"></div></div>${fab}${overlay}</div>`;
+// ───────── 3 — Day sheet + text bar ─────────
+function V3() {
+  const tabs = [['home', 'Today'], ['programs', 'Programs'], ['exercises', 'Exercises'], ['history', 'History']];
+  const bar = `<nav class="bar3">${tabs.map(([k, l]) => `<button class="${S.screen === k ? 'on' : ''}" onclick="go({screen:'${k}'})">${l}</button>`).join('')}</nav>`;
+  if (S.screen === 'session') return backPage('session', 'v3');
+  if (S.screen !== 'home') return `<div class="screen dk v3"><div class="scroll pad"><div class="h3">${TITLES[S.screen]}</div>${pageBody(S.screen)}</div>${bar}</div>`;
+  return `<div class="screen dk v3"><div class="scroll pad">
+    <div class="top3"><span class="k">${D.program}</span><span class="k acc">Wk ${D.cycleWeek}/${D.cycleWeeks} · day 1/4</span></div>
+    <div class="h3">${D.day}</div>
+    <div class="mini"><span>${D.rx.length} EX</span><span>${totalSets} SETS</span><span>~61 MIN</span></div>
+    <table><tr><th>Exercise</th><th class="r">Target</th><th class="r">Last (kg)</th></tr>
+      ${D.rx.map(r => `<tr class="${r.ss ? 'ss' : ''}"><td>${r.ex}</td><td class="n">${r.sets}×${r.range}</td><td class="n" style="color:var(--muted)">${r.last}</td></tr>`).join('')}</table>
+    <button class="go" onclick="go({screen:'session'})"><span>Start</span><span>→</span></button>
+    <div class="alt"><button>+ Cardio</button><button>+ Free lift</button></div>
+  </div>${bar}</div>`;
+}
+
+// ───────── 4 — Cycle grid + full-screen menu ─────────
+function V4() {
+  const menuBtn = `<button onclick="S.overlay='menu';render()">MENU</button>`;
+  let screen;
+  if (S.screen !== 'home') screen = backPage(S.screen, 'v4');
+  else screen = `<div class="screen dk v4"><div class="top4"><span class="k">${D.program}</span>${menuBtn}</div><div class="scroll pad">
+    <div class="k">Next up</div><div class="hero">${D.day.toUpperCase()}</div>
+    <div class="k" style="color:var(--ink)">${D.rx.length} Exercises · ${totalSets} Sets · bench last 80×8</div>
+    <div class="grid"><span></span>${D.days.map(d => `<span class="k" style="text-align:center">${d.replace('Upper', 'U').replace('Lower', 'L').replace(' ', '')}</span>`).join('')}
+      ${D.cycle.map((w, i) => `<span class="k">W${i + 1}</span>${w.map(c => `<span class="cell ${{ d: 'done', n: 'next', m: 'miss' }[c] || ''}">${{ d: '✓', n: 'NEXT', m: '✕' }[c] || ''}</span>`).join('')}`).join('')}</div>
+    <div class="k">Cycle · 7 of 24 Sessions · 1 missed</div>
+  </div>${dock('WEEK 3 · DAY 1')}</div>`;
+  if (S.overlay === 'menu') screen = screen.replace(/<\/div>$/, `<div class="menu"><div class="top4" style="padding:0"><span class="k">Sun 6 Dec</span><button onclick="S.overlay=null;render()">CLOSE</button></div>
+    <div class="items">${[['home', 'Today', 'U-A next'], ['programs', 'Programs', '3'], ['exercises', 'Exercises', '13'], ['history', 'History', 'Sat']].map(([k, l, e]) => `<button class="${S.screen === k ? 'on' : ''}" onclick="go({screen:'${k}'})">${l}<em>${e}</em></button>`).join('')}</div>
+    <div class="alt"><button>+ Cardio</button><button>+ Free lift</button></div></div></div>`);
+  return screen;
 }
 
 // ───────── Render + prototype chrome ─────────
 function render() {
-  document.getElementById('phone').innerHTML = ({ A, B, C })[S.variant]();
-  const v = VARIANTS[S.variant];
-  document.getElementById('label').textContent = `${S.variant} (${v.name}) · ${S.screen}${S.overlay ? ' + ' + S.overlay : ''}`;
-  const t = v.tokens;
-  document.getElementById('tokens').innerHTML = `<h3>${S.variant} — ${v.name}</h3>
-    <h3>Colours</h3>${Object.entries(t.colours).map(([k,c]) => `<div><span class="sw" style="background:${c}"></span>${k} ${c}</div>`).join('')}
-    <h3>Font</h3>${t.font}<h3>Spacing</h3>${t.spacing}<h3>Corner radius</h3>${t.radius}<h3>Navigation</h3>${t.nav}
+  const phone = document.getElementById('phone');
+  phone.innerHTML = ({ 1: V1, 2: V2, 3: V3, 4: V4 })[S.variant]();
+  const root = phone.querySelector('.dk'), t = TYPES[S.type];
+  root.style.setProperty('--accent', ACCENTS[S.accent]);
+  root.style.setProperty('--ui', t.ui);
+  root.style.setProperty('--num', t.num);
+  document.getElementById('label').textContent = `${S.variant} (${VARIANTS[S.variant].name}) · ${S.accent} · ${S.type}`;
+  const opts = (list, cur, key) => `<div class="opts">${list.map(k => `<button class="${k === cur ? 'on' : ''}" onclick="go({${key}:'${k}'})">${k}</button>`).join('')}</div>`;
+  const colours = { bg: '#0E0F11', surface: '#17191D', raised: '#1F2227', ink: '#EDEDED', muted: '#8B8F98', dim: '#4A4E57', line: '#2A2D33', accent: ACCENTS[S.accent], 'accent-ink': '#0E0F11' };
+  document.getElementById('tokens').innerHTML = `<h3>${S.variant} — ${VARIANTS[S.variant].name}</h3>${VARIANTS[S.variant].nav}
+    <h3>Structure</h3>${opts(vKeys, S.variant, 'variant')}
+    <h3>Accent (a)</h3>${opts(aKeys, S.accent, 'accent')}
+    <h3>Type (t)</h3>${opts(tKeys, S.type, 'type')}
+    <h3>Colours</h3>${Object.entries(colours).map(([k, c]) => `<div><span class="sw" style="background:${c}"></span>${k} ${c}</div>`).join('')}
+    <h3>Font</h3>${t.label} · 16px body, 56px hero
+    <h3>Spacing</h3>4px base · 8 / 12 / 20 / 24
+    <h3>Corner radius</h3>6px (4px small cells)
     <h3>State</h3>${JSON.stringify(S)}`;
 }
-function cycle(d) { const i = keys.indexOf(S.variant); go({ variant: keys[(i + d + keys.length) % keys.length] }); }
-document.getElementById('prev').onclick = () => cycle(-1);
-document.getElementById('next').onclick = () => cycle(1);
+const cyc = (list, cur, d) => list[(list.indexOf(cur) + d + list.length) % list.length];
+document.getElementById('prev').onclick = () => go({ variant: cyc(vKeys, S.variant, -1) });
+document.getElementById('next').onclick = () => go({ variant: cyc(vKeys, S.variant, 1) });
+document.getElementById('acc').onclick = () => go({ accent: cyc(aKeys, S.accent, 1), screen: S.screen });
+document.getElementById('typ').onclick = () => go({ type: cyc(tKeys, S.type, 1), screen: S.screen });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, [contenteditable]')) return;
-  if (e.key === 'ArrowLeft') cycle(-1);
-  if (e.key === 'ArrowRight') cycle(1);
+  if (e.key === 'ArrowLeft') go({ variant: cyc(vKeys, S.variant, -1) });
+  if (e.key === 'ArrowRight') go({ variant: cyc(vKeys, S.variant, 1) });
+  if (e.key === 'a') go({ accent: cyc(aKeys, S.accent, 1) });
+  if (e.key === 't') go({ type: cyc(tKeys, S.type, 1) });
 });
 render();
 </script>

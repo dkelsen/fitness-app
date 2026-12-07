@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- PROTOTYPE — THROWAWAY. Lime vs orange vs violet on structure 4 (Cycle grid), Space Grotesk. Same screens, side by side. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · lime vs orange vs violet</title>
+<style>
+  body { margin: 0; background: #2a2a2a; color: #ddd; font: 13px ui-monospace, monospace; padding: 16px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+  .row h2 { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; }
+  .cell { width: 288px; height: 624px; overflow: hidden; border-radius: 18px; flex: none; }
+  .cell iframe { width: 412px; height: 892px; border: 0; transform: scale(.7); transform-origin: 0 0; }
+  .cap { margin: 0 0 6px 32px; display: flex; gap: 16px; }
+  .cap span { width: 288px; }
+</style>
+</head>
+<body>
+<div class="cap"><span>Home</span><span>Menu open</span><span>Programs</span><span>Session (stub)</span></div>
+<script>
+  for (const accent of ['lime', 'orange', 'violet']) {
+    const cells = [['home', ''], ['home', 'menu'], ['programs', ''], ['session', '']].map(([screen, overlay]) =>
+      `<div class="cell"><iframe src="index.html?bare=1&variant=4&type=grotesk&accent=${accent}&screen=${screen}${overlay ? '&overlay=' + overlay : ''}"></iframe></div>`).join('');
+    document.write(`<div class="row"><h2>${accent}</h2>${cells}</div>`);
+  }
+</script>
+</body>
+</html>

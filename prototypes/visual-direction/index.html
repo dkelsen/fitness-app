@@ -36,6 +36,9 @@
   #switcher button { color: #fff; padding: 6px 10px; border-radius: 999px; }
   #switcher button:hover { background: #fff3; }
   #switcher span { padding: 0 6px; white-space: nowrap; }
+  .bare body { padding: 0; display: block; background: #000; }
+  .bare #phone { border-radius: 0; box-shadow: none; }
+  .bare #tokens, .bare #switcher { display: none; }
   @media (max-width: 760px) {
     body { padding: 0; display: block; background: #000; }
     #phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
@@ -186,7 +189,8 @@ const TYPES = {
 const vKeys = Object.keys(VARIANTS), aKeys = Object.keys(ACCENTS), tKeys = Object.keys(TYPES);
 const P = new URLSearchParams(location.search);
 const pick = (k, list, d) => list.includes(P.get(k)) ? P.get(k) : d;
-let S = { variant: pick('variant', vKeys, '1'), accent: pick('accent', aKeys, 'lime'), type: pick('type', tKeys, 'grotesk'), screen: P.get('screen') || 'home', overlay: null };
+let S = { variant: pick('variant', vKeys, '4'), accent: pick('accent', aKeys, 'lime'), type: pick('type', tKeys, 'grotesk'), screen: P.get('screen') || 'home', overlay: P.get('overlay') };
+if (P.has('bare')) document.documentElement.classList.add('bare');
 
 function go(patch) {
   S = { ...S, overlay: null, ...patch };

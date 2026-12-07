@@ -1,0 +1,269 @@
+<!doctype html>
+<!--
+  PROTOTYPE — THROWAWAY. Never merge. Lives on branch prototype/visual-direction.
+  Round 4 of "Prototype: visual direction and app shell" (#4): mobile-native navigation.
+  The look is fixed (Cycle grid Home, lime, Space Grotesk). Only navigation varies (?nav=1..3).
+  Every screen change and every opened sheet pushes a real history entry, so the Android
+  back gesture / back button (and the browser back button) behave as they would in the app.
+  Open on the phone to judge it: `python3 -m http.server` in this folder, then visit
+  http://<laptop-ip>:8000/nav.html in Chrome on Android.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0F11">
+<title>PROTOTYPE · navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #d9d9d9; font-family: system-ui, sans-serif; display: flex; gap: 32px; justify-content: center; align-items: center; min-height: 100vh; padding: 24px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+  #phone { width: 412px; height: 892px; border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.25); flex: none; }
+
+  /* Prototype chrome */
+  #panel { width: 300px; font: 12px/1.5 ui-monospace, monospace; background: #fff; border: 2px dashed #999; padding: 16px; border-radius: 4px; }
+  #panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 6px; color: #666; }
+  #panel h3:first-child { margin-top: 0; }
+  #panel .opts button { border: 1px solid #999; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 3px; font-size: 12px; }
+  #panel .opts button.on { background: #222; color: #fff; }
+  #panel ol { padding-left: 18px; }
+  #panel .sysback { margin-top: 8px; border: 1px solid #222; padding: 6px 10px; border-radius: 3px; }
+  #switcher { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 4px; background: #ff00aa; color: #fff; border-radius: 999px; padding: 4px; font: 600 12px ui-monospace, monospace; box-shadow: 0 4px 16px #0006; }
+  #switcher button { color: #fff; padding: 4px 10px; border-radius: 999px; }
+  #switcher span { padding: 0 4px; white-space: nowrap; }
+  @media (max-width: 760px) {
+    body { padding: 0; display: block; background: #000; }
+    #phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+    #panel { display: none; }
+    #switcher { top: auto; bottom: auto; top: 6px; opacity: .85; }
+  }
+
+  /* ───────── Locked look (design values from the resolution) ───────── */
+  .dk { --bg:#0E0F11; --surface:#17191D; --raised:#1F2227; --ink:#EDEDED; --muted:#8B8F98; --dim:#4A4E57; --line:#2A2D33; --accent:#C6F432; --accent-ink:#0E0F11; --danger:#FF5D5D;
+        --ui:'Space Grotesk', sans-serif; --num:'JetBrains Mono', monospace;
+        position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+        background: var(--bg); color: var(--ink); font: 16px/1.4 var(--ui); }
+  .k { font: 12px var(--num); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .n { font-family: var(--num); }
+  .scroll { flex: 1; overflow-y: auto; padding: 24px 20px 20px; }
+  .hero { font-size: 56px; font-weight: 700; line-height: .95; letter-spacing: -.03em; margin: 8px 0 6px; }
+  .title { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 6px 0 4px; }
+  .go { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--accent); color: var(--accent-ink); padding: 18px 20px; border-radius: 6px; font-size: 19px; font-weight: 700; }
+  .go small { font: 500 11px var(--num); opacity: .7; display: block; letter-spacing: .06em; }
+  .alt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .alt button { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: 14px; color: var(--muted); text-align: center; }
+  .li { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); width: 100%; }
+  .li small { display: block; font: 12px var(--num); color: var(--muted); margin-top: 2px; }
+  .li .tag { font: 600 12px var(--num); color: var(--accent); }
+  .li .chev { color: var(--dim); }
+  .grp { font: 11px var(--num); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 24px 0 0; }
+  .ss { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
+  .grid { display: grid; grid-template-columns: 40px repeat(4, 1fr); gap: 6px; margin: 20px 0 12px; align-items: center; }
+  .grid .k { font-size: 10px; }
+  .cell { aspect-ratio: 1.6; border-radius: 4px; background: var(--surface); display: flex; align-items: center; justify-content: center; font: 11px var(--num); color: var(--dim); }
+  .cell.done { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); color: var(--accent); }
+  .cell.next { outline: 2px solid var(--accent); color: var(--ink); font-weight: 700; animation: pulse 1.6s ease-in-out infinite; }
+  .cell.miss { color: var(--danger); }
+  @keyframes pulse { 50% { outline-color: transparent; } }
+  .dock { padding: 10px 20px 14px; }
+
+  /* Bottom tab bar (nav 1 and 3) */
+  .tabs { display: flex; border-top: 1px solid var(--line); background: var(--bg); padding-bottom: 8px; }
+  .tabs button { flex: 1; text-align: center; padding: 10px 0 8px; font: 600 11px var(--num); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .tabs button i { display: block; font-style: normal; font-size: 20px; line-height: 1; margin: 0 auto 6px; width: 52px; padding: 4px 0; border-radius: 6px; font-family: var(--ui); }
+  .tabs button.on { color: var(--accent); }
+  .tabs button.on i { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+  .tabs .startTab { position: relative; }
+  .tabs .startTab i { background: var(--accent); color: var(--accent-ink); width: 56px; height: 40px; line-height: 32px; font-weight: 700; }
+  .tabs .startTab { color: var(--ink); }
+
+  /* Bottom bar (nav 2) */
+  .bbar { display: flex; gap: 8px; padding: 10px 12px 16px; border-top: 1px solid var(--line); background: var(--bg); align-items: stretch; }
+  .bbar .sq { width: 56px; border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+  .bbar .mid { flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; }
+  .bbar .go { flex: 1; padding: 14px 16px; }
+
+  /* Sheets (bottom-anchored overlays) */
+  .scrim { position: absolute; inset: 0; background: #000a; animation: fade .15s; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--raised); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; padding: 10px 20px 20px; animation: up .18s ease-out; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--dim); margin: 0 auto 16px; }
+  .sheet .big button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.25; }
+  .sheet .big button em { font: 13px var(--num); font-style: normal; color: var(--muted); }
+  .sheet .big button.on { color: var(--accent); }
+  .sheet .opt { display: block; width: 100%; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .sheet .opt b { display: block; font-size: 20px; }
+  .sheet .opt span { font: 12px var(--num); color: var(--muted); }
+  .sheet .opt.primary b { color: var(--accent); }
+  @keyframes up { from { transform: translateY(100%); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* Small top title on sub-pages: a label, not a control */
+  .ptitle { padding: 16px 20px 0; }
+  .backhint { font: 11px var(--num); color: var(--dim); letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div id="phone"></div>
+<aside id="panel"></aside>
+<div id="switcher"><button id="prev">◀</button><span id="label"></span><button id="next">▶</button></div>
+
+<script>
+// ───────── Fake data ─────────
+const D = {
+  program: 'Upper / Lower', week: 3, weeks: 6, next: 'Upper A',
+  days: ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
+  cycle: [['d','d','d','d'], ['d','d','m','d'], ['n','','',''], ['','','',''], ['','','',''], ['','','','']],
+  rx: [
+    { ex: 'Barbell Bench Press', sets: 3, range: '6–8', last: '80 × 8,8,7' },
+    { ex: 'Chest-Supported Row', sets: 3, range: '8–10', last: '32 × 10,10,9' },
+    { ex: 'Incline Dumbbell Press', sets: 3, range: '8–10', last: '28 × 10,9,8' },
+    { ex: 'Lat Pulldown', sets: 3, range: '10–12', last: '65 × 12,11,10' },
+    { ex: 'Cable Lateral Raise', sets: 3, range: '12–15', last: '7.5 × 15,14,12', ss: 1 },
+    { ex: 'Triceps Pushdown', sets: 3, range: '12–15', last: '25 × 15,15,13', ss: 1 },
+  ],
+  programs: [
+    { name: 'Upper / Lower', detail: '4 Program Days · week 3/6', active: true },
+    { name: 'Push / Pull / Legs', detail: '6 Program Days · last run Aug' },
+    { name: 'Full Body 3×', detail: '3 Program Days · never run' },
+  ],
+  groups: [
+    ['Chest', ['Barbell Bench Press', 'Incline Dumbbell Press', 'Cable Fly']],
+    ['Back', ['Chest-Supported Row', 'Lat Pulldown', 'Pull-Up']],
+    ['Shoulders', ['Cable Lateral Raise', 'Overhead Press']],
+    ['Arms', ['Triceps Pushdown', 'EZ-Bar Curl']],
+  ],
+  recent: [
+    { when: 'Sat', title: 'Lower B', kind: 'LIFT', detail: '18 Sets · 58 min' },
+    { when: 'Fri', title: 'Run', kind: 'CARDIO', detail: '5.2 km · 28:14' },
+    { when: 'Thu', title: 'Upper B', kind: 'LIFT', detail: '18 Sets · 62 min' },
+  ],
+};
+const sets = D.rx.reduce((a, r) => a + r.sets, 0);
+
+const NAVS = {
+  1: { name: 'Tab bar', how: 'Bottom tab bar: Today · Programs · Exercises · History. Start sits above the bar on Today. Back = Android back gesture; no back arrow anywhere.' },
+  2: { name: 'Bottom bar + menu sheet', how: 'One bottom bar. On Today: [≡] [Start]. Elsewhere: [←] title [≡]. ≡ opens a bottom sheet with the big-type menu. Back gesture also works.' },
+  3: { name: 'Tabs + centre Start', how: 'Tab bar with a lime Start in the middle: Today · Programs · START · Exercises · History. Start opens a sheet: next Program Day, Free lift, Cardio. Back = gesture.' },
+};
+const TOP = ['today', 'programs', 'exercises', 'history'];
+const LABEL = { today: 'Today', programs: 'Programs', exercises: 'Exercises', history: 'History', program: 'Upper / Lower', day: 'Upper A', exercise: 'Barbell Bench Press', session: 'Upper A' };
+
+// ───────── Navigation state lives in real browser history ─────────
+const P = new URLSearchParams(location.search);
+let nav = NAVS[P.get('nav')] ? P.get('nav') : '1';
+let view = { screen: 'today', sheet: null };
+let stack = [ 'today' ]; // shown in the panel only
+history.replaceState({ ...view, depth: 0 }, '', `?nav=${nav}`);
+
+let pending = null;
+function goTo(screen) { // all in-app navigation goes through real history
+  const d = history.state.depth;
+  if (view.sheet) { pending = screen; history.back(); return; }          // close the sheet first
+  if (screen === 'today') { if (d > 0) history.go(-d); return; }         // Today is the root
+  if (TOP.includes(screen)) {                                            // tabs: one level above Today, replaced not stacked
+    if (d > 1) { pending = screen; history.go(-(d - 1)); return; }
+    view = { screen, sheet: null };
+    if (d === 1) { history.replaceState({ ...view, depth: 1 }, ''); stack[1] = screen; }
+    else { history.pushState({ ...view, depth: 1 }, ''); stack.push(screen); }
+    return render();
+  }
+  view = { screen, sheet: null };                                        // drill down
+  history.pushState({ ...view, depth: d + 1 }, ''); stack.push(screen);
+  render();
+}
+function sheet(name) { view = { ...view, sheet: name }; history.pushState({ ...view, depth: history.state.depth + 1 }, ''); stack.push('sheet:' + name); render(); }
+function back() { history.back(); }
+addEventListener('popstate', e => {
+  if (!e.state) return;
+  view = { screen: e.state.screen, sheet: e.state.sheet }; stack = stack.slice(0, e.state.depth + 1);
+  if (pending) { const p = pending; pending = null; return goTo(p); }
+  render();
+});
+
+// ───────── Page bodies (same in every nav) ─────────
+function body(s) {
+  if (s === 'today') return `
+    <div class="k">${D.program} · Week ${D.week}/${D.weeks}</div>
+    <div class="k" style="margin-top:20px">Next up</div><div class="hero">${D.next.toUpperCase()}</div>
+    <div class="k" style="color:var(--ink)">${D.rx.length} Exercises · ${sets} Sets · bench last 80×8</div>
+    <div class="grid"><span></span>${D.days.map(d => `<span class="k" style="text-align:center">${d.replace('Upper ', 'U').replace('Lower ', 'L')}</span>`).join('')}
+      ${D.cycle.map((w, i) => `<span class="k">W${i + 1}</span>${w.map(c => `<span class="cell ${{ d: 'done', n: 'next', m: 'miss' }[c] || ''}">${{ d: '✓', n: 'NEXT', m: '✕' }[c] || ''}</span>`).join('')}`).join('')}</div>
+    <div class="k">Cycle · 7 of 24 Sessions · 1 missed</div>`;
+  if (s === 'programs') return D.programs.map(p => `<button class="li" onclick="goTo('program')"><span>${p.name}<small>${p.detail}</small></span><span class="tag">${p.active ? '● RUNNING' : '<span class=chev>›</span>'}</span></button>`).join('');
+  if (s === 'program') return `<div class="k">4 Program Days · running, week 3/6</div>` + D.days.map(d => `<button class="li" onclick="goTo('day')"><span>${d}<small>6 Exercises · 18 Sets</small></span><span class="chev">›</span></button>`).join('');
+  if (s === 'day') return `<div class="k">Upper / Lower · Program Day 1</div>` + D.rx.map(r => `<button class="li ${r.ss ? 'ss' : ''}" onclick="goTo('exercise')"><span>${r.ex}<small>${r.sets} × ${r.range}${r.ss ? ' · SUPERSET' : ''}</small></span><span class="chev">›</span></button>`).join('');
+  if (s === 'exercises') return D.groups.map(g => `<div class="grp">${g[0]}</div>${g[1].map(e => `<button class="li" onclick="goTo('exercise')"><span>${e}</span><span class="chev">›</span></button>`).join('')}`).join('');
+  if (s === 'exercise') return `<div class="k">Chest · secondary: Front delts, Triceps</div><div class="grp">Recent Sets</div>` + ['Sun 29 Nov · 80 × 8, 8, 7', 'Wed 25 Nov · 77.5 × 8, 8, 8', 'Sun 22 Nov · 77.5 × 8, 7, 7'].map(t => `<div class="li"><span class="n" style="font-size:14px">${t}</span></div>`).join('');
+  if (s === 'history') return D.recent.map(r => `<button class="li"><span>${r.title}<small>${r.when.toUpperCase()} · ${r.detail}</small></span><span class="tag">${r.kind}</span></button>`).join('');
+  if (s === 'session') return `<div class="k" style="color:var(--accent)">In progress · 00:04</div><div class="k" style="margin-top:4px">Stub — logging is its own prototype</div>` + D.rx.map(r => `<div class="li ${r.ss ? 'ss' : ''}"><span>${r.ex}<small>${r.sets} × ${r.range}</small></span><span class="n" style="font-size:13px;color:var(--muted)">${r.last}</span></div>`).join('');
+}
+const isTop = s => TOP.includes(s);
+const pageHead = s => s === 'today' ? '' : `<div class="title">${LABEL[s]}</div>`;
+const startBlock = `<div class="dock"><button class="go" onclick="goTo('session')"><span>Start ${D.next}<small>WEEK 3 · DAY 1</small></span><span>→</span></button><div class="alt"><button onclick="goTo('session')">+ Cardio</button><button onclick="goTo('session')">+ Free lift</button></div></div>`;
+const sectionOf = s => ({ program: 'programs', day: 'programs', exercise: 'exercises', session: 'today' })[s] || s;
+
+// ───────── Sheets ─────────
+function sheetHtml() {
+  if (!view.sheet) return '';
+  let inner = '';
+  if (view.sheet === 'menu') inner = `<div class="big">${[['today', 'Today', 'U-A next'], ['programs', 'Programs', '3'], ['exercises', 'Exercises', '13'], ['history', 'History', 'Sat']].map(([k, l, e]) => `<button class="${sectionOf(view.screen) === k ? 'on' : ''}" onclick="goTo('${k}')">${l}<em>${e}</em></button>`).join('')}</div>`;
+  if (view.sheet === 'start') inner = `<div class="k" style="margin-bottom:4px">Start a Session</div>
+    <button class="opt primary" onclick="goTo('session')"><b>${D.next} →</b><span>NEXT IN CYCLE · WEEK 3 · DAY 1</span></button>
+    <button class="opt" onclick="goTo('session')"><b>Free lift</b><span>LIFTING SESSION WITHOUT A PROGRAM</span></button>
+    <button class="opt" onclick="goTo('session')" style="border:0"><b>Cardio</b><span>RUN, RIDE, ROW…</span></button>`;
+  return `<div class="scrim" onclick="back()"></div><div class="sheet"><div class="grab"></div>${inner}</div>`;
+}
+
+// ───────── Nav 1 — Tab bar ─────────
+function N1() {
+  const s = view.screen, sec = sectionOf(s);
+  const tabs = s === 'session' ? '' : `<nav class="tabs">${[['today', '◉', 'Today'], ['programs', '▤', 'Programs'], ['exercises', '◎', 'Exercises'], ['history', '↺', 'History']].map(([k, i, l]) => `<button class="${sec === k ? 'on' : ''}" onclick="goTo('${k}')"><i>${i}</i>${l}</button>`).join('')}</nav>`;
+  return `<div class="scroll">${pageHead(s)}${body(s)}</div>${s === 'today' ? startBlock : ''}${tabs}`;
+}
+
+// ───────── Nav 2 — Bottom bar + menu sheet ─────────
+function N2() {
+  const s = view.screen;
+  let bar;
+  if (s === 'today') bar = `<div class="bbar"><button class="sq" onclick="sheet('menu')">≡</button><button class="go" onclick="goTo('session')"><span>Start ${D.next}<small>WEEK 3 · DAY 1</small></span><span>→</span></button></div>`;
+  else if (s === 'session') bar = `<div class="bbar"><button class="sq" onclick="back()">←</button><button class="go" style="justify-content:center"><span>Finish Session</span></button></div>`;
+  else bar = `<div class="bbar"><button class="sq" onclick="back()">←</button><span class="mid">${LABEL[s]}</span><button class="sq" onclick="sheet('menu')">≡</button></div>`;
+  const extra = s === 'today' ? `<div class="alt" style="padding:0 20px 10px;margin:0"><button onclick="goTo('session')">+ Cardio</button><button onclick="goTo('session')">+ Free lift</button></div>` : '';
+  return `<div class="scroll">${pageHead(s)}${body(s)}</div>${extra}${bar}`;
+}
+
+// ───────── Nav 3 — Tabs with centre Start ─────────
+function N3() {
+  const s = view.screen, sec = sectionOf(s);
+  const t = ([k, i, l]) => `<button class="${sec === k ? 'on' : ''}" onclick="goTo('${k}')"><i>${i}</i>${l}</button>`;
+  const tabs = s === 'session' ? '' : `<nav class="tabs">${t(['today', '◉', 'Today'])}${t(['programs', '▤', 'Programs'])}<button class="startTab" onclick="sheet('start')"><i>→</i>Start</button>${t(['exercises', '◎', 'Exercises'])}${t(['history', '↺', 'History'])}</nav>`;
+  return `<div class="scroll">${pageHead(s)}${body(s)}</div>${tabs}`;
+}
+
+// ───────── Render + chrome ─────────
+function render() {
+  document.getElementById('phone').innerHTML = `<div class="dk">${({ 1: N1, 2: N2, 3: N3 })[nav]()}${sheetHtml()}</div>`;
+  document.getElementById('label').textContent = `nav ${nav} · ${NAVS[nav].name}`;
+  document.getElementById('panel').innerHTML = `<h3>Navigation ${nav} — ${NAVS[nav].name}</h3>${NAVS[nav].how}
+    <h3>Variant</h3><div class="opts">${Object.keys(NAVS).map(k => `<button class="${k === nav ? 'on' : ''}" onclick="setNav('${k}')">${k} ${NAVS[k].name}</button>`).join('')}</div>
+    <h3>Back stack (what the back gesture walks)</h3><ol>${stack.map(x => `<li>${x}</li>`).join('')}</ol>
+    <button class="sysback" onclick="back()">◁ Android back (= browser back)</button>
+    <h3>Try</h3>Programs → Upper / Lower → Upper A → an Exercise, then back ×3. Open a sheet, then back: the sheet closes, the page stays.`;
+}
+function setNav(k) { location.search = '?nav=' + k; }
+const navKeys = Object.keys(NAVS);
+document.getElementById('prev').onclick = () => setNav(navKeys[(navKeys.indexOf(nav) + navKeys.length - 1) % navKeys.length]);
+document.getElementById('next').onclick = () => setNav(navKeys[(navKeys.indexOf(nav) + 1) % navKeys.length]);
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  if (e.key === 'ArrowRight') document.getElementById('next').click();
+  if (e.key === 'Escape' || e.key === 'Backspace') back();
+});
+render();
+</script>
+</body>
+</html>

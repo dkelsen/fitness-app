@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  PROTOTYPE — THROWAWAY. Never merge. Lives on branch prototype/app-shell.
+  For "Slice 1: app skeleton running and deployed" (#9): everything Slice 1 shows on screen.
+  Navigation = option 2 from prototypes/visual-direction/nav.html (bottom bar + menu sheet),
+  now with Settings. ?variant=A|B|C varies only the bottom bar off Today.
+  Every screen change and sheet pushes a real history entry, so the Android back gesture /
+  browser back behaves as it will in the app.
+  Run: double-click, or `python3 -m http.server` here and open http://<laptop-ip>:8000/ on the phone.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0F11">
+<title>PROTOTYPE · app shell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #d9d9d9; font-family: system-ui, sans-serif; display: flex; gap: 32px; justify-content: center; align-items: center; min-height: 100vh; padding: 24px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+  #phone { width: 412px; height: 892px; border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.25); flex: none; }
+
+  /* Prototype chrome (not part of the design) */
+  #panel { width: 320px; font: 12px/1.5 ui-monospace, monospace; background: #fff; border: 2px dashed #999; padding: 16px; border-radius: 4px; }
+  #panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 6px; color: #666; }
+  #panel h3:first-child { margin-top: 0; }
+  #panel .opts button { border: 1px solid #999; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 3px; font-size: 12px; }
+  #panel .opts button.on { background: #222; color: #fff; }
+  #panel ol { padding-left: 18px; }
+  #panel .sysback { margin-top: 8px; border: 1px solid #222; padding: 6px 10px; border-radius: 3px; }
+  #switcher { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 4px; background: #ff00aa; color: #fff; border-radius: 999px; padding: 4px; font: 600 12px ui-monospace, monospace; box-shadow: 0 4px 16px #0006; }
+  #switcher button { color: #fff; padding: 4px 10px; border-radius: 999px; }
+  #switcher span { padding: 0 4px; white-space: nowrap; }
+  @media (max-width: 760px) {
+    body { padding: 0; display: block; background: #000; }
+    #phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+    #panel { display: none; }
+    #switcher { top: 6px; opacity: .85; }
+  }
+
+  /* ───────── Locked look (design values from #4) ───────── */
+  .dk { --bg:#0E0F11; --surface:#17191D; --raised:#1F2227; --ink:#EDEDED; --muted:#8B8F98; --dim:#4A4E57; --line:#2A2D33; --accent:#C6F432; --accent-ink:#0E0F11; --danger:#FF5D5D;
+        --ui:'Space Grotesk', sans-serif; --num:'JetBrains Mono', monospace;
+        position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+        background: var(--bg); color: var(--ink); font: 16px/1.4 var(--ui); }
+  .k { font: 12px var(--num); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .n { font-family: var(--num); }
+  .scroll { flex: 1; overflow-y: auto; padding: 24px 20px 20px; }
+  .hero { font-size: 56px; font-weight: 700; line-height: .95; letter-spacing: -.03em; margin: 8px 0 12px; }
+  .title { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 6px 0 4px; }
+  .empty { margin-top: 28px; padding: 28px 20px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }
+  .empty b { display: block; color: var(--ink); font-size: 20px; margin-bottom: 4px; }
+  .link { color: var(--accent); }
+  .grp { font: 11px var(--num); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 28px 0 0; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); width: 100%; gap: 12px; }
+  .row small { display: block; font: 12px var(--num); color: var(--muted); margin-top: 2px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .btn.wide { display: flex; width: 100%; padding: 14px; font-size: 16px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  .btn.danger { color: var(--danger); }
+  .g { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #4285F4; font: 700 12px/18px Arial, sans-serif; align-items: center; justify-content: center; flex: none; }
+  .pill { font: 600 11px var(--num); padding: 3px 8px; border-radius: 999px; letter-spacing: .06em; }
+  .pill.ok { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .pill.off { color: var(--muted); background: var(--surface); }
+  .ghost { opacity: .45; }
+
+  /* Bottom bar */
+  .bbar { display: flex; gap: 8px; padding: 10px 12px 16px; border-top: 1px solid var(--line); background: var(--bg); align-items: stretch; min-height: 76px; }
+  .bbar .sq { width: 56px; border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+  .bbar .mid { flex: 1; display: flex; align-items: center; font-weight: 700; font-size: 17px; padding: 0 8px; }
+  .bbar .mid.c { justify-content: center; }
+  .bbar .mid.r { justify-content: flex-end; }
+
+  /* Sheets */
+  .scrim { position: absolute; inset: 0; background: #000a; animation: fade .15s; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--raised); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; padding: 10px 20px 24px; animation: up .18s ease-out; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--dim); margin: 0 auto 16px; }
+  .sheet .big button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.25; }
+  .sheet .big button em { font: 13px var(--num); font-style: normal; color: var(--muted); }
+  .sheet .big button.on { color: var(--accent); }
+  .sheet .small { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .sheet .small button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-size: 20px; font-weight: 500; padding: 6px 0; color: var(--muted); }
+  .sheet .small button.on { color: var(--accent); }
+  .sheet p { color: var(--muted); margin: 8px 0 20px; }
+  .sheet .acts { display: flex; gap: 8px; justify-content: flex-end; }
+  @keyframes up { from { transform: translateY(100%); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* Fake Google redirect */
+  .redirect { position: absolute; inset: 0; background: #fff; color: #202124; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font: 16px Arial, sans-serif; }
+  .redirect .acct { border: 1px solid #dadce0; border-radius: 8px; padding: 12px 16px; width: 280px; cursor: pointer; }
+
+  /* Fake Android home screen + splash */
+  .home { position: absolute; inset: 0; background: linear-gradient(160deg, #2b3a4a, #121820); display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; padding: 80px 16px; row-gap: 28px; font-family: Roboto, system-ui, sans-serif; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-size: 12px; cursor: pointer; }
+  .app i { width: 56px; height: 56px; border-radius: 50%; background: #ffffff22; display: block; }
+  .app .lbl { width: 76px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon { width: 56px; height: 56px; border-radius: 50%; background: #0E0F11; display: flex; align-items: center; justify-content: center; }
+  .splash { position: absolute; inset: 0; background: #0E0F11; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; color: #EDEDED; font: 700 20px 'Space Grotesk', sans-serif; }
+  .splash .icon { width: 96px; height: 96px; }
+  .icon svg { width: 60%; height: 60%; }
+</style>
+</head>
+<body>
+<div id="phone"></div>
+<aside id="panel"></aside>
+<div id="switcher"><button id="prev">◀</button><span id="label"></span><button id="next">▶</button></div>
+
+<script>
+const ICON = `<svg viewBox="0 0 24 24" fill="#C6F432"><rect x="2" y="9" width="3" height="6" rx="1"/><rect x="5" y="6" width="3.5" height="12" rx="1"/><rect x="8.5" y="11" width="7" height="2"/><rect x="15.5" y="6" width="3.5" height="12" rx="1"/><rect x="19" y="9" width="3" height="6" rx="1"/></svg>`;
+const APP = { name: 'FitAlly', version: '39b877d', built: '9 Dec 2026' };
+const VARIANTS = {
+  A: { name: 'Title left, ≡ right', how: 'Off Today the bar is [title ··· ≡]. On Today it is [≡] (Start joins it in Slice 4). Back = gesture only.' },
+  B: { name: '≡ always left', how: '≡ stays in the same corner on every page: [≡ title]. Back = gesture only.' },
+  C: { name: 'Keep ←', how: 'Option 2 as prototyped in #4: [← title ≡]. ← duplicates the back gesture.' },
+};
+const TOP = ['today', 'programs', 'exercises', 'history', 'settings'];
+const LABEL = { today: 'Today', programs: 'Programs', exercises: 'Exercises', history: 'History', settings: 'Settings' };
+
+const P = new URLSearchParams(location.search);
+let variant = VARIANTS[P.get('variant')] ? P.get('variant') : 'B';
+let auth = 'out';          // out | in
+let shortName = 'FitAlly';
+let device = 'app';        // app | home | splash | google
+let view = { screen: 'today', sheet: null };
+let stack = ['today'];
+history.replaceState({ ...view, depth: 0 }, '', `?variant=${variant}`);
+
+// ───────── Navigation through real history (same rules as #4) ─────────
+let pending = null;
+function goTo(screen) {
+  const d = history.state.depth;
+  if (view.sheet) { pending = screen; history.back(); return; }          // close the sheet first
+  if (screen === 'today') { if (d > 0) history.go(-d); return; }         // Today is the root
+  if (d > 1) { pending = screen; history.go(-(d - 1)); return; }         // sections: one level above Today
+  view = { screen, sheet: null };
+  if (d === 1) { history.replaceState({ ...view, depth: 1 }, ''); stack[1] = screen; }   // replaced, not stacked
+  else { history.pushState({ ...view, depth: 1 }, ''); stack.push(screen); }
+  render();
+}
+function sheet(name) { view = { ...view, sheet: name }; history.pushState({ ...view, depth: history.state.depth + 1 }, ''); stack.push('sheet:' + name); render(); }
+function back() {
+  if (device !== 'app') { device = 'app'; return render(); }
+  if (history.state.depth === 0) { device = 'home'; return render(); }    // back from Today leaves the app
+  history.back();
+}
+addEventListener('popstate', e => {
+  if (!e.state) return;
+  view = { screen: e.state.screen, sheet: e.state.sheet }; stack = stack.slice(0, e.state.depth + 1);
+  if (pending) { const p = pending; pending = null; return goTo(p); }
+  render();
+});
+
+// ───────── Pages ─────────
+function body(s) {
+  if (s === 'today') return `
+    <div class="k">${APP.name}</div>
+    <div class="hero" style="margin-top:40px">NO PROGRAM<br>YET</div>
+    <div style="color:var(--muted)">Build one in <button class="link" onclick="goTo('programs')">Programs</button>, then start a Cycle. Your next Workout Day shows here.</div>
+    <div class="ghost" style="margin-top:36px">
+      <div class="k" style="margin-bottom:8px">Cycle</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${Array(8).fill('<span style="aspect-ratio:1.6;border-radius:4px;background:var(--surface)"></span>').join('')}</div>
+    </div>`;
+  const title = `<div class="title">${LABEL[s]}</div>`;
+  if (s === 'programs') return title + `<div class="empty"><b>No Programs yet</b>A Program is your plan: its Workout Days, Exercises and Prescriptions.</div>`;
+  if (s === 'exercises') return title + `<div class="empty"><b>No Exercises yet</b>The Exercise library arrives with its starter set of Exercises.</div>`;
+  if (s === 'history') return title + `<div class="empty"><b>No Workout Sessions yet</b>Every Lifting, Free Lifting and Cardio Session you log lands here.</div>`;
+  if (s === 'settings') return title + `
+    <div class="grp">Account &amp; sync</div>
+    ${auth === 'out'
+      ? `<div class="row"><span>Not signed in<small>YOUR DATA STAYS ON THIS PHONE</small></span><span class="pill off">LOCAL</span></div>
+         <div style="padding:16px 0"><button class="btn primary wide" onclick="device='google';render()"><span class="g">G</span>Sign in with Google to sync</button></div>`
+      : `<div class="row"><span>you@gmail.com<small>SIGNED IN WITH GOOGLE</small></span><span class="pill ok">ON</span></div>
+         <div class="row"><span style="color:var(--muted)">Sync status<small>COMES WITH SLICE 1B</small></span><span class="n" style="color:var(--dim);font-size:13px">—</span></div>
+         <div style="padding:16px 0"><button class="btn danger wide" onclick="sheet('signout')">Sign out</button></div>`}
+    <div class="grp">About</div>
+    <div class="row"><span>Version<small>BUILT ${APP.built.toUpperCase()}</small></span><span class="n" style="font-size:14px">${APP.version}</span></div>`;
+}
+
+// ───────── Bottom bar (the only thing the variants change) ─────────
+function bar() {
+  const s = view.screen, menu = `<button class="sq" onclick="sheet('menu')">≡</button>`;
+  if (s === 'today') return `<div class="bbar">${menu}<span class="mid" style="color:var(--dim);font:11px var(--num);letter-spacing:.08em">START APPEARS HERE ONCE A CYCLE RUNS</span></div>`;
+  if (variant === 'A') return `<div class="bbar"><span class="mid">${LABEL[s]}</span>${menu}</div>`;
+  if (variant === 'B') return `<div class="bbar">${menu}<span class="mid">${LABEL[s]}</span></div>`;
+  return `<div class="bbar"><button class="sq" onclick="back()">←</button><span class="mid c">${LABEL[s]}</span>${menu}</div>`;
+}
+
+function sheetHtml() {
+  if (!view.sheet) return '';
+  let inner = '';
+  if (view.sheet === 'menu') {
+    const big = [['today', 'Today', 'no Program'], ['programs', 'Programs', '0'], ['exercises', 'Exercises', '0'], ['history', 'History', '—']];
+    inner = `<div class="big">${big.map(([k, l, e]) => `<button class="${view.screen === k ? 'on' : ''}" onclick="goTo('${k}')">${l}<em>${e}</em></button>`).join('')}</div>
+      <div class="small"><button class="${view.screen === 'settings' ? 'on' : ''}" onclick="goTo('settings')">Settings<span class="n" style="font-size:12px">${auth === 'in' ? 'SIGNED IN' : 'NOT SIGNED IN'}</span></button></div>`;
+  }
+  if (view.sheet === 'signout') inner = `<div style="font-size:22px;font-weight:700">Sign out?</div><p>Your data stays on this phone. It stops syncing until you sign in again.</p>
+      <div class="acts"><button class="btn" onclick="back()">Cancel</button><button class="btn danger" onclick="auth='out';back()">Sign out</button></div>`;
+  if (view.sheet === 'denied') inner = `<div style="font-size:22px;font-weight:700">This account can't sync here</div><p>This deployment belongs to one Google account. Your data on this phone is unaffected.</p>
+      <div class="acts"><button class="btn" onclick="back()">OK</button></div>`;
+  return `<div class="scrim" onclick="back()"></div><div class="sheet"><div class="grab"></div>${inner}</div>`;
+}
+
+// ───────── Device states: Google redirect, home screen, splash ─────────
+function deviceHtml() {
+  if (device === 'google') return `<div class="redirect"><div style="font-size:22px">Sign in with Google</div><div style="color:#5f6368">to continue to ${location.hostname || 'fitness.example.com'}</div>
+      <div class="acct" onclick="auth='in';device='app';render()"><b>You</b><br><span style="color:#5f6368">you@gmail.com (ALLOWED_EMAIL)</span></div>
+      <div class="acct" onclick="device='app';render();sheet('denied')"><b>Someone else</b><br><span style="color:#5f6368">other@gmail.com</span></div></div>`;
+  const apps = ['Phone', 'Messages', 'Chrome', 'Camera', 'Maps', 'Photos'];
+  if (device === 'home') return `<div class="home">${apps.map(a => `<div class="app"><i></i><span class="lbl">${a}</span></div>`).join('')}
+      <div class="app" onclick="launch()"><span class="icon">${ICON}</span><span class="lbl">${shortName}</span></div></div>`;
+  if (device === 'splash') return `<div class="splash"><span class="icon">${ICON}</span>${APP.name}</div>`;
+}
+function launch() {
+  device = 'splash'; render();
+  setTimeout(() => { device = 'app'; if (history.state.depth > 0) history.go(-history.state.depth); stack = ['today']; view = { screen: 'today', sheet: null }; render(); }, 900);
+}
+
+function render() {
+  document.getElementById('phone').innerHTML = device === 'app'
+    ? `<div class="dk"><div class="scroll">${body(view.screen)}</div>${bar()}${sheetHtml()}</div>`
+    : deviceHtml();
+  document.getElementById('label').textContent = `${variant} · ${VARIANTS[variant].name}`;
+  const opt = (cur, list, fn) => list.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" onclick="${fn}('${v}')">${l}</button>`).join('');
+  document.getElementById('panel').innerHTML = `<h3>Variant ${variant}: ${VARIANTS[variant].name}</h3>${VARIANTS[variant].how}
+    <div class="opts" style="margin-top:6px">${opt(variant, Object.keys(VARIANTS).map(k => [k, k + ' ' + VARIANTS[k].name]), 'setVariant')}</div>
+    <h3>Sign-in state</h3><div class="opts">${opt(auth, [['out', 'signed out'], ['in', 'signed in']], 'setAuth')}</div>
+    <div class="opts"><button onclick="device='home';render()">Show home screen + launch</button></div>
+    <h3>Back stack</h3><ol>${stack.map(x => `<li>${x}</li>`).join('')}</ol>
+    <button class="sysback" onclick="back()">◁ Android back</button>
+    <h3>Try</h3>≡ → Programs → ≡ → History, then back: you land on Today, not Programs. Open ≡, then back: the sheet closes. Back from Today: you leave the app (home screen). Settings → Sign in → pick "Someone else".`;
+}
+function setVariant(k) { location.search = '?variant=' + k; }
+function setAuth(v) { auth = v; render(); }
+function setShort(v) { shortName = v; render(); }
+const keys = Object.keys(VARIANTS);
+document.getElementById('prev').onclick = () => setVariant(keys[(keys.indexOf(variant) + keys.length - 1) % keys.length]);
+document.getElementById('next').onclick = () => setVariant(keys[(keys.indexOf(variant) + 1) % keys.length]);
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  if (e.key === 'ArrowRight') document.getElementById('next').click();
+  if (e.key === 'Escape') back();
+});
+render();
+</script>
+</body>
+</html>

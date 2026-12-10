@@ -30,6 +30,7 @@ beforeEach(async () => {
 		secret: 'test-secret-that-is-at-least-32-characters-long',
 		googleClientId: 'test-client-id',
 		googleClientSecret: 'test-client-secret',
+		allowedEmail: OWNER_EMAIL,
 		rateLimit: false
 	});
 	// Only the clock is fake; timers and the database run as usual.

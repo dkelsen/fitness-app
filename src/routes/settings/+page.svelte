@@ -1,5 +1,9 @@
 <!-- Settings: the account and sync state, then what build of the app this is. -->
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import Group from '#lib/components/settings/Group.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
 	import MessageSheet from '#lib/components/MessageSheet.svelte';
@@ -8,6 +12,14 @@
 	import { builtOn, version } from '#lib/version.js';
 	import SignedIn from './SignedIn.svelte';
 	import SignedOut from './SignedOut.svelte';
+
+	// A refused sign-in comes back as /settings?error=ACCOUNT_NOT_ALLOWED. Drop the marker
+	// first, so back from the sheet and a reload land on plain Settings, then explain.
+	onMount(async () => {
+		if (page.url.searchParams.get('error') !== 'ACCOUNT_NOT_ALLOWED') return;
+		await goto(resolve('/settings'), { replace: true });
+		await openSheet('denied');
+	});
 
 	async function confirmSignOut() {
 		await signOut();
@@ -41,6 +53,15 @@
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
+	</MessageSheet>
+{/if}
+
+{#if openSheetName() === 'denied'}
+	<MessageSheet
+		title="This account can't sync here"
+		text="This deployment belongs to one Google account. Your data on this phone is unaffected."
+	>
+		<button class="btn" onclick={() => void closeSheet()}>OK</button>
 	</MessageSheet>
 {/if}
 

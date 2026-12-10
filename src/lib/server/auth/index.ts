@@ -1,6 +1,7 @@
 // The app's sign-in, configured from the environment. Created on the first request
 // under /api/auth, so the build and the health check need no auth settings.
 import {
+	ALLOWED_EMAIL,
 	BETTER_AUTH_SECRET,
 	DATABASE_URL,
 	GOOGLE_CLIENT_ID,
@@ -35,6 +36,7 @@ export function getAuth(): Auth {
 		secret: required('BETTER_AUTH_SECRET', BETTER_AUTH_SECRET),
 		googleClientId: required('GOOGLE_CLIENT_ID', GOOGLE_CLIENT_ID),
 		googleClientSecret: required('GOOGLE_CLIENT_SECRET', GOOGLE_CLIENT_SECRET),
+		allowedEmail: required('ALLOWED_EMAIL', ALLOWED_EMAIL),
 		// The tests sign in many times in a row, more than the limit allows.
 		rateLimit: !GOOGLE_FAKE_URL
 	});

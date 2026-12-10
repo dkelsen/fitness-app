@@ -19,6 +19,10 @@ export const variables = defineEnvVars({
 		description: 'The public URL of the app, with no trailing slash.',
 		schema: optional
 	},
+	ALLOWED_EMAIL: {
+		description: 'The one Google account that can sign in. Capitals do not matter.',
+		schema: optional
+	},
 	DATABASE_URL: { description: 'The Postgres connection URL.', schema: optional },
 	GOOGLE_CLIENT_ID: { description: 'The client ID of the Google OAuth client.', schema: optional },
 	GOOGLE_CLIENT_SECRET: {

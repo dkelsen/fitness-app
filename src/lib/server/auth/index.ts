@@ -18,17 +18,21 @@ function required(name: string, value: string | undefined): string {
 	return value;
 }
 
+/**
+ * The fake Google's URL in the end-to-end test build. Always undefined in any other
+ * build: the check against __E2E_BUILD__ is fixed at build time, so the production image
+ * ignores GOOGLE_FAKE_URL even when it is set.
+ */
+const googleFakeUrl = __E2E_BUILD__ ? GOOGLE_FAKE_URL : undefined;
+
 let auth: Auth | undefined;
 
 export function getAuth(): Auth {
 	if (auth) return auth;
 	const baseURL = required('ORIGIN', ORIGIN);
-	if (GOOGLE_FAKE_URL) {
-		if (baseURL.startsWith('https://')) {
-			throw new Error('GOOGLE_FAKE_URL is for tests only and must not be set in production');
-		}
-		console.warn(`TEST MODE: Google requests go to the fake Google at ${GOOGLE_FAKE_URL}`);
-		redirectGoogleApis(GOOGLE_FAKE_URL);
+	if (googleFakeUrl) {
+		console.warn(`TEST MODE: Google requests go to the fake Google at ${googleFakeUrl}`);
+		redirectGoogleApis(googleFakeUrl);
 	}
 	auth = createAuth({
 		db: createPostgresDb(required('DATABASE_URL', DATABASE_URL)).db,
@@ -37,8 +41,9 @@ export function getAuth(): Auth {
 		googleClientId: required('GOOGLE_CLIENT_ID', GOOGLE_CLIENT_ID),
 		googleClientSecret: required('GOOGLE_CLIENT_SECRET', GOOGLE_CLIENT_SECRET),
 		allowedEmail: required('ALLOWED_EMAIL', ALLOWED_EMAIL),
-		// The tests sign in many times in a row, more than the limit allows.
-		rateLimit: !GOOGLE_FAKE_URL
+		// Rate limiting is off only with the fake Google, in the end-to-end tests: they sign
+		// in many times in a row, more than the limit allows. Production always has it on.
+		rateLimit: !googleFakeUrl
 	});
 	return auth;
 }

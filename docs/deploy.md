@@ -89,7 +89,7 @@ Migrations only add tables and columns. They never drop or rename anything. So t
 The server reads its configuration from environment variables. `.env.example` lists each variable with a one-line description.
 
 1. Open the "Environment" tab of the `fitally` application in Dokploy.
-2. Add each variable from `.env.example` with its real value. Do not add the variables of the backup service. They go in "Set up the nightly backups". Do not add `E2E_ROUTES` or `GOOGLE_FAKE_URL`: they are for tests only. If `GOOGLE_FAKE_URL` is set, sign-in does not use the real Google. When `ORIGIN` starts with `https://`, the server refuses to sign anyone in while it is set.
+2. Add each variable from `.env.example` with its real value. Do not add the variables of the backup service. They go in "Set up the nightly backups". Do not add `GOOGLE_FAKE_URL`: it is for tests only. The production image ignores it. Only the test build reads it, and that build is never deployed.
 3. Set these variables:
 
    | Variable               | Value                                                                                                  |
@@ -119,7 +119,7 @@ The job encrypts each dump with an age public key. age is a small tool for file 
 
 The job is `scripts/backup.sh`. It runs in a small backup service that Dokploy builds from `backup.Dockerfile`. The backup service does not run the app.
 
-Dokploy also has built-in database backups. They can encrypt, but with a key that Dokploy keeps on the server. So FitAlly does not use them.
+Dokploy also has built-in database backups. They can encrypt, but with a key that Dokploy keeps on the server ([Dokploy docs, "Encryption"](https://docs.dokploy.com/docs/core/actions#encryption)). So FitAlly does not use them.
 
 ### Create the R2 bucket
 

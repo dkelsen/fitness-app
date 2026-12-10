@@ -3,7 +3,6 @@
 </script>
 
 <main>
-	<div class="label">FitAlly</div>
 	<h1 class="title">Programs</h1>
 	<EmptyCard
 		title="No Programs yet"

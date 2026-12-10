@@ -2,7 +2,13 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
+// The short commit SHA in production builds; "dev" when APP_VERSION is not set.
+const appVersion = process.env.APP_VERSION || 'dev';
+
 export default defineConfig({
+	define: {
+		__APP_VERSION__: JSON.stringify(appVersion)
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {
@@ -18,6 +24,8 @@ export default defineConfig({
 		projects: [
 			{
 				extends: './vite.config.ts',
+				// Tests see a fixed version, whatever the environment sets.
+				define: { __APP_VERSION__: JSON.stringify('test-version') },
 				test: {
 					name: 'server',
 					environment: 'node',

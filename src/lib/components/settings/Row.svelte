@@ -1,0 +1,42 @@
+<!--
+	One Settings row: a label with an optional small line under it on the left, and
+	whatever the row passes as children (a pill, a value) on the right.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let {
+		label,
+		note,
+		muted = false,
+		children
+	}: { label: string; note?: string; muted?: boolean; children?: Snippet } = $props();
+</script>
+
+<div class="row">
+	<div>
+		<span class:muted>{label}</span>
+		{#if note}<small>{note}</small>{/if}
+	</div>
+	{@render children?.()}
+</div>
+
+<style>
+	.row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		padding: 16px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.muted {
+		color: var(--muted);
+	}
+	small {
+		display: block;
+		margin-top: 2px;
+		font: 12px var(--font-num);
+		color: var(--muted);
+	}
+</style>

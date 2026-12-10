@@ -18,7 +18,7 @@ Nothing else deploys. The workflow is in `.github/workflows/ci.yml`. Pull reques
 
 ## How the version reaches the build
 
-The app shows its version (the short commit SHA) and its build date. Both are fixed when the image is built.
+The app shows its version (the short commit SHA) and its build date in Settings, under "About". Both are fixed when the image is built. The date is the UTC day.
 
 Dokploy clones the repository with `git clone --depth 1` and keeps the `.git` folder. The build stage of `Dockerfile` runs `git rev-parse --short=7 HEAD` to get the SHA. It runs `date -u` to get the build date. It gives both to `pnpm build` as the environment variables `APP_VERSION` and `APP_BUILD_DATE`. Vite writes the values into the app code.
 

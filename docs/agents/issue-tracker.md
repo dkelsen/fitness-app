@@ -14,6 +14,19 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
+## Issue types
+
+Every issue gets exactly one GitHub issue type. Set it when you create the issue: `gh issue create --type <Type> ...`. Fix it later with `gh issue edit <n> --type <Type>`.
+
+| Type        | Use it for                                                                                | Created by                     |
+| ----------- | ----------------------------------------------------------------------------------------- | ------------------------------ |
+| `Discovery` | Research or decision-making before implementation: the map, research, prototype, grilling | `/wayfinder` (map and tickets) |
+| `Spec`      | Scope and requirements for a feature, before it's broken into tickets                     | `/to-spec`                     |
+| `Ticket`    | A small piece of implementation work that can be delivered on its own                     | `/to-tickets`                  |
+| `Bug`       | A defect where something doesn't work as intended                                         | Anyone                         |
+
+The type says what an issue _is_. Labels carry everything else: `ready-for-agent` is a state, and `wayfinder:<kind>` tells `/wayfinder` how to resolve a Discovery issue. Use both together. A wayfinder grilling ticket is type `Discovery` with label `wayfinder:grilling`.
+
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
@@ -32,7 +45,7 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+Create a GitHub issue with the matching type from **Issue types**.
 
 ## When a skill says "fetch the relevant ticket"
 
@@ -42,8 +55,8 @@ Read it as in **Read an issue** above.
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
+- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --type Discovery --label wayfinder:map`.
+- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Type `Discovery`. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: see **Blocking** under Conventions.
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.

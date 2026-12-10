@@ -29,3 +29,6 @@ playwright-report
 
 # Claude Code
 .claude/worktrees/
+
+# Extra builds for the e2e update test
+/build-e2e

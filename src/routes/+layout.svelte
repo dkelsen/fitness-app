@@ -4,7 +4,7 @@
 	import { version } from '#lib/version.js';
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import MenuSheet from '#lib/components/MenuSheet.svelte';
-	import { openSheetName } from '#lib/navigation/navigation.js';
+	import { climbToOpenedPage, openSheetName } from '#lib/navigation/navigation.js';
 	import { refreshSession } from '#lib/auth/session.svelte.js';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -13,6 +13,7 @@
 
 	onMount(() => {
 		void refreshSession();
+		void climbToOpenedPage();
 	});
 </script>
 

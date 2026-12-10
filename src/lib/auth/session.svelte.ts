@@ -6,6 +6,7 @@
 // The last known state is kept on the device, so it shows at once, even offline. Losing
 // signal never makes the owner look signed out. The server's answer replaces it.
 import { createAuthClient } from 'better-auth/client';
+import { leaveAppFor } from '#lib/navigation/navigation.js';
 
 const client = createAuthClient();
 
@@ -53,13 +54,18 @@ export async function refreshSession(): Promise<void> {
 	}
 }
 
-/** Leaves the app for Google's sign-in page. Google sends the browser back to Settings. */
+/**
+ * Leaves the app for Google's sign-in page. Google sends the browser back to Settings, which
+ * opens with Today under it (see leaveAppFor).
+ */
 export async function signIn(): Promise<void> {
-	await client.signIn.social({
+	const { data } = await client.signIn.social({
 		provider: 'google',
 		callbackURL: '/settings',
-		errorCallbackURL: '/settings'
+		errorCallbackURL: '/settings',
+		disableRedirect: true
 	});
+	if (data?.url) await leaveAppFor(data.url);
 }
 
 export async function signOut(): Promise<void> {

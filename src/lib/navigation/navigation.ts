@@ -7,6 +7,9 @@
  * - Deeper pages push one entry per level: /programs/a/b is level 3. Reach them with
  *   ordinary links (SvelteKit pushes an entry for each).
  * - A sheet pushes one entry on top of its page, so back closes it.
+ * - Today is always the app's first history entry, so back from Today leaves the app.
+ *   When the app opens at a deeper page (a link, or the return from Google's sign-in), it
+ *   first puts Today and each level between under that page (see startAtToday).
  *
  * A page's level is the number of segments in its path. A sheet lives in `page.state`.
  */
@@ -34,6 +37,58 @@ function traverse(delta: number): Promise<void> {
 		addEventListener('popstate', () => resolve(), { once: true });
 		history.go(delta);
 	});
+}
+
+/** The page the app opened at, until climbToOpenedPage goes there from Today. */
+let openedAt: URL | undefined;
+
+/**
+ * Runs once, before the app starts (src/hooks.client.ts). A new history entry has no
+ * state; a reload or a back into the app keeps its state and its entries below. When the
+ * app opens on a new entry at a page in a section, the app starts on Today instead, and
+ * climbToOpenedPage then goes up to the page. Any other page (Today, a 404) opens as is.
+ */
+export function startAtToday(): void {
+	const first = location.pathname.split('/').filter(Boolean)[0];
+	const inSection = first !== undefined && first !== 'today' && first in sections;
+	if (history.state !== null || !inSection) return;
+	openedAt = new URL(location.href);
+	// Before the app starts, so the router takes this entry as Today's.
+	history.replaceState(null, '', resolve('/'));
+}
+
+/**
+ * Goes from Today up to the page the app opened at, pushing one entry for each level, as
+ * if the owner had walked there. Does nothing when the app opened at Today. Called once
+ * the root layout is mounted.
+ */
+export async function climbToOpenedPage(): Promise<void> {
+	if (!openedAt) return;
+	const target = openedAt;
+	openedAt = undefined;
+	const segments = target.pathname.split('/').filter(Boolean);
+	for (let level = 1; level < segments.length; level++) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- a prefix of the app's own URL
+		await goto(`/${segments.slice(0, level).join('/')}`);
+	}
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL the app opened at
+	await goto(target.pathname + target.search + target.hash);
+}
+
+/**
+ * Leaves the app for another site, such as Google's sign-in page, from Today's entry. The
+ * other site takes Today's place in history, so the app that comes back opens with a
+ * fresh history and back from it does not return to the other site.
+ */
+export async function leaveAppFor(url: string): Promise<void> {
+	const steps = (page.state.sheet ? 1 : 0) + levelOf(page.url.pathname);
+	if (steps > 0) {
+		await traverse(-steps);
+		// Firefox adds a new entry instead of replacing one when the replace starts in the
+		// same task as the back, so start it in the next one.
+		await new Promise((resolve) => setTimeout(resolve));
+	}
+	location.replace(url);
 }
 
 /** The section the current page belongs to. */

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
@@ -40,4 +41,20 @@ test('back with the denied sheet open closes it and Settings stays', async ({ pa
 	await expect(page).toHaveURL(/\/settings$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+});
+
+test('sign in with another email → back closes the sheet, back again lands on Today', async ({
+	page
+}) => {
+	await comeFromElsewhere(page);
+	await signInWithAnotherAccount(page);
+	await page.goBack();
+	await expect(deniedSheet(page)).toBeHidden();
+
+	await page.goBack();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page).toHaveURL('/');
+	await page.goBack();
+	await expect(page).toHaveURL(ELSEWHERE);
 });

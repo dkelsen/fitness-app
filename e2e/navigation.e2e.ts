@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 
 const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu', exact: true });
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
@@ -21,10 +22,7 @@ test('Today → menu → Programs → back lands on Today', async ({ page }) => 
 });
 
 test('back from Today leaves the app', async ({ page }) => {
-	// A page from another site comes before the app in history, as a home screen would.
-	const elsewhere = 'http://elsewhere.test/';
-	await page.route(elsewhere, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
-	await page.goto(elsewhere);
+	await comeFromElsewhere(page);
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await page.goBack();
@@ -32,7 +30,34 @@ test('back from Today leaves the app', async ({ page }) => {
 
 	await page.goBack();
 
-	await expect(page).toHaveURL(elsewhere);
+	await expect(page).toHaveURL(ELSEWHERE);
+});
+
+test('opened at /programs → back lands on Today, and back again leaves the app', async ({
+	page
+}) => {
+	await comeFromElsewhere(page);
+	await page.goto('/programs');
+	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
+
+	await page.goBack();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page).toHaveURL('/');
+	await page.goBack();
+	await expect(page).toHaveURL(ELSEWHERE);
+});
+
+test('opened at /programs → picking Today stays in the app', async ({ page }) => {
+	await comeFromElsewhere(page);
+	await page.goto('/programs');
+	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
+
+	await pick(page, 'Today');
+
+	await expect(page).toHaveURL('/');
+	await page.goBack();
+	await expect(page).toHaveURL(ELSEWHERE);
 });
 
 test('back with the menu open closes it and the page stays', async ({ page }) => {

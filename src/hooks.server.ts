@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuth } from '#lib/server/auth/index.js';
 
 // Better Auth answers everything under /api/auth (sign-in, the Google callback, the

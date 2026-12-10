@@ -40,6 +40,26 @@ You need a Dokploy server and a domain name that points to it.
 4. Under "Build Type", select "Dockerfile". Set the Dockerfile path to `Dockerfile`.
 5. On the "Domains" tab, add your domain. Set the container port to `3000` and turn on HTTPS.
 
+## Create the Postgres database
+
+The app keeps its data in a Postgres database that Dokploy runs. Create the database in the same Dokploy project as the app, so that the app can reach it on the internal network.
+
+1. In Dokploy, open the project of the `fitally` application.
+2. Click "Create Service", then "Database". Select "PostgreSQL".
+3. Name it `fitally-db`. Set the database name to `fitally` and the user to `fitally`. Use a long random password, for example from `openssl rand -base64 32`.
+4. Click "Create", then click "Deploy" on the database page.
+5. On the database page, find "Internal Connection URL". Copy it. It looks like `postgresql://fitally:<password>@<internal host>:5432/fitally`. You use it as `DATABASE_URL` in the next section.
+
+Do not use the external connection URL, and do not expose the database port. Only the app needs the database.
+
+### How migrations run
+
+You do not run migrations by hand. When a new container starts, it first applies the migrations in the `drizzle` folder to the database in `DATABASE_URL`. Then it starts the server.
+
+If a migration fails, the container stops with an error before the server starts. The new container never becomes healthy, so Dokploy keeps the old container running. Open the deploy logs of the application in Dokploy and look for `migration failed` to see the error.
+
+Migrations only add tables and columns. They never drop or rename anything. So the old container still works with the database while the new one starts. The rule is in `drizzle/README.md`.
+
 ## Set the environment variables
 
 The server reads its configuration from environment variables. `.env.example` lists each variable with a one-line description.

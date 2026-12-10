@@ -1,0 +1,13 @@
+# Keep .git: the build reads the commit SHA from it (see docs/deploy.md).
+node_modules
+build
+.svelte-kit
+test-results
+playwright-report
+.claude
+.agents
+.vscode
+.DS_Store
+# Dokploy can write a .env file into the build folder. Keep secrets out of the image.
+.env
+.env.*

@@ -119,7 +119,7 @@ The job encrypts each dump with an age public key. age is a small tool for file 
 
 The job is `scripts/backup.sh`. It runs in a small backup service that Dokploy builds from `backup.Dockerfile`. The backup service does not run the app.
 
-Dokploy also has built-in database backups. They can encrypt, but with a key that Dokploy keeps on the server. So FitAlly does not use them.
+Dokploy also has built-in database backups. They can encrypt, but with a key that Dokploy keeps on the server ([Dokploy docs, "Encryption"](https://docs.dokploy.com/docs/core/actions#encryption)). So FitAlly does not use them.
 
 ### Create the R2 bucket
 

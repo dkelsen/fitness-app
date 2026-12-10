@@ -45,7 +45,7 @@ You need a Dokploy server and a domain name that points to it.
 The server reads its configuration from environment variables. `.env.example` lists each variable with a one-line description.
 
 1. Open the "Environment" tab of the `fitally` application in Dokploy.
-2. Add each variable from `.env.example` with its real value.
+2. Add each variable from `.env.example` with its real value. Do not add `E2E_ROUTES`: it is for tests only.
 3. Set `ORIGIN` to the public URL of the app, with `https://` and no trailing slash.
 4. Click "Save".
 

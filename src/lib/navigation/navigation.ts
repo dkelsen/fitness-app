@@ -11,16 +11,17 @@
  * A page's level is the number of segments in its path. A sheet lives in `page.state`.
  */
 import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
 export type Section = 'today' | 'programs' | 'exercises' | 'history' | 'settings';
 
 export const sections: Record<Section, { title: string; path: string }> = {
-	today: { title: 'Today', path: '/' },
-	programs: { title: 'Programs', path: '/programs' },
-	exercises: { title: 'Exercises', path: '/exercises' },
-	history: { title: 'History', path: '/history' },
-	settings: { title: 'Settings', path: '/settings' }
+	today: { title: 'Today', path: resolve('/') },
+	programs: { title: 'Programs', path: resolve('/programs') },
+	exercises: { title: 'Exercises', path: resolve('/exercises') },
+	history: { title: 'History', path: resolve('/history') },
+	settings: { title: 'Settings', path: resolve('/settings') }
 };
 
 function levelOf(pathname: string): number {
@@ -49,7 +50,9 @@ export function openSheetName(): string | undefined {
 /** Opens a sheet on top of the current page. Back closes it. */
 export async function openSheet(name: string): Promise<void> {
 	if (page.state.sheet === name) return;
-	await goto(page.url, { state: { sheet: name }, shallow: true });
+	// An empty URL keeps the current page; only the state changes.
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page needs no resolving
+	await goto('', { state: { sheet: name }, shallow: true });
 }
 
 /** Closes the open sheet, as back would. */
@@ -71,5 +74,6 @@ export async function goToSection(section: Section): Promise<void> {
 	if (steps > 0) await traverse(-steps);
 	if (location.pathname === target) return;
 	// On Today, push the section. At the section level, replace it.
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `sections` holds resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

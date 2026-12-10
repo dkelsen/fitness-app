@@ -45,12 +45,13 @@ export default defineConfig({
 			command:
 				'pnpm build && pglite-server --db=memory:// --port=0 --max-connections=10 --include-database-url --run "node scripts/start.js"',
 			port,
-			// E2E_ROUTES turns on pages that exist only for tests (src/routes/programs/test-deep).
-			// APP_VERSION and APP_BUILD_DATE fix what Settings > About shows (see vite.config.ts).
+			// E2E_BUILD makes the one build with the test switches: the fake Google
+			// (GOOGLE_FAKE_URL) and the test-only pages (src/routes/programs/test-deep). No other
+			// build has them (see vite.config.ts). APP_VERSION and APP_BUILD_DATE fix what Settings > About shows (see vite.config.ts).
 			env: {
 				PORT: String(port),
 				ORIGIN: origin,
-				E2E_ROUTES: '1',
+				E2E_BUILD: '1',
 				APP_VERSION: 'e2e1234',
 				APP_BUILD_DATE: '2026-12-09T23:30:00Z',
 				GOOGLE_FAKE_URL: `http://127.0.0.1:${fakeGooglePort}`,

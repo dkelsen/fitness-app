@@ -6,11 +6,16 @@ import { sveltekit } from '@sveltejs/kit/vite';
 const appVersion = process.env.APP_VERSION || 'dev';
 // When the app was built, as an ISO date. The Dockerfile sets APP_BUILD_DATE; otherwise now.
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
+// Only the end-to-end tests build with E2E_BUILD=1 (see playwright.config.ts). It turns on
+// the test switches: the fake Google and the test-only pages. Every other build, the
+// production image included, leaves them out, whatever the environment says when it runs.
+const e2eBuild = process.env.E2E_BUILD === '1';
 
 export default defineConfig({
 	define: {
 		__APP_VERSION__: JSON.stringify(appVersion),
-		__APP_BUILD_DATE__: JSON.stringify(appBuildDate)
+		__APP_BUILD_DATE__: JSON.stringify(appBuildDate),
+		__E2E_BUILD__: JSON.stringify(e2eBuild)
 	},
 	plugins: [
 		sveltekit({
@@ -28,8 +33,8 @@ export default defineConfig({
 		projects: [
 			{
 				extends: './vite.config.ts',
-				// Tests see a fixed version, whatever the environment sets.
-				define: { __APP_VERSION__: JSON.stringify('test-version') },
+				// Tests see a fixed version, and run as a production build.
+				define: { __APP_VERSION__: JSON.stringify('test-version'), __E2E_BUILD__: 'false' },
 				test: {
 					name: 'server',
 					environment: 'node',

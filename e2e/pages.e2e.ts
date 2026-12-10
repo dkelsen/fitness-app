@@ -52,6 +52,19 @@ test('Settings shows the version and build date', async ({ page }) => {
 	await expect(about.getByText('BUILT 9 DEC 2026', { exact: true })).toBeVisible();
 });
 
+for (const path of ['/', '/programs', '/exercises', '/history', '/settings']) {
+	test(`${path} has no way to start a session yet`, async ({ page }) => {
+		await page.goto(path);
+		await expect(page.getByRole('main')).toBeVisible();
+
+		for (const name of [/^start$/i, /\+\s*cardio/i, /\+\s*free lift/i]) {
+			await expect(page.getByRole('button', { name })).toHaveCount(0);
+			await expect(page.getByRole('link', { name })).toHaveCount(0);
+			await expect(page.getByText(name)).toHaveCount(0);
+		}
+	});
+}
+
 for (const { path, title, text } of emptyCards) {
 	test(`${path} shows its empty card`, async ({ page }) => {
 		await page.goto(path);

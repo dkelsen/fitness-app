@@ -19,6 +19,9 @@ import { page } from '$app/state';
 
 export type Section = 'today' | 'programs' | 'exercises' | 'history' | 'settings';
 
+/** The sheets: the menu, and the sign-out and sign-in denied messages on Settings. */
+export type Sheet = 'menu' | 'signout' | 'denied';
+
 export const sections: Record<Section, { title: string; path: string }> = {
 	today: { title: 'Today', path: resolve('/') },
 	programs: { title: 'Programs', path: resolve('/programs') },
@@ -98,12 +101,12 @@ export function currentSection(): Section {
 }
 
 /** The sheet that is open, if any. */
-export function openSheetName(): string | undefined {
+export function openSheetName(): Sheet | undefined {
 	return page.state.sheet;
 }
 
 /** Opens a sheet on top of the current page. Back closes it. */
-export async function openSheet(name: string): Promise<void> {
+export async function openSheet(name: Sheet): Promise<void> {
 	if (page.state.sheet === name) return;
 	// An empty URL keeps the current page; only the state changes.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page needs no resolving

@@ -13,7 +13,7 @@ declare global {
 		// interface PageData {}
 		interface PageState {
 			/** The open sheet, set by #lib/navigation/navigation.js. */
-			sheet?: string;
+			sheet?: import('#lib/navigation/navigation.js').Sheet;
 		}
 		// interface Platform {}
 	}

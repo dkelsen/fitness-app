@@ -8,7 +8,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The open sheet, set by #lib/navigation/navigation.js. */
+			sheet?: string;
+		}
 		// interface Platform {}
 	}
 }

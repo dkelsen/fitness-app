@@ -55,10 +55,14 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 	await context.setOffline(true);
 	await page.reload();
 
-	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 	expect(await loadedFonts(page)).toEqual(
 		expect.arrayContaining(['Space Grotesk', 'JetBrains Mono'])
 	);
+
+	// A page never visited before opens too.
+	await page.goto('/settings');
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
 
 type ManifestIcon = { src: string; sizes: string; type: string; purpose?: string };
@@ -135,7 +139,7 @@ test('a new build takes over on the next launch, without a prompt', async ({ con
 		// Chromium can take over a second for that.
 		await page.waitForTimeout(2000);
 		await page.reload();
-		await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 		await expect(runningVersion(page)).toHaveAttribute('content', 'e2e-previous');
 
 		// Close the app and launch it again: the new version runs. The browser lets the new
@@ -146,7 +150,7 @@ test('a new build takes over on the next launch, without a prompt', async ({ con
 			.poll(async () => {
 				const relaunched = await context.newPage();
 				await relaunched.goto(app);
-				await expect(relaunched.getByRole('heading', { name: 'Today' })).toBeVisible();
+				await expect(relaunched.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 				const version = await runningVersion(relaunched).getAttribute('content');
 				await relaunched.close();
 				return version;

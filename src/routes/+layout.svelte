@@ -2,6 +2,9 @@
 	import '#lib/styles/global.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { version } from '#lib/version.js';
+	import BottomBar from '#lib/components/BottomBar.svelte';
+	import MenuSheet from '#lib/components/MenuSheet.svelte';
+	import { openSheetName } from '#lib/navigation/navigation.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -14,4 +17,25 @@
 	<meta name="version" content={version} />
 </svelte:head>
 
-{@render children()}
+<div class="app">
+	<div class="scroll">
+		{@render children()}
+	</div>
+	<BottomBar />
+</div>
+
+{#if openSheetName() === 'menu'}
+	<MenuSheet />
+{/if}
+
+<style>
+	.app {
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+	}
+	.scroll {
+		flex: 1;
+		overflow-y: auto;
+	}
+</style>

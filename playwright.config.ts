@@ -22,9 +22,12 @@ export default defineConfig({
 		{ name: 'chromium', use: { browserName: 'chromium', ...phone } },
 		{ name: 'firefox', use: { browserName: 'firefox', ...phone } }
 	],
-	// Tests run against the built app on the Node server, as in production.
+	// Tests run against the built app on the Node server, as in production. The server
+	// starts as in the container (scripts/start.js: migrations, then the server), against
+	// an empty in-memory PGlite database served over the Postgres protocol.
 	webServer: {
-		command: 'pnpm build && node build',
+		command:
+			'pnpm build && pglite-server --db=memory:// --port=0 --max-connections=10 --include-database-url --run "node scripts/start.js"',
 		port,
 		env: { PORT: String(port) },
 		reuseExistingServer: false

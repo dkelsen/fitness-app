@@ -21,3 +21,78 @@ test('sign in → Settings shows the email and the menu shows SIGNED IN', async 
 		page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings' })
 	).not.toContainText('NOT SIGNED IN');
 });
+
+const signOutSheet = (page: Page) => page.getByRole('dialog', { name: 'Sign out?' });
+
+async function openSignOutSheet(page: Page) {
+	await signIn(page);
+	await account(page).getByRole('button', { name: 'Sign out' }).click();
+	await expect(signOutSheet(page)).toBeVisible();
+	await expect(signOutSheet(page)).toContainText(
+		'Your data stays on this phone. It stops syncing until you sign in again.'
+	);
+}
+
+test('sign out → confirmation sheet → signed out', async ({ page }) => {
+	await openSignOutSheet(page);
+
+	await signOutSheet(page).getByRole('button', { name: 'Sign out' }).click();
+
+	await expect(signOutSheet(page)).toBeHidden();
+	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+	// The server ended the session too.
+	await page.reload();
+	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
+});
+
+test('Cancel on the sign-out sheet keeps the session', async ({ page }) => {
+	await openSignOutSheet(page);
+
+	await signOutSheet(page).getByRole('button', { name: 'Cancel' }).click();
+
+	await expect(signOutSheet(page)).toBeHidden();
+	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
+});
+
+test('back with the sign-out sheet open closes it and Settings stays', async ({ page }) => {
+	await openSignOutSheet(page);
+
+	await page.goBack();
+
+	await expect(signOutSheet(page)).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
+});
+
+test('no email-and-password or sign-up route exists', async ({ page, request }) => {
+	for (const path of ['/api/auth/sign-up/email', '/api/auth/sign-in/email']) {
+		const response = await request.post(path, {
+			data: { email: OWNER_EMAIL, password: 'a-password-123', name: 'Someone' }
+		});
+		expect(response.status(), path).toBe(404);
+	}
+	for (const path of ['/sign-up', '/signup', '/register', '/sign-in', '/login']) {
+		// The service worker may answer with the app shell, so check what the page shows.
+		await page.goto(path);
+		await expect(page.getByRole('heading', { level: 1, name: '404' }), path).toBeVisible();
+		await expect(page.getByRole('textbox'), path).toHaveCount(0);
+	}
+});
+
+test('every page works signed out, with no redirect to sign in', async ({ page }) => {
+	for (const [path, title] of [
+		['/', 'Today'],
+		['/programs', 'Programs'],
+		['/exercises', 'Exercises'],
+		['/history', 'History'],
+		['/settings', 'Settings']
+	]) {
+		await page.goto(path);
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect(page).toHaveURL(path);
+	}
+	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+});

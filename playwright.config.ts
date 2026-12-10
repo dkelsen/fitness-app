@@ -57,7 +57,10 @@ export default defineConfig({
 				GOOGLE_CLIENT_ID: 'test-client-id',
 				GOOGLE_CLIENT_SECRET: 'test-client-secret',
 				BETTER_AUTH_SECRET: 'e2e-secret-that-is-at-least-32-characters-long',
-				ALLOWED_EMAIL: OWNER_EMAIL
+				ALLOWED_EMAIL: OWNER_EMAIL,
+				// One database connection: PGlite's socket server mixes up queries that
+				// arrive on several connections at once (seen with parallel sign-ins).
+				PGMAX: '1'
 			},
 			reuseExistingServer: false
 		}

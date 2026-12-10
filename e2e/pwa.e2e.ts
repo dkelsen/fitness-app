@@ -1,4 +1,34 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Waits until the service worker is active and controls the page. */
+async function waitForServiceWorker(page: Page) {
+	await page.waitForFunction(async () => {
+		const registration = await navigator.serviceWorker.ready;
+		return !!navigator.serviceWorker.controller && registration.active?.state === 'activated';
+	});
+}
+
+async function loadedFonts(page: Page) {
+	return page.evaluate(async () => {
+		await document.fonts.ready;
+		return [...document.fonts]
+			.filter((font) => font.status === 'loaded')
+			.map((font) => font.family.replaceAll('"', ''));
+	});
+}
+
+test('FitAlly opens offline with its fonts after the first visit', async ({ page, context }) => {
+	await page.goto('/');
+	await waitForServiceWorker(page);
+
+	await context.setOffline(true);
+	await page.reload();
+
+	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+	expect(await loadedFonts(page)).toEqual(
+		expect.arrayContaining(['Space Grotesk', 'JetBrains Mono'])
+	);
+});
 
 type ManifestIcon = { src: string; sizes: string; type: string; purpose?: string };
 

@@ -1,0 +1,24 @@
+/*
+ * FitAlly design tokens. Dark only. Values come from spec #19 ("Design values").
+ * Use these custom properties in components; never hard-code a colour.
+ */
+:root {
+	color-scheme: dark;
+
+	--bg: #0e0f11;
+	--surface: #17191d;
+	--raised: #1f2227;
+	--ink: #ededed;
+	--muted: #8b8f98;
+	--dim: #4a4e57;
+	--line: #2a2d33;
+	--accent: #c6f432;
+	--accent-ink: #0e0f11;
+	--danger: #ff5d5d;
+
+	--radius: 6px;
+
+	/* Space Grotesk for text; JetBrains Mono for numbers and small labels. */
+	--font-ui: 'Space Grotesk', sans-serif;
+	--font-num: 'JetBrains Mono', monospace;
+}

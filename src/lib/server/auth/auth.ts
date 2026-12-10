@@ -38,12 +38,13 @@ const EMAIL_AND_PASSWORD_PATHS = [
 	'/change-email'
 ];
 
-/** The `error` the client finds on Settings after a refused sign-in. */
-export const ACCOUNT_NOT_ALLOWED = 'ACCOUNT_NOT_ALLOWED';
+/** The `error` Settings finds after a refused sign-in (src/routes/settings/+page.svelte). */
+const ACCOUNT_NOT_ALLOWED = 'ACCOUNT_NOT_ALLOWED';
 
 export function createAuth(options: AuthOptions) {
 	const allowed = options.allowedEmail.trim().toLowerCase();
-	const refuseOthers = (email: string) => {
+	// eslint-disable-next-line @typescript-eslint/require-await -- the hooks must return a promise
+	const refuseOthers = async (email: string) => {
 		if (email.toLowerCase() !== allowed) {
 			throw new APIError('FORBIDDEN', {
 				code: ACCOUNT_NOT_ALLOWED,
@@ -80,9 +81,7 @@ export function createAuth(options: AuthOptions) {
 		databaseHooks: {
 			user: {
 				create: {
-					before: async (user) => {
-						refuseOthers(user.email);
-					}
+					before: (user) => refuseOthers(user.email)
 				}
 			},
 			// A user row from before ALLOWED_EMAIL changed gets no new session either.
@@ -93,7 +92,7 @@ export function createAuth(options: AuthOptions) {
 							.select({ email: schema.user.email })
 							.from(schema.user)
 							.where(eq(schema.user.id, session.userId));
-						refuseOthers(user?.email ?? '');
+						await refuseOthers(user?.email ?? '');
 					}
 				}
 			}

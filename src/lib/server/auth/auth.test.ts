@@ -67,6 +67,15 @@ describe('allow-list', () => {
 		expect(await userRows('someone.else@example.com')).toHaveLength(0);
 	});
 
+	it('matches the allowed email without regard to capitals', async () => {
+		const app = authFor('New.Owner@Example.com');
+
+		const response = await signIn('NEW.OWNER@example.COM', app);
+
+		expect(errorOf(response)).toBeNull();
+		expect(sessionCookie(response)).toBe(true);
+	});
+
 	it('an existing user with another email gets no session once the allowed email changes', async () => {
 		const first = await signIn('former.owner@example.com', authFor('former.owner@example.com'));
 		expect(sessionCookie(first)).toBe(true);

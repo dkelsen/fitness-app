@@ -19,3 +19,67 @@ test('Today → menu → Programs → back lands on Today', async ({ page }) => 
 	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 });
+
+test('back from Today leaves the app', async ({ page }) => {
+	// A page from another site comes before the app in history, as a home screen would.
+	const elsewhere = 'http://elsewhere.test/';
+	await page.route(elsewhere, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+	await page.goto(elsewhere);
+	await page.goto('/');
+	await pick(page, 'Programs');
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+
+	await page.goBack();
+
+	await expect(page).toHaveURL(elsewhere);
+});
+
+test('back with the menu open closes it and the page stays', async ({ page }) => {
+	await page.goto('/');
+	await pick(page, 'Exercises');
+	await menuButton(page).click();
+	await expect(menu(page)).toBeVisible();
+
+	await page.goBack();
+
+	await expect(menu(page)).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeVisible();
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('picking the current section closes the menu and adds no history entry', async ({ page }) => {
+	await page.goto('/');
+	await pick(page, 'Settings');
+
+	await pick(page, 'Settings');
+
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('the menu shows the current section in lime and the ≡ dot is off', async ({ page }) => {
+	const lime = 'rgb(198, 244, 50)';
+	await page.goto('/');
+	await pick(page, 'History');
+
+	await expect(page.getByRole('button', { name: "Menu, changes can't sync" })).toHaveCount(0);
+	await menuButton(page).click();
+
+	await expect(menu(page).getByRole('button', { name: 'History' })).toHaveCSS('color', lime);
+	for (const other of ['Today', 'Programs', 'Exercises', 'Settings']) {
+		await expect(menu(page).getByRole('button', { name: other })).not.toHaveCSS('color', lime);
+	}
+});
+
+test('Today → Programs → menu → History → back lands on Today', async ({ page }) => {
+	await page.goto('/');
+	await pick(page, 'Programs');
+	await pick(page, 'History');
+
+	await page.goBack();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page).toHaveURL('/');
+});

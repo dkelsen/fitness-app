@@ -1,0 +1,79 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+	signInOverHttp,
+	startFakeGoogle,
+	type FakeGoogle
+} from '../../../../e2e/fake-google/server.js';
+import { createTestDb, type TestDb } from '../db/pglite.js';
+import { createAuth, type Auth } from './auth.js';
+import { redirectGoogleApis } from './google.js';
+
+const ORIGIN = 'http://localhost';
+const ALLOWED_EMAIL = 'owner@example.com';
+
+describe('allow-list', () => {
+	let google: FakeGoogle;
+	let undoRedirect: () => void;
+	let testDb: TestDb;
+	let auth: Auth;
+
+	const authFor = (allowedEmail: string) =>
+		createAuth({
+			db: testDb.db,
+			baseURL: ORIGIN,
+			secret: 'a-test-secret-that-is-long-enough-for-better-auth',
+			googleClientId: 'test-client-id',
+			googleClientSecret: 'test-client-secret',
+			allowedEmail,
+			rateLimit: false
+		});
+
+	beforeAll(async () => {
+		google = await startFakeGoogle();
+		undoRedirect = redirectGoogleApis(google.url);
+		testDb = await createTestDb();
+		auth = authFor(ALLOWED_EMAIL);
+	});
+
+	afterAll(async () => {
+		undoRedirect?.();
+		await google?.close();
+		await testDb?.close();
+	});
+
+	const signIn = (email: string, app = auth) =>
+		signInOverHttp((request) => app.handler(request), ORIGIN, { email });
+
+	const sessionCookie = (response: Response) =>
+		response.headers
+			.getSetCookie()
+			.some((c) => c.includes('session_token=') && !c.includes('Max-Age=0'));
+
+	const errorOf = (response: Response) =>
+		new URL(response.headers.get('location') ?? '', ORIGIN).searchParams.get('error');
+
+	const userRows = async (email: string) =>
+		(await testDb.client.query('select id from "user" where lower(email) = lower($1)', [email]))
+			.rows;
+
+	it('a rejected email creates no user row and gets no session', async () => {
+		const response = await signIn('someone.else@example.com');
+
+		expect(response.status).toBe(302);
+		const location = new URL(response.headers.get('location') ?? '', ORIGIN);
+		expect(location.pathname).toBe('/settings');
+		expect(location.searchParams.get('error')).toBe('ACCOUNT_NOT_ALLOWED');
+		expect(sessionCookie(response)).toBe(false);
+		expect(await userRows('someone.else@example.com')).toHaveLength(0);
+	});
+
+	it('an existing user with another email gets no session once the allowed email changes', async () => {
+		const first = await signIn('former.owner@example.com', authFor('former.owner@example.com'));
+		expect(sessionCookie(first)).toBe(true);
+
+		const again = await signIn('former.owner@example.com');
+
+		expect(errorOf(again)).toBe('ACCOUNT_NOT_ALLOWED');
+		expect(sessionCookie(again)).toBe(false);
+	});
+});

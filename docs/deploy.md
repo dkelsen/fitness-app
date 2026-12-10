@@ -95,12 +95,15 @@ The server reads its configuration from environment variables. `.env.example` li
    | Variable               | Value                                                                                                  |
    | ---------------------- | ------------------------------------------------------------------------------------------------------ |
    | `ORIGIN`               | The public URL of the app, with `https://` and no trailing slash, for example `https://<your domain>`. |
+   | `ALLOWED_EMAIL`        | The email of your Google account. It is the only account that can sign in. Capitals do not matter.     |
    | `GOOGLE_CLIENT_ID`     | The client ID from "Create the Google OAuth client".                                                   |
    | `GOOGLE_CLIENT_SECRET` | The client secret from "Create the Google OAuth client".                                               |
    | `BETTER_AUTH_SECRET`   | A new random value. Make one with `openssl rand -base64 32`.                                           |
    | `DATABASE_URL`         | The internal connection URL from "Create the Postgres database".                                       |
 
    The server signs the sign-in cookies with `BETTER_AUTH_SECRET`. Keep it secret. If you change it, everyone is signed out.
+
+   Every other Google account is refused: it sees "This account can't sync here", and the server stores nothing for it. If you change `ALLOWED_EMAIL`, the old account can no longer sign in.
 
 4. Click "Save".
 

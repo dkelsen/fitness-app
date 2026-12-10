@@ -3,7 +3,9 @@
 // This file takes every setting as an argument and imports nothing from SvelteKit, so the
 // Better Auth CLI and Vitest can load it too. The app's instance is in ./index.ts.
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { eq } from 'drizzle-orm';
 import { schema, type Db } from '../db/index.js';
 
 export interface AuthOptions {
@@ -14,6 +16,8 @@ export interface AuthOptions {
 	secret: string;
 	googleClientId: string;
 	googleClientSecret: string;
+	/** The one Google account that may sign in (ALLOWED_EMAIL). Any capitals. */
+	allowedEmail: string;
 	/** Off only in tests, which sign in many times in a row from one address. */
 	rateLimit?: boolean;
 }
@@ -34,7 +38,19 @@ const EMAIL_AND_PASSWORD_PATHS = [
 	'/change-email'
 ];
 
+/** The `error` the client finds on Settings after a refused sign-in. */
+export const ACCOUNT_NOT_ALLOWED = 'ACCOUNT_NOT_ALLOWED';
+
 export function createAuth(options: AuthOptions) {
+	const allowed = options.allowedEmail.trim().toLowerCase();
+	const refuseOthers = (email: string) => {
+		if (email.toLowerCase() !== allowed) {
+			throw new APIError('FORBIDDEN', {
+				code: ACCOUNT_NOT_ALLOWED,
+				message: "This account can't sync here"
+			});
+		}
+	};
 	return betterAuth({
 		baseURL: options.baseURL,
 		secret: options.secret,
@@ -57,7 +73,31 @@ export function createAuth(options: AuthOptions) {
 		advanced: { ipAddress: { ipAddressHeaders: ['x-forwarded-for'] } },
 		// A failed sign-in without its own error page (for example a stale callback)
 		// lands on Settings.
-		onAPIError: { errorURL: '/settings' }
+		onAPIError: { errorURL: '/settings' },
+		// Only the owner's account can sign in. Any other Google account is refused before
+		// its user row exists, so the database only ever holds the owner. The callback then
+		// sends the browser to Settings with ?error=ACCOUNT_NOT_ALLOWED.
+		databaseHooks: {
+			user: {
+				create: {
+					before: async (user) => {
+						refuseOthers(user.email);
+					}
+				}
+			},
+			// A user row from before ALLOWED_EMAIL changed gets no new session either.
+			session: {
+				create: {
+					before: async (session) => {
+						const [user] = await options.db
+							.select({ email: schema.user.email })
+							.from(schema.user)
+							.where(eq(schema.user.id, session.userId));
+						refuseOthers(user?.email ?? '');
+					}
+				}
+			}
+		}
 	});
 }
 

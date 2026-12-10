@@ -14,6 +14,22 @@ test('Today says there is no Program yet and links to Programs', async ({ page }
 	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
 });
 
+test('only Today shows the FitAlly label above its content', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.getByRole('main').getByText('FitAlly', { exact: true })).toBeVisible();
+
+	for (const [path, title] of [
+		['/programs', 'Programs'],
+		['/exercises', 'Exercises'],
+		['/history', 'History'],
+		['/settings', 'Settings']
+	]) {
+		await page.goto(path);
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect(page.getByRole('main').getByText('FitAlly', { exact: true }), path).toHaveCount(0);
+	}
+});
+
 const emptyCards = [
 	{
 		path: '/programs',

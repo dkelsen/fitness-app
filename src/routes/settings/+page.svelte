@@ -28,7 +28,6 @@
 </script>
 
 <main>
-	<div class="label">FitAlly</div>
 	<h1 class="title">Settings</h1>
 
 	<Group title="Account & sync">

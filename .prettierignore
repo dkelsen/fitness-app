@@ -1,0 +1,14 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Agent skills, installed from upstream and kept as published
+/.agents/
+/.claude/
+/skills-lock.json

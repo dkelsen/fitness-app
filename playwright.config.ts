@@ -1,0 +1,32 @@
+import { defineConfig } from '@playwright/test';
+
+// Set E2E_PORT to run several checkouts side by side.
+const port = Number(process.env.E2E_PORT ?? 4173);
+
+// An Android phone-sized screen (Pixel 7). Both browsers use it. Playwright's Firefox
+// has no mobile emulation (`isMobile`), so neither project uses it.
+const phone = {
+	viewport: { width: 412, height: 915 },
+	deviceScaleFactor: 2.625,
+	hasTouch: true
+};
+
+export default defineConfig({
+	testDir: 'e2e',
+	testMatch: '**/*.e2e.ts',
+	forbidOnly: !!process.env.CI,
+	retries: process.env.CI ? 1 : 0,
+	reporter: process.env.CI ? [['github'], ['list']] : 'list',
+	use: { baseURL: `http://localhost:${port}` },
+	projects: [
+		{ name: 'chromium', use: { browserName: 'chromium', ...phone } },
+		{ name: 'firefox', use: { browserName: 'firefox', ...phone } }
+	],
+	// Tests run against the built app on the Node server, as in production.
+	webServer: {
+		command: 'pnpm build && node build',
+		port,
+		env: { PORT: String(port) },
+		reuseExistingServer: false
+	}
+});

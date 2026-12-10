@@ -32,6 +32,26 @@ const emptyCards = [
 	}
 ];
 
+test('Settings shows the signed-out account and the way to sign in', async ({ page }) => {
+	await page.goto('/settings');
+
+	const account = page.getByRole('region', { name: 'Account & sync' });
+	await expect(account.getByText('Not signed in', { exact: true })).toBeVisible();
+	await expect(account.getByText('YOUR DATA STAYS ON THIS PHONE', { exact: true })).toBeVisible();
+	await expect(account.getByText('LOCAL', { exact: true })).toBeVisible();
+	await expect(account.getByRole('button', { name: 'Sign in with Google to sync' })).toBeVisible();
+});
+
+test('Settings shows the version and build date', async ({ page }) => {
+	await page.goto('/settings');
+
+	const about = page.getByRole('region', { name: 'About' });
+	await expect(about.getByText('Version', { exact: true })).toBeVisible();
+	// The webServer builds with APP_VERSION and APP_BUILD_DATE (see playwright.config.ts).
+	await expect(about.getByText('e2e1234', { exact: true })).toBeVisible();
+	await expect(about.getByText('BUILT 9 DEC 2026', { exact: true })).toBeVisible();
+});
+
 for (const { path, title, text } of emptyCards) {
 	test(`${path} shows its empty card`, async ({ page }) => {
 		await page.goto(path);

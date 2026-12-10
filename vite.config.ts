@@ -4,10 +4,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 // The short commit SHA in production builds; "dev" when APP_VERSION is not set.
 const appVersion = process.env.APP_VERSION || 'dev';
+// When the app was built, as an ISO date. The Dockerfile sets APP_BUILD_DATE; otherwise now.
+const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
 
 export default defineConfig({
 	define: {
-		__APP_VERSION__: JSON.stringify(appVersion)
+		__APP_VERSION__: JSON.stringify(appVersion),
+		__APP_BUILD_DATE__: JSON.stringify(appBuildDate)
 	},
 	plugins: [
 		sveltekit({

@@ -27,7 +27,13 @@ export default defineConfig({
 		command: 'pnpm build && node build',
 		port,
 		// E2E_ROUTES turns on pages that exist only for tests (src/routes/programs/test-deep).
-		env: { PORT: String(port), E2E_ROUTES: '1' },
+		// APP_VERSION and APP_BUILD_DATE fix what Settings > About shows (see vite.config.ts).
+		env: {
+			PORT: String(port),
+			E2E_ROUTES: '1',
+			APP_VERSION: 'e2e1234',
+			APP_BUILD_DATE: '2026-12-09T23:30:00Z'
+		},
 		reuseExistingServer: false
 	}
 });

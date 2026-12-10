@@ -53,7 +53,7 @@ test('Settings shows the version and build date', async ({ page }) => {
 });
 
 for (const path of ['/', '/programs', '/exercises', '/history', '/settings']) {
-	test(`${path} has no way to start a session yet`, async ({ page }) => {
+	test(`${path} has no way to start a Workout Session yet`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page.getByRole('main')).toBeVisible();
 

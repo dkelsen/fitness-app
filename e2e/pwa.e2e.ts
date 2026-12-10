@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { VERSION_BUILDS } from './global-setup.js';
+import { waitForServiceWorker } from './service-worker.js';
 
 async function freePort() {
 	const server = createServer().listen(0);
@@ -29,14 +30,6 @@ async function serve(dir: string, port: number) {
 		child.kill();
 		await once(child, 'exit');
 	};
-}
-
-/** Waits until the service worker is active and controls the page. */
-async function waitForServiceWorker(page: Page) {
-	await page.waitForFunction(async () => {
-		const registration = await navigator.serviceWorker.ready;
-		return !!navigator.serviceWorker.controller && registration.active?.state === 'activated';
-	});
 }
 
 async function loadedFonts(page: Page) {

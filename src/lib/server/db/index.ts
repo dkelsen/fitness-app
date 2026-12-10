@@ -11,8 +11,12 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 /** The folder with the Drizzle migrations, relative to the project root. */
 export const migrationsFolder = 'drizzle';
 
-/** Connects to Postgres at `url` (the `DATABASE_URL`) with postgres.js. */
+/**
+ * Connects to Postgres at `url` (the `DATABASE_URL`) with postgres.js. The pool holds up to
+ * 10 connections. The end-to-end tests set PGMAX=1: PGlite's socket server mixes up
+ * queries that arrive on several connections at once.
+ */
 export function createPostgresDb(url: string): { db: Db; close: () => Promise<void> } {
-	const client = postgres(url, { max: 10, onnotice: () => {} });
+	const client = postgres(url, { onnotice: () => {} });
 	return { db: drizzle(client, { schema }), close: () => client.end() };
 }

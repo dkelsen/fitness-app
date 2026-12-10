@@ -5,7 +5,6 @@
 	import Row from '#lib/components/settings/Row.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 
-	// Sign-in is wired up in #29.
 	let { onsignin }: { onsignin?: () => void } = $props();
 </script>
 

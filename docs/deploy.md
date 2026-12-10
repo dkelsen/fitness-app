@@ -30,6 +30,30 @@ If the build folder has no `.git` folder, the build stops with an error. This ha
 docker build --build-arg APP_VERSION="$(git rev-parse --short=7 HEAD)" -t fitally .
 ```
 
+## Create the Google OAuth client
+
+FitAlly uses Google sign-in. Sign-in is only needed to sync. Google must know the app before it lets anyone sign in to it. An OAuth client is the record of the app at Google. It has a client ID and a client secret.
+
+You need the domain of the app, for example `fitally.example.com`. In the steps, `<your domain>` means this domain.
+
+1. Open the Google Cloud console at https://console.cloud.google.com and sign in.
+2. Create a project. Name it `FitAlly`. Make sure that the new project is selected at the top of the page.
+3. Open "Google Auth Platform". (In older versions of the console, this is "APIs & Services", then "OAuth consent screen".) Click "Get started".
+4. Fill in the consent screen. This is the page that Google shows when you sign in:
+   - App name: `FitAlly`.
+   - User support email: your email.
+   - Audience: "External".
+   - Contact information: your email.
+   - Agree to the policy, then click "Create".
+5. Open "Audience". Click "Publish app" and confirm. FitAlly asks only for your email and basic profile, so Google does not need to review the app. (If you keep the app in "Testing" instead, add your Google account under "Test users".)
+6. Open "Clients". Click "Create client".
+7. Set "Application type" to "Web application". Name it `FitAlly`.
+8. Under "Authorized JavaScript origins", add `https://<your domain>`.
+9. Under "Authorized redirect URIs", add `https://<your domain>/api/auth/callback/google`. It must match exactly, with `https://` and no trailing slash.
+10. Click "Create". Copy the client ID and the client secret, and keep them in your password manager. Google can show the secret only once. You use them as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in "Set the environment variables".
+
+If you change the domain later, change the two URLs in the client too. Otherwise Google shows the error `redirect_uri_mismatch` when you sign in.
+
 ## Create the Dokploy app
 
 You need a Dokploy server and a domain name that points to it.
@@ -65,9 +89,22 @@ Migrations only add tables and columns. They never drop or rename anything. So t
 The server reads its configuration from environment variables. `.env.example` lists each variable with a one-line description.
 
 1. Open the "Environment" tab of the `fitally` application in Dokploy.
-2. Add each variable from `.env.example` with its real value. Do not add `E2E_ROUTES`: it is for tests only. Do not add the variables of the backup service. They go in "Set up the nightly backups".
-3. Set `ORIGIN` to the public URL of the app, with `https://` and no trailing slash.
+2. Add each variable from `.env.example` with its real value. Do not add the variables of the backup service. They go in "Set up the nightly backups". Do not add `E2E_ROUTES` or `GOOGLE_FAKE_URL`: they are for tests only. If `GOOGLE_FAKE_URL` is set, sign-in does not use the real Google. When `ORIGIN` starts with `https://`, the server refuses to sign anyone in while it is set.
+3. Set these variables:
+
+   | Variable               | Value                                                                                                  |
+   | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+   | `ORIGIN`               | The public URL of the app, with `https://` and no trailing slash, for example `https://<your domain>`. |
+   | `GOOGLE_CLIENT_ID`     | The client ID from "Create the Google OAuth client".                                                   |
+   | `GOOGLE_CLIENT_SECRET` | The client secret from "Create the Google OAuth client".                                               |
+   | `BETTER_AUTH_SECRET`   | A new random value. Make one with `openssl rand -base64 32`.                                           |
+   | `DATABASE_URL`         | The internal connection URL from "Create the Postgres database".                                       |
+
+   The server signs the sign-in cookies with `BETTER_AUTH_SECRET`. Keep it secret. If you change it, everyone is signed out.
+
 4. Click "Save".
+
+The app starts without the sign-in variables. When a variable is missing, sign-in fails and the logs show `<name> is not set`.
 
 Do not put real values in `.env.example` or in this file. `.dockerignore` keeps any `.env` file out of the image.
 

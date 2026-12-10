@@ -2,8 +2,17 @@
 <script lang="ts">
 	import Group from '#lib/components/settings/Group.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
+	import MessageSheet from '#lib/components/MessageSheet.svelte';
+	import { session, signIn, signOut } from '#lib/auth/session.svelte.js';
+	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { builtOn, version } from '#lib/version.js';
+	import SignedIn from './SignedIn.svelte';
 	import SignedOut from './SignedOut.svelte';
+
+	async function confirmSignOut() {
+		await signOut();
+		await closeSheet();
+	}
 </script>
 
 <main>
@@ -11,7 +20,11 @@
 	<h1 class="title">Settings</h1>
 
 	<Group title="Account & sync">
-		<SignedOut />
+		{#if session.email}
+			<SignedIn email={session.email} onsignout={() => void openSheet('signout')} />
+		{:else}
+			<SignedOut onsignin={() => void signIn()} />
+		{/if}
 	</Group>
 
 	<Group title="About">
@@ -20,6 +33,16 @@
 		</Row>
 	</Group>
 </main>
+
+{#if openSheetName() === 'signout'}
+	<MessageSheet
+		title="Sign out?"
+		text="Your data stays on this phone. It stops syncing until you sign in again."
+	>
+		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
+		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
+	</MessageSheet>
+{/if}
 
 <style>
 	main {

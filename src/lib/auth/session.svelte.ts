@@ -2,11 +2,35 @@
 //
 // Sign-in is only needed to sync. Nothing here sends anyone to a sign-in page: signed
 // out is a normal state.
+//
+// The last known state is kept on the device, so it shows at once, even offline. Losing
+// signal never makes the owner look signed out. The server's answer replaces it.
 import { createAuthClient } from 'better-auth/client';
 
 const client = createAuthClient();
 
-let email = $state<string | null>(null);
+/** Where the last known state lives: the email, or nothing when signed out. */
+const STORAGE_KEY = 'fitally.session.email';
+
+function readCachedEmail(): string | null {
+	try {
+		return localStorage.getItem(STORAGE_KEY);
+	} catch {
+		return null;
+	}
+}
+
+function setEmail(value: string | null) {
+	email = value;
+	try {
+		if (value === null) localStorage.removeItem(STORAGE_KEY);
+		else localStorage.setItem(STORAGE_KEY, value);
+	} catch {
+		// Storage is off or full: the state still holds until the app closes.
+	}
+}
+
+let email = $state<string | null>(readCachedEmail());
 
 export const session = {
 	/** The signed-in account's email, or null when signed out. */
@@ -23,7 +47,7 @@ export async function refreshSession(): Promise<void> {
 	try {
 		const { data, error } = await client.getSession();
 		if (error) return;
-		email = data?.user.email ?? null;
+		setEmail(data?.user.email ?? null);
 	} catch {
 		// Offline: keep what we have.
 	}
@@ -40,5 +64,5 @@ export async function signIn(): Promise<void> {
 
 export async function signOut(): Promise<void> {
 	const { error } = await client.signOut();
-	if (!error) email = null;
+	if (!error) setEmail(null);
 }

@@ -2,8 +2,9 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import { currentSection, goToSection, type Section } from '#lib/navigation/navigation.js';
+	import { session } from '#lib/auth/session.svelte.js';
 
-	// The right-hand text is placeholder state until the data and sign-in exist.
+	// The right-hand text is placeholder state until the data exists.
 	const big: { section: Section; label: string; note: string }[] = [
 		{ section: 'today', label: 'Today', note: 'no Program' },
 		{ section: 'programs', label: 'Programs', note: '0' },
@@ -32,7 +33,7 @@
 				aria-current={current === 'settings' ? 'page' : undefined}
 				onclick={() => goToSection('settings')}
 			>
-				Settings<span class="note">NOT SIGNED IN</span>
+				Settings<span class="note">{session.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
 			</button>
 		</div>
 	</nav>

@@ -73,6 +73,42 @@ test('the menu shows the current section in lime and the ≡ dot is off', async 
 	}
 });
 
+/** Goes one level deeper inside Programs, to a page that exists only in tests. */
+async function goDeepInPrograms(page: Page) {
+	// No real page links deeper yet, so add a link and follow it as a user would.
+	await page.evaluate(() => {
+		const link = document.createElement('a');
+		link.href = '/programs/test-deep';
+		link.textContent = 'Deeper';
+		document.querySelector('main')!.append(link);
+	});
+	await page.getByRole('link', { name: 'Deeper' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
+}
+
+test('picking a section from deep inside another lands at its top', async ({ page }) => {
+	await page.goto('/');
+	await pick(page, 'Programs');
+	await goDeepInPrograms(page);
+
+	await pick(page, 'History');
+
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('picking the section you are deep inside lands at its top', async ({ page }) => {
+	await page.goto('/');
+	await pick(page, 'Programs');
+	await goDeepInPrograms(page);
+
+	await pick(page, 'Programs');
+
+	await expect(page).toHaveURL('/programs');
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
 test('Today → Programs → menu → History → back lands on Today', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');

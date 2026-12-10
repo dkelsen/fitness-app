@@ -26,7 +26,8 @@ export default defineConfig({
 	webServer: {
 		command: 'pnpm build && node build',
 		port,
-		env: { PORT: String(port) },
+		// E2E_ROUTES turns on pages that exist only for tests (src/routes/programs/test-deep).
+		env: { PORT: String(port), E2E_ROUTES: '1' },
 		reuseExistingServer: false
 	}
 });

@@ -89,7 +89,7 @@ Migrations only add tables and columns. They never drop or rename anything. So t
 The server reads its configuration from environment variables. `.env.example` lists each variable with a one-line description.
 
 1. Open the "Environment" tab of the `fitally` application in Dokploy.
-2. Add each variable from `.env.example` with its real value. Do not add `E2E_ROUTES` or `GOOGLE_FAKE_URL`: they are for tests only. If `GOOGLE_FAKE_URL` is set, sign-in does not use the real Google. When `ORIGIN` starts with `https://`, the server refuses to sign anyone in while it is set.
+2. Add each variable from `.env.example` with its real value. Do not add the variables of the backup service. They go in "Set up the nightly backups". Do not add `E2E_ROUTES` or `GOOGLE_FAKE_URL`: they are for tests only. If `GOOGLE_FAKE_URL` is set, sign-in does not use the real Google. When `ORIGIN` starts with `https://`, the server refuses to sign anyone in while it is set.
 3. Set these variables:
 
    | Variable               | Value                                                                                                  |
@@ -107,6 +107,96 @@ The server reads its configuration from environment variables. `.env.example` li
 The app starts without the sign-in variables. When a variable is missing, sign-in fails and the logs show `<name> is not set`.
 
 Do not put real values in `.env.example` or in this file. `.dockerignore` keeps any `.env` file out of the image.
+
+## Set up the nightly backups
+
+Every night, a backup job dumps the database, encrypts the dump, and uploads it to a Cloudflare R2 bucket. R2 is the object storage of Cloudflare, with an S3-compatible API.
+
+The job encrypts each dump with an age public key. age is a small tool for file encryption. Only the matching private key can decrypt the backups. The private key never goes on the server. So a person who gets into the server or the bucket cannot read the backups.
+
+The job is `scripts/backup.sh`. It runs in a small backup service that Dokploy builds from `backup.Dockerfile`. The backup service does not run the app.
+
+Dokploy also has built-in database backups. They can encrypt, but with a key that Dokploy keeps on the server. So FitAlly does not use them.
+
+### Create the R2 bucket
+
+1. Log in to the Cloudflare dashboard. Open "R2 Object Storage".
+2. Click "Create bucket". Name it, for example `fitally-backups`.
+3. Under "Location", select "Specify jurisdiction", then "European Union". You cannot change the jurisdiction later.
+4. Click "Create bucket".
+5. Open the bucket. Go to "Settings", then "Object Lifecycle Rules". Click "Add rule".
+6. Name the rule `expire-30d`. Apply it to all objects. Set it to delete objects 30 days after upload. Click "Save".
+
+R2 now deletes each backup 30 days after the upload, usually within one more day. The job itself deletes nothing.
+
+You can also do steps 2 to 6 with Wrangler, the command-line tool of Cloudflare:
+
+```sh
+npx wrangler r2 bucket create fitally-backups --jurisdiction eu
+npx wrangler r2 bucket lifecycle add fitally-backups expire-30d --expire-days 30 --jurisdiction eu
+```
+
+### Make an R2 API token
+
+1. In "R2 Object Storage", click "Manage API tokens", then "Create API token".
+2. Set the permission to "Object Read & Write".
+3. Limit the token to the backup bucket only.
+4. Click "Create". Copy the "Access Key ID" and the "Secret Access Key". Cloudflare shows the secret only once.
+5. Copy your "Account ID". It is on the R2 overview page.
+
+### Make the encryption key pair
+
+Make the key pair on your own computer, not on the server.
+
+1. Install age. For example, run `brew install age` on macOS or `apt install age` on Debian and Ubuntu.
+2. Run this command:
+
+   ```sh
+   age-keygen -o fitally-backup.key
+   ```
+
+3. The command prints `Public key: age1...`. Copy the public key. You use it as `AGE_RECIPIENT`.
+4. Keep `fitally-backup.key` in your password manager. Also keep one offline copy, for example on a USB drive in a safe place.
+
+`fitally-backup.key` is the private key. Do not put it on the server, in Dokploy, or in the repository. If you lose it, nobody can restore the backups.
+
+If you need the public key again, run `age-keygen -y fitally-backup.key`.
+
+### Create the backup service
+
+1. In Dokploy, open the project of the `fitally` application.
+2. Click "Create Service", then "Application". Name it `fitally-backup`.
+3. On the "General" tab, select "GitHub" as the provider. Select the repository `dkelsen/fitness-app` and the branch `main`.
+4. Under "Build Type", select "Dockerfile". Set the Dockerfile path to `backup.Dockerfile`.
+5. Do not add a domain. The backup service has no web page.
+6. On the "General" tab, in the "Deploy Settings" card, turn off the "Autodeploy" switch.
+7. On the "Environment" tab, add the variables in the table below. Click "Save".
+8. Click "Deploy".
+
+| Variable               | Value                                                                     |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`         | The same internal connection URL as the `fitally` application             |
+| `AGE_RECIPIENT`        | The public key from "Make the encryption key pair". It starts with `age1` |
+| `R2_ACCOUNT_ID`        | Your Cloudflare account ID                                                |
+| `R2_ACCESS_KEY_ID`     | The access key ID of the R2 API token                                     |
+| `R2_SECRET_ACCESS_KEY` | The secret access key of the R2 API token                                 |
+| `R2_BUCKET`            | The name of the bucket, for example `fitally-backups`                     |
+
+`.env.example` also lists these variables. The `fitally` application does not need them.
+
+The backup service does not deploy by itself. If a pull request changes `scripts/backup.sh` or `backup.Dockerfile`, click "Deploy" on `fitally-backup` after the merge.
+
+### Run the job every night
+
+1. Open the `fitally-backup` application in Dokploy. Go to the "Schedules" tab.
+2. Add a schedule. Name it `nightly backup`.
+3. Set the cron expression to `0 3 * * *`. This runs the job at 03:00 every day. Set the time zone to your own time zone.
+4. Set the shell to `bash` and the command to `backup`.
+5. Save the schedule.
+6. Run the schedule once by hand. Open its logs and make sure that the last line is `uploaded postgres/fitally-<date and time>.dump.age`.
+7. In the Cloudflare dashboard, open the bucket. Make sure that the file is in the `postgres/` folder.
+
+If the job fails, it stops with an error and uploads nothing. The log shows the cause, for example `backup failed: R2_BUCKET is not set`.
 
 ## Add the Actions secrets
 
@@ -136,3 +226,92 @@ Dokploy can deploy each push to `main` by itself. That deploy does not wait for 
 1. Push a commit to `main`, or merge a pull request.
 2. On GitHub, open the "Actions" tab. Make sure that the "Deploy to Dokploy" job passes.
 3. Open `https://<your domain>/api/health`. Make sure that `version` is the short SHA of the commit on `main`.
+
+## Install the app on Android
+
+FitAlly is a progressive web app (PWA). You install it from the browser, not from an app store. After you install it, it opens in its own window, with no browser bar.
+
+### With Firefox
+
+1. Open Firefox on the phone. Go to `https://<your domain>`.
+2. Tap the menu button (three dots).
+3. Tap "Add app to Home screen". In older versions of Firefox, the item is "Install".
+4. Tap "Add". If Android asks where to put the icon, accept the default.
+5. Open FitAlly from the home screen. Make sure that it opens with no browser bar.
+
+### With Chrome
+
+1. Open Chrome on the phone. Go to `https://<your domain>`.
+2. Tap the menu button (three dots).
+3. Tap "Add to home screen", then "Install".
+4. Open FitAlly from the home screen. Make sure that it opens with no browser bar.
+
+## Restore a backup into an empty database
+
+Use this procedure after a data loss, and once as a test. You need these things:
+
+- The private key file `fitally-backup.key`
+- age and `pg_restore` of Postgres 18 on your computer
+- SSH access to the Dokploy server
+
+### Get the backup and decrypt it
+
+Do these steps on your own computer.
+
+1. In the Cloudflare dashboard, open the backup bucket, then the `postgres/` folder.
+2. Download the backup that you want, for example the newest one. Its name is `fitally-<date and time>.dump.age`.
+3. Decrypt it:
+
+   ```sh
+   age --decrypt --identity fitally-backup.key --output fitally.dump fitally-<date and time>.dump.age
+   ```
+
+4. Make sure that the dump has the tables:
+
+   ```sh
+   pg_restore --list fitally.dump
+   ```
+
+`fitally.dump` holds all your data without encryption. Delete it when you finish.
+
+### Make an empty database
+
+1. In Dokploy, open the project of the `fitally` application.
+2. Click "Create Service", then "Database". Select "PostgreSQL" with version 18.
+3. Name it `fitally-db-restore`. Set the database name to `fitally` and the user to `fitally`. Use a new long random password.
+4. Click "Create", then click "Deploy". Do not start the `fitally` application on this database yet.
+
+### Load the backup into the empty database
+
+The database has no external port. So you send the dump over SSH to `pg_restore` in the database container.
+
+1. On the Dokploy server, find the name of the database container:
+
+   ```sh
+   docker ps --filter name=fitally-db-restore --format '{{.Names}}'
+   ```
+
+2. On your computer, run this command. Replace `<server>` with the SSH host of the Dokploy server and `<container>` with the name from step 1:
+
+   ```sh
+   ssh <server> docker exec -i <container> pg_restore --no-owner --no-acl --exit-on-error -U fitally -d fitally < fitally.dump
+   ```
+
+3. Make sure that the tables are there:
+
+   ```sh
+   ssh <server> docker exec <container> psql -U fitally -d fitally -c '\dt *.*'
+   ```
+
+If `pg_restore` stops with an error, the database is not empty. Delete `fitally-db-restore`, make it again, and load the backup again.
+
+### Use the restored database
+
+Do these steps only after a data loss. For a test restore, delete `fitally-db-restore` after step 3 of the previous section.
+
+1. On the page of `fitally-db-restore`, copy the "Internal Connection URL".
+2. In the `fitally` application and in the `fitally-backup` application, set `DATABASE_URL` to this URL. Click "Save" in each.
+3. Click "Deploy" in the `fitally` application. The new container applies the migrations that the backup does not have yet. Then it starts.
+4. Open the app and sign in. Make sure that your data is there.
+5. Click "Deploy" in the `fitally-backup` application. The next nightly backup uses the restored database.
+6. Delete `fitally.dump` from your computer.

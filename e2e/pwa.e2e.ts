@@ -1,4 +1,35 @@
 import { expect, test, type Page } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { VERSION_BUILDS } from './global-setup.js';
+
+async function freePort() {
+	const server = createServer().listen(0);
+	await once(server, 'listening');
+	const { port } = server.address() as { port: number };
+	server.close();
+	await once(server, 'close');
+	return port;
+}
+
+/** Runs one build of FitAlly on the given port, as the main webServer does. */
+async function serve(dir: string, port: number) {
+	const child = spawn('node', [dir], { env: { ...process.env, PORT: String(port) } });
+	await expect
+		.poll(() =>
+			fetch(`http://localhost:${port}/api/health`).then(
+				(r) => r.ok,
+				() => false
+			)
+		)
+		.toBe(true);
+	return async function stop() {
+		if (child.exitCode !== null || child.signalCode !== null) return;
+		child.kill();
+		await once(child, 'exit');
+	};
+}
 
 /** Waits until the service worker is active and controls the page. */
 async function waitForServiceWorker(page: Page) {
@@ -74,5 +105,54 @@ test('FitAlly links a valid web app manifest with its icons', async ({ page, req
 			return `${image.naturalWidth}x${image.naturalHeight}`;
 		}, url);
 		expect(size, url).toBe(icon.sizes);
+	}
+});
+
+test('a new build takes over on the next launch, without a prompt', async ({ context }) => {
+	// Both builds run on the same origin, one after the other, like a deploy.
+	const port = await freePort();
+	const app = `http://localhost:${port}/`;
+	const runningVersion = (page: Page) => page.locator('meta[name="version"]');
+
+	let stop = await serve(VERSION_BUILDS.previous, port);
+	try {
+		const page = await context.newPage();
+		await page.goto(app);
+		await waitForServiceWorker(page);
+		await expect(runningVersion(page)).toHaveAttribute('content', 'e2e-previous');
+
+		await stop();
+		stop = await serve(VERSION_BUILDS.next, port);
+
+		// The browser checks for a new version on each navigation. It downloads in the
+		// background and waits, so the open app keeps the old version, even across a reload.
+		await page.reload();
+		await page.waitForFunction(async () => {
+			const registration = await navigator.serviceWorker.ready;
+			return registration.waiting?.state === 'installed';
+		});
+		// Give a version that wrongly takes over at once (skipWaiting) the time to do so.
+		// Chromium can take over a second for that.
+		await page.waitForTimeout(2000);
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+		await expect(runningVersion(page)).toHaveAttribute('content', 'e2e-previous');
+
+		// Close the app and launch it again: the new version runs. The browser lets the new
+		// version take over a moment after the last window closes, not at once, so a launch
+		// right after the close can still get the old one. Launch until the new one shows.
+		await page.close();
+		await expect
+			.poll(async () => {
+				const relaunched = await context.newPage();
+				await relaunched.goto(app);
+				await expect(relaunched.getByRole('heading', { name: 'Today' })).toBeVisible();
+				const version = await runningVersion(relaunched).getAttribute('content');
+				await relaunched.close();
+				return version;
+			})
+			.toBe('e2e-next');
+	} finally {
+		await stop();
 	}
 });

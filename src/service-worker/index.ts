@@ -28,7 +28,10 @@ const PRECACHE = [
 const PRECACHED = new Set(PRECACHE);
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+	// 'reload' skips the HTTP cache, so files without a hash in their name (the shell, the
+	// manifest, the icons) come fresh from the new version.
+	const requests = PRECACHE.map((path) => new Request(path, { cache: 'reload' }));
+	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
 });
 
 self.addEventListener('activate', (event) => {

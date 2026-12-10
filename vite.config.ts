@@ -16,7 +16,8 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			// BUILD_DIR lets the e2e tests build extra versions next to the main build.
+			adapter: adapter({ out: process.env.BUILD_DIR || 'build' })
 		})
 	],
 	test: {

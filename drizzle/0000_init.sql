@@ -1,0 +1,2 @@
+-- The first migration. It creates nothing: the schema is empty until sign-in adds
+-- Better Auth's tables. It gives later migrations a journal and a snapshot to build on.

@@ -11,29 +11,29 @@ async function pick(page: Page, section: string) {
 	await expect(page.getByRole('heading', { level: 1, name: section })).toBeVisible();
 }
 
-test('Today → menu → Programs → back lands on Today', async ({ page }) => {
+test('Home → menu → Programs → back lands on Home', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 });
 
-test('back from Today leaves the app', async ({ page }) => {
+test('back from Home leaves the app', async ({ page }) => {
 	await comeFromElsewhere(page);
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
 	await page.goBack();
 
 	await expect(page).toHaveURL(ELSEWHERE);
 });
 
-test('opened at /programs → back lands on Today, and back again leaves the app', async ({
+test('opened at /programs → back lands on Home, and back again leaves the app', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);
@@ -42,18 +42,18 @@ test('opened at /programs → back lands on Today, and back again leaves the app
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 	await page.goBack();
 	await expect(page).toHaveURL(ELSEWHERE);
 });
 
-test('opened at /programs → picking Today stays in the app', async ({ page }) => {
+test('opened at /programs → picking Home stays in the app', async ({ page }) => {
 	await comeFromElsewhere(page);
 	await page.goto('/programs');
 	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
 
-	await pick(page, 'Today');
+	await pick(page, 'Home');
 
 	await expect(page).toHaveURL('/');
 	await page.goBack();
@@ -71,7 +71,7 @@ test('back with the menu open closes it and the page stays', async ({ page }) =>
 	await expect(menu(page)).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeVisible();
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
 test('picking the current section closes the menu and adds no history entry', async ({ page }) => {
@@ -81,7 +81,7 @@ test('picking the current section closes the menu and adds no history entry', as
 	await pick(page, 'Settings');
 
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
 test('the menu shows the current section in lime and the ≡ dot is off', async ({ page }) => {
@@ -93,7 +93,7 @@ test('the menu shows the current section in lime and the ≡ dot is off', async 
 	await menuButton(page).click();
 
 	await expect(menu(page).getByRole('button', { name: 'History' })).toHaveCSS('color', lime);
-	for (const other of ['Today', 'Programs', 'Exercises', 'Settings']) {
+	for (const other of ['Home', 'Programs', 'Exercises', 'Settings']) {
 		await expect(menu(page).getByRole('button', { name: other })).not.toHaveCSS('color', lime);
 	}
 });
@@ -119,7 +119,7 @@ test('picking a section from deep inside another lands at its top', async ({ pag
 	await pick(page, 'History');
 
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
 test('picking the section you are deep inside lands at its top', async ({ page }) => {
@@ -131,16 +131,16 @@ test('picking the section you are deep inside lands at its top', async ({ page }
 
 	await expect(page).toHaveURL('/programs');
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('Today → Programs → menu → History → back lands on Today', async ({ page }) => {
+test('Home → Programs → menu → History → back lands on Home', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await pick(page, 'History');
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 });

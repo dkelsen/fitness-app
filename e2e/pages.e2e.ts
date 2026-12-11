@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('Today says there is no Program yet and links to Programs', async ({ page }) => {
+test('Home says there is no Program yet and links to Programs', async ({ page }) => {
 	await page.goto('/');
 
 	const main = page.getByRole('main');
@@ -14,7 +14,7 @@ test('Today says there is no Program yet and links to Programs', async ({ page }
 	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
 });
 
-test('only Today shows the FitAlly label above its content', async ({ page }) => {
+test('only Home shows the FitAlly label above its content', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('main').getByText('FitAlly', { exact: true })).toBeVisible();
 

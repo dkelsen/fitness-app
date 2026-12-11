@@ -2,14 +2,14 @@
  * The app's history model. Every move between pages and every sheet goes through here,
  * so the browser's back (the Android back gesture) always follows the same rules:
  *
- * - Today is the root (level 0). The sections sit one level above it (level 1).
- * - Picking a section replaces level 1, so back from any section lands on Today.
+ * - Home is the root (level 0). The sections sit one level above it (level 1).
+ * - Picking a section replaces level 1, so back from any section lands on Home.
  * - Deeper pages push one entry per level: /programs/a/b is level 3. Reach them with
  *   ordinary links (SvelteKit pushes an entry for each).
  * - A sheet pushes one entry on top of its page, so back closes it.
- * - Today is always the app's first history entry, so back from Today leaves the app.
+ * - Home is always the app's first history entry, so back from Home leaves the app.
  *   When the app opens at a deeper page (a link, or the return from Google's sign-in), it
- *   first puts Today and each level between under that page (see startAtToday).
+ *   first puts Home and each level between under that page (see startAtHome).
  *
  * A page's level is the number of segments in its path. A sheet lives in `page.state`.
  */
@@ -17,13 +17,13 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-export type Section = 'today' | 'programs' | 'exercises' | 'history' | 'settings';
+export type Section = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
 /** The sheets: the menu, and the sign-out and sign-in denied messages on Settings. */
 export type Sheet = 'menu' | 'signout' | 'denied';
 
 export const sections: Record<Section, { title: string; path: string }> = {
-	today: { title: 'Today', path: resolve('/') },
+	home: { title: 'Home', path: resolve('/') },
 	programs: { title: 'Programs', path: resolve('/programs') },
 	exercises: { title: 'Exercises', path: resolve('/exercises') },
 	history: { title: 'History', path: resolve('/history') },
@@ -42,27 +42,27 @@ function traverse(delta: number): Promise<void> {
 	});
 }
 
-/** The page the app opened at, until climbToOpenedPage goes there from Today. */
+/** The page the app opened at, until climbToOpenedPage goes there from Home. */
 let openedAt: URL | undefined;
 
 /**
  * Runs once, before the app starts (src/hooks.client.ts). A new history entry has no
  * state; a reload or a back into the app keeps its state and its entries below. When the
- * app opens on a new entry at a page in a section, the app starts on Today instead, and
- * climbToOpenedPage then goes up to the page. Any other page (Today, a 404) opens as is.
+ * app opens on a new entry at a page in a section, the app starts on Home instead, and
+ * climbToOpenedPage then goes up to the page. Any other page (Home, a 404) opens as is.
  */
-export function startAtToday(): void {
+export function startAtHome(): void {
 	const first = location.pathname.split('/').filter(Boolean)[0];
-	const inSection = first !== undefined && first !== 'today' && first in sections;
+	const inSection = first !== undefined && first !== 'home' && first in sections;
 	if (history.state !== null || !inSection) return;
 	openedAt = new URL(location.href);
-	// Before the app starts, so the router takes this entry as Today's.
+	// Before the app starts, so the router takes this entry as Home's.
 	history.replaceState(null, '', resolve('/'));
 }
 
 /**
- * Goes from Today up to the page the app opened at, pushing one entry for each level, as
- * if the owner had walked there. Does nothing when the app opened at Today. Called once
+ * Goes from Home up to the page the app opened at, pushing one entry for each level, as
+ * if the owner had walked there. Does nothing when the app opened at Home. Called once
  * the root layout is mounted.
  */
 export async function climbToOpenedPage(): Promise<void> {
@@ -79,8 +79,8 @@ export async function climbToOpenedPage(): Promise<void> {
 }
 
 /**
- * Leaves the app for another site, such as Google's sign-in page, from Today's entry. The
- * other site takes Today's place in history, so the app that comes back opens with a
+ * Leaves the app for another site, such as Google's sign-in page, from Home's entry. The
+ * other site takes Home's place in history, so the app that comes back opens with a
  * fresh history and back from it does not return to the other site.
  */
 export async function leaveAppFor(url: string): Promise<void> {
@@ -96,8 +96,8 @@ export async function leaveAppFor(url: string): Promise<void> {
 
 /** The section the current page belongs to. */
 export function currentSection(): Section {
-	const first = page.url.pathname.split('/').filter(Boolean)[0] ?? 'today';
-	return first in sections ? (first as Section) : 'today';
+	const first = page.url.pathname.split('/').filter(Boolean)[0] ?? 'home';
+	return first in sections ? (first as Section) : 'home';
 }
 
 /** The sheet that is open, if any. */
@@ -131,7 +131,7 @@ export async function goToSection(section: Section): Promise<void> {
 	const steps = (page.state.sheet ? 1 : 0) + Math.max(0, pageLevel - level);
 	if (steps > 0) await traverse(-steps);
 	if (location.pathname === target) return;
-	// On Today, push the section. At the section level, replace it.
+	// On Home, push the section. At the section level, replace it.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `sections` holds resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

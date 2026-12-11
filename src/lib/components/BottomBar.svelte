@@ -1,5 +1,5 @@
 <!--
-	The bar at the bottom of every page. ≡ is always on the left. On Today the rest stays
+	The bar at the bottom of every page. ≡ is always on the left. On Home the rest stays
 	empty (Start joins it in a later slice). Elsewhere it shows the page title.
 -->
 <script lang="ts">
@@ -19,7 +19,7 @@
 		≡
 		{#if dot}<span class="dot"></span>{/if}
 	</button>
-	{#if section !== 'today'}
+	{#if section !== 'home'}
 		<span class="title">{sections[section].title}</span>
 	{/if}
 </div>

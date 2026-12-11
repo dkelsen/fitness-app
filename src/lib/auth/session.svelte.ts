@@ -56,7 +56,7 @@ export async function refreshSession(): Promise<void> {
 
 /**
  * Leaves the app for Google's sign-in page. Google sends the browser back to Settings, which
- * opens with Today under it (see leaveAppFor).
+ * opens with Home under it (see leaveAppFor).
  */
 export async function signIn(): Promise<void> {
 	const { data } = await client.signIn.social({

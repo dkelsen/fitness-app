@@ -6,7 +6,7 @@
 
 	// The right-hand text is placeholder state until the data exists.
 	const big: { section: Section; label: string; note: string }[] = [
-		{ section: 'today', label: 'Today', note: 'no Program' },
+		{ section: 'home', label: 'Home', note: 'no Program' },
 		{ section: 'programs', label: 'Programs', note: '0' },
 		{ section: 'exercises', label: 'Exercises', note: '0' },
 		{ section: 'history', label: 'History', note: '—' }

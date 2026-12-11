@@ -23,14 +23,14 @@ test('sign in → Settings shows the email and the menu shows SIGNED IN', async 
 	).not.toContainText('NOT SIGNED IN');
 });
 
-test('sign in → back lands on Today, and back again leaves the app', async ({ page }) => {
+test('sign in → back lands on Home, and back again leaves the app', async ({ page }) => {
 	await comeFromElsewhere(page);
 	await signIn(page);
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 	await page.goBack();
 	await expect(page).toHaveURL(ELSEWHERE);
@@ -98,7 +98,7 @@ test('no email-and-password or sign-up route exists', async ({ page, request }) 
 
 test('every page works signed out, with no redirect to sign in', async ({ page }) => {
 	for (const [path, title] of [
-		['/', 'Today'],
+		['/', 'Home'],
 		['/programs', 'Programs'],
 		['/exercises', 'Exercises'],
 		['/history', 'History'],

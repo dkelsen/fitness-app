@@ -43,7 +43,7 @@ test('back with the denied sheet open closes it and Settings stays', async ({ pa
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 });
 
-test('sign in with another email → back closes the sheet, back again lands on Today', async ({
+test('sign in with another email → back closes the sheet, back again lands on Home', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);
@@ -53,7 +53,7 @@ test('sign in with another email → back closes the sheet, back again lands on 
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 	await page.goBack();
 	await expect(page).toHaveURL(ELSEWHERE);

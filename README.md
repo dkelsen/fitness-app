@@ -50,7 +50,9 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 
 Nothing deploys unless every CI check passes.
 
-**Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below 75% (`stryker.config.json`). To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
+**Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
+
+The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 48%, and the `break` value is 45%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
@@ -69,5 +71,5 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 ### What no check covers yet
 
-- The mutation score covers only `src/lib/server/` and `src/lib/sync/`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
+- The mutation score covers only `src/lib/server/` and `src/lib/sync/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.

@@ -57,6 +57,8 @@ jobs:
 
   # Do the unit tests catch bugs? Stryker plants small bugs in the server and sync code
   # and fails when the tests catch fewer than the break threshold in stryker.config.json.
+  # The cache holds the last results (incremental mode), so a run retests only the
+  # mutants that the change touches. A PR starts from main's results.
   mutation:
     name: Mutation testing (Stryker)
     runs-on: ubuntu-latest
@@ -68,6 +70,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            stryker-${{ github.head_ref || github.ref_name }}-
+            stryker-main-
       - run: pnpm test:mutation
       - if: always()
         uses: actions/upload-artifact@v7

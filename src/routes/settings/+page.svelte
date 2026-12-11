@@ -57,8 +57,8 @@
 
 {#if openSheetName() === 'denied'}
 	<MessageSheet
-		title="This account can't sync here"
-		text="This deployment belongs to one Google account. Your data on this phone is unaffected."
+		title="Can't sign in with this account"
+		text="This Google account isn't allowed. Your workouts on this phone are still here."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>OK</button>
 	</MessageSheet>

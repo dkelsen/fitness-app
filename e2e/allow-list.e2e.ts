@@ -12,7 +12,7 @@ test('sign in with the allowed email in different capitals → signed in', async
 });
 
 const deniedSheet = (page: Page) =>
-	page.getByRole('dialog', { name: "This account can't sync here" });
+	page.getByRole('dialog', { name: "Can't sign in with this account" });
 
 async function signInWithAnotherAccount(page: Page) {
 	await signIn(page, 'someone.else@example.com');
@@ -25,8 +25,9 @@ test('sign in with another email → back on Settings, signed out, with the deni
 	await signInWithAnotherAccount(page);
 
 	await expect(deniedSheet(page)).toContainText(
-		'This deployment belongs to one Google account. Your data on this phone is unaffected.'
+		"This Google account isn't allowed. Your workouts on this phone are still here."
 	);
+	await expect(deniedSheet(page).getByRole('button', { name: 'OK' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(page.getByText('someone.else@example.com')).toHaveCount(0);

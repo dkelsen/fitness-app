@@ -1,5 +1,6 @@
 // Environment variables (https://svelte.dev/docs/kit/environment-variables).
-// Every variable here is also listed in .env.example.
+// Every variable here must also be in .env.example and set by scripts/setup.sh;
+// scripts/setup.test.ts fails if one is missing.
 //
 // The server variables are read when the app runs, not when it is built, so one image
 // works everywhere. They are optional here because the build has none of them: the code

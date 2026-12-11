@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { variables } from '../src/env';
 
 // Runs the setup script (scripts/setup.sh) with fake `curl`, `gh` and `age-keygen`
 // first on PATH. The fake `curl` plays Cloudflare and Dokploy: it answers each call
@@ -166,6 +167,32 @@ describe('setup script', () => {
 		);
 		expect(stderr).toContain('Put it in your password manager');
 		expectNoSecrets(stdout + stderr);
+	});
+
+	// Every variable the app or the backup job reads must be set by this script and
+	// listed in .env.example, so a new variable can't be forgotten in production.
+	it('sets every variable that the app and the backup job read', async () => {
+		await emptyServers();
+		await setup();
+
+		const log = (await calls()).split('\n');
+		const keysSetOn = (app: string) => {
+			const line = log.find((l) => l.includes('saveEnvironment') && l.includes(`"${app}"`));
+			const { env } = JSON.parse(line!.slice(line!.indexOf('{'))) as { env: string };
+			return env.split('\n').map((pair) => pair.split('=')[0]);
+		};
+		const testOnly = ['GOOGLE_FAKE_URL'];
+		const appVars = Object.keys(variables).filter((name) => !testOnly.includes(name));
+		const backupScript = await readFile(join(root, 'scripts/backup.sh'), 'utf8');
+		const backupVars = backupScript.match(/^for name in (.+); do$/m)![1].split(' ');
+		const example = await readFile(join(root, '.env.example'), 'utf8');
+		const exampleVars = [...example.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
+
+		expect(keysSetOn('app1').sort()).toEqual(appVars.sort());
+		expect(keysSetOn('app2').sort()).toEqual(backupVars.sort());
+		expect(exampleVars.sort()).toEqual(
+			[...new Set([...appVars, ...testOnly, ...backupVars])].sort()
+		);
 	});
 
 	it('changes nothing when everything exists', async () => {

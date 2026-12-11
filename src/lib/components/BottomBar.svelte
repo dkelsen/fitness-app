@@ -3,10 +3,10 @@
 	empty (Start joins it in a later slice). Elsewhere it shows the page title.
 -->
 <script lang="ts">
-	import { currentSection, openSheet, sections } from '#lib/navigation/navigation.js';
+	import { currentPage, openSheet, pages } from '#lib/navigation/navigation.js';
 	import { changesCantSync } from '#lib/sync/status.js';
 
-	const section = $derived(currentSection());
+	const current = $derived(currentPage());
 	const dot = $derived(changesCantSync());
 </script>
 
@@ -19,8 +19,8 @@
 		≡
 		{#if dot}<span class="dot"></span>{/if}
 	</button>
-	{#if section !== 'home'}
-		<span class="title">{sections[section].title}</span>
+	{#if current !== 'home'}
+		<span class="title">{pages[current].title}</span>
 	{/if}
 </div>
 

@@ -4,7 +4,7 @@ import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 const goToHome = (page: Page) => page.getByRole('button', { name: 'Go to Home' });
 const home = (page: Page) => page.getByRole('heading', { level: 1, name: 'Home' });
 
-/** Where a page's title sits and how it looks, to compare with the section pages. */
+/** Where a page's title sits and how it looks, to compare with the menu pages. */
 async function titleLook(page: Page, name: string) {
 	const title = page.getByRole('heading', { level: 1, name });
 	await expect(title).toBeVisible();
@@ -16,13 +16,13 @@ async function titleLook(page: Page, name: string) {
 	return { x: box.x, y: box.y, font };
 }
 
-test('an unknown URL says nothing is here, laid out like the section pages', async ({ page }) => {
+test('an unknown URL says nothing is here, laid out like the menu pages', async ({ page }) => {
 	await page.goto('/programs');
-	const section = await titleLook(page, 'Programs');
+	const programs = await titleLook(page, 'Programs');
 
 	await page.goto('/no-such-page');
 
-	expect(await titleLook(page, 'Nothing here')).toEqual(section);
+	expect(await titleLook(page, 'Nothing here')).toEqual(programs);
 	await expect(page.getByRole('main')).toContainText("This page doesn't exist.");
 	await expect(goToHome(page)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
@@ -79,12 +79,12 @@ test('a link to a missing page inside Programs → Go to Home → back leaves th
 
 test('any other error shows a short generic message on the same layout', async ({ page }) => {
 	await page.goto('/programs');
-	const section = await titleLook(page, 'Programs');
+	const programs = await titleLook(page, 'Programs');
 
 	// A page that fails with a 500, only in the end-to-end build.
 	await page.goto('/programs/test-error');
 
-	expect(await titleLook(page, 'Something went wrong')).toEqual(section);
+	expect(await titleLook(page, 'Something went wrong')).toEqual(programs);
 	await expect(page.getByRole('main')).toContainText('Try again in a moment.');
 	await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toHaveCount(0);
 	await goToHome(page).click();

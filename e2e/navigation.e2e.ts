@@ -4,11 +4,11 @@ import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu', exact: true });
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
 
-async function pick(page: Page, section: string) {
+async function pick(page: Page, name: string) {
 	await menuButton(page).click();
-	await menu(page).getByRole('button', { name: section }).click();
+	await menu(page).getByRole('button', { name }).click();
 	await expect(menu(page)).toBeHidden();
-	await expect(page.getByRole('heading', { level: 1, name: section })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
 test('Home → menu → Programs → back lands on Home', async ({ page }) => {
@@ -74,7 +74,7 @@ test('back with the menu open closes it and the page stays', async ({ page }) =>
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('picking the current section closes the menu and adds no history entry', async ({ page }) => {
+test('picking the current page closes the menu and adds no history entry', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Settings');
 
@@ -84,7 +84,7 @@ test('picking the current section closes the menu and adds no history entry', as
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('the menu shows the current section in lime and the ≡ dot is off', async ({ page }) => {
+test('the menu shows the current page in lime and the ≡ dot is off', async ({ page }) => {
 	const lime = 'rgb(198, 244, 50)';
 	await page.goto('/');
 	await pick(page, 'History');
@@ -111,7 +111,7 @@ async function goDeepInPrograms(page: Page) {
 	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
 }
 
-test('picking a section from deep inside another lands at its top', async ({ page }) => {
+test('picking a page from deep under another lands on it', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await goDeepInPrograms(page);
@@ -122,7 +122,7 @@ test('picking a section from deep inside another lands at its top', async ({ pag
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('picking the section you are deep inside lands at its top', async ({ page }) => {
+test('picking the page you are deep under lands on it', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await goDeepInPrograms(page);

@@ -2,8 +2,9 @@
  * The app's history model. Every move between pages and every sheet goes through here,
  * so the browser's back (the Android back gesture) always follows the same rules:
  *
- * - Home is the root (level 0). The sections sit one level above it (level 1).
- * - Picking a section replaces level 1, so back from any section lands on Home.
+ * - Home is the root (level 0). The other menu pages (Programs, Exercises, History,
+ *   Settings) sit one level above it (level 1).
+ * - Picking a page in the menu replaces level 1, so back from any of them lands on Home.
  * - Deeper pages push one entry per level: /programs/a/b is level 3. Reach them with
  *   ordinary links (SvelteKit pushes an entry for each).
  * - A sheet pushes one entry on top of its page, so back closes it.
@@ -18,12 +19,12 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-export type Section = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
+export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
 /** The sheets: the menu, and the sign-out and sign-in denied messages on Settings. */
 export type Sheet = 'menu' | 'signout' | 'denied';
 
-export const sections: Record<Section, { title: string; path: string }> = {
+export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },
 	programs: { title: 'Programs', path: resolve('/programs') },
 	exercises: { title: 'Exercises', path: resolve('/exercises') },
@@ -93,10 +94,10 @@ export async function leaveAppFor(url: string): Promise<void> {
 	location.replace(url);
 }
 
-/** The section the current page belongs to. */
-export function currentSection(): Section {
+/** The menu page the current page is, or is under. */
+export function currentPage(): Page {
 	const first = page.url.pathname.split('/').filter(Boolean)[0] ?? 'home';
-	return first in sections ? (first as Section) : 'home';
+	return first in pages ? (first as Page) : 'home';
 }
 
 /** The sheet that is open, if any. */
@@ -118,11 +119,11 @@ export async function closeSheet(): Promise<void> {
 }
 
 /**
- * Goes to the top of a section. Any open sheet closes and any deeper pages are left.
- * Picking the section you are already at the top of adds no history entry.
+ * Goes to a menu page. Any open sheet closes and any deeper pages are left. Picking the
+ * page you are already on adds no history entry.
  */
-export async function goToSection(section: Section): Promise<void> {
-	const target = sections[section].path;
+export async function goToPage(name: Page): Promise<void> {
+	const target = pages[name].path;
 	const level = levelOf(target);
 	const pageLevel = levelOf(page.url.pathname);
 	// Always leave the sheet's entry by going back: replacing it confuses SvelteKit, which
@@ -130,7 +131,7 @@ export async function goToSection(section: Section): Promise<void> {
 	const steps = (page.state.sheet ? 1 : 0) + Math.max(0, pageLevel - level);
 	if (steps > 0) await traverse(-steps);
 	if (location.pathname === target) return;
-	// On Home, push the section. At the section level, replace it.
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `sections` holds resolved paths
+	// On Home, push the page. At level 1, replace it.
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `pages` holds resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
-	import { goToSection } from '#lib/navigation/navigation.js';
+	import { goToPage } from '#lib/navigation/navigation.js';
 
 	const notFound = $derived(page.status === 404);
 </script>
@@ -13,7 +13,7 @@
 <main>
 	<h1 class="title">{notFound ? 'Nothing here' : 'Something went wrong'}</h1>
 	<p>{notFound ? "This page doesn't exist." : 'Try again in a moment.'}</p>
-	<WideButton variant="primary" onclick={() => void goToSection('home')}>Go to Home</WideButton>
+	<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
 </main>
 
 <style>

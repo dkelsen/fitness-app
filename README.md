@@ -50,6 +50,14 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 
 Nothing deploys unless every CI check passes.
 
+### What keeps the agent from going around the checks
+
+The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
+
+- **The human merges.** The agent can't run `gh pr merge` or push to `main`.
+- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. It must also ask before it edits a migration in `drizzle/`. When it asks, look at the diff closely.
+- **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
+
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 58%, and the `break` value is 55%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
@@ -73,3 +81,5 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 - The mutation score covers only `src/lib/server/` and `src/lib/sync/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
+- **GitHub doesn't block a merge when a check fails.** The repo is private on the free GitHub plan, so it can't require checks before a merge. A red PR can still be merged by hand. Merge only when every check is green. GitHub Pro can make the checks required.
+- **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.

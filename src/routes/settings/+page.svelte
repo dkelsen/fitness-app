@@ -58,7 +58,7 @@
 {#if openSheetName() === 'denied'}
 	<MessageSheet
 		title="Can't sign in with this account"
-		text="This Google account isn't allowed. Your workouts stay on this device."
+		text="This Google account isn't allowed. Your data stays on this device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>OK</button>
 	</MessageSheet>

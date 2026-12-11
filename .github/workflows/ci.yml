@@ -1,6 +1,7 @@
 # Every PR and every push to main runs all checks.
 # A push to main that passes every check deploys to Dokploy. Nothing else deploys.
-# The Actions secrets are listed in docs/deploy.md.
+# scripts/setup.sh sets the Actions secrets: DOKPLOY_URL, DOKPLOY_API_KEY and
+# DOKPLOY_APPLICATION_ID.
 name: CI
 
 on:

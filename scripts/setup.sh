@@ -5,7 +5,7 @@
 #   scripts/setup.sh            do the setup
 #   scripts/setup.sh --dry-run  print each action, call nothing, write nothing
 #
-# What it does, in this order (docs/deploy.md has the reasons):
+# What it does, in this order:
 #   1. Cloudflare: the R2 bucket (EU jurisdiction), its 30-day lifecycle rule,
 #      and an R2 API token that can read and write only that bucket.
 #   2. age: the backup key pair. Only the public key goes to the server.
@@ -554,7 +554,7 @@ main() {
 	FITALLY_DOMAIN=${FITALLY_DOMAIN#https://}
 	FITALLY_DOMAIN=${FITALLY_DOMAIN%/}
 	cat >&2 <<-EOF
-		The Google OAuth client must have these values (docs/deploy.md, "Create the Google OAuth client"):
+		The Google OAuth client must have these values (docs/deploy.md, step 2):
 		  Authorized JavaScript origin: https://$FITALLY_DOMAIN
 		  Authorized redirect URI:      https://$FITALLY_DOMAIN/api/auth/callback/google
 	EOF

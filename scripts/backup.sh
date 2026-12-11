@@ -2,7 +2,9 @@
 # Nightly database backup. Dumps Postgres, encrypts the dump for an age public
 # key, and uploads it to an EU-jurisdiction Cloudflare R2 bucket.
 # The server holds only the public key, so it cannot decrypt the backups.
-# An R2 lifecycle rule deletes backups after 30 days. See docs/deploy.md.
+# An R2 lifecycle rule deletes backups after 30 days.
+# Dokploy's built-in backups are not used: their encryption key stays on the
+# server, so anyone who gets into the server could read them.
 set -euo pipefail
 
 for name in DATABASE_URL AGE_RECIPIENT R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do

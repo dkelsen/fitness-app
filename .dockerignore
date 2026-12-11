@@ -1,4 +1,4 @@
-# Keep .git: the build reads the commit SHA from it (see docs/deploy.md).
+# Keep .git: the build reads the commit SHA from it (see Dockerfile).
 node_modules
 build
 build-e2e

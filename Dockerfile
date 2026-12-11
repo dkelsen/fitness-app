@@ -2,7 +2,8 @@
 
 # Install and build with pnpm, then copy the result into a small Node 24 image.
 # The version (short commit SHA) and the build date are fixed here, at build time.
-# See docs/deploy.md, "How the version reaches the build".
+# Dokploy clones with --depth 1 and keeps .git, so `git rev-parse` works here;
+# .dockerignore must not exclude .git. The values reach the app through Vite.
 
 FROM node:24-alpine AS base
 RUN corepack enable

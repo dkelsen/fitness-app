@@ -2,7 +2,8 @@
 
 # The backup service. It idles, and a Dokploy schedule runs `backup` in it every
 # night. It holds only the age public key, never the private key.
-# See docs/deploy.md, "Set up the nightly backups".
+# Auto-deploy is off: after a merge that changes this file or scripts/backup.sh,
+# deploy fitally-backup by hand in Dokploy.
 
 # pg_dump must be the same major version as the Postgres server, or newer.
 # Dokploy creates Postgres 18 by default.

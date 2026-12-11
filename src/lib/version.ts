@@ -1,6 +1,6 @@
 /*
  * What the app was built from, fixed at build time from the APP_VERSION and APP_BUILD_DATE
- * environment variables (see vite.config.ts and docs/deploy.md).
+ * environment variables (see vite.config.ts and Dockerfile).
  */
 
 /** The version the app was built with: the short commit SHA in production, "dev" locally. */

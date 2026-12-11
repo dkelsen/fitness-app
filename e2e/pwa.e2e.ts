@@ -29,6 +29,17 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
 
+test('a page two levels deep opens from the service worker shell', async ({ page }) => {
+	await page.goto('/');
+	await waitForServiceWorker(page);
+
+	// The shell is the one served at /, so its links to the app's files must not be
+	// relative to the page.
+	await page.goto('/programs/test-deep');
+
+	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
+});
+
 type ManifestIcon = { src: string; sizes: string; type: string; purpose?: string };
 
 test('FitAlly links a valid web app manifest with its icons', async ({ page, request }) => {

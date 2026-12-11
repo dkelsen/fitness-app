@@ -24,6 +24,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
+			// The service worker serves the shell rendered at / for every page, so its links
+			// to the app's files must be root-relative, not relative to the page.
+			paths: { relative: false },
 			// BUILD_DIR lets the e2e tests build extra versions next to the main build.
 			adapter: adapter({ out: process.env.BUILD_DIR || 'build' })
 		})

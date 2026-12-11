@@ -62,7 +62,7 @@ export function createAuth(options: AuthOptions) {
 			google: {
 				clientId: options.googleClientId,
 				clientSecret: options.googleClientSecret,
-				// Lets the owner pick the right account if the phone has several.
+				// Lets the owner pick the right account if the device has several.
 				prompt: 'select_account'
 			}
 		},

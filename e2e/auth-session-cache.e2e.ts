@@ -7,7 +7,7 @@ const account = (page: Page) => page.getByRole('region', { name: 'Account & sync
 const menuSettings = (page: Page) =>
 	page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings' });
 
-/** Reloads Settings with no network, as when the phone has no signal. */
+/** Reloads Settings with no network, as when the device has no signal. */
 async function reloadOffline(page: Page) {
 	// With a route set, Playwright's Firefox sends navigations past the service worker,
 	// so an offline reload fails. The fake Google's routes are not needed any more.

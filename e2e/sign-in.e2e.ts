@@ -43,7 +43,7 @@ async function openSignOutSheet(page: Page) {
 	await account(page).getByRole('button', { name: 'Sign out' }).click();
 	await expect(signOutSheet(page)).toBeVisible();
 	await expect(signOutSheet(page)).toContainText(
-		'Your data stays on this phone. It stops syncing until you sign in again.'
+		'Your data stays on this device. It stops syncing until you sign in again.'
 	);
 }
 

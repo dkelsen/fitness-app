@@ -48,7 +48,7 @@
 {#if openSheetName() === 'signout'}
 	<MessageSheet
 		title="Sign out?"
-		text="Your data stays on this phone. It stops syncing until you sign in again."
+		text="Your data stays on this device. It stops syncing until you sign in again."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
@@ -58,7 +58,7 @@
 {#if openSheetName() === 'denied'}
 	<MessageSheet
 		title="Can't sign in with this account"
-		text="This Google account isn't allowed. Your workouts on this phone are still here."
+		text="This Google account isn't allowed. Your workouts stay on this device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>OK</button>
 	</MessageSheet>

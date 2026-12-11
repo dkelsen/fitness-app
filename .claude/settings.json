@@ -1,0 +1,19 @@
+{
+	"permissions": {
+		"ask": ["Edit(./drizzle/**)", "Write(./drizzle/**)"],
+		"deny": ["Bash(*tests-reduced*)"]
+	},
+	"hooks": {
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-stop-check.sh",
+						"timeout": 300
+					}
+				]
+			}
+		]
+	}
+}

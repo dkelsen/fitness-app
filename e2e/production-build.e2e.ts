@@ -10,7 +10,7 @@ test('a production build has no test-only pages, even with E2E_ROUTES set', asyn
 	try {
 		await page.goto(`http://localhost:${port}/programs/test-deep`);
 
-		await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toHaveCount(0);
 	} finally {
 		await stop();

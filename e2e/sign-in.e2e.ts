@@ -23,14 +23,14 @@ test('sign in → Settings shows the email and the menu shows SIGNED IN', async 
 	).not.toContainText('NOT SIGNED IN');
 });
 
-test('sign in → back lands on Today, and back again leaves the app', async ({ page }) => {
+test('sign in → back lands on Home, and back again leaves the app', async ({ page }) => {
 	await comeFromElsewhere(page);
 	await signIn(page);
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 
 	await page.goBack();
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 	await page.goBack();
 	await expect(page).toHaveURL(ELSEWHERE);
@@ -91,14 +91,14 @@ test('no email-and-password or sign-up route exists', async ({ page, request }) 
 	for (const path of ['/sign-up', '/signup', '/register', '/sign-in', '/login']) {
 		// The service worker may answer with the app shell, so check what the page shows.
 		await page.goto(path);
-		await expect(page.getByRole('heading', { level: 1, name: '404' }), path).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' }), path).toBeVisible();
 		await expect(page.getByRole('textbox'), path).toHaveCount(0);
 	}
 });
 
 test('every page works signed out, with no redirect to sign in', async ({ page }) => {
 	for (const [path, title] of [
-		['/', 'Today'],
+		['/', 'Home'],
 		['/programs', 'Programs'],
 		['/exercises', 'Exercises'],
 		['/history', 'History'],

@@ -1,27 +1,27 @@
-<!-- The ≡ menu: the four main sections in large type, Settings below in smaller type. -->
+<!-- The ≡ menu: the four main pages in large type, Settings below in smaller type. -->
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
-	import { currentSection, goToSection, type Section } from '#lib/navigation/navigation.js';
+	import { currentPage, goToPage, type Page } from '#lib/navigation/navigation.js';
 	import { session } from '#lib/auth/session.svelte.js';
 
 	// The right-hand text is placeholder state until the data exists.
-	const big: { section: Section; label: string; note: string }[] = [
-		{ section: 'today', label: 'Today', note: 'no Program' },
-		{ section: 'programs', label: 'Programs', note: '0' },
-		{ section: 'exercises', label: 'Exercises', note: '0' },
-		{ section: 'history', label: 'History', note: '—' }
+	const big: { page: Page; label: string; note: string }[] = [
+		{ page: 'home', label: 'Home', note: 'no Program' },
+		{ page: 'programs', label: 'Programs', note: '0' },
+		{ page: 'exercises', label: 'Exercises', note: '0' },
+		{ page: 'history', label: 'History', note: '—' }
 	];
-	const current = $derived(currentSection());
+	const current = $derived(currentPage());
 </script>
 
 <Sheet label="Menu">
 	<nav>
 		<div class="big">
-			{#each big as item (item.section)}
+			{#each big as item (item.page)}
 				<button
-					class:on={current === item.section}
-					aria-current={current === item.section ? 'page' : undefined}
-					onclick={() => goToSection(item.section)}
+					class:on={current === item.page}
+					aria-current={current === item.page ? 'page' : undefined}
+					onclick={() => goToPage(item.page)}
 				>
 					{item.label}<span class="note">{item.note}</span>
 				</button>
@@ -31,7 +31,7 @@
 			<button
 				class:on={current === 'settings'}
 				aria-current={current === 'settings' ? 'page' : undefined}
-				onclick={() => goToSection('settings')}
+				onclick={() => goToPage('settings')}
 			>
 				Settings<span class="note">{session.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
 			</button>

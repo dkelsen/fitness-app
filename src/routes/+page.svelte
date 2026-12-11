@@ -1,11 +1,11 @@
-<!-- Today. With no Program yet it says so and shows an empty, faded Cycle grid. -->
+<!-- Home. With no Program yet it says so and shows an empty, faded Cycle grid. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 </script>
 
 <main>
 	<div class="label">FitAlly</div>
-	<h1 class="visually-hidden">Today</h1>
+	<h1 class="visually-hidden">Home</h1>
 	<p class="hero">NO PROGRAM YET</p>
 	<p class="lead">
 		Build one in <a href={resolve('/programs')}>Programs</a>, then start a Cycle. Your next Workout

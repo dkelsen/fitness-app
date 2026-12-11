@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('Today opens with the dark look and self-hosted fonts', async ({ page, baseURL }) => {
+test('Home opens with the dark look and self-hosted fonts', async ({ page, baseURL }) => {
 	const requests: string[] = [];
 	page.on('request', (request) => requests.push(request.url()));
 
 	await page.goto('/');
 
-	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 15, 17)');
 	await expect(page.locator('body')).toHaveCSS('color', 'rgb(237, 237, 237)');
 

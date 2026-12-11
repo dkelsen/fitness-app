@@ -8,8 +8,9 @@
  *   ordinary links (SvelteKit pushes an entry for each).
  * - A sheet pushes one entry on top of its page, so back closes it.
  * - Home is always the app's first history entry, so back from Home leaves the app.
- *   When the app opens at a deeper page (a link, or the return from Google's sign-in), it
- *   first puts Home and each level between under that page (see startAtHome).
+ *   When the app opens at another page (a link, a missing page, or the return from
+ *   Google's sign-in), it first puts Home and each level between under that page (see
+ *   startAtHome).
  *
  * A page's level is the number of segments in its path. A sheet lives in `page.state`.
  */
@@ -48,13 +49,11 @@ let openedAt: URL | undefined;
 /**
  * Runs once, before the app starts (src/hooks.client.ts). A new history entry has no
  * state; a reload or a back into the app keeps its state and its entries below. When the
- * app opens on a new entry at a page in a section, the app starts on Home instead, and
- * climbToOpenedPage then goes up to the page. Any other page (Home, a 404) opens as is.
+ * app opens on a new entry at any page but Home (a missing page too), the app starts on
+ * Home instead, and climbToOpenedPage then goes up to the page.
  */
 export function startAtHome(): void {
-	const first = location.pathname.split('/').filter(Boolean)[0];
-	const inSection = first !== undefined && first !== 'home' && first in sections;
-	if (history.state !== null || !inSection) return;
+	if (history.state !== null || levelOf(location.pathname) === 0) return;
 	openedAt = new URL(location.href);
 	// Before the app starts, so the router takes this entry as Home's.
 	history.replaceState(null, '', resolve('/'));

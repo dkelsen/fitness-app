@@ -1,6 +1,6 @@
 <!--
-	A full-width button under a Settings group's rows. `primary` is the lime one
-	(sign in), `danger` the red-text one (sign out).
+	A full-width button under a Settings group's rows, or under the error page's text.
+	`primary` is the lime one (sign in, Go to Home), `danger` the red-text one (sign out).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

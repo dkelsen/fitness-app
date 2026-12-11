@@ -91,7 +91,7 @@ test('no email-and-password or sign-up route exists', async ({ page, request }) 
 	for (const path of ['/sign-up', '/signup', '/register', '/sign-in', '/login']) {
 		// The service worker may answer with the app shell, so check what the page shows.
 		await page.goto(path);
-		await expect(page.getByRole('heading', { level: 1, name: '404' }), path).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' }), path).toBeVisible();
 		await expect(page.getByRole('textbox'), path).toHaveCount(0);
 	}
 });

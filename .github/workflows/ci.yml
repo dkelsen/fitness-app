@@ -55,9 +55,30 @@ jobs:
             test-results
           retention-days: 7
 
+  # Do the unit tests catch bugs? Stryker plants small bugs in the server and sync code
+  # and fails when the tests catch fewer than the break threshold in stryker.config.json.
+  mutation:
+    name: Mutation testing (Stryker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:mutation
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation
+          retention-days: 7
+
   deploy:
     name: Deploy to Dokploy
-    needs: [checks, e2e]
+    needs: [checks, e2e, mutation]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One deploy at a time. A newer push waits for the running deploy to finish.

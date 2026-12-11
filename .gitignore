@@ -32,3 +32,7 @@ playwright-report
 
 # Extra builds for the e2e update test
 /build-e2e
+
+# Stryker mutation testing
+/reports/
+/.stryker-tmp/

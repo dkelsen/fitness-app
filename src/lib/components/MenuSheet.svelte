@@ -2,7 +2,7 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import { currentPage, goToPage, type Page } from '#lib/navigation/navigation.js';
-	import { session } from '#lib/auth/session.svelte.js';
+	import { authSession } from '#lib/auth/auth-session.svelte.js';
 
 	// The right-hand text is placeholder state until the data exists.
 	const big: { page: Page; label: string; note: string }[] = [
@@ -33,7 +33,7 @@
 				aria-current={current === 'settings' ? 'page' : undefined}
 				onclick={() => goToPage('settings')}
 			>
-				Settings<span class="note">{session.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
+				Settings<span class="note">{authSession.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
 			</button>
 		</div>
 	</nav>

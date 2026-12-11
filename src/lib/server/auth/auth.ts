@@ -12,7 +12,7 @@ export interface AuthOptions {
 	db: Db;
 	/** The public URL of the app (ORIGIN). */
 	baseURL: string;
-	/** Signs sessions and cookies (BETTER_AUTH_SECRET). */
+	/** Signs auth sessions and cookies (BETTER_AUTH_SECRET). */
 	secret: string;
 	googleClientId: string;
 	googleClientSecret: string;
@@ -66,7 +66,7 @@ export function createAuth(options: AuthOptions) {
 				prompt: 'select_account'
 			}
 		},
-		// A year, renewed when the app asks for the session more than a day after the
+		// A year, renewed when the app asks for the auth session more than a day after the
 		// last renewal. So the owner almost never signs in again.
 		session: { expiresIn: 365 * DAY, updateAge: DAY },
 		rateLimit: { enabled: options.rateLimit ?? true },
@@ -84,7 +84,7 @@ export function createAuth(options: AuthOptions) {
 					before: (user) => refuseOthers(user.email)
 				}
 			},
-			// A user row from before ALLOWED_EMAIL changed gets no new session either.
+			// A user row from before ALLOWED_EMAIL changed gets no new auth session either.
 			session: {
 				create: {
 					before: async (session) => {

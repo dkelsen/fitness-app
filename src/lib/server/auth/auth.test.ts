@@ -76,6 +76,15 @@ describe('allow-list', () => {
 		expect(authSessionCookie(response)).toBe(true);
 	});
 
+	it('ignores spaces around the allowed email', async () => {
+		const app = authFor('  spaced.owner@example.com\n');
+
+		const response = await signIn('spaced.owner@example.com', app);
+
+		expect(errorOf(response)).toBeNull();
+		expect(authSessionCookie(response)).toBe(true);
+	});
+
 	it('an existing user with another email gets no auth session once the allowed email changes', async () => {
 		const first = await signIn('former.owner@example.com', authFor('former.owner@example.com'));
 		expect(authSessionCookie(first)).toBe(true);
@@ -84,5 +93,49 @@ describe('allow-list', () => {
 
 		expect(errorOf(again)).toBe('ACCOUNT_NOT_ALLOWED');
 		expect(authSessionCookie(again)).toBe(false);
+	});
+});
+
+describe('email and password', () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeAll(async () => {
+		testDb = await createTestDb();
+		auth = createAuth({
+			db: testDb.db,
+			baseURL: ORIGIN,
+			secret: 'a-test-secret-that-is-long-enough-for-better-auth',
+			googleClientId: 'test-client-id',
+			googleClientSecret: 'test-client-secret',
+			allowedEmail: ALLOWED_EMAIL,
+			rateLimit: false
+		});
+	});
+
+	afterAll(async () => {
+		await testDb?.close();
+	});
+
+	it.each([
+		['POST', '/sign-up/email'],
+		['POST', '/sign-in/email'],
+		['POST', '/request-password-reset'],
+		['POST', '/reset-password'],
+		['POST', '/change-password'],
+		['POST', '/verify-password'],
+		['POST', '/send-verification-email'],
+		['GET', '/verify-email'],
+		['POST', '/change-email']
+	])('%s %s does not exist', async (method, path) => {
+		const response = await auth.handler(
+			new Request(`${ORIGIN}/api/auth${path}`, {
+				method,
+				headers: { 'content-type': 'application/json', origin: ORIGIN },
+				body: method === 'POST' ? JSON.stringify({ email: ALLOWED_EMAIL }) : undefined
+			})
+		);
+
+		expect(response.status).toBe(404);
 	});
 });

@@ -8,7 +8,7 @@
 	let { onsignin }: { onsignin?: () => void } = $props();
 </script>
 
-<Row label="Not signed in" note="YOUR DATA STAYS ON THIS PHONE">
+<Row label="Not signed in" note="YOUR DATA STAYS ON THIS DEVICE">
 	<Pill text="LOCAL" />
 </Row>
 <WideButton variant="primary" onclick={onsignin}>

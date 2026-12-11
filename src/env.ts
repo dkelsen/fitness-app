@@ -24,7 +24,7 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	BETTER_AUTH_SECRET: {
-		description: 'A long random string that signs sessions.',
+		description: 'A long random string that signs auth sessions.',
 		schema: optional
 	},
 	GOOGLE_FAKE_URL: {

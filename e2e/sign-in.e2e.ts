@@ -43,7 +43,7 @@ async function openSignOutSheet(page: Page) {
 	await account(page).getByRole('button', { name: 'Sign out' }).click();
 	await expect(signOutSheet(page)).toBeVisible();
 	await expect(signOutSheet(page)).toContainText(
-		'Your data stays on this phone. It stops syncing until you sign in again.'
+		'Your data stays on this device. It stops syncing until you sign in again.'
 	);
 }
 
@@ -54,13 +54,13 @@ test('sign out → confirmation sheet → signed out', async ({ page }) => {
 
 	await expect(signOutSheet(page)).toBeHidden();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
-	// The server ended the session too.
+	// The server ended the auth session too.
 	await page.reload();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
 });
 
-test('Cancel on the sign-out sheet keeps the session', async ({ page }) => {
+test('Cancel on the sign-out sheet keeps the auth session', async ({ page }) => {
 	await openSignOutSheet(page);
 
 	await signOutSheet(page).getByRole('button', { name: 'Cancel' }).click();

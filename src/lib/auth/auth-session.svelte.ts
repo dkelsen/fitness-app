@@ -1,4 +1,5 @@
-// Who is signed in on this device, for the pages that show it (Settings, the menu).
+// The auth session on this device: who is signed in, for the pages that show it (Settings,
+// the menu).
 //
 // Sign-in is only needed to sync. Nothing here sends anyone to a sign-in page: signed
 // out is a normal state.
@@ -10,12 +11,15 @@ import { leaveAppFor } from '#lib/navigation/navigation.js';
 
 const client = createAuthClient();
 
-/** Where the last known state lives: the email, or nothing when signed out. */
-const STORAGE_KEY = 'fitally.session.email';
+/**
+ * Where the last known state lives: the email, or nothing when signed out. The value predates
+ * the auth session name; changing it would make a signed-in device look signed out offline.
+ */
+const AUTH_SESSION_STORAGE_KEY = 'fitally.session.email';
 
 function readCachedEmail(): string | null {
 	try {
-		return localStorage.getItem(STORAGE_KEY);
+		return localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
 	} catch {
 		return null;
 	}
@@ -24,8 +28,8 @@ function readCachedEmail(): string | null {
 function setEmail(value: string | null) {
 	email = value;
 	try {
-		if (value === null) localStorage.removeItem(STORAGE_KEY);
-		else localStorage.setItem(STORAGE_KEY, value);
+		if (value === null) localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+		else localStorage.setItem(AUTH_SESSION_STORAGE_KEY, value);
 	} catch {
 		// Storage is off or full: the state still holds until the app closes.
 	}
@@ -33,7 +37,7 @@ function setEmail(value: string | null) {
 
 let email = $state<string | null>(readCachedEmail());
 
-export const session = {
+export const authSession = {
 	/** The signed-in account's email, or null when signed out. */
 	get email() {
 		return email;
@@ -43,8 +47,8 @@ export const session = {
 	}
 };
 
-/** Asks the server who is signed in. Keeps the current state if the server can't answer. */
-export async function refreshSession(): Promise<void> {
+/** Asks the server for the auth session: who is signed in. Keeps the current state if the server can't answer. */
+export async function refreshAuthSession(): Promise<void> {
 	try {
 		const { data, error } = await client.getSession();
 		if (error) return;

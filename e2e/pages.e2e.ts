@@ -53,7 +53,7 @@ test('Settings shows the signed-out account and the way to sign in', async ({ pa
 
 	const account = page.getByRole('region', { name: 'Account & sync' });
 	await expect(account.getByText('Not signed in', { exact: true })).toBeVisible();
-	await expect(account.getByText('YOUR DATA STAYS ON THIS PHONE', { exact: true })).toBeVisible();
+	await expect(account.getByText('YOUR DATA STAYS ON THIS DEVICE', { exact: true })).toBeVisible();
 	await expect(account.getByText('LOCAL', { exact: true })).toBeVisible();
 	await expect(account.getByRole('button', { name: 'Sign in with Google to sync' })).toBeVisible();
 });

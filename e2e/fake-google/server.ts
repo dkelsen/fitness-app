@@ -102,7 +102,7 @@ export async function startFakeGoogle({ port = 0 } = {}): Promise<FakeGoogle> {
 /**
  * Signs in over plain HTTP, the way a browser would, but without one. `handle` sends a
  * request to the app: `fetch` for a running server, or `auth.handler` in Vitest.
- * Returns the callback's response (a redirect; on success it sets the session cookie).
+ * Returns the callback's response (a redirect; on success it sets the auth session cookie).
  */
 export async function signInOverHttp(
 	handle: (request: Request) => Promise<Response>,

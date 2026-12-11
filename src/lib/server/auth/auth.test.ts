@@ -44,7 +44,7 @@ describe('allow-list', () => {
 	const signIn = (email: string, app = auth) =>
 		signInOverHttp((request) => app.handler(request), ORIGIN, { email });
 
-	const sessionCookie = (response: Response) =>
+	const authSessionCookie = (response: Response) =>
 		response.headers
 			.getSetCookie()
 			.some((c) => c.includes('session_token=') && !c.includes('Max-Age=0'));
@@ -56,14 +56,14 @@ describe('allow-list', () => {
 		(await testDb.client.query('select id from "user" where lower(email) = lower($1)', [email]))
 			.rows;
 
-	it('a rejected email creates no user row and gets no session', async () => {
+	it('a rejected email creates no user row and gets no auth session', async () => {
 		const response = await signIn('someone.else@example.com');
 
 		expect(response.status).toBe(302);
 		const location = new URL(response.headers.get('location') ?? '', ORIGIN);
 		expect(location.pathname).toBe('/settings');
 		expect(location.searchParams.get('error')).toBe('ACCOUNT_NOT_ALLOWED');
-		expect(sessionCookie(response)).toBe(false);
+		expect(authSessionCookie(response)).toBe(false);
 		expect(await userRows('someone.else@example.com')).toHaveLength(0);
 	});
 
@@ -73,16 +73,16 @@ describe('allow-list', () => {
 		const response = await signIn('NEW.OWNER@example.COM', app);
 
 		expect(errorOf(response)).toBeNull();
-		expect(sessionCookie(response)).toBe(true);
+		expect(authSessionCookie(response)).toBe(true);
 	});
 
-	it('an existing user with another email gets no session once the allowed email changes', async () => {
+	it('an existing user with another email gets no auth session once the allowed email changes', async () => {
 		const first = await signIn('former.owner@example.com', authFor('former.owner@example.com'));
-		expect(sessionCookie(first)).toBe(true);
+		expect(authSessionCookie(first)).toBe(true);
 
 		const again = await signIn('former.owner@example.com');
 
 		expect(errorOf(again)).toBe('ACCOUNT_NOT_ALLOWED');
-		expect(sessionCookie(again)).toBe(false);
+		expect(authSessionCookie(again)).toBe(false);
 	});
 });

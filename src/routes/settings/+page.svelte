@@ -7,7 +7,7 @@
 	import Group from '#lib/components/settings/Group.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
 	import MessageSheet from '#lib/components/MessageSheet.svelte';
-	import { session, signIn, signOut } from '#lib/auth/session.svelte.js';
+	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { builtOn, version } from '#lib/version.js';
 	import SignedIn from './SignedIn.svelte';
@@ -31,8 +31,8 @@
 	<h1 class="title">Settings</h1>
 
 	<Group title="Account & sync">
-		{#if session.email}
-			<SignedIn email={session.email} onsignout={() => void openSheet('signout')} />
+		{#if authSession.email}
+			<SignedIn email={authSession.email} onsignout={() => void openSheet('signout')} />
 		{:else}
 			<SignedOut onsignin={() => void signIn()} />
 		{/if}
@@ -48,7 +48,7 @@
 {#if openSheetName() === 'signout'}
 	<MessageSheet
 		title="Sign out?"
-		text="Your data stays on this phone. It stops syncing until you sign in again."
+		text="Your data stays on this device. It stops syncing until you sign in again."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
@@ -58,7 +58,7 @@
 {#if openSheetName() === 'denied'}
 	<MessageSheet
 		title="Can't sign in with this account"
-		text="This Google account isn't allowed. Your workouts on this phone are still here."
+		text="This Google account isn't allowed. Your workouts stay on this device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>OK</button>
 	</MessageSheet>

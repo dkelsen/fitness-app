@@ -60,10 +60,10 @@ it('a production build ignores GOOGLE_FAKE_URL and asks the real Google', async 
 		email: OWNER_EMAIL
 	});
 
-	// With the fake, this sign-in would get a session. The real Google refuses the code.
-	const sessionCookie = response.headers
+	// With the fake, this sign-in would get an auth session. The real Google refuses the code.
+	const authSessionCookie = response.headers
 		.getSetCookie()
 		.some((c) => c.includes('session_token=') && !c.includes('Max-Age=0'));
-	expect(sessionCookie).toBe(false);
+	expect(authSessionCookie).toBe(false);
 	expect(auth.options.rateLimit?.enabled).toBe(true);
 });

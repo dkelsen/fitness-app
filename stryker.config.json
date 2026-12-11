@@ -17,5 +17,6 @@
 	},
 	"tempDirName": ".stryker-tmp",
 	"concurrency": 3,
-	"timeoutMS": 15000
+	"timeoutMS": 60000,
+	"timeoutFactor": 3
 }

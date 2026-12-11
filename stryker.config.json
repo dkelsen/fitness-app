@@ -13,11 +13,9 @@
 	"thresholds": {
 		"high": 80,
 		"low": 60,
-		"break": 45
+		"break": 55
 	},
 	"tempDirName": ".stryker-tmp",
 	"concurrency": 3,
-	"timeoutMS": 15000,
-	"incremental": true,
-	"incrementalFile": "reports/stryker-incremental.json"
+	"timeoutMS": 15000
 }

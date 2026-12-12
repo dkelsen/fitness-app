@@ -375,14 +375,19 @@ setup_postgres() {
 	jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db"
 }
 
-# setup_app ENV_ID ENV_NAME NAME DOCKERFILE [any-branch]: find or make the application
-# NAME in the environment ENV_ID, with GitHub source, a Dockerfile build and
+# setup_app ENV_ID ENV_NAME NAME DOCKERFILE BRANCH_POLICY: find or make the
+# application NAME in the environment ENV_ID, with GitHub source, a Dockerfile build and
 # auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
-# A new application gets branch main. With any-branch, an application keeps the branch
-# that it has; without it, the branch is set back to main.
+# A new application gets branch main. BRANCH_POLICY says what happens after that:
+#   main          the branch is set back to main
+#   keep-branch   the application keeps the branch that it has
 setup_app() {
-	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 branch_rule='.branch == "main"' owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
-	[ "${5:-}" = any-branch ] && branch_rule='(.branch // "") != ""'
+	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 keep_branch owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
+	case "$5" in
+	main) keep_branch=false ;;
+	keep-branch) keep_branch=true ;;
+	*) die "setup_app: unknown branch policy '$5'" ;;
+	esac
 	step "Dokploy application $name ($env_name)"
 	APP_CHANGED=0
 	APP_ID=$(service_id "$env_id" applications applicationId "$name")
@@ -398,8 +403,9 @@ setup_app() {
 		APP_CHANGED=1
 	fi
 
-	if jq -e --arg o "$owner" --arg r "$repo" \
-		".sourceType == \"github\" and .owner == \$o and .repository == \$r and $branch_rule and .githubId != null" \
+	if jq -e --arg o "$owner" --arg r "$repo" --argjson keep "$keep_branch" \
+		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null
+		 and (if $keep then (.branch // "") != "" else .branch == "main" end)' \
 		<<<"$APP_JSON" >/dev/null; then
 		skip "the source is $GITHUB_REPO, branch $(jq -r .branch <<<"$APP_JSON")"
 	else
@@ -482,7 +488,7 @@ deploy_if_changed() {
 # to its environment variables.
 setup_main_app() {
 	local database_url=$1
-	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile
+	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile main
 	MAIN_APP_ID=$APP_ID
 	add_domain "$FITALLY_DOMAIN"
 
@@ -508,7 +514,7 @@ setup_main_app() {
 # the branch that was deployed to it last. Set STAGING_APP_ID.
 setup_staging_app() {
 	local database_url=$1 production_env=$2
-	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile any-branch
+	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile keep-branch
 	STAGING_APP_ID=$APP_ID
 	add_domain "$STAGING_DOMAIN"
 
@@ -524,7 +530,7 @@ setup_staging_app() {
 # setup_backup_service DATABASE_URL: the backup service of production and its schedule.
 setup_backup_service() {
 	local database_url=$1
-	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile
+	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile main
 	local vars=("DATABASE_URL=$database_url" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
 	if has_env AGE_RECIPIENT; then
 		skip "the backup service has its age public key"

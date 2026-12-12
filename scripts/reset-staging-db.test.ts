@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/reset-staging-db.sh with a fake `curl` first on PATH. The fake plays
 // Dokploy: it answers each call from a file named <METHOD>_<procedure>[.<id>], where
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
+let box: Sandbox;
 let dir: string;
 let bin: string;
 let responses: string;
@@ -22,9 +23,7 @@ const env = {
 	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
 };
 
-async function respond(name: string, body: unknown) {
-	await writeFile(join(responses, name), typeof body === 'string' ? body : JSON.stringify(body));
-}
+const respond = (name: string, body: unknown) => box.respond(name, body);
 
 // One project with production (env1: app1, pg1) and staging (env2: app3, pg2).
 async function servers() {
@@ -84,15 +83,11 @@ async function servers() {
 }
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-reset-'));
-	bin = join(dir, 'bin');
-	responses = join(dir, 'responses');
-	await mkdir(bin);
-	await mkdir(responses);
-	await writeFile(
-		join(bin, 'curl'),
-		`#!/bin/bash
-method=GET url="" body=""
+	box = await sandbox('fitally-reset-');
+	({ dir, bin, responses } = box);
+	await box.fake(
+		'curl',
+		`method=GET url="" body=""
 while [ $# -gt 0 ]; do case "$1" in
   --request) method=$2; shift 2;;
   --header) h=$2; [ "\${h:0:1}" = @ ] && h=$(cat "\${h:1}")
@@ -107,14 +102,12 @@ case "$url" in *Id=*) name=$name.\${url##*Id=};; esac
 file="${responses}/\${method}_$name"
 [ -f "$file" ] || { echo '{"message":"not found"}'; exit 22; }
 [ "$(cat "$file")" = fail ] && { echo '{"message":"failed"}'; exit 22; }
-cat "$file"
-`
+cat "$file"`
 	);
-	await chmod(join(bin, 'curl'), 0o755);
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 function reset(overrides: Record<string, string> = {}) {
@@ -123,9 +116,7 @@ function reset(overrides: Record<string, string> = {}) {
 	});
 }
 
-async function calls() {
-	return (await readFile(join(dir, 'calls'), 'utf8').catch(() => '')).split('\n').filter(Boolean);
-}
+const calls = () => box.calls();
 
 // The stderr of a run that must fail.
 async function stderrOf(running: ReturnType<typeof reset>) {

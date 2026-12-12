@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/deploy-staging.sh with fake `curl` and `gh` first on PATH. Each fake
 // logs its calls to the file `calls`. The fake `curl` plays Dokploy and the staging
@@ -16,14 +16,11 @@ const run = promisify(execFile);
 
 const sha = '0123456789abcdef0123456789abcdef01234567';
 const newer = 'fedcba9876543210fedcba9876543210fedcba98';
+let box: Sandbox;
 let dir: string;
 let bin: string;
 
-async function fake(name: string, body: string) {
-	const path = join(bin, name);
-	await writeFile(path, `#!/bin/bash\n${body}\n`);
-	await chmod(path, 0o755);
-}
+const fake = (name: string, body: string) => box.fake(name, body);
 
 async function health(...versions: string[]) {
 	const lines = versions.map((v) => JSON.stringify({ status: 'ok', version: v }));
@@ -67,9 +64,8 @@ async function deploy(env: Record<string, string>) {
 }
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-deploy-staging-'));
-	bin = join(dir, 'bin');
-	await mkdir(bin);
+	box = await sandbox('fitally-deploy-staging-');
+	({ dir, bin } = box);
 	await fake(
 		'curl',
 		`method=GET url="" body=""
@@ -118,7 +114,7 @@ printf '%s\\trefs/heads/branch\\n' "$line"`
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 describe('deploy-staging.sh', () => {

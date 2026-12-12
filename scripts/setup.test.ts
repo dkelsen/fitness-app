@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { variables } from '../src/env';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs the setup script (scripts/setup.sh) with fake `curl`, `gh` and `age-keygen`
 // first on PATH. The fake `curl` plays Cloudflare and Dokploy: it answers each call
@@ -16,6 +16,7 @@ import { variables } from '../src/env';
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
+let box: Sandbox;
 let dir: string;
 let bin: string;
 let responses: string;
@@ -36,15 +37,8 @@ const env = {
 	BACKUP_TIMEZONE: 'Europe/Vienna'
 };
 
-async function fake(name: string, script: string) {
-	const path = join(bin, name);
-	await writeFile(path, `#!/bin/bash\n${script}\n`);
-	await chmod(path, 0o755);
-}
-
-async function respond(name: string, body: unknown) {
-	await writeFile(join(responses, name), typeof body === 'string' ? body : JSON.stringify(body));
-}
+const fake = (name: string, script: string) => box.fake(name, script);
+const respond = (name: string, body: unknown) => box.respond(name, body);
 
 // A new Cloudflare account and a new Dokploy server: nothing exists yet.
 async function emptyServers() {
@@ -84,26 +78,23 @@ async function emptyServers() {
 
 // What the staging API key sees: only the staging environment, its app and its database.
 const stagingView = [
-		{
-			projectId: 'proj1',
-			name: 'fitally',
-			environments: [
-				{
-					environmentId: 'env2',
-					name: 'staging',
-					postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
-					applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
-				}
-			]
-		}
-	];
+	{
+		projectId: 'proj1',
+		name: 'fitally',
+		environments: [
+			{
+				environmentId: 'env2',
+				name: 'staging',
+				postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+				applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
+			}
+		]
+	}
+];
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-setup-'));
-	bin = join(dir, 'bin');
-	responses = join(dir, 'responses');
-	await mkdir(bin);
-	await mkdir(responses);
+	box = await sandbox('fitally-setup-');
+	({ dir, bin, responses } = box);
 	await fake(
 		'curl',
 		`method=GET url="" out="" wo="" body="" as=""
@@ -144,7 +135,7 @@ if [ -n "$out" ]; then printf '%s' "$resp" > "$out"; else printf '%s' "$resp"; f
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 function setup(args: string[] = [], overrides: Record<string, string> = {}) {

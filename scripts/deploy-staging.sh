@@ -19,20 +19,20 @@
 # Dockerfile builds the version with `git rev-parse --short=7 HEAD`).
 set -euo pipefail
 
-: "${DOKPLOY_URL:?}" "${DOKPLOY_API_KEY:?}" "${DOKPLOY_STAGING_APPLICATION_ID:?}" "${BRANCH:?}" "${SHA:?}"
+# shellcheck source=lib/dokploy.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
+
+die() {
+	echo "deploy failed: $*" >&2
+	exit 1
+}
+
+require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID BRANCH SHA GITHUB_REPOSITORY
 POLL_INTERVAL=${POLL_INTERVAL:-10}
 POLL_ATTEMPTS=${POLL_ATTEMPTS:-120}
 APP_ID=$DOKPLOY_STAGING_APPLICATION_ID
 SHORT_SHA=${SHA:0:7}
 LABEL=deploy-staging
-
-# shellcheck source=lib/dokploy.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
-
-die() {
-	echo "$*" >&2
-	exit 1
-}
 
 # The PR author chooses the branch name. Allow only what Dokploy allows
 # (^[a-zA-Z0-9._\-/#]+$), and no leading dash. application.update does not check it.
@@ -46,10 +46,7 @@ if ! [[ "${PR:-1}" =~ ^[0-9]+$ ]]; then
 fi
 
 host=$(dokploy_get "domain.byApplicationId?applicationId=$APP_ID" | jq -r 'first(.[].host) // empty')
-if [ -z "$host" ]; then
-	echo "The staging app $APP_ID has no domain in Dokploy. Run scripts/setup.sh." >&2
-	exit 1
-fi
+[ -n "$host" ] || die "the staging app $APP_ID has no domain in Dokploy. Run scripts/setup.sh."
 url="https://$host"
 
 # Staging holds one branch at a time. Take the label from the PR that was there

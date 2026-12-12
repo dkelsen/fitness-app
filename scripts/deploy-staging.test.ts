@@ -199,6 +199,21 @@ describe('deploy-staging.sh', () => {
 		}
 	);
 
+	it.each([
+		'DOKPLOY_URL',
+		'DOKPLOY_API_KEY',
+		'DOKPLOY_STAGING_APPLICATION_ID',
+		'BRANCH',
+		'SHA',
+		'GITHUB_REPOSITORY'
+	])('names the missing input %s and calls nothing', async (name) => {
+		const result = await deploy({ BRANCH: 'feat/12-sync', [name]: '' });
+
+		expect(result.code).not.toBe(0);
+		expect(result.output).toContain(`${name} is not set`);
+		expect(result.calls).toEqual([]);
+	});
+
 	it('refuses a PR that is not a number and calls nothing', async () => {
 		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7 --body x' });
 

@@ -6,17 +6,28 @@ Do this once to put FitAlly on a Dokploy server. You prepare some accounts and k
 
 Put them in your password manager. The script asks for them in step 3.
 
-| Value                           | Where to get it                                                                                                                                                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **FitAlly domain**              | For example `fitally.example.com`. Point its DNS A record to the server first.                                                                                                                                                     |
-| **Dokploy URL**                 | The HTTPS address of the Dokploy dashboard, for example `https://dokploy.example.com`.                                                                                                                                             |
-| **Dokploy API key**             | Dokploy: "Settings", "Profile", "API/CLI Keys", "Generate New Key". Keep it: the deploy job uses it.                                                                                                                               |
-| **Cloudflare account ID**       | Cloudflare, R2 overview page. Turn on R2 first (it asks for a payment method, even on the free tier).                                                                                                                              |
-| **Cloudflare API token**        | Cloudflare: "Manage account", "Account API tokens", "Create token", custom token. Add two permissions, both under "Account": "Workers R2 Storage" with "Edit", and "Account API Tokens" with "Edit". You can delete it afterwards. |
-| **Allowed email**               | The one Google account that can sign in.                                                                                                                                                                                           |
-| **Google client ID and secret** | Step 2.                                                                                                                                                                                                                            |
+| Value                           | Where to get it                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **FitAlly domain**              | For example `fitally.example.com`. Point its DNS A record to the server first.                        |
+| **Dokploy URL**                 | The HTTPS address of the Dokploy dashboard, for example `https://dokploy.example.com`.                |
+| **Dokploy API key**             | Dokploy: "Settings", "Profile", "API/CLI Keys", "Generate New Key". Keep it: the deploy job uses it.  |
+| **Cloudflare account ID**       | Cloudflare, R2 overview page. Turn on R2 first (it asks for a payment method, even on the free tier). |
+| **Cloudflare API token**        | See [The Cloudflare API token](#the-cloudflare-api-token) below.                                      |
+| **Allowed email**               | The one Google account that can sign in.                                                              |
+| **Google client ID and secret** | Step 2.                                                                                               |
 
-Also:
+### The Cloudflare API token
+
+1. In the Cloudflare dashboard, open "Manage account", then "Account API tokens".
+2. Click "Create token", then "Start from scratch".
+3. Under "Permission policies", add two permissions. For both, choose the group "Account" and the scope "Entire account":
+   - "Workers R2 Storage", access "Edit".
+   - "Account API Tokens", access "Edit".
+4. Create the token and copy it. Cloudflare shows it only once.
+
+You can delete the token after the setup.
+
+### Also
 
 - In Dokploy, "Settings", "Git": add one GitHub provider and install it on `dkelsen/fitness-app`.
 - Install `jq`, `age` and `gh` (`brew install jq age gh`), and run `gh auth login` with an account that is admin of the repository.

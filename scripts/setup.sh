@@ -310,8 +310,8 @@ make_age_key() {
 
 # ---- Dokploy services ------------------------------------------------------
 
-# Find or make the project. Set PROJECT_ID, PROJECT_JSON, and ENVIRONMENT_ID and
-# ENVIRONMENT_NAME to the production environment.
+# Find or make the project. Set PROJECT_ID, PROJECT_JSON, and PRODUCTION_ENV_ID to
+# the ID of the production environment.
 setup_project() {
 	step "Dokploy project $DOKPLOY_PROJECT"
 	local projects project created
@@ -320,22 +320,20 @@ setup_project() {
 	if [ -n "$project" ]; then
 		skip "the project exists"
 		PROJECT_ID=$(jq -r '.projectId' <<<"$project")
-		ENVIRONMENT_ID=$(jq -r 'first(.environments[] | select(.isDefault or .name == "production")) | .environmentId' <<<"$project")
-		[ -n "$ENVIRONMENT_ID" ] && [ "$ENVIRONMENT_ID" != null ] || die "the project has no production environment"
+		PRODUCTION_ENV_ID=$(jq -r 'first(.environments[] | select(.isDefault or .name == "production")) | .environmentId' <<<"$project")
+		[ -n "$PRODUCTION_ENV_ID" ] && [ "$PRODUCTION_ENV_ID" != null ] || die "the project has no production environment"
 	else
 		act "create the project"
 		created=$(dokploy_post project.create "$(jq -nc --arg n "$DOKPLOY_PROJECT" '{name: $n}')" \
 			'{"projectId":"<projectId>","environment":{"environmentId":"<environmentId>"}}')
 		PROJECT_ID=$(jq -r '.projectId' <<<"$created")
-		ENVIRONMENT_ID=$(jq -r '.environment.environmentId' <<<"$created")
+		PRODUCTION_ENV_ID=$(jq -r '.environment.environmentId' <<<"$created")
 		project='{"environments":[]}'
 	fi
 	PROJECT_JSON=$project
-	ENVIRONMENT_NAME=production
 }
 
-# Find or make the staging environment of the project. Set ENVIRONMENT_ID and
-# ENVIRONMENT_NAME to it, so the next steps work in staging.
+# Find or make the staging environment of the project. Set STAGING_ENV_ID.
 setup_staging_environment() {
 	step "Dokploy environment $STAGING_ENV"
 	local id
@@ -347,59 +345,60 @@ setup_staging_environment() {
 		id=$(dokploy_post environment.create "$(jq -nc --arg n "$STAGING_ENV" --arg p "$PROJECT_ID" '{name: $n, projectId: $p}')" \
 			'{"environmentId":"<staging environmentId>"}' | jq -r '.environmentId')
 	fi
-	ENVIRONMENT_ID=$id
-	ENVIRONMENT_NAME=$STAGING_ENV
+	STAGING_ENV_ID=$id
 }
 
-# service_id KIND ID_KEY NAME: print the ID of the service NAME of KIND (a key of
-# the environments in project.all) in the environment ENVIRONMENT_ID.
+# service_id ENV_ID KIND ID_KEY NAME: print the ID of the service NAME of KIND (a
+# key of the environments in project.all) in the environment ENV_ID.
 service_id() {
-	jq -r --arg env "$ENVIRONMENT_ID" --arg kind "$1" --arg key "$2" --arg n "$3" \
+	jq -r --arg env "$1" --arg kind "$2" --arg key "$3" --arg n "$4" \
 		'first(.environments[] | select(.environmentId == $env) | .[$kind][]? | select(.name == $n) | .[$key]) // empty' \
 		<<<"$PROJECT_JSON"
 }
 
-# setup_postgres NAME: find or make the database NAME. Set DATABASE_URL.
+# setup_postgres ENV_ID ENV_NAME NAME: find or make the database NAME in the
+# environment ENV_ID. Print its internal URL (for DATABASE_URL).
 setup_postgres() {
-	local name=$1 id db
-	step "Dokploy Postgres $name ($ENVIRONMENT_NAME)"
-	id=$(service_id postgres postgresId "$name")
+	local env_id=$1 env_name=$2 name=$3 id db
+	step "Dokploy Postgres $name ($env_name)"
+	id=$(service_id "$env_id" postgres postgresId "$name")
 	if [ -n "$id" ]; then
 		skip "the database exists"
 	else
 		act "create the database (Postgres 18, database $DB_NAME, user $DB_USER, new random password)"
 		local body
 		body=$(jq -nc --arg n "$name" --arg db "$DB_NAME" --arg u "$DB_USER" \
-			--arg p "$(openssl rand -hex 32)" --arg env "$ENVIRONMENT_ID" \
+			--arg p "$(openssl rand -hex 32)" --arg env "$env_id" \
 			'{name: $n, appName: $n, databaseName: $db, databaseUser: $u, databasePassword: $p,
 			  dockerImage: "postgres:18", environmentId: $env}')
-		id=$(dokploy_post postgres.create "$body" "{\"postgresId\":\"<$ENVIRONMENT_NAME postgresId>\"}" | jq -r '.postgresId')
+		id=$(dokploy_post postgres.create "$body" "{\"postgresId\":\"<$env_name postgresId>\"}" | jq -r '.postgresId')
 		act "deploy the database"
 		dokploy_post postgres.deploy "$(jq -nc --arg id "$id" '{postgresId: $id}')" >/dev/null
 	fi
 	db=$(dokploy_get "postgres.one?postgresId=$id" \
 		'{"databaseUser":"fitally","databasePassword":"<password>","appName":"<db host>","databaseName":"fitally"}')
-	DATABASE_URL=$(jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db")
+	jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db"
 }
 
-# setup_app NAME DOCKERFILE [any-branch]: find or make an application with GitHub
-# source, a Dockerfile build and auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
+# setup_app ENV_ID ENV_NAME NAME DOCKERFILE [any-branch]: find or make the application
+# NAME in the environment ENV_ID, with GitHub source, a Dockerfile build and
+# auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
 # A new application gets branch main. With any-branch, an application keeps the branch
 # that it has; without it, the branch is set back to main.
 setup_app() {
-	local name=$1 dockerfile=$2 branch_rule='.branch == "main"' owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
-	[ "${3:-}" = any-branch ] && branch_rule='(.branch // "") != ""'
-	step "Dokploy application $name ($ENVIRONMENT_NAME)"
+	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 branch_rule='.branch == "main"' owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
+	[ "${5:-}" = any-branch ] && branch_rule='(.branch // "") != ""'
+	step "Dokploy application $name ($env_name)"
 	APP_CHANGED=0
-	APP_ID=$(service_id applications applicationId "$name")
+	APP_ID=$(service_id "$env_id" applications applicationId "$name")
 	if [ -n "$APP_ID" ]; then
 		skip "the application exists"
 		APP_JSON=$(dokploy_get "application.one?applicationId=$APP_ID" '{}')
 	else
 		act "create the application"
 		APP_ID=$(dokploy_post application.create \
-			"$(jq -nc --arg n "$name" --arg env "$ENVIRONMENT_ID" '{name: $n, appName: $n, environmentId: $env}')" \
-			"{\"applicationId\":\"<$name ($ENVIRONMENT_NAME) applicationId>\"}" | jq -r '.applicationId')
+			"$(jq -nc --arg n "$name" --arg env "$env_id" '{name: $n, appName: $n, environmentId: $env}')" \
+			"{\"applicationId\":\"<$name ($env_name) applicationId>\"}" | jq -r '.applicationId')
 		APP_JSON='{}'
 		APP_CHANGED=1
 	fi
@@ -484,12 +483,15 @@ deploy_if_changed() {
 	fi
 }
 
+# setup_main_app DATABASE_URL: the production app. Set MAIN_APP_ID, and MAIN_APP_ENV
+# to its environment variables.
 setup_main_app() {
-	setup_app "$APP_NAME" Dockerfile
+	local database_url=$1
+	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile
 	MAIN_APP_ID=$APP_ID
 	add_domain "$FITALLY_DOMAIN"
 
-	local vars=("ORIGIN=https://$FITALLY_DOMAIN" "DATABASE_URL=$DATABASE_URL")
+	local vars=("ORIGIN=https://$FITALLY_DOMAIN" "DATABASE_URL=$database_url")
 	if ! has_env ALLOWED_EMAIL; then
 		need ALLOWED_EMAIL "The email of the Google account that can sign in"
 		vars+=("ALLOWED_EMAIL=$ALLOWED_EMAIL")
@@ -505,25 +507,30 @@ setup_main_app() {
 	deploy_if_changed
 }
 
-# The staging copy of the app: its own database, domain and auth secret, and the
-# sign-in settings of production. It keeps the branch that was deployed to it last.
+# setup_staging_app DATABASE_URL PRODUCTION_ENV: the staging copy of the app. It has
+# its own database, domain and auth secret, and the sign-in settings of production
+# (from PRODUCTION_ENV, the environment variables of the production app). It keeps
+# the branch that was deployed to it last. Set STAGING_APP_ID.
 setup_staging_app() {
-	setup_app "$STAGING_APP_NAME" Dockerfile any-branch
+	local database_url=$1 production_env=$2
+	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile any-branch
 	STAGING_APP_ID=$APP_ID
 	add_domain "$STAGING_DOMAIN"
 
-	local vars=("ORIGIN=https://$STAGING_DOMAIN" "DATABASE_URL=$DATABASE_URL") key
+	local vars=("ORIGIN=https://$STAGING_DOMAIN" "DATABASE_URL=$database_url") key
 	for key in ALLOWED_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
-		vars+=("$key=$(env_get "$key" "$MAIN_APP_ENV")")
+		vars+=("$key=$(env_get "$key" "$production_env")")
 	done
 	has_env BETTER_AUTH_SECRET || vars+=("BETTER_AUTH_SECRET=$(openssl rand -base64 32)")
 	save_env "${vars[@]}"
 	deploy_if_changed
 }
 
+# setup_backup_service DATABASE_URL: the backup service of production and its schedule.
 setup_backup_service() {
-	setup_app "$BACKUP_SERVICE" backup.Dockerfile
-	local vars=("DATABASE_URL=$DATABASE_URL" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
+	local database_url=$1
+	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile
+	local vars=("DATABASE_URL=$database_url" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
 	if has_env AGE_RECIPIENT; then
 		skip "the backup service has its age public key"
 	else
@@ -624,14 +631,15 @@ main() {
 
 	setup_bucket
 	find_github_provider
+	local production_db staging_db
 	setup_project
-	setup_postgres "$DB_SERVICE"
-	setup_main_app
-	setup_backup_service
+	production_db=$(setup_postgres "$PRODUCTION_ENV_ID" production "$DB_SERVICE")
+	setup_main_app "$production_db"
+	setup_backup_service "$production_db"
 	# Staging comes after production, so it can copy production's sign-in settings.
 	setup_staging_environment
-	setup_postgres "$STAGING_DB_SERVICE"
-	setup_staging_app
+	staging_db=$(setup_postgres "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_DB_SERVICE")
+	setup_staging_app "$staging_db" "$MAIN_APP_ENV"
 	setup_github_secrets
 
 	cat >&2 <<-EOF

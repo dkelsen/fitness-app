@@ -2,7 +2,7 @@
 
 Do this once to put FitAlly on a Dokploy server. You prepare some accounts and keys, then `scripts/setup.sh` makes everything else: the R2 backup bucket, the backup key, the Dokploy database, app and backup service, a staging copy of the app, and the GitHub Actions secrets for the deploy jobs.
 
-Staging is a second copy of the app at `staging.<your domain>`, on the same server. It has its own database, so you can try a branch with real workouts and no risk to your real data. It has no backups.
+Staging is a second copy of the app at `staging.<your domain>`, on the same server. In Dokploy, it is the environment `staging` of the project `fitally`, with the app `fitally-staging` and the database `fitally-staging-db`. It has its own database, so you can try a branch with real workouts and no risk to your real data. It has no backups.
 
 ## 1. Collect these values
 
@@ -73,7 +73,7 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 ## 5. Check that it works
 
 1. In Dokploy, wait until the first deploy of `fitally` is done. Open `https://<your domain>` and sign in.
-2. In Dokploy, open the project `fitally`, the environment `staging`, and wait until the first deploy of `fitally` there is done. Open `https://staging.<your domain>/api/health`: it shows `"status":"ok"`. Then open `https://staging.<your domain>` and sign in.
+2. In Dokploy, open the project `fitally`, the environment `staging`, and wait until the first deploy of `fitally-staging` is done. Open `https://staging.<your domain>/api/health`: it shows `"status":"ok"`. Then open `https://staging.<your domain>` and sign in.
 3. In Dokploy, open `fitally-backup`, "Schedules", and run `nightly backup` once. Its last log line must be `uploaded postgres/fitally-<date and time>.dump.age`.
 4. On GitHub, "Actions": re-run the newest CI run on `main`. The "Deploy to Dokploy" job must pass. (Runs from before the setup failed there, because the secrets were missing.)
 

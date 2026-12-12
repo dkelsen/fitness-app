@@ -47,8 +47,8 @@ async function servers() {
 					environmentId: 'env2',
 					name: 'staging',
 					isDefault: false,
-					postgres: [{ postgresId: 'pg2', name: 'fitally-db' }],
-					applications: [{ applicationId: 'app3', name: 'fitally' }]
+					postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+					applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
 				}
 			]
 		}
@@ -65,7 +65,7 @@ async function servers() {
 		environmentId: 'env2',
 		environment: { environmentId: 'env2', name: 'staging', isDefault: false },
 		branch: 'my-feature',
-		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-db-stg456:5432/fitally'
+		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally'
 	});
 	await respond('GET_postgres.one.pg1', {
 		postgresId: 'pg1',
@@ -76,7 +76,7 @@ async function servers() {
 	await respond('GET_postgres.one.pg2', {
 		postgresId: 'pg2',
 		environmentId: 'env2',
-		appName: 'fitally-db-stg456',
+		appName: 'fitally-staging-db-stg456',
 		databasePassword: 'staging-db-password'
 	});
 	await respond('POST_postgres.rebuild', 'true');
@@ -194,7 +194,7 @@ describe('reset staging database script', () => {
 
 		const failed = reset();
 
-		expect(await stderrOf(failed)).toContain('staging has no database fitally-db');
+		expect(await stderrOf(failed)).toContain('staging has no database fitally-staging-db');
 		expect(await posts()).toEqual([]);
 	});
 

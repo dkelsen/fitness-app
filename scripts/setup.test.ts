@@ -71,7 +71,7 @@ async function emptyServers() {
 	await respond('GET_postgres.one.pg2', {
 		databaseUser: 'fitally',
 		databasePassword: 'staging-db-password',
-		appName: 'fitally-db-stg456',
+		appName: 'fitally-staging-db-stg456',
 		databaseName: 'fitally'
 	});
 	await respond('GET_domain.byApplicationId.app1', []);
@@ -217,7 +217,7 @@ describe('setup script', () => {
 		expect(stagingEnv).toEqual(
 			expect.arrayContaining([
 				'ORIGIN=https://staging.fit.example.com',
-				'DATABASE_URL=postgresql://fitally:staging-db-password@fitally-db-stg456:5432/fitally',
+				'DATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally',
 				'ALLOWED_EMAIL=me@example.com',
 				'GOOGLE_CLIENT_ID=google-id',
 				'GOOGLE_CLIENT_SECRET=google-secret-value'
@@ -228,6 +228,17 @@ describe('setup script', () => {
 		expect(authSecret(stagingEnv)).not.toBe(authSecret(productionEnv));
 		expect(staging).toContainEqual(
 			expect.stringMatching(/postgres\.create .*"environmentId":"env2"/)
+		);
+		// Staging's services have their own names, so the dashboard never mixes them up.
+		expect(staging).toContainEqual(
+			expect.stringMatching(
+				/postgres\.create \{"name":"fitally-staging-db","appName":"fitally-staging-db",/
+			)
+		);
+		expect(staging).toContainEqual(
+			expect.stringMatching(
+				/application\.create \{"name":"fitally-staging","appName":"fitally-staging","environmentId":"env2"\}/
+			)
 		);
 		expect(staging).toContainEqual(
 			expect.stringMatching(/postgres\.deploy \{"postgresId":"pg2"\}/)
@@ -300,8 +311,8 @@ describe('setup script', () => {
 						environmentId: 'env2',
 						name: 'staging',
 						isDefault: false,
-						postgres: [{ postgresId: 'pg2', name: 'fitally-db' }],
-						applications: [{ applicationId: 'app3', name: 'fitally' }]
+						postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+						applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
 					}
 				]
 			}

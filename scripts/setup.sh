@@ -9,15 +9,17 @@
 #   1. Cloudflare: the R2 bucket (EU jurisdiction), its 30-day lifecycle rule,
 #      and an R2 API token that can read and write only that bucket.
 #   2. age: the backup key pair. Only the public key goes to the server.
-#   3. Dokploy, production environment: the project, the Postgres database, the
-#      `fitally` app (GitHub source, branch main, Dockerfile, domain, environment
-#      variables, auto-deploy off), the `fitally-backup` service (same, with
-#      backup.Dockerfile and no domain) and its nightly schedule.
-#   4. Dokploy, staging environment: its own Postgres database and its own `fitally`
-#      app at staging.<domain>, with the sign-in settings of production and its own
-#      auth secret. No backup service. A new staging app gets branch main; after
-#      that it keeps the branch that was deployed to it last.
+#   3. Dokploy, production environment: the project, the Postgres database
+#      `fitally-db`, the `fitally` app (GitHub source, branch main, Dockerfile,
+#      domain, environment variables, auto-deploy off), the `fitally-backup`
+#      service (same, with backup.Dockerfile and no domain) and its nightly schedule.
+#   4. Dokploy, staging environment: its own Postgres database `fitally-staging-db`
+#      and its own app `fitally-staging` at staging.<domain>, with the sign-in
+#      settings of production and its own auth secret. No backup service. A new
+#      staging app gets branch main; after that it keeps the branch that was
+#      deployed to it last.
 #      Then it deploys what it created or changed.
+#   The names are in scripts/lib/names.sh.
 #   5. GitHub: the Actions secrets of the deploy jobs, including the staging app ID.
 #
 # The Google OAuth client has no public API. Make it by hand first (docs/deploy.md);
@@ -357,16 +359,17 @@ service_id() {
 		<<<"$PROJECT_JSON"
 }
 
+# setup_postgres NAME: find or make the database NAME. Set DATABASE_URL.
 setup_postgres() {
-	step "Dokploy Postgres $DB_SERVICE ($ENVIRONMENT_NAME)"
-	local id db
-	id=$(service_id postgres postgresId "$DB_SERVICE")
+	local name=$1 id db
+	step "Dokploy Postgres $name ($ENVIRONMENT_NAME)"
+	id=$(service_id postgres postgresId "$name")
 	if [ -n "$id" ]; then
 		skip "the database exists"
 	else
 		act "create the database (Postgres 18, database $DB_NAME, user $DB_USER, new random password)"
 		local body
-		body=$(jq -nc --arg n "$DB_SERVICE" --arg db "$DB_NAME" --arg u "$DB_USER" \
+		body=$(jq -nc --arg n "$name" --arg db "$DB_NAME" --arg u "$DB_USER" \
 			--arg p "$(openssl rand -hex 32)" --arg env "$ENVIRONMENT_ID" \
 			'{name: $n, appName: $n, databaseName: $db, databaseUser: $u, databasePassword: $p,
 			  dockerImage: "postgres:18", environmentId: $env}')
@@ -505,7 +508,7 @@ setup_main_app() {
 # The staging copy of the app: its own database, domain and auth secret, and the
 # sign-in settings of production. It keeps the branch that was deployed to it last.
 setup_staging_app() {
-	setup_app "$APP_NAME" Dockerfile any-branch
+	setup_app "$STAGING_APP_NAME" Dockerfile any-branch
 	STAGING_APP_ID=$APP_ID
 	add_domain "$STAGING_DOMAIN"
 
@@ -622,12 +625,12 @@ main() {
 	setup_bucket
 	find_github_provider
 	setup_project
-	setup_postgres
+	setup_postgres "$DB_SERVICE"
 	setup_main_app
 	setup_backup_service
 	# Staging comes after production, so it can copy production's sign-in settings.
 	setup_staging_environment
-	setup_postgres
+	setup_postgres "$STAGING_DB_SERVICE"
 	setup_staging_app
 	setup_github_secrets
 

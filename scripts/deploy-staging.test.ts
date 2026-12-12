@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,9 +7,9 @@ import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/deploy-staging.sh with fake `curl` and `gh` first on PATH. Each fake
 // logs its calls to the file `calls`. The fake `curl` plays Dokploy and the staging
-// app: /api/health answers with the next line of the file `health` each time, and
-// keeps the last line when the file runs out. The fake `gh pr list` prints the file
-// `labelled`: the open PRs that have the label deploy-staging.
+// app: /api/health answers with the next line of the response `health` each time,
+// and keeps the last line when the file runs out. The fake `gh pr list` prints the
+// response `labelled`: the open PRs that have the label deploy-staging.
 
 const script = resolve(import.meta.dirname, 'deploy-staging.sh');
 const run = promisify(execFile);
@@ -19,20 +19,19 @@ const newer = 'fedcba9876543210fedcba9876543210fedcba98';
 let box: Sandbox;
 let dir: string;
 let bin: string;
-
-const fake = (name: string, body: string) => box.fake(name, body);
+let responses: string;
 
 async function health(...versions: string[]) {
 	const lines = versions.map((v) => JSON.stringify({ status: 'ok', version: v }));
-	await writeFile(join(dir, 'health'), lines.join('\n') + '\n');
+	await box.respond('health', lines.join('\n') + '\n');
 }
 
 async function heads(...shas: string[]) {
-	await writeFile(join(dir, 'heads'), shas.join('\n') + '\n');
+	await box.respond('heads', shas.join('\n') + '\n');
 }
 
 async function labelled(prs: { number: number; headRefName: string }[]) {
-	await writeFile(join(dir, 'labelled'), JSON.stringify(prs));
+	await box.respond('labelled', prs);
 }
 
 async function deploy(env: Record<string, string>) {
@@ -59,15 +58,14 @@ async function deploy(env: Record<string, string>) {
 		code = e.code;
 		output = e.stdout + e.stderr;
 	}
-	const calls = await readFile(join(dir, 'calls'), 'utf8').catch(() => '');
 	const githubOutput = await readFile(join(dir, 'output'), 'utf8').catch(() => '');
-	return { code, output, calls: calls.split('\n').filter(Boolean), githubOutput };
+	return { code, output, calls: await box.calls(), githubOutput };
 }
 
 beforeEach(async () => {
 	box = await sandbox('fitally-deploy-staging-');
-	({ dir, bin } = box);
-	await fake(
+	({ dir, bin, responses } = box);
+	await box.fake(
 		'curl',
 		`method=GET url="" body=""
 while [ $# -gt 0 ]; do case "$1" in
@@ -81,8 +79,8 @@ esac; done
 echo "curl $method $url $body" >> "${dir}/calls"
 case "$url" in
   */api/health)
-    line=$(head -n 1 "${dir}/health")
-    [ "$(wc -l < "${dir}/health")" -gt 1 ] && sed -i.bak 1d "${dir}/health"
+    line=$(head -n 1 "${responses}/health")
+    [ "$(wc -l < "${responses}/health")" -gt 1 ] && sed -i.bak 1d "${responses}/health"
     printf '%s' "$line";;
   https://dokploy.example.com/api/*)
     [ "$auth" = 1 ] || { echo 'no api key' >&2; exit 22; }
@@ -93,20 +91,20 @@ case "$url" in
   *) exit 6;;
 esac`
 	);
-	await fake(
+	await box.fake(
 		'gh',
 		`echo "gh $*" >> "${dir}/calls"
 case "$1 $2" in
-  "pr list") cat "${dir}/labelled";;
+  "pr list") cat "${responses}/labelled";;
 esac`
 	);
-	// The fake `git ls-remote` prints the next line of the file `heads` each time (the
+	// The fake `git ls-remote` prints the next line of the response `heads` each time (the
 	// last commit of the branch on GitHub), and keeps the last line.
-	await fake(
+	await box.fake(
 		'git',
 		`echo "git $*" >> "${dir}/calls"
-line=$(head -n 1 "${dir}/heads")
-[ "$(wc -l < "${dir}/heads")" -gt 1 ] && sed -i.bak 1d "${dir}/heads"
+line=$(head -n 1 "${responses}/heads")
+[ "$(wc -l < "${responses}/heads")" -gt 1 ] && sed -i.bak 1d "${responses}/heads"
 printf '%s\\trefs/heads/branch\\n' "$line"`
 	);
 	await labelled([]);
@@ -213,7 +211,7 @@ describe('deploy-staging.sh', () => {
 	});
 
 	it('fails when the staging app has no domain in Dokploy', async () => {
-		await fake('curl', `echo "curl $*" >> "${dir}/calls"; printf '[]'`);
+		await box.fake('curl', `echo "curl $*" >> "${dir}/calls"; printf '[]'`);
 		const result = await deploy({ BRANCH: 'feat/12-sync' });
 
 		expect(result.code).not.toBe(0);
@@ -264,7 +262,7 @@ describe('deploy-staging.sh', () => {
 	});
 
 	it('keeps checking while the app is down during the deploy', async () => {
-		await writeFile(join(dir, 'health'), 'Bad Gateway\n{"status":"ok","version":"0123456"}\n');
+		await box.respond('health', 'Bad Gateway\n{"status":"ok","version":"0123456"}\n');
 		const result = await deploy({ BRANCH: 'feat/12-sync' });
 
 		expect(result.code).toBe(0);

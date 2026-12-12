@@ -23,11 +23,9 @@ const env = {
 	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
 };
 
-const respond = (name: string, body: unknown) => box.respond(name, body);
-
 // One project with production (env1: app1, pg1) and staging (env2: app3, pg2).
 async function servers() {
-	await respond('GET_project.all', [
+	await box.respond('GET_project.all', [
 		{
 			projectId: 'proj1',
 			name: 'fitally',
@@ -52,34 +50,34 @@ async function servers() {
 			]
 		}
 	]);
-	await respond('GET_application.one.app1', {
+	await box.respond('GET_application.one.app1', {
 		applicationId: 'app1',
 		environmentId: 'env1',
 		environment: { environmentId: 'env1', name: 'production', isDefault: true },
 		branch: 'main',
 		env: 'ORIGIN=https://fit.example.com\nDATABASE_URL=postgresql://fitally:db-password@fitally-db-abc123:5432/fitally'
 	});
-	await respond('GET_application.one.app3', {
+	await box.respond('GET_application.one.app3', {
 		applicationId: 'app3',
 		environmentId: 'env2',
 		environment: { environmentId: 'env2', name: 'staging', isDefault: false },
 		branch: 'my-feature',
 		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally'
 	});
-	await respond('GET_postgres.one.pg1', {
+	await box.respond('GET_postgres.one.pg1', {
 		postgresId: 'pg1',
 		environmentId: 'env1',
 		appName: 'fitally-db-abc123',
 		databasePassword: 'db-password'
 	});
-	await respond('GET_postgres.one.pg2', {
+	await box.respond('GET_postgres.one.pg2', {
 		postgresId: 'pg2',
 		environmentId: 'env2',
 		appName: 'fitally-staging-db-stg456',
 		databasePassword: 'staging-db-password'
 	});
-	await respond('POST_postgres.rebuild', 'true');
-	await respond('POST_application.deploy', 'true');
+	await box.respond('POST_postgres.rebuild', 'true');
+	await box.respond('POST_application.deploy', 'true');
 }
 
 beforeEach(async () => {
@@ -155,7 +153,7 @@ describe('reset staging database script', () => {
 
 	it('changes nothing when the staging app uses another database', async () => {
 		await servers();
-		await respond('GET_application.one.app3', {
+		await box.respond('GET_application.one.app3', {
 			applicationId: 'app3',
 			environmentId: 'env2',
 			environment: { environmentId: 'env2', name: 'staging', isDefault: false },
@@ -170,7 +168,7 @@ describe('reset staging database script', () => {
 
 	it('changes nothing when staging has no database', async () => {
 		await servers();
-		await respond('GET_project.all', [
+		await box.respond('GET_project.all', [
 			{
 				name: 'fitally',
 				environments: [
@@ -192,7 +190,7 @@ describe('reset staging database script', () => {
 
 	it('does not deploy when Dokploy fails to empty the database', async () => {
 		await servers();
-		await respond('POST_postgres.rebuild', 'fail');
+		await box.respond('POST_postgres.rebuild', 'fail');
 
 		await expect(reset()).rejects.toThrow();
 		expect(await posts()).toEqual([

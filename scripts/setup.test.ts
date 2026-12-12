@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { variables } from '../src/env';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs the setup script (scripts/setup.sh) with fake `curl`, `gh` and `age-keygen`
 // first on PATH. The fake `curl` plays Cloudflare and Dokploy: it answers each call
@@ -15,6 +15,7 @@ import { variables } from '../src/env';
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
+let box: Sandbox;
 let dir: string;
 let bin: string;
 let responses: string;
@@ -34,15 +35,8 @@ const env = {
 	BACKUP_TIMEZONE: 'Europe/Vienna'
 };
 
-async function fake(name: string, script: string) {
-	const path = join(bin, name);
-	await writeFile(path, `#!/bin/bash\n${script}\n`);
-	await chmod(path, 0o755);
-}
-
-async function respond(name: string, body: unknown) {
-	await writeFile(join(responses, name), typeof body === 'string' ? body : JSON.stringify(body));
-}
+const fake = (name: string, script: string) => box.fake(name, script);
+const respond = (name: string, body: unknown) => box.respond(name, body);
 
 // A new Cloudflare account and a new Dokploy server: nothing exists yet.
 async function emptyServers() {
@@ -71,7 +65,7 @@ async function emptyServers() {
 	await respond('GET_postgres.one.pg2', {
 		databaseUser: 'fitally',
 		databasePassword: 'staging-db-password',
-		appName: 'fitally-db-stg456',
+		appName: 'fitally-staging-db-stg456',
 		databaseName: 'fitally'
 	});
 	await respond('GET_domain.byApplicationId.app1', []);
@@ -80,11 +74,8 @@ async function emptyServers() {
 }
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-setup-'));
-	bin = join(dir, 'bin');
-	responses = join(dir, 'responses');
-	await mkdir(bin);
-	await mkdir(responses);
+	box = await sandbox('fitally-setup-');
+	({ dir, bin, responses } = box);
 	await fake(
 		'curl',
 		`method=GET url="" out="" wo="" body=""
@@ -123,7 +114,7 @@ if [ -n "$out" ]; then printf '%s' "$resp" > "$out"; else printf '%s' "$resp"; f
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 function setup(args: string[] = [], overrides: Record<string, string> = {}) {
@@ -164,6 +155,7 @@ describe('setup script', () => {
 		expect(stderr).toContain('"host":"staging.fit.example.com"');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
 		expect(stderr).toContain('[dry-run] would set the secret DOKPLOY_STAGING_APPLICATION_ID');
+		expect(stderr).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).toBe('');
 		expectNoSecrets(stdout + stderr);
 	});
@@ -217,7 +209,7 @@ describe('setup script', () => {
 		expect(stagingEnv).toEqual(
 			expect.arrayContaining([
 				'ORIGIN=https://staging.fit.example.com',
-				'DATABASE_URL=postgresql://fitally:staging-db-password@fitally-db-stg456:5432/fitally',
+				'DATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally',
 				'ALLOWED_EMAIL=me@example.com',
 				'GOOGLE_CLIENT_ID=google-id',
 				'GOOGLE_CLIENT_SECRET=google-secret-value'
@@ -228,6 +220,17 @@ describe('setup script', () => {
 		expect(authSecret(stagingEnv)).not.toBe(authSecret(productionEnv));
 		expect(staging).toContainEqual(
 			expect.stringMatching(/postgres\.create .*"environmentId":"env2"/)
+		);
+		// Staging's services have their own names, so the dashboard never mixes them up.
+		expect(staging).toContainEqual(
+			expect.stringMatching(
+				/postgres\.create \{"name":"fitally-staging-db","appName":"fitally-staging-db",/
+			)
+		);
+		expect(staging).toContainEqual(
+			expect.stringMatching(
+				/application\.create \{"name":"fitally-staging","appName":"fitally-staging","environmentId":"env2"\}/
+			)
 		);
 		expect(staging).toContainEqual(
 			expect.stringMatching(/postgres\.deploy \{"postgresId":"pg2"\}/)
@@ -248,6 +251,7 @@ describe('setup script', () => {
 		expect(log).toContain(
 			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
 		);
+		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
 		expectNoSecrets(stdout + stderr);
 	});
@@ -300,8 +304,8 @@ describe('setup script', () => {
 						environmentId: 'env2',
 						name: 'staging',
 						isDefault: false,
-						postgres: [{ postgresId: 'pg2', name: 'fitally-db' }],
-						applications: [{ applicationId: 'app3', name: 'fitally' }]
+						postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+						applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
 					}
 				]
 			}
@@ -345,6 +349,7 @@ describe('setup script', () => {
 		expect(log).toContain(
 			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
 		);
+		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).not.toContain('age-keygen');
 	});
 

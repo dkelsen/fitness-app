@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/reset-staging-db.sh with a fake `curl` first on PATH. The fake plays
 // Dokploy: it answers each call from a file named <METHOD>_<procedure>[.<id>], where
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
+let box: Sandbox;
 let dir: string;
 let bin: string;
 let responses: string;
@@ -22,9 +23,7 @@ const env = {
 	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
 };
 
-async function respond(name: string, body: unknown) {
-	await writeFile(join(responses, name), typeof body === 'string' ? body : JSON.stringify(body));
-}
+const respond = (name: string, body: unknown) => box.respond(name, body);
 
 // One project with production (env1: app1, pg1) and staging (env2: app3, pg2).
 async function servers() {
@@ -47,8 +46,8 @@ async function servers() {
 					environmentId: 'env2',
 					name: 'staging',
 					isDefault: false,
-					postgres: [{ postgresId: 'pg2', name: 'fitally-db' }],
-					applications: [{ applicationId: 'app3', name: 'fitally' }]
+					postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+					applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
 				}
 			]
 		}
@@ -65,7 +64,7 @@ async function servers() {
 		environmentId: 'env2',
 		environment: { environmentId: 'env2', name: 'staging', isDefault: false },
 		branch: 'my-feature',
-		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-db-stg456:5432/fitally'
+		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally'
 	});
 	await respond('GET_postgres.one.pg1', {
 		postgresId: 'pg1',
@@ -76,7 +75,7 @@ async function servers() {
 	await respond('GET_postgres.one.pg2', {
 		postgresId: 'pg2',
 		environmentId: 'env2',
-		appName: 'fitally-db-stg456',
+		appName: 'fitally-staging-db-stg456',
 		databasePassword: 'staging-db-password'
 	});
 	await respond('POST_postgres.rebuild', 'true');
@@ -84,18 +83,15 @@ async function servers() {
 }
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-reset-'));
-	bin = join(dir, 'bin');
-	responses = join(dir, 'responses');
-	await mkdir(bin);
-	await mkdir(responses);
-	await writeFile(
-		join(bin, 'curl'),
-		`#!/bin/bash
-method=GET url="" body=""
+	box = await sandbox('fitally-reset-');
+	({ dir, bin, responses } = box);
+	await box.fake(
+		'curl',
+		`method=GET url="" body=""
 while [ $# -gt 0 ]; do case "$1" in
   --request) method=$2; shift 2;;
-  --header) shift 2;;
+  --header) h=$2; [ "\${h:0:1}" = @ ] && h=$(cat "\${h:1}")
+    case "$h" in x-api-key:*) echo "$h" >> "${dir}/keys";; esac; shift 2;;
   --data-binary) body=$(cat); shift 2;;
   http*) url=$1; shift;;
   *) shift;;
@@ -106,14 +102,12 @@ case "$url" in *Id=*) name=$name.\${url##*Id=};; esac
 file="${responses}/\${method}_$name"
 [ -f "$file" ] || { echo '{"message":"not found"}'; exit 22; }
 [ "$(cat "$file")" = fail ] && { echo '{"message":"failed"}'; exit 22; }
-cat "$file"
-`
+cat "$file"`
 	);
-	await chmod(join(bin, 'curl'), 0o755);
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 function reset(overrides: Record<string, string> = {}) {
@@ -122,9 +116,7 @@ function reset(overrides: Record<string, string> = {}) {
 	});
 }
 
-async function calls() {
-	return (await readFile(join(dir, 'calls'), 'utf8').catch(() => '')).split('\n').filter(Boolean);
-}
+const calls = () => box.calls();
 
 // The stderr of a run that must fail.
 async function stderrOf(running: ReturnType<typeof reset>) {
@@ -194,7 +186,7 @@ describe('reset staging database script', () => {
 
 		const failed = reset();
 
-		expect(await stderrOf(failed)).toContain('staging has no database fitally-db');
+		expect(await stderrOf(failed)).toContain('staging has no database fitally-staging-db');
 		expect(await posts()).toEqual([]);
 	});
 
@@ -206,6 +198,25 @@ describe('reset staging database script', () => {
 		expect(await posts()).toEqual([
 			'POST https://dokploy.example.com/api/postgres.rebuild {"postgresId":"pg2"}'
 		]);
+	});
+
+	it('sends the Dokploy API key with every call', async () => {
+		await servers();
+
+		await reset();
+
+		const keys = (await readFile(join(dir, 'keys'), 'utf8')).split('\n').filter(Boolean);
+		expect(keys.length).toBe((await calls()).length);
+		expect(new Set(keys)).toEqual(new Set(['x-api-key: dokploy-key-value']));
+	});
+
+	it('calls nothing when the Dokploy API key is not set', async () => {
+		await servers();
+
+		const failed = reset({ DOKPLOY_API_KEY: '' });
+
+		expect(await stderrOf(failed)).toContain('DOKPLOY_API_KEY is not set');
+		expect(await calls()).toEqual([]);
 	});
 
 	it('calls nothing when the staging app ID is not set', async () => {

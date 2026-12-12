@@ -17,8 +17,8 @@
 # packages/server/src/utils/databases/rebuild.ts.
 set -euo pipefail
 
-DB_SERVICE=fitally-db
-STAGING_ENV=staging
+# shellcheck source=lib/dokploy.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
 
 log() { printf '%s\n' "$*" >&2; }
 die() {
@@ -26,25 +26,7 @@ die() {
 	exit 1
 }
 
-# dokploy_get PROCEDURE?QUERY: print the JSON response.
-dokploy_get() {
-	curl --fail-with-body --silent --show-error \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		"${DOKPLOY_URL%/}/api/$1"
-}
-
-# dokploy_post PROCEDURE JSON: print the JSON response.
-dokploy_post() {
-	printf '%s' "$2" | curl --fail-with-body --silent --show-error \
-		--request POST "${DOKPLOY_URL%/}/api/$1" \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		--header 'content-type: application/json' \
-		--data-binary @-
-}
-
-for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID; do
-	[ -n "${!name:-}" ] || die "$name is not set"
-done
+require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID
 
 app_id=$DOKPLOY_STAGING_APPLICATION_ID
 app=$(dokploy_get "application.one?applicationId=$app_id")
@@ -54,9 +36,9 @@ env_id=$(jq -r '.environmentId' <<<"$app")
 jq -e --arg env "$env_id" --arg n "$STAGING_ENV" \
 	'.environment.environmentId == $env and .environment.name == $n and .environment.isDefault != true' \
 	<<<"$app" >/dev/null || die "the app $app_id is not in the staging environment"
-postgres_id=$(dokploy_get project.all | jq -r --arg env "$env_id" --arg n "$DB_SERVICE" \
+postgres_id=$(dokploy_get project.all | jq -r --arg env "$env_id" --arg n "$STAGING_DB_SERVICE" \
 	'first(.[].environments[] | select(.environmentId == $env) | .postgres[]? | select(.name == $n) | .postgresId) // empty')
-[ -n "$postgres_id" ] || die "staging has no database $DB_SERVICE. Run scripts/setup.sh first."
+[ -n "$postgres_id" ] || die "staging has no database $STAGING_DB_SERVICE. Run scripts/setup.sh first."
 
 # Empty only the database that the staging app really uses: its internal host is
 # the database's appName (postgresql://<user>:<password>@<appName>:5432/<db>).
@@ -64,7 +46,7 @@ db=$(dokploy_get "postgres.one?postgresId=$postgres_id")
 db_host=$(jq -r '.appName' <<<"$db")
 app_host=$(jq -r '.env // ""' <<<"$app" | sed -n 's|^DATABASE_URL=postgresql://[^@]*@\([^:/]*\).*|\1|p' | head -n 1)
 jq -e --arg env "$env_id" '.environmentId == $env' <<<"$db" >/dev/null && [ "$app_host" = "$db_host" ] ||
-	die "the staging app does not use the staging database $DB_SERVICE ($db_host)"
+	die "the staging app does not use the staging database $STAGING_DB_SERVICE ($db_host)"
 
 log "Emptying the staging database $postgres_id. This takes a minute."
 dokploy_post postgres.rebuild "$(jq -nc --arg id "$postgres_id" '{postgresId: $id}')" >/dev/null

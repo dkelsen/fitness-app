@@ -2,7 +2,7 @@
 
 Do this once to put FitAlly on a Dokploy server. You prepare some accounts and keys, then `scripts/setup.sh` makes everything else: the R2 backup bucket, the backup key, the Dokploy database, app and backup service, a staging copy of the app, and the GitHub Actions secrets for the deploy jobs.
 
-Staging is a second copy of the app at `staging.<your domain>`, on the same server. It has its own database, so you can try a branch with real workouts and no risk to your real data. It has no backups.
+Staging is a second copy of the app at `staging.<your domain>`, on the same server. In Dokploy, it is the environment `staging` of the project `fitally`, with the app `fitally-staging` and the database `fitally-staging-db`. It has its own database, so you can try a branch with real workouts and no risk to your real data. It has no backups.
 
 ## 1. Collect these values
 
@@ -73,7 +73,7 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 ## 5. Check that it works
 
 1. In Dokploy, wait until the first deploy of `fitally` is done. Open `https://<your domain>` and sign in.
-2. In Dokploy, open the project `fitally`, the environment `staging`, and wait until the first deploy of `fitally` there is done. Open `https://staging.<your domain>/api/health`: it shows `"status":"ok"`. Then open `https://staging.<your domain>` and sign in.
+2. In Dokploy, open the project `fitally`, the environment `staging`, and wait until the first deploy of `fitally-staging` is done. Open `https://staging.<your domain>/api/health`: it shows `"status":"ok"`. Then open `https://staging.<your domain>` and sign in.
 3. In Dokploy, open `fitally-backup`, "Schedules", and run `nightly backup` once. Its last log line must be `uploaded postgres/fitally-<date and time>.dump.age`.
 4. On GitHub, "Actions": re-run the newest CI run on `main`. The "Deploy to Dokploy" job must pass. (Runs from before the setup failed there, because the secrets were missing.)
 
@@ -83,7 +83,7 @@ To restore a backup, see [restore.md](restore.md).
 
 ## Deploy to staging
 
-Staging runs one branch at a time. A staging deploy does not wait for CI, because the PR runs every check on its own. It never deploys production: only a push to `main` does that.
+Staging runs one branch at a time. A staging deploy does not wait for CI, because the PR runs every check on its own. It deploys only the staging app: production deploys only from a push to `main`. But see [What a branch can reach](#what-a-branch-can-reach).
 
 Do this once: make the label `deploy-staging` in the repository. On GitHub, open "Issues", "Labels", "New label", or run:
 
@@ -99,18 +99,28 @@ To deploy a PR:
 
 If another PR has the label, the workflow takes it away from that PR and comments there: "Replaced on staging by #N". Remove the label yourself to stop the deploys on each push. Staging then keeps the last branch that was deployed.
 
-To deploy a branch that has no PR: on GitHub, open "Actions", "Deploy to staging", "Run workflow", pick the branch and click "Run workflow". If a PR with another branch has the label, the workflow takes the label away from it. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
+Only a PR with the label deploys to staging. To try a branch that has no PR, open a draft PR for it and add the label. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
+
+If you push again to the branch while a deploy waits, the older run stops with success and the log line "superseded by `<newer short SHA>`". The run of the newer push deploys and comments. If the newer push starts no run, for example because its commit message has `[skip ci]`, the older run still skips its deploy as superseded. Then staging does not have the newest commit: push again, or remove the label and add it again.
 
 The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
+
+The staging deploy and the reset below run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits. So a waiting reset can be cancelled by a new deploy. If a reset shows as "cancelled", run it again.
+
+### What a branch can reach
+
+The staging workflows run the scripts and the workflow file of the branch that they deploy. They use the one Dokploy API key, the same key as the production deploy, and that key can do everything in Dokploy. Anyone who can push a branch to this repository can change those files, so anyone who can push a branch can reach production. This was already true with the production deploy job alone. PRs from forks never run the staging workflows: GitHub gives them no secrets.
+
+The scripts check that they act only on staging. These checks guard against mistakes. They do not guard against a branch that changes them. So give push access only to people that you trust with production.
 
 ## Reset the staging database
 
 On GitHub, open "Actions", then "Reset staging database", then "Run workflow". The run takes a few minutes. It does this:
 
-1. It deletes all the data in the staging database. The database stays where it is, with the same address and password, so the staging app does not need new settings.
-2. It deploys staging again, on the same branch as before. When the app starts, it makes the tables again in the empty database.
+1. It empties the database `fitally-staging-db` with Dokploy's "rebuild". Dokploy stops and removes the database service, deletes its data volume (all the data), and starts the service again from the same settings. It does not make a new database: the database keeps its ID, address, user and password, so the staging app does not need new settings.
+2. It deploys `fitally-staging` again, on the same branch as before. When the app starts, it applies all the migrations to the empty database, so it makes the tables again.
 
-It acts only on staging. It gets only the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing.
+It acts only on staging. It gets the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing. These checks guard against mistakes, not against a branch that changes them (see [What a branch can reach](#what-a-branch-can-reach)).
 
 Do a reset in these cases:
 

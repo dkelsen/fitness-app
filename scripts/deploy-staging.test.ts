@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/deploy-staging.sh with fake `curl` and `gh` first on PATH. Each fake
 // logs its calls to the file `calls`. The fake `curl` plays Dokploy and the staging
@@ -15,18 +15,20 @@ const script = resolve(import.meta.dirname, 'deploy-staging.sh');
 const run = promisify(execFile);
 
 const sha = '0123456789abcdef0123456789abcdef01234567';
+const newer = 'fedcba9876543210fedcba9876543210fedcba98';
+let box: Sandbox;
 let dir: string;
 let bin: string;
 
-async function fake(name: string, body: string) {
-	const path = join(bin, name);
-	await writeFile(path, `#!/bin/bash\n${body}\n`);
-	await chmod(path, 0o755);
-}
+const fake = (name: string, body: string) => box.fake(name, body);
 
 async function health(...versions: string[]) {
 	const lines = versions.map((v) => JSON.stringify({ status: 'ok', version: v }));
 	await writeFile(join(dir, 'health'), lines.join('\n') + '\n');
+}
+
+async function heads(...shas: string[]) {
+	await writeFile(join(dir, 'heads'), shas.join('\n') + '\n');
 }
 
 async function labelled(prs: { number: number; headRefName: string }[]) {
@@ -43,6 +45,7 @@ async function deploy(env: Record<string, string>) {
 		GITHUB_REPOSITORY: 'owner/repo',
 		GITHUB_OUTPUT: join(dir, 'output'),
 		SHA: sha,
+		PR: '7',
 		POLL_INTERVAL: '0',
 		POLL_ATTEMPTS: '3'
 	};
@@ -62,9 +65,8 @@ async function deploy(env: Record<string, string>) {
 }
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'fitally-deploy-staging-'));
-	bin = join(dir, 'bin');
-	await mkdir(bin);
+	box = await sandbox('fitally-deploy-staging-');
+	({ dir, bin } = box);
 	await fake(
 		'curl',
 		`method=GET url="" body=""
@@ -98,12 +100,22 @@ case "$1 $2" in
   "pr list") cat "${dir}/labelled";;
 esac`
 	);
+	// The fake `git ls-remote` prints the next line of the file `heads` each time (the
+	// last commit of the branch on GitHub), and keeps the last line.
+	await fake(
+		'git',
+		`echo "git $*" >> "${dir}/calls"
+line=$(head -n 1 "${dir}/heads")
+[ "$(wc -l < "${dir}/heads")" -gt 1 ] && sed -i.bak 1d "${dir}/heads"
+printf '%s\\trefs/heads/branch\\n' "$line"`
+	);
 	await labelled([]);
 	await health('oldsha0', '0123456');
+	await heads(sha);
 });
 
 afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
+	await box.remove();
 });
 
 describe('deploy-staging.sh', () => {
@@ -167,28 +179,6 @@ describe('deploy-staging.sh', () => {
 		expect(removeCall).toBeLessThan(deployCall);
 	});
 
-	it('takes the label from a PR when a manual run deploys another branch', async () => {
-		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
-		const result = await deploy({ BRANCH: 'fix/no-pr' });
-
-		expect(result.code).toBe(0);
-		expect(result.calls.filter((c) => c.startsWith('gh pr'))).toEqual([
-			'gh pr list --repo owner/repo --label deploy-staging --state open --json number,headRefName',
-			'gh pr edit 5 --repo owner/repo --remove-label deploy-staging',
-			'gh pr comment 5 --repo owner/repo --body Replaced on staging by the branch fix/no-pr.'
-		]);
-	});
-
-	it('keeps the label of the PR whose branch a manual run deploys', async () => {
-		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
-		const result = await deploy({ BRANCH: 'feat/5-old' });
-
-		expect(result.code).toBe(0);
-		expect(result.calls.filter((c) => c.startsWith('gh pr'))).toEqual([
-			'gh pr list --repo owner/repo --label deploy-staging --state open --json number,headRefName'
-		]);
-	});
-
 	it.each(['feat/x";rm -rf', 'a b', '$(id)', '-dash', ''])(
 		'refuses the branch name %j and calls nothing',
 		async (branch) => {
@@ -198,6 +188,22 @@ describe('deploy-staging.sh', () => {
 			expect(result.calls).toEqual([]);
 		}
 	);
+
+	it.each([
+		'DOKPLOY_URL',
+		'DOKPLOY_API_KEY',
+		'DOKPLOY_STAGING_APPLICATION_ID',
+		'BRANCH',
+		'SHA',
+		'PR',
+		'GITHUB_REPOSITORY'
+	])('names the missing input %s and calls nothing', async (name) => {
+		const result = await deploy({ BRANCH: 'feat/12-sync', [name]: '' });
+
+		expect(result.code).not.toBe(0);
+		expect(result.output).toContain(`${name} is not set`);
+		expect(result.calls).toEqual([]);
+	});
 
 	it('refuses a PR that is not a number and calls nothing', async () => {
 		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7 --body x' });
@@ -213,6 +219,48 @@ describe('deploy-staging.sh', () => {
 		expect(result.code).not.toBe(0);
 		expect(result.output).toContain('scripts/setup.sh');
 		expect(result.calls.join('\n')).not.toContain('application.deploy');
+	});
+
+	it('stops with success and changes nothing when the branch already has a newer commit', async () => {
+		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
+		await heads(newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.join('\n')).not.toContain('application.deploy');
+		expect(result.calls.join('\n')).not.toContain('gh pr edit');
+		expect(result.calls.join('\n')).not.toContain('gh pr comment');
+	});
+
+	it('stops with success when the branch moves on while it waits', async () => {
+		await health('oldsha0');
+		await heads(sha, sha, newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7', POLL_ATTEMPTS: '10' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.join('\n')).toContain('application.deploy');
+		// The run for the newer commit comments when that commit runs.
+		expect(result.calls.join('\n')).not.toContain('gh pr comment 7');
+		expect(result.calls.filter((c) => c.includes('/api/health')).length).toBeLessThan(10);
+	});
+
+	it('stops with success when staging already runs a newer commit of the branch', async () => {
+		await health('fedcba9');
+		await heads(sha, newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7', POLL_ATTEMPTS: '10' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.filter((c) => c.includes('/api/health'))).toHaveLength(1);
+	});
+
+	it('asks GitHub for the last commit of the branch it deploys', async () => {
+		const result = await deploy({ BRANCH: 'feat/12-sync' });
+
+		expect(result.code).toBe(0);
+		expect(result.calls).toContainEqual('git ls-remote origin refs/heads/feat/12-sync');
 	});
 
 	it('keeps checking while the app is down during the deploy', async () => {

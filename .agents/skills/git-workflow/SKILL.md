@@ -17,6 +17,10 @@ Where a change lands depends on what it is and whether it has already been **rev
 | Implementation: code, config, migrations                                                                                           | PR path.                                                                     |
 | Research findings and prototypes                                                                                                   | Throwaway branch, pushed, never merged (e.g. wayfinder's `research/<name>`). |
 
+A decision that only makes sense with an open PR's code lands on that PR's branch, after the same approval.
+
+**Approval** covers the exact text the human saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first. A hook (`scripts/agent-commit-guard.sh`) asks the human before any commit that includes these files.
+
 **PR path**: short-lived branch → PR → approved review **and** green CI → merge → delete the branch. CI runs the automated checks; the review is a separate approval. A PR merges only when both pass.
 
 Branch names and commit messages follow the `conventional-git` skill.

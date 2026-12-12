@@ -1,6 +1,6 @@
 # Deploy FitAlly
 
-Do this once to put FitAlly on a Dokploy server. You prepare some accounts and keys, then `scripts/setup.sh` makes everything else: the R2 backup bucket, the backup key, the Dokploy database, app and backup service, a staging copy of the app, and the GitHub Actions secrets for the deploy jobs.
+Do this once to put FitAlly on a Dokploy server. You prepare some accounts and keys, then `scripts/setup.sh` makes everything else: the R2 backup bucket, the backup key, the Dokploy database, app and backup service, a staging copy of the app, and the GitHub Actions secrets for the deploy jobs. You make one thing by hand while the script runs: a Dokploy user for staging and its API key.
 
 Staging is a second copy of the app at `staging.<your domain>`, on the same server. In Dokploy, it is the environment `staging` of the project `fitally`, with the app `fitally-staging` and the database `fitally-staging-db`. It has its own database, so you can try a branch with real workouts and no risk to your real data. It has no backups.
 
@@ -13,6 +13,7 @@ Put them in your password manager. The script asks for them in step 3.
 | **FitAlly domain**              | For example `fitally.example.com`. See [DNS records](#dns-records) below.                             |
 | **Dokploy URL**                 | The HTTPS address of the Dokploy dashboard, for example `https://dokploy.example.com`.                |
 | **Dokploy API key**             | Dokploy: "Settings", "Profile", "API/CLI Keys", "Generate New Key". Keep it: the deploy job uses it.  |
+| **Dokploy staging API key**     | You make it in step 3, when the script asks. See [The staging API key](#the-staging-api-key).         |
 | **Cloudflare account ID**       | Cloudflare, R2 overview page. Turn on R2 first (it asks for a payment method, even on the free tier). |
 | **Cloudflare API token**        | See [The Cloudflare API token](#the-cloudflare-api-token) below.                                      |
 | **Allowed email**               | The one Google account that can sign in.                                                              |
@@ -64,7 +65,30 @@ scripts/setup.sh
 
 It asks for each value from step 1 in the terminal: paste it and press Enter. Keys and secrets are hidden as you type. You do not paste them anywhere else: the script stores the Google values and the email in the Dokploy app, and the Dokploy URL and API key as GitHub Actions secrets.
 
+When the script has made the staging app, it asks for the staging API key. Make the key then, as the next section says, and paste it.
+
 It ends with `Done.` If it stops with an error, fix the cause and run it again. It skips what it already made.
+
+### The staging API key
+
+The staging workflows run the scripts of the branch that they deploy. Anyone who can push a branch can change those scripts. So the workflows do not get your Dokploy API key, which can do everything in Dokploy. They get the API key of a second Dokploy user, a "member" that has access only to the staging environment. Dokploy has no API to make an API key for another user, so you make this user and its key by hand:
+
+1. In Dokploy, open "Settings", "Users", then "Add Invitation". Choose the invite method "Initial Credentials" and the role "Member". Give it an email that is not yours, for example `staging-bot@<your domain>` (Dokploy sends no email), and a long random password. Put the password in your password manager.
+2. In "Users", open the menu of the new user and choose "Add Permissions". Turn on only "Create Services" and "Access to API/CLI". Under "Projects", select only the project `fitally`, in it only the environment `staging`, and in it only `fitally-staging` and `fitally-staging-db`. Save.
+3. Sign in to Dokploy as the new user, for example in a private browser window. Open "Settings", "Profile", "API/CLI Keys", "Generate New Key", and choose your organization. Copy the key.
+4. Paste the key when the script asks for it. Then sign out of the private window.
+
+The script checks the key: it must see `fitally-staging` and `fitally-staging-db`, and no other environment. If not, the script stops. It stores the key as the GitHub Actions secret `DOKPLOY_STAGING_API_KEY`.
+
+What the staging key can and cannot do (Dokploy v0.31.11):
+
+- It cannot see, change, deploy or delete the production app, the production database or the backup service. Dokploy checks the list of services of the user for each of these calls.
+- It can change and deploy `fitally-staging`, and empty `fitally-staging-db`.
+- It can read the environment variables of `fitally-staging`. They include the Google client secret, which is the same as production's.
+- It can add a domain to `fitally-staging`, also your production domain. Dokploy can limit the domains of a user only with custom roles, which need a paid Dokploy license. A wrong domain on staging can break HTTPS or the routing of your production domain. It cannot read production data.
+- "Create Services" is needed to set the branch of `fitally-staging`. It also lets the key make new services in the project `fitally`. A new service gets no access to the production database: the key cannot read its password.
+
+So a bad branch can break staging, and in the worst case disturb the routing of your production domain. It cannot read or change your production data. If you see a domain that you did not add, remove it in Dokploy and make a new staging key.
 
 ## 4. Keep the backup key safe
 
@@ -101,16 +125,20 @@ If another PR has the label, the workflow takes it away from that PR and comment
 
 To deploy a branch that has no PR: on GitHub, open "Actions", "Deploy to staging", "Run workflow", pick the branch and click "Run workflow". If a PR with another branch has the label, the workflow takes the label away from it. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
 
+If you push again to the branch while a deploy waits, the older run stops with success and the log line "superseded by `<newer short SHA>`". The run of the newer push deploys and comments. A manual run stops the same way when the branch gets a newer commit. Dokploy builds the newest commit of the branch anyway; run the workflow again to see that commit on staging.
+
 The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
+
+The staging deploy and the reset below run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits. So a waiting reset can be cancelled by a new deploy. If a reset shows as "cancelled", run it again.
 
 ## Reset the staging database
 
 On GitHub, open "Actions", then "Reset staging database", then "Run workflow". The run takes a few minutes. It does this:
 
-1. It deletes all the data in the staging database. The database stays where it is, with the same address and password, so the staging app does not need new settings.
-2. It deploys staging again, on the same branch as before. When the app starts, it makes the tables again in the empty database.
+1. It empties the database `fitally-staging-db` with Dokploy's "rebuild". Dokploy stops and removes the database service, deletes its data volume (all the data), and starts the service again from the same settings. It does not make a new database: the database keeps its ID, address, user and password, so the staging app does not need new settings.
+2. It deploys `fitally-staging` again, on the same branch as before. When the app starts, it applies all the migrations to the empty database, so it makes the tables again.
 
-It acts only on staging. It gets only the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing.
+It acts only on staging. It gets only the ID of the staging app and the staging API key. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing.
 
 Do a reset in these cases:
 

@@ -79,6 +79,8 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 
 From now on, each push to `main` that passes CI deploys the app. To install it on Android, open it in Chrome or Firefox and choose "Add to home screen".
 
+To restore a backup, see [restore.md](restore.md).
+
 ## Deploy to staging
 
 Staging runs one branch at a time. A staging deploy does not wait for CI, because the PR runs every check on its own. It never deploys production: only a push to `main` does that.
@@ -100,8 +102,6 @@ If another PR has the label, the workflow takes it away from that PR and comment
 To deploy a branch that has no PR: on GitHub, open "Actions", "Deploy to staging", "Run workflow", pick the branch and click "Run workflow". If a PR with another branch has the label, the workflow takes the label away from it. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
 
 The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
-
-To restore a backup, see [restore.md](restore.md).
 
 ## Reset the staging database
 

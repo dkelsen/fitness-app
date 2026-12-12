@@ -66,8 +66,9 @@ set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-# shellcheck source=lib/names.sh
-source "$REPO_ROOT/scripts/lib/names.sh"
+# The Dokploy names and calls (dokploy_get, dokploy_post), shared with the staging scripts.
+# shellcheck source=lib/dokploy.sh
+source "$REPO_ROOT/scripts/lib/dokploy.sh"
 DB_NAME=fitally
 DB_USER=fitally
 SCHEDULE_NAME="nightly backup"
@@ -147,32 +148,26 @@ redact() {
 
 # ---- Dokploy ---------------------------------------------------------------
 
-# dokploy_get PROCEDURE?QUERY FAKE: print the JSON response. In a dry run, print FAKE.
-dokploy_get() {
+# get_or_fake PROCEDURE?QUERY FAKE: dokploy_get. In a dry run, print FAKE instead.
+get_or_fake() {
 	local path=$1 fake=$2
 	if [ "$DRY_RUN" = 1 ]; then
 		printf '%s' "$fake"
 		return
 	fi
-	curl --fail-with-body --silent --show-error \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		"${DOKPLOY_URL%/}/api/$path"
+	dokploy_get "$path"
 }
 
-# dokploy_post PROCEDURE JSON FAKE: print the JSON response. In a dry run, print
-# the call with the secrets hidden, then print FAKE.
-dokploy_post() {
+# post_or_print PROCEDURE JSON [FAKE]: dokploy_post. In a dry run, print the call
+# with the secrets hidden, then print FAKE instead.
+post_or_print() {
 	local path=$1 body=$2 fake=${3:-null}
 	if [ "$DRY_RUN" = 1 ]; then
 		log "  [dry-run] POST /api/$path $(printf '%s' "$body" | redact)"
 		printf '%s' "$fake"
 		return
 	fi
-	printf '%s' "$body" | curl --fail-with-body --silent --show-error \
-		--request POST "${DOKPLOY_URL%/}/api/$path" \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		--header 'content-type: application/json' \
-		--data-binary @-
+	dokploy_post "$path" "$body"
 }
 
 # env_get KEY ENV: print the value of KEY in an env string (KEY=value lines).
@@ -315,7 +310,7 @@ make_age_key() {
 setup_project() {
 	step "Dokploy project $DOKPLOY_PROJECT"
 	local projects project created
-	projects=$(dokploy_get project.all '[]')
+	projects=$(get_or_fake project.all '[]')
 	project=$(jq -c --arg n "$DOKPLOY_PROJECT" 'first(.[] | select(.name == $n)) // empty' <<<"$projects")
 	if [ -n "$project" ]; then
 		skip "the project exists"
@@ -324,7 +319,7 @@ setup_project() {
 		[ -n "$PRODUCTION_ENV_ID" ] && [ "$PRODUCTION_ENV_ID" != null ] || die "the project has no production environment"
 	else
 		act "create the project"
-		created=$(dokploy_post project.create "$(jq -nc --arg n "$DOKPLOY_PROJECT" '{name: $n}')" \
+		created=$(post_or_print project.create "$(jq -nc --arg n "$DOKPLOY_PROJECT" '{name: $n}')" \
 			'{"projectId":"<projectId>","environment":{"environmentId":"<environmentId>"}}')
 		PROJECT_ID=$(jq -r '.projectId' <<<"$created")
 		PRODUCTION_ENV_ID=$(jq -r '.environment.environmentId' <<<"$created")
@@ -342,7 +337,7 @@ setup_staging_environment() {
 		skip "the environment exists"
 	else
 		act "create the environment"
-		id=$(dokploy_post environment.create "$(jq -nc --arg n "$STAGING_ENV" --arg p "$PROJECT_ID" '{name: $n, projectId: $p}')" \
+		id=$(post_or_print environment.create "$(jq -nc --arg n "$STAGING_ENV" --arg p "$PROJECT_ID" '{name: $n, projectId: $p}')" \
 			'{"environmentId":"<staging environmentId>"}' | jq -r '.environmentId')
 	fi
 	STAGING_ENV_ID=$id
@@ -371,11 +366,11 @@ setup_postgres() {
 			--arg p "$(openssl rand -hex 32)" --arg env "$env_id" \
 			'{name: $n, appName: $n, databaseName: $db, databaseUser: $u, databasePassword: $p,
 			  dockerImage: "postgres:18", environmentId: $env}')
-		id=$(dokploy_post postgres.create "$body" "{\"postgresId\":\"<$env_name postgresId>\"}" | jq -r '.postgresId')
+		id=$(post_or_print postgres.create "$body" "{\"postgresId\":\"<$env_name postgresId>\"}" | jq -r '.postgresId')
 		act "deploy the database"
-		dokploy_post postgres.deploy "$(jq -nc --arg id "$id" '{postgresId: $id}')" >/dev/null
+		post_or_print postgres.deploy "$(jq -nc --arg id "$id" '{postgresId: $id}')" >/dev/null
 	fi
-	db=$(dokploy_get "postgres.one?postgresId=$id" \
+	db=$(get_or_fake "postgres.one?postgresId=$id" \
 		'{"databaseUser":"fitally","databasePassword":"<password>","appName":"<db host>","databaseName":"fitally"}')
 	jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db"
 }
@@ -393,10 +388,10 @@ setup_app() {
 	APP_ID=$(service_id "$env_id" applications applicationId "$name")
 	if [ -n "$APP_ID" ]; then
 		skip "the application exists"
-		APP_JSON=$(dokploy_get "application.one?applicationId=$APP_ID" '{}')
+		APP_JSON=$(get_or_fake "application.one?applicationId=$APP_ID" '{}')
 	else
 		act "create the application"
-		APP_ID=$(dokploy_post application.create \
+		APP_ID=$(post_or_print application.create \
 			"$(jq -nc --arg n "$name" --arg env "$env_id" '{name: $n, appName: $n, environmentId: $env}')" \
 			"{\"applicationId\":\"<$name ($env_name) applicationId>\"}" | jq -r '.applicationId')
 		APP_JSON='{}'
@@ -409,7 +404,7 @@ setup_app() {
 		skip "the source is $GITHUB_REPO, branch $(jq -r .branch <<<"$APP_JSON")"
 	else
 		act "set the source to $GITHUB_REPO, branch main"
-		dokploy_post application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \
+		post_or_print application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \
 			'{applicationId: $id, owner: $o, repository: $r, branch: "main", buildPath: "/", githubId: $g,
 			  triggerType: "push", enableSubmodules: false, watchPaths: []}')" >/dev/null
 		APP_CHANGED=1
@@ -419,7 +414,7 @@ setup_app() {
 		skip "the build type is Dockerfile ($dockerfile)"
 	else
 		act "set the build type to Dockerfile ($dockerfile)"
-		dokploy_post application.saveBuildType "$(jq -nc --arg id "$APP_ID" --arg f "$dockerfile" \
+		post_or_print application.saveBuildType "$(jq -nc --arg id "$APP_ID" --arg f "$dockerfile" \
 			'{applicationId: $id, buildType: "dockerfile", dockerfile: $f, dockerContextPath: "",
 			  dockerBuildStage: "", herokuVersion: null, railpackVersion: null}')" >/dev/null
 		APP_CHANGED=1
@@ -429,7 +424,7 @@ setup_app() {
 		skip "auto-deploy is off"
 	else
 		act "turn off auto-deploy"
-		dokploy_post application.update "$(jq -nc --arg id "$APP_ID" '{applicationId: $id, autoDeploy: false}')" >/dev/null
+		post_or_print application.update "$(jq -nc --arg id "$APP_ID" '{applicationId: $id, autoDeploy: false}')" >/dev/null
 	fi
 }
 
@@ -450,7 +445,7 @@ save_env() {
 		return
 	fi
 	act "add the environment variables:$added"
-	dokploy_post application.saveEnvironment "$(jq -nc --arg id "$APP_ID" --arg env "$env" --argjson app "$APP_JSON" \
+	post_or_print application.saveEnvironment "$(jq -nc --arg id "$APP_ID" --arg env "$env" --argjson app "$APP_JSON" \
 		'{applicationId: $id, env: $env, buildArgs: ($app.buildArgs // null),
 		  buildSecrets: ($app.buildSecrets // null), createEnvFile: ($app.createEnvFile // false)}')" >/dev/null
 	APP_JSON=$(jq -c --arg env "$env" '.env = $env' <<<"$APP_JSON")
@@ -460,12 +455,12 @@ save_env() {
 # add_domain HOST: give the current application the domain HOST, if it does not have it.
 add_domain() {
 	local host=$1 domains
-	domains=$(dokploy_get "domain.byApplicationId?applicationId=$APP_ID" '[]')
+	domains=$(get_or_fake "domain.byApplicationId?applicationId=$APP_ID" '[]')
 	if jq -e --arg h "$host" 'any(.[]; .host == $h)' <<<"$domains" >/dev/null; then
 		skip "the domain $host exists"
 	else
 		act "add the domain $host (port 3000, HTTPS with Let's Encrypt)"
-		dokploy_post domain.create "$(jq -nc --arg id "$APP_ID" --arg h "$host" \
+		post_or_print domain.create "$(jq -nc --arg id "$APP_ID" --arg h "$host" \
 			'{applicationId: $id, host: $h, path: "/", port: 3000, https: true,
 			  certificateType: "letsencrypt", domainType: "application"}')" >/dev/null
 	fi
@@ -479,7 +474,7 @@ has_env() {
 deploy_if_changed() {
 	if [ "$APP_CHANGED" = 1 ]; then
 		act "deploy the application"
-		dokploy_post application.deploy "$(jq -nc --arg id "$APP_ID" '{applicationId: $id}')" >/dev/null
+		post_or_print application.deploy "$(jq -nc --arg id "$APP_ID" '{applicationId: $id}')" >/dev/null
 	fi
 }
 
@@ -549,12 +544,12 @@ setup_backup_service() {
 
 	step "Dokploy schedule \"$SCHEDULE_NAME\""
 	local schedules
-	schedules=$(dokploy_get "schedule.list?id=$APP_ID&scheduleType=application" '[]')
+	schedules=$(get_or_fake "schedule.list?id=$APP_ID&scheduleType=application" '[]')
 	if jq -e --arg n "$SCHEDULE_NAME" 'any(.[]; .name == $n)' <<<"$schedules" >/dev/null; then
 		skip "the schedule exists"
 	else
 		act "add the schedule: bash command \"backup\" at \"$SCHEDULE_CRON\" in $BACKUP_TIMEZONE"
-		dokploy_post schedule.create "$(jq -nc --arg id "$APP_ID" --arg n "$SCHEDULE_NAME" --arg c "$SCHEDULE_CRON" --arg tz "$BACKUP_TIMEZONE" \
+		post_or_print schedule.create "$(jq -nc --arg id "$APP_ID" --arg n "$SCHEDULE_NAME" --arg c "$SCHEDULE_CRON" --arg tz "$BACKUP_TIMEZONE" \
 			'{name: $n, cronExpression: $c, shellType: "bash", command: "backup", scheduleType: "application",
 			  applicationId: $id, enabled: true, timezone: $tz}')" >/dev/null
 	fi
@@ -566,7 +561,7 @@ find_github_provider() {
 		return
 	fi
 	local providers count
-	providers=$(dokploy_get github.githubProviders '[{"githubId":"<githubId>"}]')
+	providers=$(get_or_fake github.githubProviders '[{"githubId":"<githubId>"}]')
 	count=$(jq 'length' <<<"$providers")
 	[ "$count" -gt 0 ] || die "Dokploy has no GitHub provider. Connect GitHub in Dokploy first (Settings > Git)."
 	[ "$count" = 1 ] || die "Dokploy has $count GitHub providers. Set DOKPLOY_GITHUB_ID to the one to use."

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Shared by the staging scripts (deploy-staging.sh and reset-staging-db.sh): the
-# Dokploy names, the check of the inputs, and the calls to the Dokploy API.
+# Shared by setup.sh and the staging scripts (deploy-staging.sh and
+# reset-staging-db.sh): the Dokploy names, the check of the inputs, and the calls to
+# the Dokploy API. setup.sh adds its dry run around the calls.
 # The script that sources this file must define die MESSAGE.
 #
 # The staging workflows run these scripts from the branch that they deploy, with the

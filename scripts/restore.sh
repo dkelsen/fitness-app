@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restore a nightly backup into an EMPTY Postgres database on the Dokploy server.
-# Run it on your own computer. See docs/deploy.md, step 7.
+# Run it on your own computer. See docs/restore.md.
 #
 #   scripts/restore.sh --ssh <server> [options]
 #
@@ -215,7 +215,7 @@ fi
 act "delete the decrypted dump"
 cat >&2 <<-EOF
 
-	Restored into $SERVICE. Next steps (docs/deploy.md, "After a data loss"):
+	Restored into $SERVICE. Next steps (docs/restore.md, step 3):
 	  - For a test restore, delete $SERVICE in Dokploy.
 	  - After a data loss, set DATABASE_URL of fitally and fitally-backup to the internal
 	    connection URL of $SERVICE, then deploy both.

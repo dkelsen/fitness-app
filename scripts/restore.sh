@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restore a nightly backup into an EMPTY Postgres database on the Dokploy server.
-# Run it on your own computer. See docs/deploy.md, step 8.
+# Run it on your own computer. See docs/deploy.md, step 7.
 #
 #   scripts/restore.sh --ssh <server> [options]
 #

@@ -13,10 +13,15 @@
 #   POLL_INTERVAL, POLL_ATTEMPTS      how often and how many times to check the
 #                                     health of the app; default 10 s, 120 times
 #   GITHUB_OUTPUT                     optional: the script writes url=<staging URL>
+# It runs in a checkout of the repository: git ls-remote origin reads the branch.
 #
 # application.deploy only puts the build in a queue. So the script checks
 # https://<staging domain>/api/health until its version is the short SHA (the
 # Dockerfile builds the version with `git rev-parse --short=7 HEAD`).
+#
+# A newer push to the branch can overtake this run. So before the deploy and at
+# each check, the script asks GitHub (git ls-remote origin) for the last commit
+# of the branch. If that is not SHA, the run stops with success: "superseded".
 set -euo pipefail
 
 # shellcheck source=lib/dokploy.sh
@@ -45,6 +50,27 @@ if ! [[ "${PR:-1}" =~ ^[0-9]+$ ]]; then
 	exit 1
 fi
 
+# newer_head: print the last commit of the branch on GitHub, if it is not SHA.
+newer_head() {
+	local head
+	head=$(git ls-remote origin "refs/heads/$BRANCH" 2>/dev/null | cut -f1 | head -n 1) || true
+	[ -n "$head" ] && [ "$head" != "$SHA" ] && printf '%s' "$head"
+}
+
+# superseded HEAD: stop with success. The branch has a newer commit than SHA. Its
+# own run deploys it (a push to a labelled PR starts one), and Dokploy builds the
+# last commit of the branch anyway.
+superseded() {
+	local message="Stopped: $SHORT_SHA is superseded by ${1:0:7}, a newer commit of $BRANCH."
+	echo "$message" >&2
+	echo "::notice title=Staging deploy superseded::$message"
+	exit 0
+}
+
+if newer=$(newer_head); then
+	superseded "$newer"
+fi
+
 host=$(dokploy_get "domain.byApplicationId?applicationId=$APP_ID" | jq -r 'first(.[].host) // empty')
 [ -n "$host" ] || die "the staging app $APP_ID has no domain in Dokploy. Run scripts/setup.sh."
 url="https://$host"
@@ -69,6 +95,9 @@ for ((i = 1; ; i++)); do
 	# While the new container starts, the app can answer with an error page. Keep checking.
 	version=$(curl --silent --max-time 10 "$url/api/health" | jq -r '.version // empty' 2>/dev/null || true)
 	[ "$version" = "$SHORT_SHA" ] && break
+	if newer=$(newer_head); then
+		superseded "$newer"
+	fi
 	if ((i >= POLL_ATTEMPTS)); then
 		echo "Staging still runs version '${version:-unknown}', not $SHORT_SHA. See the deploy log in Dokploy." >&2
 		exit 1

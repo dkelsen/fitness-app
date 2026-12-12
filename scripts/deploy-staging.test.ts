@@ -15,6 +15,7 @@ const script = resolve(import.meta.dirname, 'deploy-staging.sh');
 const run = promisify(execFile);
 
 const sha = '0123456789abcdef0123456789abcdef01234567';
+const newer = 'fedcba9876543210fedcba9876543210fedcba98';
 let dir: string;
 let bin: string;
 
@@ -27,6 +28,10 @@ async function fake(name: string, body: string) {
 async function health(...versions: string[]) {
 	const lines = versions.map((v) => JSON.stringify({ status: 'ok', version: v }));
 	await writeFile(join(dir, 'health'), lines.join('\n') + '\n');
+}
+
+async function heads(...shas: string[]) {
+	await writeFile(join(dir, 'heads'), shas.join('\n') + '\n');
 }
 
 async function labelled(prs: { number: number; headRefName: string }[]) {
@@ -98,8 +103,18 @@ case "$1 $2" in
   "pr list") cat "${dir}/labelled";;
 esac`
 	);
+	// The fake `git ls-remote` prints the next line of the file `heads` each time (the
+	// last commit of the branch on GitHub), and keeps the last line.
+	await fake(
+		'git',
+		`echo "git $*" >> "${dir}/calls"
+line=$(head -n 1 "${dir}/heads")
+[ "$(wc -l < "${dir}/heads")" -gt 1 ] && sed -i.bak 1d "${dir}/heads"
+printf '%s\\trefs/heads/branch\\n' "$line"`
+	);
 	await labelled([]);
 	await health('oldsha0', '0123456');
+	await heads(sha);
 });
 
 afterEach(async () => {
@@ -228,6 +243,48 @@ describe('deploy-staging.sh', () => {
 		expect(result.code).not.toBe(0);
 		expect(result.output).toContain('scripts/setup.sh');
 		expect(result.calls.join('\n')).not.toContain('application.deploy');
+	});
+
+	it('stops with success and changes nothing when the branch already has a newer commit', async () => {
+		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
+		await heads(newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.join('\n')).not.toContain('application.deploy');
+		expect(result.calls.join('\n')).not.toContain('gh pr edit');
+		expect(result.calls.join('\n')).not.toContain('gh pr comment');
+	});
+
+	it('stops with success when the branch moves on while it waits', async () => {
+		await health('oldsha0');
+		await heads(sha, sha, newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7', POLL_ATTEMPTS: '10' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.join('\n')).toContain('application.deploy');
+		// The run for the newer commit comments when that commit runs.
+		expect(result.calls.join('\n')).not.toContain('gh pr comment 7');
+		expect(result.calls.filter((c) => c.includes('/api/health')).length).toBeLessThan(10);
+	});
+
+	it('stops with success when staging already runs a newer commit of the branch', async () => {
+		await health('fedcba9');
+		await heads(sha, newer);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7', POLL_ATTEMPTS: '10' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('superseded by fedcba9');
+		expect(result.calls.filter((c) => c.includes('/api/health'))).toHaveLength(1);
+	});
+
+	it('asks GitHub for the last commit of the branch it deploys', async () => {
+		const result = await deploy({ BRANCH: 'feat/12-sync' });
+
+		expect(result.code).toBe(0);
+		expect(result.calls).toContainEqual('git ls-remote origin refs/heads/feat/12-sync');
 	});
 
 	it('keeps checking while the app is down during the deploy', async () => {

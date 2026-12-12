@@ -10,7 +10,7 @@ The setup script cannot make them.
 
 1. A Dokploy server, and a domain name that points to it. In the steps, `<your domain>` means this domain, for example `fitally.example.com`.
 2. GitHub connected to Dokploy. In Dokploy, open "Settings", then "Git", and add a GitHub provider with access to `dkelsen/fitness-app`.
-3. A Dokploy API key. In Dokploy, open "Settings", then "Profile". Under "API/CLI Keys", click "Generate New Key".
+3. A Dokploy API key. In Dokploy, open "Settings", then "Profile". Under "API/CLI Keys", click "Generate New Key", and name it `fitally-github-actions`. Put the key in your password manager. Unlike the Cloudflare token, you keep this key after the setup. See [The Dokploy API key](#the-dokploy-api-key).
 4. A Cloudflare API token with two permissions on your account: "Workers R2 Storage: Edit" and "Account API Tokens: Edit". Make it in the Cloudflare dashboard under "My Profile", then "API Tokens". You can delete it after the setup.
 5. Your Cloudflare account ID. It is on the R2 overview page.
 6. The Google OAuth client. See step 2.
@@ -47,7 +47,7 @@ scripts/setup.sh
 
 The dry run shows each action and changes nothing. The real run asks for each value it needs. The comment at the top of `scripts/setup.sh` lists them, if you prefer to set them as environment variables.
 
-You can run the script again at any time. It makes only what is missing. Run it again if you make a new Dokploy API key, so that GitHub gets the new key.
+You can run the script again at any time. It makes only what is missing.
 
 ## 4. Keep the backup key safe
 
@@ -109,3 +109,11 @@ After step 2, switch the app to the restored database:
 ## After the setup
 
 Only GitHub Actions deploys the app, after all checks pass on `main`. The backup service does not redeploy by itself: if a merge changes `scripts/backup.sh` or `backup.Dockerfile`, click "Deploy" on `fitally-backup` in Dokploy.
+
+### The Dokploy API key
+
+The setup script uses the key to make the services. Then it saves the key in GitHub as the Actions secret `DOKPLOY_API_KEY`. The deploy job uses this secret on each push to `main`. If you delete the key in Dokploy, the deploys stop.
+
+- Keep the key in two places only: your password manager and the GitHub secret. Do not put it in `.env`, in a file or in the repository.
+- The key acts as your Dokploy user. It can change every project on the server, not only FitAlly.
+- To replace the key, generate a new key in Dokploy and run `scripts/setup.sh` again. The script puts the new key in GitHub. Then delete the old key in Dokploy. Do this if the key leaks, or if the deploy job fails because Dokploy refuses the key.

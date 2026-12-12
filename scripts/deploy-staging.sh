@@ -3,7 +3,8 @@
 # The workflow .github/workflows/deploy-staging.yml calls it; see docs/deploy.md.
 #
 # Inputs, from environment variables:
-#   DOKPLOY_URL, DOKPLOY_API_KEY      the Dokploy dashboard and an API key
+#   DOKPLOY_URL                       the URL of the Dokploy dashboard
+#   DOKPLOY_STAGING_API_KEY           the API key of the staging-only Dokploy user
 #   DOKPLOY_STAGING_APPLICATION_ID    the staging app. Never the production app.
 #   BRANCH                            the branch to deploy
 #   SHA                               the last commit of that branch (full SHA)
@@ -32,7 +33,7 @@ die() {
 	exit 1
 }
 
-require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID BRANCH SHA GITHUB_REPOSITORY
+require_vars DOKPLOY_URL DOKPLOY_STAGING_API_KEY DOKPLOY_STAGING_APPLICATION_ID BRANCH SHA GITHUB_REPOSITORY
 POLL_INTERVAL=${POLL_INTERVAL:-10}
 POLL_ATTEMPTS=${POLL_ATTEMPTS:-120}
 APP_ID=$DOKPLOY_STAGING_APPLICATION_ID

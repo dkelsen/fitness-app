@@ -18,7 +18,7 @@ let responses: string;
 
 const env = {
 	DOKPLOY_URL: 'https://dokploy.example.com/',
-	DOKPLOY_API_KEY: 'dokploy-key-value',
+	DOKPLOY_STAGING_API_KEY: 'staging-key-value',
 	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
 };
 
@@ -95,7 +95,8 @@ beforeEach(async () => {
 method=GET url="" body=""
 while [ $# -gt 0 ]; do case "$1" in
   --request) method=$2; shift 2;;
-  --header) shift 2;;
+  --header) h=$2; [ "\${h:0:1}" = @ ] && h=$(cat "\${h:1}")
+    case "$h" in x-api-key:*) echo "$h" >> "${dir}/keys";; esac; shift 2;;
   --data-binary) body=$(cat); shift 2;;
   http*) url=$1; shift;;
   *) shift;;
@@ -149,6 +150,7 @@ describe('reset staging database script', () => {
 			'POST https://dokploy.example.com/api/application.deploy {"applicationId":"app3"}'
 		]);
 		expect(stdout + stderr).not.toContain('dokploy-key-value');
+		expect(stdout + stderr).not.toContain('staging-key-value');
 		expect(stdout + stderr).not.toContain('staging-db-password');
 	});
 
@@ -206,6 +208,25 @@ describe('reset staging database script', () => {
 		expect(await posts()).toEqual([
 			'POST https://dokploy.example.com/api/postgres.rebuild {"postgresId":"pg2"}'
 		]);
+	});
+
+	it('calls Dokploy with the staging-only key, never with the full key', async () => {
+		await servers();
+
+		await reset({ DOKPLOY_API_KEY: 'full-key-value' });
+
+		const keys = (await readFile(join(dir, 'keys'), 'utf8')).split('\n').filter(Boolean);
+		expect(keys.length).toBe((await calls()).length);
+		expect(new Set(keys)).toEqual(new Set(['x-api-key: staging-key-value']));
+	});
+
+	it('calls nothing when the staging API key is not set', async () => {
+		await servers();
+
+		const failed = reset({ DOKPLOY_STAGING_API_KEY: '', DOKPLOY_API_KEY: 'full-key-value' });
+
+		expect(await stderrOf(failed)).toContain('DOKPLOY_STAGING_API_KEY is not set');
+		expect(await calls()).toEqual([]);
 	});
 
 	it('calls nothing when the staging app ID is not set', async () => {

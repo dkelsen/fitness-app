@@ -30,6 +30,8 @@ set -euo pipefail
 
 # shellcheck source=lib/dokploy.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
+# shellcheck source=lib/health.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/health.sh"
 
 die() {
 	echo "deploy failed: $*" >&2
@@ -37,8 +39,6 @@ die() {
 }
 
 require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID BRANCH SHA PR GITHUB_REPOSITORY
-POLL_INTERVAL=${POLL_INTERVAL:-10}
-POLL_ATTEMPTS=${POLL_ATTEMPTS:-120}
 APP_ID=$DOKPLOY_STAGING_APPLICATION_ID
 SHORT_SHA=${SHA:0:7}
 LABEL=deploy-staging
@@ -84,9 +84,7 @@ if newer=$(newer_head); then
 	superseded "$newer"
 fi
 
-host=$(dokploy_get "domain.byApplicationId?applicationId=$APP_ID" | jq -r 'first(.[].host) // empty')
-[ -n "$host" ] || die "the staging app $APP_ID has no domain in Dokploy. Run scripts/setup.sh."
-url="https://$host"
+url=$(app_url "$APP_ID")
 
 # Staging holds one branch at a time. Take the label from the PR that was there
 # before, so that its next push does not deploy over this one.
@@ -101,20 +99,21 @@ dokploy_post application.update "$(jq -nc --arg id "$APP_ID" --arg b "$BRANCH" '
 dokploy_post application.deploy "$(jq -nc --arg id "$APP_ID" --arg t "$BRANCH $SHORT_SHA" '{applicationId: $id, title: $t}')" >/dev/null
 
 echo "Deploying $BRANCH ($SHORT_SHA) to $url. Waiting until $url/api/health shows $SHORT_SHA."
-version=""
-for ((i = 1; ; i++)); do
-	# While the new container starts, the app can answer with an error page. Keep checking.
-	version=$(curl --silent --max-time 10 "$url/api/health" | jq -r '.version // empty' 2>/dev/null || true)
-	[ "$version" = "$SHORT_SHA" ] && break
+# runs_new_sha: true when staging runs SHORT_SHA. Stop as superseded when the
+# branch has a newer commit.
+runs_new_sha() {
+	version=$(health_version "$url")
+	[ "$version" = "$SHORT_SHA" ] && return 0
 	if newer=$(newer_head); then
 		superseded "$newer"
 	fi
-	if ((i >= POLL_ATTEMPTS)); then
-		echo "Staging still runs version '${version:-unknown}', not $SHORT_SHA. See the deploy log in Dokploy." >&2
-		exit 1
-	fi
-	sleep "$POLL_INTERVAL"
-done
+	return 1
+}
+version=""
+if ! poll runs_new_sha; then
+	echo "Staging still runs version '${version:-unknown}', not $SHORT_SHA. See the deploy log in Dokploy." >&2
+	exit 1
+fi
 echo "Staging runs $SHORT_SHA."
 gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Deployed $SHORT_SHA to $url" >/dev/null
 

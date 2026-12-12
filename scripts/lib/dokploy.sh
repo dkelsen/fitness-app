@@ -34,3 +34,11 @@ dokploy_post() {
 		--header 'content-type: application/json' \
 		--data-binary @-
 }
+
+# app_url APP_ID: print https://<domain> of the application APP_ID. Stop if it has none.
+app_url() {
+	local host
+	host=$(dokploy_get "domain.byApplicationId?applicationId=$1" | jq -r 'first(.[].host) // empty')
+	[ -n "$host" ] || die "the staging app $1 has no domain in Dokploy. Run scripts/setup.sh."
+	printf 'https://%s' "$host"
+}

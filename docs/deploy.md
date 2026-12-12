@@ -80,3 +80,19 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 From now on, each push to `main` that passes CI deploys the app. To install it on Android, open it in Chrome or Firefox and choose "Add to home screen".
 
 To restore a backup, see [restore.md](restore.md).
+
+## Reset the staging database
+
+On GitHub, open "Actions", then "Reset staging database", then "Run workflow". The run takes a few minutes. It does this:
+
+1. It deletes all the data in the staging database. The database stays where it is, with the same address and password, so the staging app does not need new settings.
+2. It deploys staging again, on the same branch as before. When the app starts, it makes the tables again in the empty database.
+
+It acts only on staging. It gets only the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing.
+
+Do a reset in these cases:
+
+- You switch staging to another PR that changes the database tables. Each branch's migrations stay in the database. So a branch can see tables it does not know, or the migration tool can skip a migration of the branch that is older than the last one it applied.
+- You want a fresh start.
+
+After a reset, sign in on staging again. Workouts that you made on staging are gone from the server. If you run `scripts/setup.sh` after a reset, it changes nothing.

@@ -1,0 +1,29 @@
+name: Reset staging database
+
+# A manual run from the Actions tab. It replaces the staging database with an empty
+# one and deploys staging again on the branch it had. It gets only the staging app ID,
+# and scripts/reset-staging-db.sh stops before any change if that app or its database
+# is not in the staging environment. Production is never touched.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The same group as the staging deploy: a reset and a deploy never run at the same time.
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Reset staging database
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Empty the staging database and deploy staging again
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
+        run: scripts/reset-staging-db.sh

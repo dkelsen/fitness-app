@@ -6,15 +6,15 @@ Do this once to put FitAlly on a Dokploy server. You prepare some accounts and k
 
 Put them in your password manager. The script asks for them in step 3.
 
-| Value                           | Where to get it                                                                                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **FitAlly domain**              | For example `fitally.example.com`. Point its DNS A record to the server first.                                                                     |
-| **Dokploy URL**                 | The HTTPS address of the Dokploy dashboard, for example `https://dokploy.example.com`.                                                             |
-| **Dokploy API key**             | Dokploy: "Settings", "Profile", "API/CLI Keys", "Generate New Key". Keep it: the deploy job uses it.                                               |
-| **Cloudflare account ID**       | Cloudflare, R2 overview page. Turn on R2 first (it asks for a payment method, even on the free tier).                                              |
-| **Cloudflare API token**        | Cloudflare: "My Profile", "API Tokens", custom token with "Workers R2 Storage: Edit" and "Account API Tokens: Edit". You can delete it afterwards. |
-| **Allowed email**               | The one Google account that can sign in.                                                                                                           |
-| **Google client ID and secret** | Step 2.                                                                                                                                            |
+| Value                           | Where to get it                                                                                                                                                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **FitAlly domain**              | For example `fitally.example.com`. Point its DNS A record to the server first.                                                                                                                                                     |
+| **Dokploy URL**                 | The HTTPS address of the Dokploy dashboard, for example `https://dokploy.example.com`.                                                                                                                                             |
+| **Dokploy API key**             | Dokploy: "Settings", "Profile", "API/CLI Keys", "Generate New Key". Keep it: the deploy job uses it.                                                                                                                               |
+| **Cloudflare account ID**       | Cloudflare, R2 overview page. Turn on R2 first (it asks for a payment method, even on the free tier).                                                                                                                              |
+| **Cloudflare API token**        | Cloudflare: "Manage account", "Account API tokens", "Create token", custom token. Add two permissions, both under "Account": "Workers R2 Storage" with "Edit", and "Account API Tokens" with "Edit". You can delete it afterwards. |
+| **Allowed email**               | The one Google account that can sign in.                                                                                                                                                                                           |
+| **Google client ID and secret** | Step 2.                                                                                                                                                                                                                            |
 
 Also:
 

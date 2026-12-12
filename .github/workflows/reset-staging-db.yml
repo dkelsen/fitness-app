@@ -1,10 +1,11 @@
 name: Reset staging database
 
 # A manual run from the Actions tab. It replaces the staging database with an empty
-# one and deploys staging again on the branch it had. It gets only the staging app ID
-# and the API key of a Dokploy user that can see only the staging environment
-# (DOKPLOY_STAGING_API_KEY). scripts/reset-staging-db.sh also stops before any change
-# if that app or its database is not in the staging environment.
+# one and deploys staging again on the branch it had. It gets the staging app ID and
+# the one Dokploy API key. scripts/reset-staging-db.sh stops before any change if that
+# app or its database is not in the staging environment. That check guards against
+# mistakes, not against a branch that changes it (docs/deploy.md, "What a branch can
+# reach").
 on:
   workflow_dispatch:
 
@@ -29,6 +30,6 @@ jobs:
       - name: Empty the staging database and deploy staging again
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_STAGING_API_KEY: ${{ secrets.DOKPLOY_STAGING_API_KEY }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
         run: scripts/reset-staging-db.sh

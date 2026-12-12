@@ -40,7 +40,7 @@ async function deploy(env: Record<string, string>) {
 		PATH: `${bin}:${process.env.PATH}`,
 		HOME: dir,
 		DOKPLOY_URL: 'https://dokploy.example.com/',
-		DOKPLOY_STAGING_API_KEY: 'staging-key-value',
+		DOKPLOY_API_KEY: 'dokploy-key-value',
 		DOKPLOY_STAGING_APPLICATION_ID: 'stg1',
 		GITHUB_REPOSITORY: 'owner/repo',
 		GITHUB_OUTPUT: join(dir, 'output'),
@@ -73,7 +73,7 @@ beforeEach(async () => {
 while [ $# -gt 0 ]; do case "$1" in
   --request) method=$2; shift 2;;
   --header) h=$2; [ "\${h:0:1}" = @ ] && h=$(cat "\${h:1}")
-    case "$h" in "x-api-key: staging-key-value") auth=1;; esac; shift 2;;
+    case "$h" in "x-api-key: dokploy-key-value") auth=1;; esac; shift 2;;
   --data-binary) body=$(cat); shift 2;;
   http*) url=$1; shift;;
   *) shift;;
@@ -135,14 +135,6 @@ describe('deploy-staging.sh', () => {
 		expect(result.githubOutput).toContain('url=https://staging.fit.example.com\n');
 	});
 
-	it('calls Dokploy with the staging-only key, never with the full key', async () => {
-		// The fake Dokploy answers only the staging key.
-		const result = await deploy({ BRANCH: 'feat/12-sync', DOKPLOY_API_KEY: 'full-key-value' });
-
-		expect(result.code).toBe(0);
-		expect(result.output).not.toContain('staging-key-value');
-	});
-
 	it('fails when the staging app does not run the new SHA after the last check', async () => {
 		await health('oldsha0');
 		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
@@ -199,7 +191,7 @@ describe('deploy-staging.sh', () => {
 
 	it.each([
 		'DOKPLOY_URL',
-		'DOKPLOY_STAGING_API_KEY',
+		'DOKPLOY_API_KEY',
 		'DOKPLOY_STAGING_APPLICATION_ID',
 		'BRANCH',
 		'SHA',

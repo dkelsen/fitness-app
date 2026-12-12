@@ -19,7 +19,7 @@ let responses: string;
 
 const env = {
 	DOKPLOY_URL: 'https://dokploy.example.com/',
-	DOKPLOY_STAGING_API_KEY: 'staging-key-value',
+	DOKPLOY_API_KEY: 'dokploy-key-value',
 	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
 };
 
@@ -141,7 +141,6 @@ describe('reset staging database script', () => {
 			'POST https://dokploy.example.com/api/application.deploy {"applicationId":"app3"}'
 		]);
 		expect(stdout + stderr).not.toContain('dokploy-key-value');
-		expect(stdout + stderr).not.toContain('staging-key-value');
 		expect(stdout + stderr).not.toContain('staging-db-password');
 	});
 
@@ -201,22 +200,22 @@ describe('reset staging database script', () => {
 		]);
 	});
 
-	it('calls Dokploy with the staging-only key, never with the full key', async () => {
+	it('sends the Dokploy API key with every call', async () => {
 		await servers();
 
-		await reset({ DOKPLOY_API_KEY: 'full-key-value' });
+		await reset();
 
 		const keys = (await readFile(join(dir, 'keys'), 'utf8')).split('\n').filter(Boolean);
 		expect(keys.length).toBe((await calls()).length);
-		expect(new Set(keys)).toEqual(new Set(['x-api-key: staging-key-value']));
+		expect(new Set(keys)).toEqual(new Set(['x-api-key: dokploy-key-value']));
 	});
 
-	it('calls nothing when the staging API key is not set', async () => {
+	it('calls nothing when the Dokploy API key is not set', async () => {
 		await servers();
 
-		const failed = reset({ DOKPLOY_STAGING_API_KEY: '', DOKPLOY_API_KEY: 'full-key-value' });
+		const failed = reset({ DOKPLOY_API_KEY: '' });
 
-		expect(await stderrOf(failed)).toContain('DOKPLOY_STAGING_API_KEY is not set');
+		expect(await stderrOf(failed)).toContain('DOKPLOY_API_KEY is not set');
 		expect(await calls()).toEqual([]);
 	});
 

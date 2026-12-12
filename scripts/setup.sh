@@ -20,12 +20,7 @@
 #      deployed to it last.
 #      Then it deploys what it created or changed.
 #   The names are in scripts/lib/names.sh.
-#   5. Dokploy: it checks the staging API key. The staging workflows run the code of
-#      any branch, so they get the key of a Dokploy user that can see only the
-#      staging environment. Dokploy has no API to make a user's API key, so you
-#      make that user and its key by hand (docs/deploy.md, "The staging API key").
-#   6. GitHub: the Actions secrets of the deploy jobs, including the staging app ID
-#      and the staging API key.
+#   5. GitHub: the Actions secrets of the deploy jobs, including the staging app ID.
 #
 # The Google OAuth client has no public API. Make it by hand first (docs/deploy.md);
 # the script asks for its client ID and secret.
@@ -38,8 +33,6 @@
 #   GOOGLE_CLIENT_SECRET   the client secret of the Google OAuth client
 #   DOKPLOY_URL            the URL of the Dokploy dashboard
 #   DOKPLOY_API_KEY        a Dokploy API key (Settings > Profile > API/CLI Keys)
-#   DOKPLOY_STAGING_API_KEY  the API key of the staging-only Dokploy user. The
-#                          script asks for it after it made the staging app.
 #   DOKPLOY_GITHUB_ID      optional: the Dokploy GitHub provider to use, if there are several
 #   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Workers R2 Storage: Edit"
@@ -567,34 +560,6 @@ setup_backup_service() {
 	fi
 }
 
-# The staging workflows run the code of any branch with this key. Check that it
-# sees the staging app and database, and nothing outside the staging environment.
-# A Dokploy member sees only the environments and services that it was given
-# (project.all filters them), and an admin sees all.
-setup_staging_key() {
-	step "Dokploy API key for staging"
-	if [ -z "${DOKPLOY_STAGING_API_KEY:-}" ] && [ "$DRY_RUN" = 0 ]; then
-		log "  Make the staging-only Dokploy user and its API key now: docs/deploy.md,"
-		log "  \"The staging API key\". It needs the app $STAGING_APP_NAME and the database $STAGING_DB_SERVICE."
-	fi
-	need DOKPLOY_STAGING_API_KEY "API key of the staging-only Dokploy user" secret
-	if [ "$DRY_RUN" = 1 ]; then
-		act "check that the staging API key sees the environment $STAGING_ENV and nothing else"
-		return
-	fi
-	[ "$DOKPLOY_STAGING_API_KEY" != "$DOKPLOY_API_KEY" ] ||
-		die "the staging API key is the full API key. Make a key of the staging-only user (docs/deploy.md)."
-	local seen
-	seen=$(DOKPLOY_API_KEY=$DOKPLOY_STAGING_API_KEY dokploy_get project.all '[]')
-	jq -e --arg env "$STAGING_ENV_ID" --arg app "$STAGING_APP_ID" --arg db "$STAGING_DB_SERVICE" '
-		[.[].environments[]] as $envs
-		| ($envs | length) > 0 and all($envs[]; .environmentId == $env)
-		  and any($envs[].applications[]?; .applicationId == $app)
-		  and any($envs[].postgres[]?; .name == $db)' <<<"$seen" >/dev/null ||
-		die "the staging API key must see the app $STAGING_APP_NAME and the database $STAGING_DB_SERVICE, and no other environment. Check its user in Dokploy (docs/deploy.md, \"The staging API key\")."
-	skip "the staging API key sees only the environment $STAGING_ENV"
-}
-
 find_github_provider() {
 	if [ -n "${DOKPLOY_GITHUB_ID:-}" ]; then
 		GITHUB_PROVIDER_ID=$DOKPLOY_GITHUB_ID
@@ -615,7 +580,7 @@ setup_github_secrets() {
 	local name
 	# Setting a secret again with the same value changes nothing, so always set them.
 	# Then a new API key or application ID reaches GitHub too.
-	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID DOKPLOY_STAGING_API_KEY; do
+	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID; do
 		act "set the secret $name"
 		if [ "$DRY_RUN" = 0 ]; then
 			case "$name" in
@@ -623,7 +588,6 @@ setup_github_secrets() {
 			DOKPLOY_API_KEY) printf '%s' "$DOKPLOY_API_KEY" ;;
 			DOKPLOY_APPLICATION_ID) printf '%s' "$MAIN_APP_ID" ;;
 			DOKPLOY_STAGING_APPLICATION_ID) printf '%s' "$STAGING_APP_ID" ;;
-			DOKPLOY_STAGING_API_KEY) printf '%s' "$DOKPLOY_STAGING_API_KEY" ;;
 			esac | gh secret set "$name" --repo "$GITHUB_REPO"
 		fi
 	done
@@ -676,7 +640,6 @@ main() {
 	setup_staging_environment
 	staging_db=$(setup_postgres "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_DB_SERVICE")
 	setup_staging_app "$staging_db" "$MAIN_APP_ENV"
-	setup_staging_key
 	setup_github_secrets
 
 	cat >&2 <<-EOF

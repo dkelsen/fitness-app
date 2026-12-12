@@ -2,10 +2,12 @@
 # "Deploy to staging"). Only a PR with the label deploy-staging deploys: adding the label
 # deploys the PR's branch, and each new push to it deploys again. Labelling another PR
 # takes the label from this one. There is no manual run.
-# It does not wait for CI, and it never deploys production: it has only the staging
-# app ID (DOKPLOY_STAGING_APPLICATION_ID) and the API key of a Dokploy user that can
-# see only the staging environment (DOKPLOY_STAGING_API_KEY; docs/deploy.md, "The
-# staging API key"). Production deploys only from ci.yml, after a push to main.
+# It does not wait for CI. It gets the staging app ID (DOKPLOY_STAGING_APPLICATION_ID)
+# and the one Dokploy API key (DOKPLOY_API_KEY), and it runs this file and the scripts
+# of the branch that it deploys. The checks in the scripts guard against mistakes, not
+# against a branch that changes them: anyone who can push a branch to this repo can
+# reach production (docs/deploy.md, "What a branch can reach"). Fork PRs never run it.
+# Production deploys only from ci.yml, after a push to main.
 name: Deploy to staging
 
 on:
@@ -44,7 +46,7 @@ jobs:
       - id: deploy
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_STAGING_API_KEY: ${{ secrets.DOKPLOY_STAGING_API_KEY }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
           GH_TOKEN: ${{ github.token }}
           # The PR author chooses the branch name, so it goes in through env, never

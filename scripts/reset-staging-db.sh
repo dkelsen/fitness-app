@@ -4,7 +4,7 @@
 #
 # Inputs (environment variables):
 #   DOKPLOY_URL                     the URL of the Dokploy dashboard
-#   DOKPLOY_STAGING_API_KEY         the API key of the staging-only Dokploy user
+#   DOKPLOY_API_KEY                 a Dokploy API key
 #   DOKPLOY_STAGING_APPLICATION_ID  the ID of the staging app (set by scripts/setup.sh)
 #
 # How: Dokploy's postgres.rebuild removes the database service, deletes its volume
@@ -26,7 +26,7 @@ die() {
 	exit 1
 }
 
-require_vars DOKPLOY_URL DOKPLOY_STAGING_API_KEY DOKPLOY_STAGING_APPLICATION_ID
+require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID
 
 app_id=$DOKPLOY_STAGING_APPLICATION_ID
 app=$(dokploy_get "application.one?applicationId=$app_id")

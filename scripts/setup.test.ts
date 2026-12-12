@@ -10,8 +10,7 @@ import { sandbox, type Sandbox } from './test-sandbox';
 // first on PATH. The fake `curl` plays Cloudflare and Dokploy: it answers each call
 // from a file named <METHOD>_<last part of the path>[.<applicationId>], and logs the call.
 // A call for the staging environment (env2) or for a postgresId first tries the file
-// <METHOD>_<last part of the path>.env2 or .<postgresId>. A call with the staging API
-// key first tries the file <METHOD>_<last part of the path>.staging.
+// <METHOD>_<last part of the path>.env2 or .<postgresId>.
 
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
@@ -24,7 +23,6 @@ let responses: string;
 const secrets = {
 	GOOGLE_CLIENT_SECRET: 'google-secret-value',
 	DOKPLOY_API_KEY: 'dokploy-key-value',
-	DOKPLOY_STAGING_API_KEY: 'staging-key-value',
 	CLOUDFLARE_API_TOKEN: 'cloudflare-token-value'
 };
 const env = {
@@ -73,37 +71,19 @@ async function emptyServers() {
 	await respond('GET_domain.byApplicationId.app1', []);
 	await respond('GET_domain.byApplicationId.app3', []);
 	await respond('GET_schedule.list', []);
-	await respond('GET_project.all.staging', stagingView);
 }
-
-// What the staging API key sees: only the staging environment, its app and its database.
-const stagingView = [
-	{
-		projectId: 'proj1',
-		name: 'fitally',
-		environments: [
-			{
-				environmentId: 'env2',
-				name: 'staging',
-				postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
-				applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
-			}
-		]
-	}
-];
 
 beforeEach(async () => {
 	box = await sandbox('fitally-setup-');
 	({ dir, bin, responses } = box);
 	await fake(
 		'curl',
-		`method=GET url="" out="" wo="" body="" as=""
+		`method=GET url="" out="" wo="" body=""
 while [ $# -gt 0 ]; do case "$1" in
   --request) method=$2; shift 2;;
   --output) out=$2; shift 2;;
   --write-out) wo=$2; shift 2;;
-  --header) h=$2; [ "\${h:0:1}" = @ ] && h=$(cat "\${h:1}")
-    [ "$h" = "x-api-key: staging-key-value" ] && as=staging; shift 2;;
+  --header) shift 2;;
   --data-binary) body=$(cat); [ "$method" = GET ] && method=POST; shift 2;;
   http*) url=$1; shift;;
   *) shift;;
@@ -116,7 +96,6 @@ special=""
 case "$url" in *postgresId=*) special=$name.\${url##*postgresId=};; esac
 case "$body" in *'"environmentId":"env2"'*) special=$name.env2;; esac
 [ -n "$special" ] && [ -f "${responses}/\${method}_$special" ] && name=$special
-[ -n "$as" ] && [ -f "${responses}/\${method}_$name.$as" ] && name=$name.$as
 resp='{"success":true}'; [ -f "${responses}/\${method}_$name" ] && resp=$(cat "${responses}/\${method}_$name")
 status=200; [ "$resp" = 404 ] && status=404
 if [ -n "$out" ]; then printf '%s' "$resp" > "$out"; else printf '%s' "$resp"; fi
@@ -176,7 +155,7 @@ describe('setup script', () => {
 		expect(stderr).toContain('"host":"staging.fit.example.com"');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
 		expect(stderr).toContain('[dry-run] would set the secret DOKPLOY_STAGING_APPLICATION_ID');
-		expect(stderr).toContain('[dry-run] would set the secret DOKPLOY_STAGING_API_KEY');
+		expect(stderr).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).toBe('');
 		expectNoSecrets(stdout + stderr);
 	});
@@ -272,9 +251,7 @@ describe('setup script', () => {
 		expect(log).toContain(
 			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
 		);
-		expect(log).toContain(
-			'gh secret set DOKPLOY_STAGING_API_KEY --repo dkelsen/fitness-app <- staging-key-value'
-		);
+		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
 		expectNoSecrets(stdout + stderr);
 	});
@@ -362,7 +339,6 @@ describe('setup script', () => {
 		await respond('GET_domain.byApplicationId.app1', [{ host: 'fit.example.com' }]);
 		await respond('GET_domain.byApplicationId.app3', [{ host: 'staging.fit.example.com' }]);
 		await respond('GET_schedule.list', [{ name: 'nightly backup' }]);
-		await respond('GET_project.all.staging', stagingView);
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
 
@@ -373,60 +349,8 @@ describe('setup script', () => {
 		expect(log).toContain(
 			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
 		);
-		expect(log).toContain(
-			'gh secret set DOKPLOY_STAGING_API_KEY --repo dkelsen/fitness-app <- staging-key-value'
-		);
+		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).not.toContain('age-keygen');
-	});
-
-	// The staging workflows run the code of any branch with the staging key. So the
-	// key must not reach production.
-	it('refuses a staging API key that sees production, and sets no secret', async () => {
-		await emptyServers();
-		await respond('GET_project.all.staging', [
-			{
-				projectId: 'proj1',
-				name: 'fitally',
-				environments: [
-					{ environmentId: 'env1', name: 'production', postgres: [], applications: [] },
-					...stagingView[0].environments
-				]
-			}
-		]);
-
-		const failed = setup();
-
-		const error = await failed.then(
-			() => undefined,
-			(e: unknown) => e as { stderr: string }
-		);
-		expect(error, 'the script must fail').toBeDefined();
-		expect(error!.stderr).toContain('staging API key');
-		expect(await calls()).not.toContain('gh secret set');
-		expectNoSecrets(error!.stderr);
-	});
-
-	it('refuses a staging API key that does not see the staging app', async () => {
-		await emptyServers();
-		await respond('GET_project.all.staging', [
-			{
-				projectId: 'proj1',
-				name: 'fitally',
-				environments: [{ ...stagingView[0].environments[0], applications: [] }]
-			}
-		]);
-
-		await expect(setup()).rejects.toThrow(/staging API key/);
-		expect(await calls()).not.toContain('gh secret set');
-	});
-
-	it('refuses the full API key as the staging API key', async () => {
-		await emptyServers();
-
-		await expect(setup([], { DOKPLOY_STAGING_API_KEY: 'dokploy-key-value' })).rejects.toThrow(
-			/staging API key/
-		);
-		expect(await calls()).not.toContain('gh secret set');
 	});
 
 	it('gives a new staging app the sign-in settings of production, without asking', async () => {

@@ -610,7 +610,7 @@ main() {
 	need FITALLY_DOMAIN "The domain of the app, for example fitally.example.com"
 	FITALLY_DOMAIN=${FITALLY_DOMAIN#https://}
 	FITALLY_DOMAIN=${FITALLY_DOMAIN%/}
-	STAGING_DOMAIN=$STAGING_ENV.$FITALLY_DOMAIN
+	STAGING_DOMAIN=$STAGING_SUBDOMAIN.$FITALLY_DOMAIN
 	cat >&2 <<-EOF
 		The Google OAuth client must have these values (docs/deploy.md, step 2):
 		  Authorized JavaScript origins: https://$FITALLY_DOMAIN

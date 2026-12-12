@@ -12,3 +12,7 @@ BACKUP_SERVICE=fitally-backup
 STAGING_ENV=staging
 STAGING_APP_NAME=fitally-staging
 STAGING_DB_SERVICE=fitally-staging-db
+# The subdomain of the staging app: <STAGING_SUBDOMAIN>.<domain>. It is a DNS name,
+# apart from the Dokploy environment name STAGING_ENV, so one can change alone. The
+# Google OAuth client and docs/deploy.md use it too.
+STAGING_SUBDOMAIN=staging

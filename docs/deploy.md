@@ -123,9 +123,9 @@ To deploy a PR:
 
 If another PR has the label, the workflow takes it away from that PR and comments there: "Replaced on staging by #N". Remove the label yourself to stop the deploys on each push. Staging then keeps the last branch that was deployed.
 
-To deploy a branch that has no PR: on GitHub, open "Actions", "Deploy to staging", "Run workflow", pick the branch and click "Run workflow". If a PR with another branch has the label, the workflow takes the label away from it. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
+Only a PR with the label deploys to staging. To try a branch that has no PR, open a draft PR for it and add the label. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
 
-If you push again to the branch while a deploy waits, the older run stops with success and the log line "superseded by `<newer short SHA>`". The run of the newer push deploys and comments. A manual run stops the same way when the branch gets a newer commit. Dokploy builds the newest commit of the branch anyway; run the workflow again to see that commit on staging.
+If you push again to the branch while a deploy waits, the older run stops with success and the log line "superseded by `<newer short SHA>`". The run of the newer push deploys and comments.
 
 The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
 

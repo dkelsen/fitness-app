@@ -1,7 +1,7 @@
-# Deploys one branch to the staging app at staging.<domain> (docs/deploy.md, "Deploy to staging").
-# - A PR with the label deploy-staging: adding the label deploys the PR's branch, and each
-#   new push to it deploys again. Labelling another PR takes the label from this one.
-# - "Run workflow" on the Actions tab: deploys the branch you pick.
+# Deploys the branch of a PR to the staging app at staging.<domain> (docs/deploy.md,
+# "Deploy to staging"). Only a PR with the label deploy-staging deploys: adding the label
+# deploys the PR's branch, and each new push to it deploys again. Labelling another PR
+# takes the label from this one. There is no manual run.
 # It does not wait for CI, and it never deploys production: it has only the staging
 # app ID (DOKPLOY_STAGING_APPLICATION_ID) and the API key of a Dokploy user that can
 # see only the staging environment (DOKPLOY_STAGING_API_KEY; docs/deploy.md, "The
@@ -11,7 +11,6 @@ name: Deploy to staging
 on:
   pull_request:
     types: [labeled, synchronize]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,12 +18,11 @@ permissions:
 jobs:
   deploy:
     name: Deploy to staging
-    # A labelled PR from this repo (a fork PR gets no secrets), or a manual run.
+    # A labelled PR from this repo (a fork PR gets no secrets).
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-       ((github.event.action == 'labeled' && github.event.label.name == 'deploy-staging') ||
-        (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-staging'))))
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'deploy-staging') ||
+       (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-staging')))
     runs-on: ubuntu-latest
     # One staging run at a time, shared with "Reset staging database". The running one
     # is never cancelled. But GitHub keeps only one waiting run per group: a newer
@@ -51,8 +49,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # The PR author chooses the branch name, so it goes in through env, never
           # into the script text. deploy-staging.sh checks it.
-          BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          # On a PR, github.sha is GitHub's merge commit. Dokploy builds the branch head.
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          # github.sha is GitHub's merge commit. Dokploy builds the branch head.
+          SHA: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
         run: scripts/deploy-staging.sh

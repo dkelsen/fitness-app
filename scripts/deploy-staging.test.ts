@@ -45,6 +45,7 @@ async function deploy(env: Record<string, string>) {
 		GITHUB_REPOSITORY: 'owner/repo',
 		GITHUB_OUTPUT: join(dir, 'output'),
 		SHA: sha,
+		PR: '7',
 		POLL_INTERVAL: '0',
 		POLL_ATTEMPTS: '3'
 	};
@@ -186,28 +187,6 @@ describe('deploy-staging.sh', () => {
 		expect(removeCall).toBeLessThan(deployCall);
 	});
 
-	it('takes the label from a PR when a manual run deploys another branch', async () => {
-		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
-		const result = await deploy({ BRANCH: 'fix/no-pr' });
-
-		expect(result.code).toBe(0);
-		expect(result.calls.filter((c) => c.startsWith('gh pr'))).toEqual([
-			'gh pr list --repo owner/repo --label deploy-staging --state open --json number,headRefName',
-			'gh pr edit 5 --repo owner/repo --remove-label deploy-staging',
-			'gh pr comment 5 --repo owner/repo --body Replaced on staging by the branch fix/no-pr.'
-		]);
-	});
-
-	it('keeps the label of the PR whose branch a manual run deploys', async () => {
-		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
-		const result = await deploy({ BRANCH: 'feat/5-old' });
-
-		expect(result.code).toBe(0);
-		expect(result.calls.filter((c) => c.startsWith('gh pr'))).toEqual([
-			'gh pr list --repo owner/repo --label deploy-staging --state open --json number,headRefName'
-		]);
-	});
-
 	it.each(['feat/x";rm -rf', 'a b', '$(id)', '-dash', ''])(
 		'refuses the branch name %j and calls nothing',
 		async (branch) => {
@@ -224,6 +203,7 @@ describe('deploy-staging.sh', () => {
 		'DOKPLOY_STAGING_APPLICATION_ID',
 		'BRANCH',
 		'SHA',
+		'PR',
 		'GITHUB_REPOSITORY'
 	])('names the missing input %s and calls nothing', async (name) => {
 		const result = await deploy({ BRANCH: 'feat/12-sync', [name]: '' });

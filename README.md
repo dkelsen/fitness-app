@@ -57,6 +57,8 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 - **The human merges.** The agent can't run `gh pr merge` or push to `main`.
 - **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. It must also ask before it edits a migration in `drizzle/`. When it asks, look at the diff closely.
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
+- **Decisions and agent instructions need your OK.** Before the agent commits `GLOSSARY.md`, an ADR, `AGENTS.md`, `CLAUDE.md`, a skill or `.claude/settings.json`, Claude Code asks you (`scripts/agent-commit-guard.sh`). Approve only text you have seen.
+- **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 

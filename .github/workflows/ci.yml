@@ -33,6 +33,22 @@ jobs:
       - run: pnpm lint
       - run: pnpm test:unit
 
+  # The conventional-git skill forbids AI attribution in commits. A squash merge
+  # copies every commit's trailers onto main, so catch them while the PR is open.
+  commits:
+    name: No AI trailers in commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          # The PR's own commits, not GitHub's merge commit.
+          ref: ${{ github.event.pull_request.head.sha }}
+      - env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
+
   e2e:
     name: Playwright (Chromium and Firefox)
     runs-on: ubuntu-latest

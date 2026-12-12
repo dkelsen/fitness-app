@@ -103,6 +103,8 @@ Only a PR with the label deploys to staging. To try a branch that has no PR, ope
 
 If you push again to the branch while a deploy waits, the older run stops with success and the log line "superseded by `<newer short SHA>`". The run of the newer push deploys and comments. If the newer push starts no run, for example because its commit message has `[skip ci]`, the older run still skips its deploy as superseded. Then staging does not have the newest commit: push again, or remove the label and add it again.
 
+A run can also wait while you add the label to another PR. When it starts, it asks GitHub for the labels that its PR has now. If its PR no longer has the label, it stops with success and the log line "no longer has the label". It does not deploy, and it does not take the label back from the other PR.
+
 The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
 
 The staging deploy and the reset below run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits. So a waiting reset can be cancelled by a new deploy. If a reset shows as "cancelled", run it again.

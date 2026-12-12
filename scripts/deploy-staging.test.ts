@@ -9,7 +9,8 @@ import { sandbox, type Sandbox } from './test-sandbox';
 // logs its calls to the file `calls`. The fake `curl` plays Dokploy and the staging
 // app: /api/health answers with the next line of the response `health` each time,
 // and keeps the last line when the file runs out. The fake `gh pr list` prints the
-// response `labelled`: the open PRs that have the label deploy-staging.
+// response `labelled`: the open PRs that have the label deploy-staging. The fake
+// `gh pr view N` prints the response `labels.N`: the labels that PR N has now.
 
 const script = resolve(import.meta.dirname, 'deploy-staging.sh');
 const run = promisify(execFile);
@@ -96,6 +97,7 @@ esac`
 		`echo "gh $*" >> "${dir}/calls"
 case "$1 $2" in
   "pr list") cat "${responses}/labelled";;
+  "pr view") cat "${responses}/labels.$3";;
 esac`
 	);
 	// The fake `git ls-remote` prints the next line of the response `heads` each time (the
@@ -108,6 +110,7 @@ line=$(head -n 1 "${responses}/heads")
 printf '%s\\trefs/heads/branch\\n' "$line"`
 	);
 	await labelled([]);
+	await box.respond('labels.7', { labels: [{ name: 'bug' }, { name: 'deploy-staging' }] });
 	await health('oldsha0', '0123456');
 	await heads(sha);
 });
@@ -166,6 +169,7 @@ describe('deploy-staging.sh', () => {
 		expect(result.code).toBe(0);
 		const gh = result.calls.filter((c) => c.startsWith('gh'));
 		expect(gh).toEqual([
+			'gh pr view 7 --repo owner/repo --json labels',
 			'gh pr list --repo owner/repo --label deploy-staging --state open --json number,headRefName',
 			'gh pr edit 5 --repo owner/repo --remove-label deploy-staging',
 			'gh pr comment 5 --repo owner/repo --body Replaced on staging by #7.',
@@ -175,6 +179,39 @@ describe('deploy-staging.sh', () => {
 		const deployCall = result.calls.findIndex((c) => c.includes('application.deploy'));
 		const removeCall = result.calls.findIndex((c) => c.includes('--remove-label'));
 		expect(removeCall).toBeLessThan(deployCall);
+	});
+
+	it('stops with success and changes nothing when the PR no longer has the label', async () => {
+		// A later run labelled PR 5 and took the label from PR 7 while this run waited.
+		await labelled([{ number: 5, headRefName: 'feat/5-new' }]);
+		await box.respond('labels.7', { labels: [{ name: 'bug' }] });
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
+
+		expect(result.code).toBe(0);
+		expect(result.output).toContain('no longer has the label deploy-staging');
+		const calls = result.calls.join('\n');
+		expect(calls).not.toContain('gh pr edit');
+		expect(calls).not.toContain('gh pr comment');
+		expect(calls).not.toContain('application.update');
+		expect(calls).not.toContain('application.deploy');
+	});
+
+	it('fails and changes nothing when GitHub does not answer with the labels of the PR', async () => {
+		await labelled([{ number: 5, headRefName: 'feat/5-old' }]);
+		await box.fake(
+			'gh',
+			`echo "gh $*" >> "${dir}/calls"
+case "$1 $2" in
+  "pr list") cat "${responses}/labelled";;
+  "pr view") echo 'HTTP 502' >&2; exit 1;;
+esac`
+		);
+		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
+
+		expect(result.code).not.toBe(0);
+		const calls = result.calls.join('\n');
+		expect(calls).not.toContain('gh pr edit');
+		expect(calls).not.toContain('application.deploy');
 	});
 
 	it.each(['feat/x";rm -rf', 'a b', '$(id)', '-dash', ''])(

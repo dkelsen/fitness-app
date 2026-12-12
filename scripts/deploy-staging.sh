@@ -18,6 +18,11 @@
 # https://<staging domain>/api/health until its version is the short SHA (the
 # Dockerfile builds the version with `git rev-parse --short=7 HEAD`).
 #
+# The workflow sees the labels of the PR as they were when the run started. A run
+# can wait in the queue while another PR gets the label. So the script first asks
+# GitHub for the labels that the PR has now. If deploy-staging is not one of them,
+# the run stops with success and changes nothing.
+#
 # A newer push to the branch can overtake this run. So before the deploy and at
 # each check, the script asks GitHub (git ls-remote origin) for the last commit
 # of the branch. If that is not SHA, the run stops with success: "superseded".
@@ -45,6 +50,17 @@ if ! [[ "$BRANCH" =~ ^[a-zA-Z0-9._/#][a-zA-Z0-9._/#-]*$ ]]; then
 fi
 if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
 	die "refused: PR must be a number, not '$PR'."
+fi
+
+# Stop with success if the PR lost the label while this run waited: then another
+# PR has staging, and this run must not take the label back from it.
+# A failed gh call fails the run; it does not count as "no label".
+labels=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels)
+if ! jq -e --arg l "$LABEL" 'any(.labels[]; .name == $l)' <<<"$labels" >/dev/null; then
+	message="Stopped: PR #$PR no longer has the label $LABEL. Another PR has staging now."
+	echo "$message" >&2
+	echo "::notice title=Staging deploy skipped::$message"
+	exit 0
 fi
 
 # newer_head: print the last commit of the branch on GitHub, if it is not SHA.

@@ -245,4 +245,33 @@ describe('setup script', () => {
 		expect(log).toContain('gh secret set DOKPLOY_URL');
 		expect(await calls()).not.toContain('age-keygen');
 	});
+
+	it('sets production back to branch main on a rerun', async () => {
+		await emptyServers();
+		await respond('GET_project.all', [
+			{
+				name: 'fitally',
+				environments: [
+					{
+						environmentId: 'env1',
+						isDefault: true,
+						applications: [{ applicationId: 'app1', name: 'fitally' }]
+					}
+				]
+			}
+		]);
+		await respond('GET_application.one.app1', {
+			sourceType: 'github',
+			owner: 'dkelsen',
+			repository: 'fitness-app',
+			branch: 'my-feature',
+			githubId: 'gh1'
+		});
+
+		await setup();
+
+		expect(await calls()).toMatch(
+			/^POST \S+\/api\/application\.saveGithubProvider \{"applicationId":"app1",[^\n]*"branch":"main"/m
+		);
+	});
 });

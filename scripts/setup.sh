@@ -353,10 +353,13 @@ setup_postgres() {
 	DATABASE_URL=$(jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db")
 }
 
-# setup_app NAME DOCKERFILE: find or make an application with GitHub source, a
-# Dockerfile build and auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
+# setup_app NAME DOCKERFILE [any-branch]: find or make an application with GitHub
+# source, a Dockerfile build and auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
+# A new application gets branch main. With any-branch, an application keeps the branch
+# that it has; without it, the branch is set back to main.
 setup_app() {
-	local name=$1 dockerfile=$2 owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
+	local name=$1 dockerfile=$2 branch_rule='.branch == "main"' owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
+	[ "${3:-}" = any-branch ] && branch_rule='(.branch // "") != ""'
 	step "Dokploy application $name"
 	APP_CHANGED=0
 	APP_ID=$(service_id applications applicationId "$name")
@@ -373,9 +376,9 @@ setup_app() {
 	fi
 
 	if jq -e --arg o "$owner" --arg r "$repo" \
-		'.sourceType == "github" and .owner == $o and .repository == $r and .branch == "main" and .githubId != null' \
+		".sourceType == \"github\" and .owner == \$o and .repository == \$r and $branch_rule and .githubId != null" \
 		<<<"$APP_JSON" >/dev/null; then
-		skip "the source is $GITHUB_REPO, branch main"
+		skip "the source is $GITHUB_REPO, branch $(jq -r .branch <<<"$APP_JSON")"
 	else
 		act "set the source to $GITHUB_REPO, branch main"
 		dokploy_post application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \

@@ -41,12 +41,10 @@ LABEL=deploy-staging
 # The PR author chooses the branch name. Allow only what Dokploy allows
 # (^[a-zA-Z0-9._\-/#]+$), and no leading dash. application.update does not check it.
 if ! [[ "$BRANCH" =~ ^[a-zA-Z0-9._/#][a-zA-Z0-9._/#-]*$ ]]; then
-	echo "Refused: the branch name '$BRANCH' has characters that Dokploy does not allow." >&2
-	exit 1
+	die "refused: the branch name '$BRANCH' has characters that Dokploy does not allow."
 fi
 if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
-	echo "Refused: PR must be a number, not '$PR'." >&2
-	exit 1
+	die "refused: PR must be a number, not '$PR'."
 fi
 
 # newer_head: print the last commit of the branch on GitHub, if it is not SHA.

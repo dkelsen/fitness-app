@@ -3,8 +3,9 @@
 #   new push to it deploys again. Labelling another PR takes the label from this one.
 # - "Run workflow" on the Actions tab: deploys the branch you pick.
 # It does not wait for CI, and it never deploys production: it has only the staging
-# app ID (DOKPLOY_STAGING_APPLICATION_ID, set by scripts/setup.sh). Production deploys
-# only from ci.yml, after a push to main.
+# app ID (DOKPLOY_STAGING_APPLICATION_ID) and the API key of a Dokploy user that can
+# see only the staging environment (DOKPLOY_STAGING_API_KEY; docs/deploy.md, "The
+# staging API key"). Production deploys only from ci.yml, after a push to main.
 name: Deploy to staging
 
 on:
@@ -25,7 +26,9 @@ jobs:
        ((github.event.action == 'labeled' && github.event.label.name == 'deploy-staging') ||
         (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-staging'))))
     runs-on: ubuntu-latest
-    # One staging deploy at a time. A newer one waits; it never cancels the running one.
+    # One staging run at a time, shared with "Reset staging database". The running one
+    # is never cancelled. But GitHub keeps only one waiting run per group: a newer
+    # waiting run cancels the older waiting one, also a waiting reset.
     concurrency:
       group: staging
       cancel-in-progress: false
@@ -43,7 +46,7 @@ jobs:
       - id: deploy
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_API_KEY: ${{ secrets.DOKPLOY_STAGING_API_KEY }}
           DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
           GH_TOKEN: ${{ github.token }}
           # The PR author chooses the branch name, so it goes in through env, never

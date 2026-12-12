@@ -121,6 +121,7 @@ On GitHub, open "Actions", then "Reset staging database", then "Run workflow". T
 
 1. It empties the database `fitally-staging-db` with Dokploy's "rebuild". Dokploy stops and removes the database service, deletes its data volume (all the data), and starts the service again from the same settings. It does not make a new database: the database keeps its ID, address, user and password, so the staging app does not need new settings.
 2. It deploys `fitally-staging` again, on the same branch as before. When the app starts, it applies all the migrations to the empty database, so it makes the tables again.
+3. It waits until Dokploy shows the new deploy as done and `https://staging.<your domain>/api/health` shows the same version as before the reset. The run fails if the deploy fails, or if staging does not answer with that version after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
 
 It acts only on staging. It gets the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing. These checks guard against mistakes, not against a branch that changes them (see [What a branch can reach](#what-a-branch-can-reach)).
 

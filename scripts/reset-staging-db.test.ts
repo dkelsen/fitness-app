@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sandbox, type Sandbox } from './test-sandbox';
 
 // Runs scripts/reset-staging-db.sh with a fake `curl` first on PATH. The fake plays
-// Dokploy: it answers each call from a file named <METHOD>_<procedure>[.<id>], where
-// <id> is the applicationId or postgresId of a GET, and logs the call.
+// Dokploy and the staging app: it answers each call from a file named
+// <METHOD>_<procedure>[.<id>], where <id> is the applicationId or postgresId of a GET,
+// and logs the call. /api/health of the staging app answers from GET_health. A file
+// with more than one line gives the next line at each call, and keeps the last line.
 
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
@@ -20,8 +22,21 @@ let responses: string;
 const env = {
 	DOKPLOY_URL: 'https://dokploy.example.com/',
 	DOKPLOY_API_KEY: 'dokploy-key-value',
-	DOKPLOY_STAGING_APPLICATION_ID: 'app3'
+	DOKPLOY_STAGING_APPLICATION_ID: 'app3',
+	POLL_INTERVAL: '0',
+	POLL_ATTEMPTS: '3'
 };
+
+const lines = (...answers: unknown[]) =>
+	answers.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join('\n') + '\n';
+const ok = (version: string) => ({ status: 'ok', version });
+const before = { deploymentId: 'd1', status: 'done' };
+
+// The deploys of the staging app in Dokploy, newest first, at each call of deployment.all.
+const deployments = (...answers: unknown[][]) =>
+	box.respond('GET_deployment.all.app3', lines(...answers));
+// What staging's /api/health answers at each call.
+const health = (...answers: unknown[]) => box.respond('GET_health', lines(...answers));
 
 // One project with production (env1: app1, pg1) and staging (env2: app3, pg2).
 async function servers() {
@@ -78,6 +93,10 @@ async function servers() {
 	});
 	await box.respond('POST_postgres.rebuild', 'true');
 	await box.respond('POST_application.deploy', 'true');
+	await box.respond('GET_domain.byApplicationId.app3', [{ host: 'staging.fit.example.com' }]);
+	// Staging runs abc1234 before and after the reset; the new deploy is d2.
+	await health(ok('abc1234'));
+	await deployments([before], [{ deploymentId: 'd2', status: 'done' }, before]);
 }
 
 beforeEach(async () => {
@@ -100,7 +119,9 @@ case "$url" in *Id=*) name=$name.\${url##*Id=};; esac
 file="${responses}/\${method}_$name"
 [ -f "$file" ] || { echo '{"message":"not found"}'; exit 22; }
 [ "$(cat "$file")" = fail ] && { echo '{"message":"failed"}'; exit 22; }
-cat "$file"`
+line=$(head -n 1 "$file")
+[ "$(wc -l < "$file")" -gt 1 ] && sed -i.bak 1d "$file"
+printf '%s' "$line"`
 	);
 });
 
@@ -140,6 +161,89 @@ describe('reset staging database script', () => {
 		]);
 		expect(stdout + stderr).not.toContain('dokploy-key-value');
 		expect(stdout + stderr).not.toContain('staging-db-password');
+	});
+
+	it('waits until the new deploy is done in Dokploy and staging answers with its version', async () => {
+		await servers();
+		await deployments(
+			[before],
+			[{ deploymentId: 'd2', status: 'running' }, before],
+			[{ deploymentId: 'd2', status: 'done' }, before]
+		);
+		await health(ok('abc1234'), 'Bad Gateway', ok('abc1234'));
+
+		const { stderr } = await reset({ POLL_ATTEMPTS: '5' });
+
+		const log = await calls();
+		// One call before the deploy, then one at each check: running, done, done.
+		expect(log.filter((c) => c.includes('deployment.all'))).toHaveLength(4);
+		// One check before the reset, then checks only after the new deploy is done.
+		const checks = log.filter((c) => c.includes('staging.fit.example.com/api/health'));
+		expect(checks).toHaveLength(3);
+		expect(log.findIndex((c) => c.includes('/api/health'))).toBeLessThan(
+			log.findIndex((c) => c.includes('postgres.rebuild'))
+		);
+		expect(stderr).toContain('Staging runs abc1234');
+	});
+
+	it('fails when the new deploy fails in Dokploy', async () => {
+		await servers();
+		await deployments([before], [{ deploymentId: 'd2', status: 'error' }, before]);
+
+		const failed = reset();
+
+		expect(await stderrOf(failed)).toContain('the deploy of the staging app failed');
+		const checks = (await calls()).filter((c) => c.includes('/api/health'));
+		expect(checks).toHaveLength(1);
+	});
+
+	it('does not take the deploy from before the reset for the new one', async () => {
+		await servers();
+		await deployments([before]);
+
+		const failed = reset();
+
+		expect(await stderrOf(failed)).toContain('did not finish');
+		expect((await calls()).filter((c) => c.includes('/api/health'))).toHaveLength(1);
+	});
+
+	it('fails when staging does not answer after the new deploy', async () => {
+		await servers();
+		await health(ok('abc1234'), 'Bad Gateway');
+
+		const failed = reset();
+
+		expect(await stderrOf(failed)).toContain('does not answer');
+		// One check before the reset, then POLL_ATTEMPTS checks.
+		expect((await calls()).filter((c) => c.includes('/api/health'))).toHaveLength(4);
+	});
+
+	it('fails when staging answers with another version than before the reset', async () => {
+		await servers();
+		await health(ok('abc1234'), ok('fff0000'));
+
+		const failed = reset();
+
+		expect(await stderrOf(failed)).toContain('abc1234');
+	});
+
+	it('accepts any version when staging did not answer before the reset', async () => {
+		await servers();
+		await health('Bad Gateway', ok('fff0000'));
+
+		const { stderr } = await reset();
+
+		expect(stderr).toContain('Staging runs fff0000');
+	});
+
+	it('changes nothing when the staging app has no domain', async () => {
+		await servers();
+		await box.respond('GET_domain.byApplicationId.app3', []);
+
+		const failed = reset();
+
+		expect(await stderrOf(failed)).toContain('has no domain');
+		expect(await posts()).toEqual([]);
 	});
 
 	it('changes nothing when the app ID is the production app', async () => {
@@ -204,7 +308,8 @@ describe('reset staging database script', () => {
 		await reset();
 
 		const keys = (await readFile(join(dir, 'keys'), 'utf8')).split('\n').filter(Boolean);
-		expect(keys.length).toBe((await calls()).length);
+		const dokploy = (await calls()).filter((c) => c.includes('dokploy.example.com'));
+		expect(keys.length).toBe(dokploy.length);
 		expect(new Set(keys)).toEqual(new Set(['x-api-key: dokploy-key-value']));
 	});
 

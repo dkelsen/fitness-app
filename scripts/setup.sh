@@ -64,10 +64,8 @@ set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-APP_NAME=fitally
-DB_SERVICE=fitally-db
-BACKUP_SERVICE=fitally-backup
-STAGING_ENV=staging
+# shellcheck source=lib/names.sh
+source "$REPO_ROOT/scripts/lib/names.sh"
 DB_NAME=fitally
 DB_USER=fitally
 SCHEDULE_NAME="nightly backup"

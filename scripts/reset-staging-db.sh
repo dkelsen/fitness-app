@@ -17,8 +17,8 @@
 # packages/server/src/utils/databases/rebuild.ts.
 set -euo pipefail
 
-DB_SERVICE=fitally-db
-STAGING_ENV=staging
+# shellcheck source=lib/dokploy.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
 
 log() { printf '%s\n' "$*" >&2; }
 die() {
@@ -26,25 +26,7 @@ die() {
 	exit 1
 }
 
-# dokploy_get PROCEDURE?QUERY: print the JSON response.
-dokploy_get() {
-	curl --fail-with-body --silent --show-error \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		"${DOKPLOY_URL%/}/api/$1"
-}
-
-# dokploy_post PROCEDURE JSON: print the JSON response.
-dokploy_post() {
-	printf '%s' "$2" | curl --fail-with-body --silent --show-error \
-		--request POST "${DOKPLOY_URL%/}/api/$1" \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		--header 'content-type: application/json' \
-		--data-binary @-
-}
-
-for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID; do
-	[ -n "${!name:-}" ] || die "$name is not set"
-done
+require_vars DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_STAGING_APPLICATION_ID
 
 app_id=$DOKPLOY_STAGING_APPLICATION_ID
 app=$(dokploy_get "application.one?applicationId=$app_id")

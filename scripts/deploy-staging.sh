@@ -26,18 +26,12 @@ APP_ID=$DOKPLOY_STAGING_APPLICATION_ID
 SHORT_SHA=${SHA:0:7}
 LABEL=deploy-staging
 
-dokploy_get() {
-	curl --fail-with-body --silent --show-error \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		"${DOKPLOY_URL%/}/api/$1"
-}
+# shellcheck source=lib/dokploy.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/dokploy.sh"
 
-dokploy_post() {
-	printf '%s' "$2" | curl --fail-with-body --silent --show-error \
-		--request POST "${DOKPLOY_URL%/}/api/$1" \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		--header 'content-type: application/json' \
-		--data-binary @-
+die() {
+	echo "$*" >&2
+	exit 1
 }
 
 # The PR author chooses the branch name. Allow only what Dokploy allows

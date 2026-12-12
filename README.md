@@ -9,7 +9,7 @@ AI agents (Claude Code) write most of the code. A human owns the decisions and c
 - **Local-first.** Each device keeps a full copy of your data and works without internet. The server only keeps a log of changes and handles sign-in. See [ADR 0001](docs/adr/0001-local-first-sync.md).
 - **Words.** The app, the code and the issues use the terms in [GLOSSARY.md](GLOSSARY.md), for example Program, Workout Day and Prescription.
 - **Stack.** SvelteKit with Svelte 5, Postgres with Drizzle, and Better Auth with Google sign-in for one allowed account.
-- **Deploy.** Every push to `main` that passes all checks deploys to Dokploy. Postgres is backed up every night, encrypted, to Cloudflare R2. See [docs/deploy.md](docs/deploy.md).
+- **Deploy.** Every push to `main` that passes all checks deploys to Dokploy. A PR with the label `deploy-staging` deploys to a separate staging app, to try it before the merge. Postgres is backed up every night, encrypted, to Cloudflare R2. See [docs/deploy.md](docs/deploy.md).
 
 | Folder            | What is in it                                                     |
 | ----------------- | ----------------------------------------------------------------- |
@@ -48,7 +48,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working.
 
-Nothing deploys unless every CI check passes.
+Nothing deploys to production unless every CI check passes. A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.
 
 ### What keeps the agent from going around the checks
 

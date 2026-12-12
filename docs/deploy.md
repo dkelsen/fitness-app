@@ -79,4 +79,26 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 
 From now on, each push to `main` that passes CI deploys the app. To install it on Android, open it in Chrome or Firefox and choose "Add to home screen".
 
+## Deploy to staging
+
+Staging runs one branch at a time. A staging deploy does not wait for CI, because the PR runs every check on its own. It never deploys production: only a push to `main` does that.
+
+Do this once: make the label `deploy-staging` in the repository. On GitHub, open "Issues", "Labels", "New label", or run:
+
+```sh
+gh label create deploy-staging --repo dkelsen/fitness-app --description "Deploy this PR to staging"
+```
+
+To deploy a PR:
+
+1. Add the label `deploy-staging` to the PR. The workflow "Deploy to staging" deploys the PR's branch.
+2. Wait for the comment on the PR: "Deployed `<short SHA>` to `https://staging.<your domain>`". The deploy also shows in the PR as a deploy to the `staging` environment.
+3. Each new push to the PR deploys it again, while the PR has the label.
+
+If another PR has the label, the workflow takes it away from that PR and comments there: "Replaced on staging by #N". Remove the label yourself to stop the deploys on each push. Staging then keeps the last branch that was deployed.
+
+To deploy a branch that has no PR: on GitHub, open "Actions", "Deploy to staging", "Run workflow", pick the branch and click "Run workflow". If a PR with another branch has the label, the workflow takes the label away from it. The branch must contain the file `.github/workflows/deploy-staging.yml`. If it is older than that file, merge `main` into it first.
+
+The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
+
 To restore a backup, see [restore.md](restore.md).

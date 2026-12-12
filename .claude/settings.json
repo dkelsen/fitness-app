@@ -1,0 +1,41 @@
+{
+	"permissions": {
+		"ask": [
+			"Edit(./drizzle/**)",
+			"Write(./drizzle/**)",
+			"Edit(./stryker.config.json)",
+			"Write(./stryker.config.json)",
+			"Edit(./vite.config.ts)",
+			"Write(./vite.config.ts)",
+			"Edit(./playwright.config.ts)",
+			"Write(./playwright.config.ts)",
+			"Edit(./.github/workflows/**)",
+			"Write(./.github/workflows/**)",
+			"Edit(./scripts/check-tests-kept.sh)",
+			"Write(./scripts/check-tests-kept.sh)",
+			"Edit(./scripts/agent-stop-check.sh)",
+			"Write(./scripts/agent-stop-check.sh)",
+			"Edit(./.claude/settings.json)",
+			"Write(./.claude/settings.json)"
+		],
+		"deny": [
+			"Bash(*tests-reduced*)",
+			"Bash(gh pr merge*)",
+			"Bash(gh api*/merge*)",
+			"Bash(git push*main*)"
+		]
+	},
+	"hooks": {
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-stop-check.sh",
+						"timeout": 300
+					}
+				]
+			}
+		]
+	}
+}

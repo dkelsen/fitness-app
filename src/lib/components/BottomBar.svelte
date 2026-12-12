@@ -1,0 +1,65 @@
+<!--
+	The bar at the bottom of every page. ≡ is always on the left. On Home the rest stays
+	empty (Start joins it in a later slice). Elsewhere it shows the page title.
+-->
+<script lang="ts">
+	import { currentPage, openSheet, pages } from '#lib/navigation/navigation.js';
+	import { changesCantSync } from '#lib/sync/status.js';
+
+	const current = $derived(currentPage());
+	const dot = $derived(changesCantSync());
+</script>
+
+<div class="bar">
+	<button
+		class="menu"
+		aria-label={dot ? "Menu, changes can't sync" : 'Menu'}
+		onclick={() => openSheet('menu')}
+	>
+		≡
+		{#if dot}<span class="dot"></span>{/if}
+	</button>
+	{#if current !== 'home'}
+		<span class="title">{pages[current].title}</span>
+	{/if}
+</div>
+
+<style>
+	.bar {
+		display: flex;
+		gap: 8px;
+		align-items: stretch;
+		min-height: 76px;
+		padding: 10px 12px 16px;
+		border-top: 1px solid var(--line);
+		background: var(--bg);
+	}
+	.menu {
+		position: relative;
+		flex: none;
+		width: 56px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		font-size: 22px;
+	}
+	.dot {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--danger);
+	}
+	.title {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		padding: 0 8px;
+		font-size: 17px;
+		font-weight: 700;
+	}
+</style>

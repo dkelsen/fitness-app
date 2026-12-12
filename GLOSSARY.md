@@ -85,3 +85,21 @@ _Avoid_: Entry, rep
 **Swap**:
 Doing a different **Exercise** from the one planned on the **Workout Day**, during a **Lifting Session**. It applies to that Lifting Session only, or to the Workout Day from then on.
 _Avoid_: Substitute, replace
+
+## App
+
+**Owner**:
+The one person FitAlly is for. Only the Owner can sign in to sync their data.
+_Avoid_: User, admin, allowed account
+
+**Page**:
+One full screen of FitAlly, such as the Home page or the History page.
+_Avoid_: Section, screen, view
+
+**Device**:
+A phone, laptop or other browser where FitAlly runs. Each Device keeps its own copy of the **Owner**'s data.
+_Avoid_: Phone, client, browser
+
+**Auth Session**:
+The time the **Owner** stays signed in on one **Device**. It is not a **Workout Session**.
+_Avoid_: Session, login, log in

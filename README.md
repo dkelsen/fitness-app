@@ -1,0 +1,85 @@
+# FitAlly
+
+FitAlly is a personal workout tracker. You plan your own lifting Programs and log each Lifting Session. It is a web app that you install on your phone (a PWA). It works fully offline, and it syncs your data between your devices when you are online. One person uses it, on their own server.
+
+AI agents (Claude Code) write most of the code. A human owns the decisions and checks the results. This file explains how the app is built and how we know that it works.
+
+## How the app works
+
+- **Local-first.** Each device keeps a full copy of your data and works without internet. The server only keeps a log of changes and handles sign-in. See [ADR 0001](docs/adr/0001-local-first-sync.md).
+- **Words.** The app, the code and the issues use the terms in [GLOSSARY.md](GLOSSARY.md), for example Program, Workout Day and Prescription.
+- **Stack.** SvelteKit with Svelte 5, Postgres with Drizzle, and Better Auth with Google sign-in for one allowed account.
+- **Deploy.** Every push to `main` that passes all checks deploys to Dokploy. Postgres is backed up every night, encrypted, to Cloudflare R2. See [docs/deploy.md](docs/deploy.md).
+
+| Folder            | What is in it                                                     |
+| ----------------- | ----------------------------------------------------------------- |
+| `src/routes/`     | The pages, and the server API in `src/routes/api/`                |
+| `src/lib/`        | Components, navigation, sync and auth on the device               |
+| `src/lib/server/` | Code that runs only on the server: auth and the database          |
+| `drizzle/`        | Database migrations. They only add, never remove (see its README) |
+| `scripts/`        | Start, setup, backup and restore scripts, and check scripts       |
+| `e2e/`            | Playwright tests, and a fake Google for sign-in tests             |
+| `docs/adr/`       | Decisions and the reasons for them                                |
+
+## Run it
+
+You need Node 24 and pnpm.
+
+```sh
+pnpm install
+cp .env.example .env   # then fill in the values; each one is explained in the file
+pnpm dev
+```
+
+## How we know it works
+
+An agent can say "all tests pass" when they don't. It can also weaken a test until it passes. So we don't trust what the agent reports. We trust checks that run by themselves, and the human reviews only what no check covers.
+
+### Checks that run by themselves
+
+| Check                                   | When it runs                  | What it catches                                                                                       |
+| --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Type check (`pnpm check`)               | Each time the agent stops; CI | Type errors, wrong Svelte usage                                                                       |
+| Lint (`pnpm lint`)                      | CI                            | Formatting, common code mistakes, shell script mistakes                                               |
+| Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI | Server, database, auth and script bugs (Vitest)                                                       |
+| End-to-end tests (`pnpm test:e2e`)      | CI                            | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
+| Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
+| Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
+
+"Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working.
+
+Nothing deploys unless every CI check passes.
+
+### What keeps the agent from going around the checks
+
+The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
+
+- **The human merges.** The agent can't run `gh pr merge` or push to `main`.
+- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. It must also ask before it edits a migration in `drizzle/`. When it asks, look at the diff closely.
+- **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
+
+**Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
+
+The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 58%, and the `break` value is 55%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
+
+**Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
+
+### What a human checks
+
+The checks above can't tell if the code does the right thing. They can only tell if it does what the tests say. So the human checks these:
+
+1. **The spec.** What to build, and what "done" means. Each feature starts as a GitHub issue of type Spec. This is where the human's time is worth the most.
+2. **The test names.** In each PR, read the names of the new tests. Together, they must describe the behaviour in the spec. You don't need to read the code if the tests are right and the mutation score is good.
+3. **The risky areas, line by line.** A bug here can lose data:
+   - sync and conflict rules,
+   - database migrations (`drizzle/`; the agent must ask before it edits them),
+   - sign-in and the allow-list,
+   - backup and restore.
+4. **The app itself.** Use the feature on your phone before you merge.
+
+### What no check covers yet
+
+- The mutation score covers only `src/lib/server/` and `src/lib/sync/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
+- If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
+- **GitHub doesn't block a merge when a check fails.** The repo is private on the free GitHub plan, so it can't require checks before a merge. A red PR can still be merged by hand. Merge only when every check is green. GitHub Pro can make the checks required.
+- **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.

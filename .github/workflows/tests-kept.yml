@@ -1,0 +1,30 @@
+# Fails a PR that deletes tests, removes assertions or skips tests
+# (scripts/check-tests-kept.sh). The owner can allow it with the label "tests-reduced".
+# It is its own workflow so that adding or removing the label reruns only this check.
+name: Tests kept
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-kept-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests-kept:
+    name: No tests lost
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ !contains(github.event.pull_request.labels.*.name, 'tests-reduced') }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-tests-kept.sh "origin/$BASE_REF"
+      - if: ${{ contains(github.event.pull_request.labels.*.name, 'tests-reduced') }}
+        run: echo "Skipped. The owner allowed fewer tests with the label tests-reduced."

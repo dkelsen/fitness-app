@@ -38,6 +38,10 @@ export interface Meta {
 	clock: string;
 	/** When the last sync ended, in ms. */
 	lastSyncedAt: number;
+	/** The app version the record tables were built with. */
+	appVersion: string;
+	/** The Dexie schema version the record tables were built with. */
+	schemaVersion: number;
 }
 
 /** A record type: its name and the fields a page may write. */
@@ -50,6 +54,8 @@ export interface DatabaseOptions {
 	/** The IndexedDB database name. */
 	name: string;
 	recordTypes: RecordType[];
+	/** The Dexie schema version. Raise it when a record type is added. */
+	schemaVersion: number;
 	/** For tests: an IndexedDB other than the browser's. */
 	indexedDB?: IDBFactory;
 	IDBKeyRange?: typeof IDBKeyRange;
@@ -60,12 +66,12 @@ export class DeviceDb extends Dexie {
 	meta!: Table<{ key: keyof Meta; value: unknown }, string>;
 	private readonly types: Set<string>;
 
-	constructor({ name, recordTypes, indexedDB, IDBKeyRange }: DatabaseOptions) {
+	constructor({ name, recordTypes, schemaVersion, indexedDB, IDBKeyRange }: DatabaseOptions) {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
 		this.types = new Set(recordTypes.map((type) => type.name));
 		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
-		this.version(1).stores(tables);
+		this.version(schemaVersion).stores(tables);
 	}
 
 	/** The table of a registered record type. */
@@ -94,6 +100,22 @@ export class DeviceDb extends Dexie {
 			const made = newId();
 			await this.setMeta('deviceId', made);
 			return made;
+		});
+	}
+
+	/**
+	 * Builds the record tables again from `changes` when they were built by another app
+	 * version or schema version. An update may know record types and fields the old app
+	 * left out, and a fix to the merge repairs the tables this way.
+	 */
+	async rebuildIfStale(appVersion: string): Promise<void> {
+		await this.transaction('rw', this.allTables(), async () => {
+			const builtWith = [await this.getMeta('appVersion'), await this.getMeta('schemaVersion')];
+			if (builtWith[0] === appVersion && builtWith[1] === this.verno) return;
+			for (const type of this.types) await this.records(type).clear();
+			await this.applyChanges(await this.changes.toArray());
+			await this.setMeta('appVersion', appVersion);
+			await this.setMeta('schemaVersion', this.verno);
 		});
 	}
 

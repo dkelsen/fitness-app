@@ -45,4 +45,3 @@ Only one person uses the app, so a conflict needs that person on two devices wit
 We did not use a ready-made sync product. In December 2026, each one we checked either needed extra services to run, replaced our database with its own, or left the conflict rules to us anyway.
 
 The server keeps only a log because it never reads your data: every screen gets its data from the device. So the server does not need to understand the data. If the server had its own tables for Exercises, Sets and the rest, every kind of record would be defined twice, and every new feature would need changes on the server too. The log also lets us repair the data if our sync code has a bug: fix the code and replay the log.
-

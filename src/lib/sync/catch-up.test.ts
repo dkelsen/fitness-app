@@ -162,4 +162,27 @@ describe('catch-up in pages', () => {
 		},
 		SLOW
 	);
+
+	// Last in this describe: it adds to the log that the tests above count.
+	it(
+		'sends each waiting change once while a new Device with a large outbox catches up',
+		async () => {
+			const sent = recording(world.ownerFetch);
+			const laptop = await world.device({ fetch: sent.fetch });
+			// Written before the first sign-in: 600 changes wait while 3500 are to pull.
+			// 4100 changes in the log at the end: five pages.
+			const ids = await writeRows(laptop, 60, 'waiting');
+
+			await laptop.sync();
+
+			const sentIds = sent.exchanges.flatMap((e) => e.request.changes.map((c) => c.changeId));
+			expect(sent.exchanges.map((e) => e.request.changes.length)).toEqual([500, 100, 0, 0, 0]);
+			expect(new Set(sentIds).size).toBe(600);
+			const tablet = await world.device();
+			await tablet.sync();
+			expect(await showsAll(tablet, ids, 'waiting')).toBe(true);
+			expect(await showsAll(laptop, logged, 'logged')).toBe(true);
+		},
+		SLOW
+	);
 });

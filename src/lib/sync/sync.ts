@@ -42,7 +42,7 @@ export interface Round {
  */
 export async function syncOnce(
 	{ db, fetch, url, now }: SyncDeps,
-	skip: ReadonlySet<string> = new Set()
+	skip: ReadonlySet<string>
 ): Promise<Round> {
 	const deviceId = await db.deviceId();
 	const [since, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [

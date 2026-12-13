@@ -32,8 +32,8 @@ export type Exercise = {
 	custom: boolean;
 	/** Sample only: Workout Days that use it. */
 	usedIn: string[];
-	/** Sample only: the last Sets logged, as text. */
-	last?: { date: string; sets: string; sessions?: number };
+	/** Sample only: has logged Sets. Then it can only be archived, and "Logged as" is fixed. */
+	logged?: boolean;
 };
 
 let n = 0;
@@ -64,36 +64,36 @@ const lowerB = 'Upper/Lower · Lower B';
 const seed: Exercise[] = [
 	ex('Barbell Bench Press', 'Chest', ['Front delts', 'Triceps'], {
 		usedIn: [upperA],
-		last: { date: '9 Dec', sets: '80 × 8 · 80 × 8 · 80 × 7', sessions: 8 }
+		logged: true
 	}),
 	ex('Incline Barbell Bench Press', 'Upper chest', ['Front delts', 'Triceps']),
 	ex('Incline Dumbbell Press', 'Upper chest', ['Front delts', 'Triceps'], {
 		usedIn: [upperB],
-		last: { date: '11 Dec', sets: '30 × 10 · 30 × 9 · 30 × 8' }
+		logged: true
 	}),
 	ex('Dumbbell Bench Press', 'Chest', ['Front delts', 'Triceps']),
 	ex('Cable Fly', 'Chest', ['Front delts'], {
 		usedIn: [upperA, upperB],
-		last: { date: '11 Dec', sets: '15 × 14 · 15 × 12 · 15 × 12' }
+		logged: true
 	}),
 	ex('Pec Deck', 'Chest'),
 	ex('Machine Chest Press', 'Chest', ['Front delts', 'Triceps'], {
 		archived: true,
-		last: { date: '2 Oct', sets: '60 × 10 · 60 × 10' }
+		logged: true
 	}),
 	ex('Dips', 'Chest', ['Triceps', 'Front delts']),
 	ex('Push-Up', 'Chest', ['Triceps', 'Front delts']),
 	ex('Pull-Up', 'Lats', ['Biceps', 'Upper back'], {
 		usedIn: [upperB],
-		last: { date: '11 Dec', sets: '8 · 7 · 6' }
+		logged: true
 	}),
 	ex('Assisted Pull-Up', 'Lats', ['Biceps', 'Upper back'], {
-		last: { date: '14 Nov', sets: '−20 × 10 · −20 × 9' }
+		logged: true
 	}),
 	ex('Chin-Up', 'Lats', ['Biceps']),
 	ex('Lat Pulldown', 'Lats', ['Biceps'], {
 		usedIn: [upperA],
-		last: { date: '9 Dec', sets: '65 × 10 · 65 × 10 · 65 × 9' }
+		logged: true
 	}),
 	ex('Barbell Row', 'Upper back', ['Lats', 'Biceps', 'Rear delts']),
 	ex('Seated Cable Row', 'Upper back', ['Lats', 'Biceps'], { usedIn: [upperB] }),
@@ -107,7 +107,7 @@ const seed: Exercise[] = [
 	ex('Seated Dumbbell Shoulder Press', 'Front delts', ['Triceps'], { usedIn: [upperB] }),
 	ex('Lateral Raise', 'Side delts', [], {
 		usedIn: [upperA, upperB],
-		last: { date: '11 Dec', sets: '10 × 15 · 10 × 14 · 10 × 12' }
+		logged: true
 	}),
 	ex('Cable Lateral Raise', 'Side delts'),
 	ex('Reverse Pec Deck', 'Rear delts', ['Upper back']),
@@ -123,7 +123,7 @@ const seed: Exercise[] = [
 	ex('Wrist Curl', 'Forearms'),
 	ex('Back Squat', 'Quads', ['Glutes', 'Adductors', 'Lower back'], {
 		usedIn: [lowerA],
-		last: { date: '10 Dec', sets: '100 × 6 · 100 × 6 · 100 × 5' }
+		logged: true
 	}),
 	ex('Front Squat', 'Quads', ['Glutes']),
 	ex('Leg Press', 'Quads', ['Glutes'], { usedIn: [lowerB] }),
@@ -144,7 +144,7 @@ const seed: Exercise[] = [
 	ex('Plank', 'Abs', ['Obliques'], {
 		timed: true,
 		usedIn: [lowerB],
-		last: { date: '10 Dec', sets: '60 s · 55 s', sessions: 6 }
+		logged: true
 	}),
 	ex('Side Plank', 'Obliques', ['Abs'], { timed: true }),
 	ex('Dead Hang', 'Forearms', ['Lats'], { timed: true }),
@@ -152,7 +152,7 @@ const seed: Exercise[] = [
 	ex('Pendulum Squat', 'Quads', ['Glutes'], {
 		custom: true,
 		usedIn: [lowerB],
-		last: { date: '3 Dec', sets: '70 × 10 · 70 × 9 · 70 × 9' }
+		logged: true
 	})
 ];
 
@@ -214,7 +214,7 @@ export function save(
 
 /** Unused Exercises are deleted; used ones (in a Program or a past Session) are archived. */
 export function isUsed(e: Exercise): boolean {
-	return e.usedIn.length > 0 || !!e.last;
+	return e.usedIn.length > 0 || !!e.logged;
 }
 
 export function remove(e: Exercise): void {
@@ -223,36 +223,3 @@ export function remove(e: Exercise): void {
 
 /** Which variant the list page is showing. Kept here so the Exercise page can follow it. */
 export const proto = $state({ variant: 'D' });
-
-/** Round 5, sample only: one past Session's Sets of an Exercise, newest first. */
-export type Logged = { date: string; sets: string[] };
-
-/** Sample only: makes up weekly past Sessions that lead to `last`, a little lighter each week back. */
-export function historyOf(e: Exercise): Logged[] {
-	if (!e.last) return [];
-	const sets = e.last.sets.split(' · ');
-	const start = new Date(`${e.last.date} 2026`);
-	const count = e.last.sessions ?? 3 + (Number(e.id.slice(1)) % 6);
-	return Array.from({ length: count }, (_, k) => {
-		const d = new Date(start);
-		d.setDate(d.getDate() - 7 * k);
-		return {
-			date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-			sets: sets.map((s) => older(s, k))
-		};
-	});
-}
-
-function older(set: string, k: number): string {
-	const back = Math.ceil(k / 2);
-	const weighted = set.match(/^(−?[\d.]+) × (\d+)$/);
-	if (weighted) {
-		const w = Number(weighted[1].replace('−', '-'));
-		const step = Math.abs(w) >= 40 ? 2.5 : 1;
-		const reps = Number(weighted[2]) + (k % 2);
-		return `${String(w - step * back).replace('-', '−')} × ${reps}`;
-	}
-	const secs = set.match(/^(\d+) s$/);
-	if (secs) return `${Math.max(10, Number(secs[1]) - 5 * k)} s`;
-	return String(Math.max(3, Number(set) - back));
-}

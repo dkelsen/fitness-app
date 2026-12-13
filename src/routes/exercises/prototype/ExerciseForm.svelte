@@ -37,7 +37,7 @@
 	// Round 5: "Already have it?" only helps when adding; a rename keeps the clash check only.
 	const close = $derived(clash || exercise ? [] : closeMatches(name));
 	// Round 5: once Sets are logged, how they are logged is fixed; old Sets would not fit.
-	const locked = $derived(!!exercise?.last);
+	const locked = $derived(!!exercise?.logged);
 	// Round 3: a primary Muscle is required, so every Exercise sits in a Muscle Group.
 	const ok = $derived(name.trim().length > 0 && !clash && !!primary);
 
@@ -98,9 +98,7 @@
 			/>
 
 			{#if clash}
-				<p class="warn">
-					Another Exercise already has this name. Names must be unique.
-				</p>
+				<p class="warn">Another Exercise already has this name. Names must be unique.</p>
 			{:else if close.length}
 				<div class="close">
 					<div class="label">Already have it?</div>
@@ -119,7 +117,9 @@
 					<button type="button" class:on={!timed} onclick={() => (timed = false)}>
 						Weight × reps
 					</button>
-					<button type="button" class:on={timed} onclick={() => (timed = true)}>Seconds held</button>
+					<button type="button" class:on={timed} onclick={() => (timed = true)}>
+						Seconds held
+					</button>
 				</div>
 			{/if}
 

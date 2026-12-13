@@ -29,7 +29,7 @@
 			(e.primary === filter || (groups as string[]).includes(filter)) &&
 			(e.primary === filter || groupOf(e.primary) === filter));
 	const shown = $derived(live.filter((e) => inFilter(e) && matches(e, query)));
-	const recent = $derived(query || filter ? [] : live.filter((e) => e.last).slice(0, 5));
+	const recent = $derived(query || filter ? [] : live.filter((e) => e.logged).slice(0, 5));
 	const letters = $derived.by(() => {
 		const out: [string, Exercise[]][] = [];
 		for (const e of shown) {
@@ -61,7 +61,7 @@
 		{/if}
 		{#if recent.length}
 			<div class="label sec">Recent</div>
-			{#each recent as e (e.id)}<Row exercise={e} note={e.last?.date} />{/each}
+			{#each recent as e (e.id)}<Row exercise={e} />{/each}
 		{/if}
 		{#each letters as [l, list] (l)}
 			<div class="label sec">{l}</div>

@@ -13,7 +13,7 @@ import { newId } from './uuid.js';
 import { version } from '../version.js';
 
 export type { RecordType } from './database.js';
-export { SyncError } from './sync.js';
+export { ServerUnreachable, SyncError } from './sync.js';
 
 /** A record as pages see it: its id and the current value of each field. */
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;

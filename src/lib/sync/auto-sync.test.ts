@@ -27,6 +27,8 @@ function fakeServer() {
 		status: 200,
 		/** True: the server can't be reached. */
 		down: false,
+		/** True: the server answers 200 with a body that is not a sync answer. */
+		garbled: false,
 		/** Keeps the answers back until `release()`. */
 		hold() {
 			held = new Promise((resolve) => (release = resolve));
@@ -44,6 +46,7 @@ function fakeServer() {
 			try {
 				await held;
 				if (server.status !== 200) return new Response(null, { status: server.status });
+				if (server.garbled) return new Response('<html>not the sync answer</html>');
 				const changes = request.changes.map((change) => ({ ...change, seq: ++seq }));
 				const answer: SyncResponse = { changes, nextSeq: seq, more: false };
 				return Response.json(answer);
@@ -322,6 +325,32 @@ describe('sync runs by itself', () => {
 		]);
 		expect(get(device.syncState)).toBe('idle');
 	});
+
+	it.each([
+		['the server answers 400', (server: FakeServer) => (server.status = 400)],
+		['the server answers 404', (server: FakeServer) => (server.status = 404)],
+		['the server answers 413', (server: FakeServer) => (server.status = 413)],
+		['the answer cannot be read', (server: FakeServer) => (server.garbled = true)]
+	])(
+		'stops with an error when %s, keeps the outbox, and clears it once a sync works',
+		async (_, fail) => {
+			const { server, page, device } = await start();
+			fail(server);
+			await device.write('note', newId(), { text: 'waits through an error' });
+
+			await expect(device.sync()).resolves.toBeUndefined();
+			expect(get(device.syncState)).toBe('error');
+
+			server.status = 200;
+			server.garbled = false;
+			page.goOnline();
+			await synced(device);
+			expect(server.requests.at(-1)?.changes.map((change) => change.value)).toEqual([
+				'waits through an error'
+			]);
+			expect(get(device.syncState)).toBe('idle');
+		}
+	);
 
 	it('is idle again after a sync works, once a sync was refused', async () => {
 		const { server, device } = await start();

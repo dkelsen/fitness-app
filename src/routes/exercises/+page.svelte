@@ -1,17 +1,74 @@
+<!--
+	PROTOTYPE (issue #10), throwaway: three variants of the Exercise library, switched with
+	?variant=A|B|C. Data is in-memory sample data (prototype/data.svelte.ts); a reload resets it.
+-->
 <script lang="ts">
-	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import Sheet from '#lib/components/Sheet.svelte';
+	import PrototypeSwitcher from '#lib/components/PrototypeSwitcher.svelte';
+	import VariantA from './prototype/VariantA.svelte';
+	import VariantB from './prototype/VariantB.svelte';
+	import VariantC from './prototype/VariantC.svelte';
+	import ExerciseForm from './prototype/ExerciseForm.svelte';
+	import ExerciseDetail from './prototype/ExerciseDetail.svelte';
+	import { find, lib, proto, type Exercise } from './prototype/data.svelte.js';
+
+	const variants = [
+		{ key: 'A', name: 'Search + chips' },
+		{ key: 'B', name: 'Muscle Groups first' },
+		{ key: 'C', name: 'One field at the thumb' }
+	];
+	const variant = $derived(page.url.searchParams.get('variant') ?? proto.variant);
+	$effect(() => {
+		proto.variant = variant;
+	});
+
+	const selected = $derived(find(lib.selected));
+
+	async function open(e: Exercise) {
+		await closeSheet();
+		if (variant === 'B') {
+			lib.selected = e.id;
+			await openSheet('proto-view');
+		} else {
+			await goto(resolve('/exercises/[id]', { id: e.id }));
+		}
+	}
+	async function added(e: Exercise) {
+		lib.highlight = e.id;
+		await closeSheet();
+		document.querySelector('.hl')?.scrollIntoView({ block: 'center' });
+	}
+	async function edit() {
+		await closeSheet();
+		await openSheet('proto-edit');
+	}
 </script>
 
-<main>
-	<h1 class="title">Exercises</h1>
-	<EmptyCard
-		title="No Exercises yet"
-		text="The Exercise library arrives with its starter set of Exercises."
-	/>
-</main>
+{#if variant === 'B'}<VariantB />{:else if variant === 'C'}<VariantC />{:else}<VariantA />{/if}
+
+{#if openSheetName() === 'proto-add'}
+	<ExerciseForm draftName={lib.draftName} onsaved={added} onopen={open} />
+{/if}
+{#if openSheetName() === 'proto-view' && selected}
+	<Sheet label={selected.name}>
+		<div class="viewsheet">
+			<ExerciseDetail exercise={selected} onedit={edit} ondeleted={() => closeSheet()} />
+		</div>
+	</Sheet>
+{/if}
+{#if openSheetName() === 'proto-edit' && selected}
+	<ExerciseForm exercise={selected} onsaved={() => closeSheet()} onopen={open} />
+{/if}
+
+<PrototypeSwitcher {variants} current={variant} />
 
 <style>
-	main {
-		padding: 24px 20px 20px;
+	.viewsheet {
+		max-height: 80dvh;
+		overflow-y: auto;
 	}
 </style>

@@ -46,6 +46,8 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
 
+"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
+
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working.
 
 Nothing deploys to production unless every CI check passes. A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.

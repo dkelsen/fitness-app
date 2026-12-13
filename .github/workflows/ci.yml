@@ -1,4 +1,5 @@
-# Every PR and every push to main runs all checks.
+# Every push to main runs all checks. A PR runs them on every push while it is ready
+# for review, and once when it is marked ready. Draft PRs run nothing, to save CI minutes.
 # A push to main that passes every check deploys to Dokploy. Nothing else deploys
 # production. Staging deploys are in deploy-staging.yml.
 # scripts/setup.sh sets the Actions secrets: DOKPLOY_URL, DOKPLOY_API_KEY and
@@ -7,6 +8,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -21,6 +23,7 @@ concurrency:
 jobs:
   checks:
     name: svelte-check, lint, Vitest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -38,7 +41,7 @@ jobs:
   # copies every commit's trailers onto main, so catch them while the PR is open.
   commits:
     name: No AI trailers in commits
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +55,7 @@ jobs:
 
   e2e:
     name: Playwright (Chromium and Firefox)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +87,7 @@ jobs:
   # A PR restores its own latest result, else the latest result from main.
   mutation:
     name: Mutation testing (Stryker)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

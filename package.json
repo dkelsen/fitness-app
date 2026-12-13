@@ -18,7 +18,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint . && pnpm lint:sh",
-		"lint:sh": "shellcheck scripts/*.sh",
+		"lint:sh": "shellcheck scripts/*.sh scripts/lib/*.sh",
 		"format": "prettier --write .",
 		"test": "pnpm test:unit && pnpm test:e2e",
 		"test:unit": "vitest --run",

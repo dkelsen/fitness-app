@@ -1,0 +1,58 @@
+# Deploys the branch of a PR to the staging app at staging.<domain> (docs/deploy.md,
+# "Deploy to staging"). Only a PR with the label deploy-staging deploys: adding the label
+# deploys the PR's branch, and each new push to it deploys again. Labelling another PR
+# takes the label from this one. There is no manual run.
+# It does not wait for CI. It gets the staging app ID (DOKPLOY_STAGING_APPLICATION_ID)
+# and the one Dokploy API key (DOKPLOY_API_KEY), and it runs this file and the scripts
+# of the branch that it deploys. The checks in the scripts guard against mistakes, not
+# against a branch that changes them: anyone who can push a branch to this repo can
+# reach production (docs/deploy.md, "What a branch can reach"). Fork PRs never run it.
+# Production deploys only from ci.yml, after a push to main.
+name: Deploy to staging
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to staging
+    # A labelled PR from this repo (a fork PR gets no secrets).
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'deploy-staging') ||
+       (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-staging')))
+    runs-on: ubuntu-latest
+    # One staging run at a time, shared with "Reset staging database". The running one
+    # is never cancelled. But GitHub keeps only one waiting run per group: a newer
+    # waiting run cancels the older waiting one, also a waiting reset.
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    # Labels and comments on PRs go through the Issues API.
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: deploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
+          GH_TOKEN: ${{ github.token }}
+          # The PR author chooses the branch name, so it goes in through env, never
+          # into the script text. deploy-staging.sh checks it.
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          # github.sha is GitHub's merge commit. Dokploy builds the branch head.
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: scripts/deploy-staging.sh

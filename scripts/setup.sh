@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set up the production deploy of FitAlly from your own computer. Run it once.
+# Set up the production and staging deploys of FitAlly from your own computer. Run it once.
 # It is safe to run again: it finds what exists and only adds what is missing.
 #
 #   scripts/setup.sh            do the setup
@@ -9,11 +9,18 @@
 #   1. Cloudflare: the R2 bucket (EU jurisdiction), its 30-day lifecycle rule,
 #      and an R2 API token that can read and write only that bucket.
 #   2. age: the backup key pair. Only the public key goes to the server.
-#   3. Dokploy: the project, the Postgres database, the `fitally` app (GitHub
-#      source, Dockerfile, domain, environment variables, auto-deploy off), the
-#      `fitally-backup` service (same, with backup.Dockerfile and no domain) and
-#      its nightly schedule. Then it deploys what it created or changed.
-#   4. GitHub: the three Actions secrets of the deploy job.
+#   3. Dokploy, production environment: the project, the Postgres database
+#      `fitally-db`, the `fitally` app (GitHub source, branch main, Dockerfile,
+#      domain, environment variables, auto-deploy off), the `fitally-backup`
+#      service (same, with backup.Dockerfile and no domain) and its nightly schedule.
+#   4. Dokploy, staging environment: its own Postgres database `fitally-staging-db`
+#      and its own app `fitally-staging` at staging.<domain>, with the sign-in
+#      settings of production and its own auth secret. No backup service. A new
+#      staging app gets branch main; after that it keeps the branch that was
+#      deployed to it last.
+#      Then it deploys what it created or changed.
+#   The names are in scripts/lib/names.sh.
+#   5. GitHub: the Actions secrets of the deploy jobs, including the staging app ID.
 #
 # The Google OAuth client has no public API. Make it by hand first (docs/deploy.md);
 # the script asks for its client ID and secret.
@@ -41,7 +48,7 @@
 #     header x-api-key, raw JSON responses). Input schemas: openapi.json in
 #     https://github.com/Dokploy/dokploy, and the routers in apps/dokploy/server/api/routers/.
 #     Procedures used: project.all, project.create (it also makes the "production"
-#     environment), postgres.create, postgres.one, postgres.deploy, application.create,
+#     environment), environment.create, postgres.create, postgres.one, postgres.deploy, application.create,
 #     application.one, application.saveGithubProvider, application.saveBuildType,
 #     application.saveEnvironment, application.update (autoDeploy), application.deploy,
 #     domain.byApplicationId, domain.create, schedule.list, schedule.create, and
@@ -59,9 +66,9 @@ set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-APP_NAME=fitally
-DB_SERVICE=fitally-db
-BACKUP_SERVICE=fitally-backup
+# The Dokploy names and calls (dokploy_get, dokploy_post), shared with the staging scripts.
+# shellcheck source=lib/dokploy.sh
+source "$REPO_ROOT/scripts/lib/dokploy.sh"
 DB_NAME=fitally
 DB_USER=fitally
 SCHEDULE_NAME="nightly backup"
@@ -141,32 +148,26 @@ redact() {
 
 # ---- Dokploy ---------------------------------------------------------------
 
-# dokploy_get PROCEDURE?QUERY FAKE: print the JSON response. In a dry run, print FAKE.
-dokploy_get() {
+# get_or_fake PROCEDURE?QUERY FAKE: dokploy_get. In a dry run, print FAKE instead.
+get_or_fake() {
 	local path=$1 fake=$2
 	if [ "$DRY_RUN" = 1 ]; then
 		printf '%s' "$fake"
 		return
 	fi
-	curl --fail-with-body --silent --show-error \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		"${DOKPLOY_URL%/}/api/$path"
+	dokploy_get "$path"
 }
 
-# dokploy_post PROCEDURE JSON FAKE: print the JSON response. In a dry run, print
-# the call with the secrets hidden, then print FAKE.
-dokploy_post() {
+# post_or_print PROCEDURE JSON [FAKE]: dokploy_post. In a dry run, print the call
+# with the secrets hidden, then print FAKE instead.
+post_or_print() {
 	local path=$1 body=$2 fake=${3:-null}
 	if [ "$DRY_RUN" = 1 ]; then
 		log "  [dry-run] POST /api/$path $(printf '%s' "$body" | redact)"
 		printf '%s' "$fake"
 		return
 	fi
-	printf '%s' "$body" | curl --fail-with-body --silent --show-error \
-		--request POST "${DOKPLOY_URL%/}/api/$path" \
-		--header @<(printf 'x-api-key: %s\n' "$DOKPLOY_API_KEY") \
-		--header 'content-type: application/json' \
-		--data-binary @-
+	dokploy_post "$path" "$body"
 }
 
 # env_get KEY ENV: print the value of KEY in an env string (KEY=value lines).
@@ -304,81 +305,112 @@ make_age_key() {
 
 # ---- Dokploy services ------------------------------------------------------
 
-# Find or make the project. Set ENVIRONMENT_ID and print the project JSON.
+# Find or make the project. Set PROJECT_ID, PROJECT_JSON, and PRODUCTION_ENV_ID to
+# the ID of the production environment.
 setup_project() {
 	step "Dokploy project $DOKPLOY_PROJECT"
-	local projects project
-	projects=$(dokploy_get project.all '[]')
+	local projects project created
+	projects=$(get_or_fake project.all '[]')
 	project=$(jq -c --arg n "$DOKPLOY_PROJECT" 'first(.[] | select(.name == $n)) // empty' <<<"$projects")
 	if [ -n "$project" ]; then
 		skip "the project exists"
-		ENVIRONMENT_ID=$(jq -r 'first(.environments[] | select(.isDefault or .name == "production")) | .environmentId' <<<"$project")
-		[ -n "$ENVIRONMENT_ID" ] && [ "$ENVIRONMENT_ID" != null ] || die "the project has no production environment"
+		PROJECT_ID=$(jq -r '.projectId' <<<"$project")
+		PRODUCTION_ENV_ID=$(jq -r 'first(.environments[] | select(.isDefault or .name == "production")) | .environmentId' <<<"$project")
+		[ -n "$PRODUCTION_ENV_ID" ] && [ "$PRODUCTION_ENV_ID" != null ] || die "the project has no production environment"
 	else
 		act "create the project"
-		ENVIRONMENT_ID=$(dokploy_post project.create "$(jq -nc --arg n "$DOKPLOY_PROJECT" '{name: $n}')" \
-			'{"environment":{"environmentId":"<environmentId>"}}' | jq -r '.environment.environmentId')
+		created=$(post_or_print project.create "$(jq -nc --arg n "$DOKPLOY_PROJECT" '{name: $n}')" \
+			'{"projectId":"<projectId>","environment":{"environmentId":"<environmentId>"}}')
+		PROJECT_ID=$(jq -r '.projectId' <<<"$created")
+		PRODUCTION_ENV_ID=$(jq -r '.environment.environmentId' <<<"$created")
 		project='{"environments":[]}'
 	fi
 	PROJECT_JSON=$project
 }
 
-# service_id KIND ID_KEY NAME: print the ID of the service NAME of KIND (a key of
-# the environments in project.all) in the production environment.
+# Find or make the staging environment of the project. Set STAGING_ENV_ID.
+setup_staging_environment() {
+	step "Dokploy environment $STAGING_ENV"
+	local id
+	id=$(jq -r --arg n "$STAGING_ENV" 'first(.environments[] | select(.name == $n) | .environmentId) // empty' <<<"$PROJECT_JSON")
+	if [ -n "$id" ]; then
+		skip "the environment exists"
+	else
+		act "create the environment"
+		id=$(post_or_print environment.create "$(jq -nc --arg n "$STAGING_ENV" --arg p "$PROJECT_ID" '{name: $n, projectId: $p}')" \
+			'{"environmentId":"<staging environmentId>"}' | jq -r '.environmentId')
+	fi
+	STAGING_ENV_ID=$id
+}
+
+# service_id ENV_ID KIND ID_KEY NAME: print the ID of the service NAME of KIND (a
+# key of the environments in project.all) in the environment ENV_ID.
 service_id() {
-	jq -r --arg env "$ENVIRONMENT_ID" --arg kind "$1" --arg key "$2" --arg n "$3" \
+	jq -r --arg env "$1" --arg kind "$2" --arg key "$3" --arg n "$4" \
 		'first(.environments[] | select(.environmentId == $env) | .[$kind][]? | select(.name == $n) | .[$key]) // empty' \
 		<<<"$PROJECT_JSON"
 }
 
+# setup_postgres ENV_ID ENV_NAME NAME: find or make the database NAME in the
+# environment ENV_ID. Print its internal URL (for DATABASE_URL).
 setup_postgres() {
-	step "Dokploy Postgres $DB_SERVICE"
-	local id db
-	id=$(service_id postgres postgresId "$DB_SERVICE")
+	local env_id=$1 env_name=$2 name=$3 id db
+	step "Dokploy Postgres $name ($env_name)"
+	id=$(service_id "$env_id" postgres postgresId "$name")
 	if [ -n "$id" ]; then
 		skip "the database exists"
 	else
 		act "create the database (Postgres 18, database $DB_NAME, user $DB_USER, new random password)"
 		local body
-		body=$(jq -nc --arg n "$DB_SERVICE" --arg db "$DB_NAME" --arg u "$DB_USER" \
-			--arg p "$(openssl rand -hex 32)" --arg env "$ENVIRONMENT_ID" \
+		body=$(jq -nc --arg n "$name" --arg db "$DB_NAME" --arg u "$DB_USER" \
+			--arg p "$(openssl rand -hex 32)" --arg env "$env_id" \
 			'{name: $n, appName: $n, databaseName: $db, databaseUser: $u, databasePassword: $p,
 			  dockerImage: "postgres:18", environmentId: $env}')
-		id=$(dokploy_post postgres.create "$body" '{"postgresId":"<postgresId>"}' | jq -r '.postgresId')
+		id=$(post_or_print postgres.create "$body" "{\"postgresId\":\"<$env_name postgresId>\"}" | jq -r '.postgresId')
 		act "deploy the database"
-		dokploy_post postgres.deploy "$(jq -nc --arg id "$id" '{postgresId: $id}')" >/dev/null
+		post_or_print postgres.deploy "$(jq -nc --arg id "$id" '{postgresId: $id}')" >/dev/null
 	fi
-	db=$(dokploy_get "postgres.one?postgresId=$id" \
+	db=$(get_or_fake "postgres.one?postgresId=$id" \
 		'{"databaseUser":"fitally","databasePassword":"<password>","appName":"<db host>","databaseName":"fitally"}')
-	DATABASE_URL=$(jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db")
+	jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db"
 }
 
-# setup_app NAME DOCKERFILE: find or make an application with GitHub source, a
-# Dockerfile build and auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
+# setup_app ENV_ID ENV_NAME NAME DOCKERFILE BRANCH_POLICY: find or make the
+# application NAME in the environment ENV_ID, with GitHub source, a Dockerfile build and
+# auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
+# A new application gets branch main. BRANCH_POLICY says what happens after that:
+#   main          the branch is set back to main
+#   keep-branch   the application keeps the branch that it has
 setup_app() {
-	local name=$1 dockerfile=$2 owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
-	step "Dokploy application $name"
+	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 keep_branch owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
+	case "$5" in
+	main) keep_branch=false ;;
+	keep-branch) keep_branch=true ;;
+	*) die "setup_app: unknown branch policy '$5'" ;;
+	esac
+	step "Dokploy application $name ($env_name)"
 	APP_CHANGED=0
-	APP_ID=$(service_id applications applicationId "$name")
+	APP_ID=$(service_id "$env_id" applications applicationId "$name")
 	if [ -n "$APP_ID" ]; then
 		skip "the application exists"
-		APP_JSON=$(dokploy_get "application.one?applicationId=$APP_ID" '{}')
+		APP_JSON=$(get_or_fake "application.one?applicationId=$APP_ID" '{}')
 	else
 		act "create the application"
-		APP_ID=$(dokploy_post application.create \
-			"$(jq -nc --arg n "$name" --arg env "$ENVIRONMENT_ID" '{name: $n, appName: $n, environmentId: $env}')" \
-			"{\"applicationId\":\"<$name applicationId>\"}" | jq -r '.applicationId')
+		APP_ID=$(post_or_print application.create \
+			"$(jq -nc --arg n "$name" --arg env "$env_id" '{name: $n, appName: $n, environmentId: $env}')" \
+			"{\"applicationId\":\"<$name ($env_name) applicationId>\"}" | jq -r '.applicationId')
 		APP_JSON='{}'
 		APP_CHANGED=1
 	fi
 
-	if jq -e --arg o "$owner" --arg r "$repo" \
-		'.sourceType == "github" and .owner == $o and .repository == $r and .branch == "main" and .githubId != null' \
+	if jq -e --arg o "$owner" --arg r "$repo" --argjson keep "$keep_branch" \
+		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null
+		 and (if $keep then (.branch // "") != "" else .branch == "main" end)' \
 		<<<"$APP_JSON" >/dev/null; then
-		skip "the source is $GITHUB_REPO, branch main"
+		skip "the source is $GITHUB_REPO, branch $(jq -r .branch <<<"$APP_JSON")"
 	else
 		act "set the source to $GITHUB_REPO, branch main"
-		dokploy_post application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \
+		post_or_print application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \
 			'{applicationId: $id, owner: $o, repository: $r, branch: "main", buildPath: "/", githubId: $g,
 			  triggerType: "push", enableSubmodules: false, watchPaths: []}')" >/dev/null
 		APP_CHANGED=1
@@ -388,7 +420,7 @@ setup_app() {
 		skip "the build type is Dockerfile ($dockerfile)"
 	else
 		act "set the build type to Dockerfile ($dockerfile)"
-		dokploy_post application.saveBuildType "$(jq -nc --arg id "$APP_ID" --arg f "$dockerfile" \
+		post_or_print application.saveBuildType "$(jq -nc --arg id "$APP_ID" --arg f "$dockerfile" \
 			'{applicationId: $id, buildType: "dockerfile", dockerfile: $f, dockerContextPath: "",
 			  dockerBuildStage: "", herokuVersion: null, railpackVersion: null}')" >/dev/null
 		APP_CHANGED=1
@@ -398,7 +430,7 @@ setup_app() {
 		skip "auto-deploy is off"
 	else
 		act "turn off auto-deploy"
-		dokploy_post application.update "$(jq -nc --arg id "$APP_ID" '{applicationId: $id, autoDeploy: false}')" >/dev/null
+		post_or_print application.update "$(jq -nc --arg id "$APP_ID" '{applicationId: $id, autoDeploy: false}')" >/dev/null
 	fi
 }
 
@@ -419,10 +451,25 @@ save_env() {
 		return
 	fi
 	act "add the environment variables:$added"
-	dokploy_post application.saveEnvironment "$(jq -nc --arg id "$APP_ID" --arg env "$env" --argjson app "$APP_JSON" \
+	post_or_print application.saveEnvironment "$(jq -nc --arg id "$APP_ID" --arg env "$env" --argjson app "$APP_JSON" \
 		'{applicationId: $id, env: $env, buildArgs: ($app.buildArgs // null),
 		  buildSecrets: ($app.buildSecrets // null), createEnvFile: ($app.createEnvFile // false)}')" >/dev/null
+	APP_JSON=$(jq -c --arg env "$env" '.env = $env' <<<"$APP_JSON")
 	APP_CHANGED=1
+}
+
+# add_domain HOST: give the current application the domain HOST, if it does not have it.
+add_domain() {
+	local host=$1 domains
+	domains=$(get_or_fake "domain.byApplicationId?applicationId=$APP_ID" '[]')
+	if jq -e --arg h "$host" 'any(.[]; .host == $h)' <<<"$domains" >/dev/null; then
+		skip "the domain $host exists"
+	else
+		act "add the domain $host (port 3000, HTTPS with Let's Encrypt)"
+		post_or_print domain.create "$(jq -nc --arg id "$APP_ID" --arg h "$host" \
+			'{applicationId: $id, host: $h, path: "/", port: 3000, https: true,
+			  certificateType: "letsencrypt", domainType: "application"}')" >/dev/null
+	fi
 }
 
 # has_env KEY: true if the current application already has KEY.
@@ -433,26 +480,19 @@ has_env() {
 deploy_if_changed() {
 	if [ "$APP_CHANGED" = 1 ]; then
 		act "deploy the application"
-		dokploy_post application.deploy "$(jq -nc --arg id "$APP_ID" '{applicationId: $id}')" >/dev/null
+		post_or_print application.deploy "$(jq -nc --arg id "$APP_ID" '{applicationId: $id}')" >/dev/null
 	fi
 }
 
+# setup_main_app DATABASE_URL: the production app. Set MAIN_APP_ID, and MAIN_APP_ENV
+# to its environment variables.
 setup_main_app() {
-	setup_app "$APP_NAME" Dockerfile
+	local database_url=$1
+	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile main
 	MAIN_APP_ID=$APP_ID
+	add_domain "$FITALLY_DOMAIN"
 
-	local domains
-	domains=$(dokploy_get "domain.byApplicationId?applicationId=$APP_ID" '[]')
-	if jq -e --arg h "$FITALLY_DOMAIN" 'any(.[]; .host == $h)' <<<"$domains" >/dev/null; then
-		skip "the domain $FITALLY_DOMAIN exists"
-	else
-		act "add the domain $FITALLY_DOMAIN (port 3000, HTTPS with Let's Encrypt)"
-		dokploy_post domain.create "$(jq -nc --arg id "$APP_ID" --arg h "$FITALLY_DOMAIN" \
-			'{applicationId: $id, host: $h, path: "/", port: 3000, https: true,
-			  certificateType: "letsencrypt", domainType: "application"}')" >/dev/null
-	fi
-
-	local vars=("ORIGIN=https://$FITALLY_DOMAIN" "DATABASE_URL=$DATABASE_URL")
+	local vars=("ORIGIN=https://$FITALLY_DOMAIN" "DATABASE_URL=$database_url")
 	if ! has_env ALLOWED_EMAIL; then
 		need ALLOWED_EMAIL "The email of the Google account that can sign in"
 		vars+=("ALLOWED_EMAIL=$ALLOWED_EMAIL")
@@ -464,12 +504,34 @@ setup_main_app() {
 	fi
 	has_env BETTER_AUTH_SECRET || vars+=("BETTER_AUTH_SECRET=$(openssl rand -base64 32)")
 	save_env "${vars[@]}"
+	MAIN_APP_ENV=$(jq -r '.env // ""' <<<"$APP_JSON")
 	deploy_if_changed
 }
 
+# setup_staging_app DATABASE_URL PRODUCTION_ENV: the staging copy of the app. It has
+# its own database, domain and auth secret, and the sign-in settings of production
+# (from PRODUCTION_ENV, the environment variables of the production app). It keeps
+# the branch that was deployed to it last. Set STAGING_APP_ID.
+setup_staging_app() {
+	local database_url=$1 production_env=$2
+	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile keep-branch
+	STAGING_APP_ID=$APP_ID
+	add_domain "$STAGING_DOMAIN"
+
+	local vars=("ORIGIN=https://$STAGING_DOMAIN" "DATABASE_URL=$database_url") key
+	for key in ALLOWED_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+		vars+=("$key=$(env_get "$key" "$production_env")")
+	done
+	has_env BETTER_AUTH_SECRET || vars+=("BETTER_AUTH_SECRET=$(openssl rand -base64 32)")
+	save_env "${vars[@]}"
+	deploy_if_changed
+}
+
+# setup_backup_service DATABASE_URL: the backup service of production and its schedule.
 setup_backup_service() {
-	setup_app "$BACKUP_SERVICE" backup.Dockerfile
-	local vars=("DATABASE_URL=$DATABASE_URL" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
+	local database_url=$1
+	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile main
+	local vars=("DATABASE_URL=$database_url" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
 	if has_env AGE_RECIPIENT; then
 		skip "the backup service has its age public key"
 	else
@@ -488,12 +550,12 @@ setup_backup_service() {
 
 	step "Dokploy schedule \"$SCHEDULE_NAME\""
 	local schedules
-	schedules=$(dokploy_get "schedule.list?id=$APP_ID&scheduleType=application" '[]')
+	schedules=$(get_or_fake "schedule.list?id=$APP_ID&scheduleType=application" '[]')
 	if jq -e --arg n "$SCHEDULE_NAME" 'any(.[]; .name == $n)' <<<"$schedules" >/dev/null; then
 		skip "the schedule exists"
 	else
 		act "add the schedule: bash command \"backup\" at \"$SCHEDULE_CRON\" in $BACKUP_TIMEZONE"
-		dokploy_post schedule.create "$(jq -nc --arg id "$APP_ID" --arg n "$SCHEDULE_NAME" --arg c "$SCHEDULE_CRON" --arg tz "$BACKUP_TIMEZONE" \
+		post_or_print schedule.create "$(jq -nc --arg id "$APP_ID" --arg n "$SCHEDULE_NAME" --arg c "$SCHEDULE_CRON" --arg tz "$BACKUP_TIMEZONE" \
 			'{name: $n, cronExpression: $c, shellType: "bash", command: "backup", scheduleType: "application",
 			  applicationId: $id, enabled: true, timezone: $tz}')" >/dev/null
 	fi
@@ -505,7 +567,7 @@ find_github_provider() {
 		return
 	fi
 	local providers count
-	providers=$(dokploy_get github.githubProviders '[{"githubId":"<githubId>"}]')
+	providers=$(get_or_fake github.githubProviders '[{"githubId":"<githubId>"}]')
 	count=$(jq 'length' <<<"$providers")
 	[ "$count" -gt 0 ] || die "Dokploy has no GitHub provider. Connect GitHub in Dokploy first (Settings > Git)."
 	[ "$count" = 1 ] || die "Dokploy has $count GitHub providers. Set DOKPLOY_GITHUB_ID to the one to use."
@@ -519,13 +581,14 @@ setup_github_secrets() {
 	local name
 	# Setting a secret again with the same value changes nothing, so always set them.
 	# Then a new API key or application ID reaches GitHub too.
-	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID; do
+	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID; do
 		act "set the secret $name"
 		if [ "$DRY_RUN" = 0 ]; then
 			case "$name" in
 			DOKPLOY_URL) printf '%s' "${DOKPLOY_URL%/}" ;;
 			DOKPLOY_API_KEY) printf '%s' "$DOKPLOY_API_KEY" ;;
 			DOKPLOY_APPLICATION_ID) printf '%s' "$MAIN_APP_ID" ;;
+			DOKPLOY_STAGING_APPLICATION_ID) printf '%s' "$STAGING_APP_ID" ;;
 			esac | gh secret set "$name" --repo "$GITHUB_REPO"
 		fi
 	done
@@ -553,10 +616,13 @@ main() {
 	need FITALLY_DOMAIN "The domain of the app, for example fitally.example.com"
 	FITALLY_DOMAIN=${FITALLY_DOMAIN#https://}
 	FITALLY_DOMAIN=${FITALLY_DOMAIN%/}
+	STAGING_DOMAIN=$STAGING_SUBDOMAIN.$FITALLY_DOMAIN
 	cat >&2 <<-EOF
 		The Google OAuth client must have these values (docs/deploy.md, step 2):
-		  Authorized JavaScript origin: https://$FITALLY_DOMAIN
-		  Authorized redirect URI:      https://$FITALLY_DOMAIN/api/auth/callback/google
+		  Authorized JavaScript origins: https://$FITALLY_DOMAIN
+		                                 https://$STAGING_DOMAIN
+		  Authorized redirect URIs:      https://$FITALLY_DOMAIN/api/auth/callback/google
+		                                 https://$STAGING_DOMAIN/api/auth/callback/google
 	EOF
 
 	need DOKPLOY_URL "The URL of the Dokploy dashboard, for example https://dokploy.example.com"
@@ -566,10 +632,15 @@ main() {
 
 	setup_bucket
 	find_github_provider
+	local production_db staging_db
 	setup_project
-	setup_postgres
-	setup_main_app
-	setup_backup_service
+	production_db=$(setup_postgres "$PRODUCTION_ENV_ID" production "$DB_SERVICE")
+	setup_main_app "$production_db"
+	setup_backup_service "$production_db"
+	# Staging comes after production, so it can copy production's sign-in settings.
+	setup_staging_environment
+	staging_db=$(setup_postgres "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_DB_SERVICE")
+	setup_staging_app "$staging_db" "$MAIN_APP_ENV"
 	setup_github_secrets
 
 	cat >&2 <<-EOF
@@ -578,6 +649,7 @@ main() {
 		  - In Dokploy, open $BACKUP_SERVICE > Schedules and run "$SCHEDULE_NAME" once. The last
 		    line of its log must be: uploaded postgres/fitally-<date and time>.dump.age
 		  - Open https://$FITALLY_DOMAIN/api/health when the first deploy is done.
+		  - Open https://$STAGING_DOMAIN/api/health when the first staging deploy is done.
 	EOF
 }
 

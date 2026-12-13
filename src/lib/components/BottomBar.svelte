@@ -4,10 +4,12 @@
 -->
 <script lang="ts">
 	import { currentPage, openSheet, pages } from '#lib/navigation/navigation.js';
-	import { changesCantSync } from '#lib/sync/status.js';
+	import { authSession } from '#lib/auth/auth-session.svelte.js';
+	import { syncStatus } from '#lib/device-store.js';
+	import { showsDot } from '#lib/sync/status.js';
 
 	const current = $derived(currentPage());
-	const dot = $derived(changesCantSync());
+	const dot = $derived(showsDot($syncStatus, authSession.signedIn));
 </script>
 
 <div class="bar">

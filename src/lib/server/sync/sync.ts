@@ -1,10 +1,11 @@
 // POST /api/sync: the Device sends its new changes and gets back the changes after `since`.
 // The server knows nothing about the domain: it appends what it gets and returns the log.
 import { asc, gt, sql } from 'drizzle-orm';
-import type { LoggedChange, SyncRequest, SyncResponse } from '../../sync/protocol.js';
+import type { LoggedChange, SyncResponse } from '../../sync/protocol.js';
 import { isAllowedEmail } from '../auth/allowed-email.js';
 import type { Auth } from '../auth/auth.js';
 import { schema, type Db } from '../db/index.js';
+import { checkSyncRequest } from './shape.js';
 
 export interface SyncOptions {
 	db: Db;
@@ -26,7 +27,10 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 		if (!isAllowedEmail(authSession.user.email, allowedEmail))
 			return new Response(null, { status: 403 });
 
-		const { since, changes } = (await request.json()) as SyncRequest;
+		// One bad change refuses the whole batch, and nothing is stored.
+		const checked = checkSyncRequest(await request.json().catch(() => undefined));
+		if (!checked) return new Response(null, { status: 400 });
+		const { since, changes } = checked;
 
 		if (changes.length > 0) {
 			await db.transaction(async (tx) => {

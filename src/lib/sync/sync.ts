@@ -1,4 +1,5 @@
-// One sync round with the server: send the outbox, merge the answer.
+// One sync round with the server: send the outbox, merge the answer. See rounds.ts for a
+// whole sync.
 import type { DeviceDb, StoredChange } from './database.js';
 import type { Change, SyncRequest, SyncResponse } from './protocol.js';
 
@@ -17,18 +18,43 @@ export interface SyncDeps {
 	now: () => number;
 }
 
+/** The most outbox changes one request sends: the server refuses more. */
+export const MAX_CHANGES_UP = 500;
+
+/** What one round did. */
+export interface Round {
+	/** The ids of the outbox changes this round sent. */
+	sent: string[];
+	/** How many changes the server returned. */
+	pulled: number;
+	/** True when the server has more changes to pull. */
+	more: boolean;
+	/** True when the outbox has changes this round did not send, and that are not in `skip`. */
+	outboxLeft: boolean;
+}
+
 /**
- * Sends the outbox with the last `seq`, merges the changes the server returns, sets the
- * `seq` of the sent changes that came back, and saves the new last `seq`.
+ * Sends up to 500 outbox changes with the last `seq`, merges the changes the server returns,
+ * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
+ * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
  * Throws a `SyncError` when the server refuses, and the fetch error when it can't be reached.
  * Either way nothing changes on the Device, so the outbox waits for the next sync.
  */
-export async function syncOnce({ db, fetch, url, now }: SyncDeps): Promise<void> {
+export async function syncOnce(
+	{ db, fetch, url, now }: SyncDeps,
+	skip: ReadonlySet<string> = new Set()
+): Promise<Round> {
 	const deviceId = await db.deviceId();
-	const [since, outbox] = await db.transaction('r', db.meta, db.changes, async () => [
+	const [since, waiting] = await db.transaction('r', db.meta, db.changes, async () => [
 		(await db.getMeta('lastSeq')) ?? 0,
-		await db.changes.where('outbox').equals(1).toArray()
+		await db.changes
+			.where('outbox')
+			.equals(1)
+			.filter((change) => !skip.has(change.changeId))
+			.limit(MAX_CHANGES_UP + 1)
+			.toArray()
 	]);
+	const outbox = waiting.slice(0, MAX_CHANGES_UP);
 
 	const request: SyncRequest = { deviceId, since, changes: outbox.map(toChange) };
 	const response = await fetch(url, {
@@ -58,6 +84,12 @@ export async function syncOnce({ db, fetch, url, now }: SyncDeps): Promise<void>
 		await db.setMeta('lastSeq', answer.nextSeq);
 		await db.setMeta('lastSyncedAt', now());
 	});
+	return {
+		sent: outbox.map((change) => change.changeId),
+		pulled: answer.changes.length,
+		more: answer.more,
+		outboxLeft: waiting.length > MAX_CHANGES_UP
+	};
 }
 
 /** The change as the protocol has it, without the Device's own bookkeeping. */

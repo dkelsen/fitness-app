@@ -8,7 +8,8 @@ import { readable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import { DeviceDb, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
-import { syncOnce, type SyncDeps } from './sync.js';
+import { syncRounds } from './rounds.js';
+import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
 
 export type { RecordType } from './database.js';
@@ -44,7 +45,7 @@ export interface Store {
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
-	/** One sync round with the server. See `syncOnce`. */
+	/** Syncs with the server, in rounds, until nothing is left to send or pull. See `syncRounds`. */
 	sync(): Promise<void>;
 	close(): void;
 }
@@ -133,7 +134,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				return () => subscription.unsubscribe();
 			}),
 		sync: () =>
-			syncOnce({ db, fetch: options.fetch ?? fetch, url: options.syncUrl ?? '/api/sync', now }),
+			syncRounds({ db, fetch: options.fetch ?? fetch, url: options.syncUrl ?? '/api/sync', now }),
 		close: () => db.close()
 	};
 }

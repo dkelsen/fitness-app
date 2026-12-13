@@ -45,15 +45,13 @@ export async function syncOnce(
 	skip: ReadonlySet<string> = new Set()
 ): Promise<Round> {
 	const deviceId = await db.deviceId();
-	const [since, waiting] = await db.transaction('r', db.meta, db.changes, async () => [
+	const [since, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
 		(await db.getMeta('lastSeq')) ?? 0,
-		await db.changes
-			.where('outbox')
-			.equals(1)
-			.filter((change) => !skip.has(change.changeId))
-			.limit(MAX_CHANGES_UP + 1)
-			.toArray()
+		// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
+		// a time, which is many times slower.
+		await db.changes.where('outbox').equals(1).toArray()
 	]);
+	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
 	const outbox = waiting.slice(0, MAX_CHANGES_UP);
 
 	const request: SyncRequest = { deviceId, since, changes: outbox.map(toChange) };

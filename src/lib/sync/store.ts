@@ -57,7 +57,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			if (field === 'id' || field === DELETED)
 				throw new Error(`Record type ${type.name} can't have a field named ${field}`);
 		}
-		types.set(type.name, new Set([...type.fields, DELETED]));
+		types.set(type.name, new Set(type.fields));
 	}
 	const db = new DeviceDb({
 		name: options.name ?? 'fitally',
@@ -74,11 +74,21 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		return fields;
 	}
 
-	async function setFields(recordType: string, id: string, fields: Record<string, unknown>) {
+	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
 		const known = fieldsOf(recordType);
 		for (const field of Object.keys(fields)) {
 			if (!known.has(field)) throw new Error(`Unknown field ${field} of ${recordType}`);
 		}
+		await addChanges(recordType, id, fields);
+	}
+
+	async function remove(recordType: string, id: string) {
+		fieldsOf(recordType);
+		await addChanges(recordType, id, { [DELETED]: true });
+	}
+
+	/** In one transaction: one outbox change per field, merged into the record table. */
+	async function addChanges(recordType: string, id: string, fields: Record<string, unknown>) {
 		await db.transaction('rw', db.allTables(), async () => {
 			let clock = await db.getMeta('clock');
 			const made: StoredChange[] = Object.entries(fields).map(([field, value]) => {
@@ -111,8 +121,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	}
 
 	return {
-		write: (recordType, id, fields) => setFields(recordType, id, fields),
-		remove: (recordType, id) => setFields(recordType, id, { [DELETED]: true }),
+		write,
+		remove,
 		read,
 		live: (recordType) =>
 			readable<Shown[] | undefined>(undefined, (set) => {

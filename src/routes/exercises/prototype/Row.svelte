@@ -20,7 +20,6 @@
 	<span class="name">{exercise.name}</span>
 	<span class="side">
 		{#if exercise.timed}<span class="tag">TIMED</span>{/if}
-		{#if exercise.archived}<span class="tag">ARCHIVED</span>{/if}
 		{note ?? exercise.primary ?? '—'}
 	</span>
 {/snippet}

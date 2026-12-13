@@ -128,9 +128,7 @@ export class DeviceDb extends Dexie {
 	 * Device doesn't register stay in `changes` only.
 	 */
 	async applyChanges(changes: FieldChange[]): Promise<void> {
-		const known = changes.filter((change) =>
-			this.types.get(change.recordType)?.has(change.field)
-		);
+		const known = changes.filter((change) => this.types.get(change.recordType)?.has(change.field));
 		const state: State = {};
 		for (const change of known) {
 			const ids = own(state, change.recordType) ?? {};

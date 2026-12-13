@@ -1,7 +1,7 @@
 // Sync runs by itself (spec #34, "Sync loop"): the triggers, one sync at a time, and the
 // sync state that the status in Settings and the ≡ dot read.
-import { writable, type Readable } from 'svelte/store';
-import { SyncError, type Store } from './store.js';
+import { derived, writable, type Readable } from 'svelte/store';
+import { SyncError, type Store, type SyncProgress } from './store.js';
 
 /**
  * What sync is doing.
@@ -13,6 +13,11 @@ import { SyncError, type Store } from './store.js';
  *   This is not an error the Owner must handle.
  */
 export type SyncState = 'idle' | 'syncing' | 'sign-in' | 'offline';
+
+/** The sync status: what Settings and the ≡ dot show. */
+export interface SyncStatus extends SyncProgress {
+	state: SyncState;
+}
 
 /** The timers the triggers use. The browser's by default; tests pass fake ones. */
 export interface Timers {
@@ -42,6 +47,8 @@ export interface AutoSyncOptions {
 export interface SyncingStore extends Store {
 	/** What sync is doing now. */
 	readonly syncState: Readable<SyncState>;
+	/** The sync status: the state, the changes waiting, and when the last sync ended. */
+	readonly status: Readable<SyncStatus>;
 }
 
 /** How long after a local change sync runs. More changes in this time wait with it. */
@@ -141,6 +148,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			changed();
 		},
 		syncState: { subscribe: state.subscribe },
+		status: derived([state, store.progress], ([state, progress]) => ({ state, ...progress })),
 		close() {
 			stop();
 			store.close();

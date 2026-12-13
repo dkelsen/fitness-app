@@ -59,7 +59,17 @@ export interface Store {
 	live(recordType: string): Readable<Shown[] | undefined>;
 	/** One sync round with the server. See `syncOnce`. */
 	sync(): Promise<void>;
+	/** The changes waiting to be sent, and when the last sync ended. Updates by itself. */
+	readonly progress: Readable<SyncProgress>;
 	close(): void;
+}
+
+/** What the Device knows about its sync, from its own data. */
+export interface SyncProgress {
+	/** How many changes wait in the outbox. */
+	waiting: number;
+	/** When the last sync ended, in ms. Undefined before the first sync. */
+	lastSyncedAt: number | undefined;
 }
 
 const DELETED = 'deleted';
@@ -149,6 +159,14 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
 				return () => subscription.unsubscribe();
 			}),
+		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {
+			const query = liveQuery(async () => ({
+				waiting: await db.changes.where('outbox').equals(1).count(),
+				lastSyncedAt: await db.getMeta('lastSyncedAt')
+			}));
+			const subscription = query.subscribe({ next: set });
+			return () => subscription.unsubscribe();
+		}),
 		sync: () =>
 			syncOnce({ db, fetch: options.fetch ?? fetch, url: options.syncUrl ?? '/api/sync', now }),
 		close: () => db.close()

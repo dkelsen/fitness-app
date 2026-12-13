@@ -241,7 +241,7 @@ describe('POST /api/sync shape check', () => {
 		['a field that is not a string', (c) => ({ ...c, field: null })],
 		['a clock that is not well formed', (c) => ({ ...c, clock: '2026-12-13T10:00:00Z' })],
 		['a clock with no device id', (c) => ({ ...c, clock: c.clock.slice(0, 21) })],
-		['a missing clock', ({ clock: _, ...c }) => c],
+		['a missing clock', (c) => ({ ...c, clock: undefined })],
 		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
 		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],
 		['a change that is not an object', () => 'text=Bench'],

@@ -39,4 +39,20 @@ describe('a Device on an older app version', () => {
 
 		expect(await shown(updated, 'exercise', id)).toEqual({ id, name: 'Bench Press' });
 	});
+
+	it('keeps a field it does not know, leaves it out, and shows it after an update', async () => {
+		const pinnedNote = { name: 'note', fields: ['text', 'pinned'] };
+		const laptop = await world.device({ recordTypes: [pinnedNote], appVersion: 'v2' });
+		const phone = await world.device({ recordTypes: [note], appVersion: 'v1' });
+		const id = newId();
+		await laptop.write('note', id, { text: 'Bench 5x5', pinned: true });
+		await laptop.sync();
+		await phone.sync();
+
+		expect(await shown(phone, 'note', id)).toEqual({ id, text: 'Bench 5x5' });
+
+		const updated = await world.update(phone, { recordTypes: [pinnedNote], appVersion: 'v2' });
+
+		expect(await shown(updated, 'note', id)).toEqual({ id, text: 'Bench 5x5', pinned: true });
+	});
 });

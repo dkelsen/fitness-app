@@ -64,11 +64,14 @@ export interface DatabaseOptions {
 export class DeviceDb extends Dexie {
 	changes!: Table<StoredChange, string>;
 	meta!: Table<{ key: keyof Meta; value: unknown }, string>;
-	private readonly types: Set<string>;
+	/** The fields of each registered record type, `deleted` included. */
+	private readonly types: Map<string, Set<string>>;
 
 	constructor({ name, recordTypes, schemaVersion, indexedDB, IDBKeyRange }: DatabaseOptions) {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
-		this.types = new Set(recordTypes.map((type) => type.name));
+		this.types = new Map(
+			recordTypes.map((type) => [type.name, new Set([...type.fields, 'deleted'])])
+		);
 		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
 		this.version(schemaVersion).stores(tables);
@@ -112,7 +115,7 @@ export class DeviceDb extends Dexie {
 		await this.transaction('rw', this.allTables(), async () => {
 			const builtWith = [await this.getMeta('appVersion'), await this.getMeta('schemaVersion')];
 			if (builtWith[0] === appVersion && builtWith[1] === this.verno) return;
-			for (const type of this.types) await this.records(type).clear();
+			for (const type of this.types.keys()) await this.records(type).clear();
 			await this.applyChanges(await this.changes.toArray());
 			await this.setMeta('appVersion', appVersion);
 			await this.setMeta('schemaVersion', this.verno);
@@ -121,11 +124,13 @@ export class DeviceDb extends Dexie {
 
 	/**
 	 * Merges `changes` into the record tables and moves the clock past theirs.
-	 * Call it inside a transaction on all tables. Changes of a record type this Device
-	 * doesn't register stay in `changes` only.
+	 * Call it inside a transaction on all tables. Changes of a record type or field this
+	 * Device doesn't register stay in `changes` only.
 	 */
 	async applyChanges(changes: FieldChange[]): Promise<void> {
-		const known = changes.filter((change) => this.types.has(change.recordType));
+		const known = changes.filter((change) =>
+			this.types.get(change.recordType)?.has(change.field)
+		);
 		const state: State = {};
 		for (const change of known) {
 			const ids = own(state, change.recordType) ?? {};

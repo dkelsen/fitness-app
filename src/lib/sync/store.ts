@@ -4,7 +4,7 @@
 // record tables. Reads come from the record tables. `sync()` exchanges changes with the
 // server.
 import { liveQuery } from 'dexie';
-import { readable, type Readable } from 'svelte/store';
+import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import { DeviceDb, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
@@ -47,6 +47,11 @@ export interface Store {
 	live(recordType: string): Readable<Shown[] | undefined>;
 	/** Syncs with the server, in rounds, until nothing is left to send or pull. See `syncRounds`. */
 	sync(): Promise<void>;
+	/**
+	 * While a sync runs, the number of changes it has pulled so far (0 at its start), so a
+	 * catch-up can show its progress. Undefined when no sync runs.
+	 */
+	readonly pulling: Readable<number | undefined>;
 	close(): void;
 }
 
@@ -123,6 +128,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		return shown.filter((record) => own(record, DELETED) !== true);
 	}
 
+	const pulling = writable<number | undefined>(undefined);
+
 	return {
 		deviceId,
 		write,
@@ -133,8 +140,21 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
 				return () => subscription.unsubscribe();
 			}),
-		sync: () =>
-			syncRounds({ db, fetch: options.fetch ?? fetch, url: options.syncUrl ?? '/api/sync', now }),
+		pulling: { subscribe: pulling.subscribe },
+		async sync() {
+			pulling.set(0);
+			try {
+				const deps = {
+					db,
+					fetch: options.fetch ?? fetch,
+					url: options.syncUrl ?? '/api/sync',
+					now
+				};
+				await syncRounds(deps, pulling.set);
+			} finally {
+				pulling.set(undefined);
+			}
+		},
 		close: () => db.close()
 	};
 }

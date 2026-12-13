@@ -119,4 +119,47 @@ describe('catch-up in pages', () => {
 		},
 		SLOW
 	);
+
+	it(
+		'counts the changes pulled so far during a catch-up, and stops counting after it',
+		async () => {
+			const laptop = await world.device();
+			const counts: (number | undefined)[] = [];
+			const stop = laptop.pulling.subscribe((count) => counts.push(count));
+			try {
+				await laptop.sync();
+			} finally {
+				stop();
+			}
+
+			expect(counts).toEqual([undefined, 0, 1000, 2000, 3000, 3500, undefined]);
+		},
+		SLOW
+	);
+
+	it(
+		'stops counting when a catch-up stops part way',
+		async () => {
+			let requests = 0;
+			const laptop = await world.device({
+				fetch: async (input, init) => {
+					requests += 1;
+					if (requests === 2) throw new TypeError('The connection dropped');
+					return world.ownerFetch(input, init);
+				}
+			});
+			const counts: (number | undefined)[] = [];
+			const stop = laptop.pulling.subscribe((count) => counts.push(count));
+			try {
+				await expect(laptop.sync()).rejects.toThrow('The connection dropped');
+				// The next sync counts again from 0.
+				await laptop.sync();
+			} finally {
+				stop();
+			}
+
+			expect(counts).toEqual([undefined, 0, 1000, undefined, 0, 1000, 2000, 2500, undefined]);
+		},
+		SLOW
+	);
 });

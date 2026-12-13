@@ -88,6 +88,17 @@ async function syncOk(body: SyncRequest, cookie?: string): Promise<SyncResponse>
 	return (await response.json()) as SyncResponse;
 }
 
+/** Every change after `since`, page by page, and the `nextSeq` at the end of the log. */
+async function pullAll(since = 0): Promise<{ changes: LoggedChange[]; nextSeq: number }> {
+	const changes: LoggedChange[] = [];
+	for (;;) {
+		const page = await syncOk({ deviceId: LAPTOP, since, changes: [] });
+		changes.push(...page.changes);
+		since = page.nextSeq;
+		if (!page.more) return { changes, nextSeq: since };
+	}
+}
+
 function withoutSeq(logged: LoggedChange): Change {
 	const { seq, ...rest } = logged;
 	expect(seq).toBeGreaterThan(0);
@@ -96,7 +107,7 @@ function withoutSeq(logged: LoggedChange): Change {
 
 describe('POST /api/sync', () => {
 	it('returns the changes sent to a later request with a smaller since, in seq order', async () => {
-		const start = await syncOk({ deviceId: LAPTOP, since: 0, changes: [] });
+		const start = await pullAll();
 		const fromPhone = [
 			change(PHONE, 'text', 'Bench 5x5'),
 			change(PHONE, 'pinned', true),
@@ -122,7 +133,7 @@ describe('POST /api/sync', () => {
 	});
 
 	it('stores each change once when the same changes are sent twice', async () => {
-		const start = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const start = await pullAll();
 		const first = change(PHONE, 'text', 'Deadlift');
 		const second = change(PHONE, 'deleted', true);
 
@@ -135,12 +146,28 @@ describe('POST /api/sync', () => {
 
 		expect(pulled.changes.map((c) => c.changeId)).toEqual([first.changeId, second.changeId]);
 	});
+
+	it('returns at most 1000 changes, with more and the nextSeq to continue from', async () => {
+		const start = await pullAll();
+		const sent = Array.from({ length: 1001 }, (_, i) => change(PHONE, 'text', `change ${i}`));
+		for (let i = 0; i < sent.length; i += 500)
+			await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: sent.slice(i, i + 500) });
+
+		const first = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
+		const second = await syncOk({ deviceId: LAPTOP, since: first.nextSeq, changes: [] });
+
+		expect(first.changes).toHaveLength(1000);
+		expect(first.more).toBe(true);
+		expect(first.nextSeq).toBe(first.changes[999].seq);
+		expect(second.more).toBe(false);
+		expect([...first.changes, ...second.changes].map(withoutSeq)).toEqual(sent);
+	});
 });
 
 describe('POST /api/sync access', () => {
 	/** Whether `changes` reached the log, seen by the signed-in Owner. */
 	async function stored(changes: Change[]) {
-		const all = await syncOk({ deviceId: LAPTOP, since: 0, changes: [] });
+		const all = await pullAll();
 		const ids = new Set(all.changes.map((c) => c.changeId));
 		return changes.some((c) => ids.has(c.changeId));
 	}
@@ -195,7 +222,7 @@ describe('POST /api/sync access', () => {
 describe('POST /api/sync shape check', () => {
 	/** Whether any of `changes` reached the log, seen by the signed-in Owner. */
 	async function anyStored(changes: Change[]) {
-		const all = await syncOk({ deviceId: LAPTOP, since: 0, changes: [] });
+		const all = await pullAll();
 		const ids = new Set(all.changes.map((c) => c.changeId));
 		return changes.some((c) => ids.has(c.changeId));
 	}
@@ -242,7 +269,8 @@ describe('POST /api/sync shape check', () => {
 			recordType: 'r'.repeat(64)
 		};
 
-		const answer = await syncOk({ deviceId: PHONE, since: 0, changes: [longest] });
+		const start = await pullAll();
+		const answer = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [longest] });
 
 		expect(answer.changes.find((c) => c.changeId === longest.changeId)).toMatchObject(longest);
 	});

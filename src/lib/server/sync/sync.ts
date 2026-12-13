@@ -16,6 +16,9 @@ export interface SyncOptions {
 
 const { changeLog } = schema;
 
+/** The most changes the server returns in one response. */
+export const MAX_CHANGES_OUT = 1000;
+
 // Any constant: it names the lock that appends to the change log take.
 const APPEND_LOCK = 340_001;
 
@@ -58,12 +61,15 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 			})
 			.from(changeLog)
 			.where(gt(changeLog.seq, since))
-			.orderBy(asc(changeLog.seq));
+			.orderBy(asc(changeLog.seq))
+			// One more than a page: if it is there, the Device has more to pull.
+			.limit(MAX_CHANGES_OUT + 1);
 
+		const page = rows.slice(0, MAX_CHANGES_OUT);
 		const body: SyncResponse = {
-			changes: rows,
-			nextSeq: rows.at(-1)?.seq ?? since,
-			more: false
+			changes: page,
+			nextSeq: page.at(-1)?.seq ?? since,
+			more: rows.length > MAX_CHANGES_OUT
 		};
 		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
 	};

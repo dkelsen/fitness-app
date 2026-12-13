@@ -1,0 +1,149 @@
+// Tests only. Devices and one server in one process: each Device is a real store on its
+// own in-memory IndexedDB (fake-indexeddb), and the server is the real /api/sync handler
+// on PGlite with a real Better Auth sign-in through the fake Google. The Devices reach
+// the server through an injected `fetch`, with no network.
+//
+// Use one world per test file (`beforeAll`, since PGlite takes a while to start) and new
+// Devices in each test. The change log is shared by all tests of a file, so give each test
+// its own record ids and don't count every record.
+import { Dexie } from 'dexie';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import {
+	signInOverHttp,
+	startFakeGoogle,
+	type FakeGoogle
+} from '../../../e2e/fake-google/server.js';
+import { createAuth, type Auth } from '../server/auth/auth.js';
+import { redirectGoogleApis } from '../server/auth/google.js';
+import { createTestDb, type TestDb } from '../server/db/pglite.js';
+import { createSyncHandler } from '../server/sync/sync.js';
+import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
+import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
+
+// Each Device gets its own IndexedDB below. Dexie's live queries also need a global one,
+// or they never run: Node has none, a browser always has one.
+Dexie.dependencies.indexedDB ??= new IDBFactory();
+Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
+
+export const ORIGIN = 'http://localhost';
+export const OWNER_EMAIL = 'owner@example.com';
+
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface DeviceOptions {
+	/** The record types the Device registers. Defaults to the world's. */
+	recordTypes?: RecordType[];
+	/** How the Device reaches the server. Defaults to the Owner, signed in. */
+	fetch?: Fetch;
+	/** The Device's wall clock, in ms. Defaults to the real one. */
+	now?: StoreOptions['now'];
+}
+
+export interface SyncWorld {
+	/** A new Device with an empty store. */
+	device(options?: DeviceOptions): Promise<Store>;
+	/** Signs `email` in and returns the cookie header of its Auth Session. */
+	signIn(email: string): Promise<string>;
+	/**
+	 * A `fetch` that sends requests to the sync handler with `cookie`.
+	 * `allowedEmail` sets ALLOWED_EMAIL for these requests (default: the Owner's).
+	 */
+	fetchAs(cookie: string, options?: { allowedEmail?: string }): Fetch;
+	/** The Owner's Auth Session cookie. */
+	ownerCookie: string;
+	/** A `fetch` as the Owner, signed in: the default of `device()`. */
+	ownerFetch: Fetch;
+	close(): Promise<void>;
+}
+
+/** One request to the server and its answer, as JSON. */
+export interface Exchange {
+	request: SyncRequest;
+	status: number;
+	response: SyncResponse | undefined;
+}
+
+/**
+ * Wraps `fetch` so the test can see what a Device sent and got back.
+ * Returns the wrapped fetch and the list it adds each exchange to.
+ */
+export function recording(fetch: Fetch): { fetch: Fetch; exchanges: Exchange[] } {
+	const exchanges: Exchange[] = [];
+	return {
+		exchanges,
+		async fetch(input, init) {
+			const response = await fetch(input, init);
+			exchanges.push({
+				request: JSON.parse(init?.body as string) as SyncRequest,
+				status: response.status,
+				response: response.ok ? ((await response.clone().json()) as SyncResponse) : undefined
+			});
+			return response;
+		}
+	};
+}
+
+export async function createSyncWorld(
+	options: { recordTypes?: RecordType[] } = {}
+): Promise<SyncWorld> {
+	const google: FakeGoogle = await startFakeGoogle();
+	const undoRedirect = redirectGoogleApis(google.url);
+	const testDb: TestDb = await createTestDb();
+	const auth: Auth = createAuth({
+		db: testDb.db,
+		baseURL: ORIGIN,
+		secret: 'test-secret-that-is-at-least-32-characters-long',
+		googleClientId: 'test-client-id',
+		googleClientSecret: 'test-client-secret',
+		allowedEmail: OWNER_EMAIL,
+		rateLimit: false
+	});
+	const stores: Store[] = [];
+	let devices = 0;
+
+	async function signIn(email: string): Promise<string> {
+		const callback = await signInOverHttp((request) => auth.handler(request), ORIGIN, { email });
+		return callback.headers
+			.getSetCookie()
+			.map((c) => c.split(';')[0])
+			.join('; ');
+	}
+
+	function fetchAs(cookie: string, { allowedEmail = OWNER_EMAIL } = {}): Fetch {
+		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail });
+		return (input, init = {}) => {
+			const headers = new Headers(init.headers);
+			headers.set('cookie', cookie);
+			return handle(new Request(new URL(input, ORIGIN), { ...init, headers }));
+		};
+	}
+
+	const ownerCookie = await signIn(OWNER_EMAIL);
+	const ownerFetch = fetchAs(ownerCookie);
+
+	return {
+		ownerCookie,
+		ownerFetch,
+		signIn,
+		fetchAs,
+		async device(deviceOptions = {}) {
+			devices += 1;
+			const store = await openStore({
+				name: `device-${devices}`,
+				indexedDB: new IDBFactory(),
+				IDBKeyRange,
+				recordTypes: deviceOptions.recordTypes ?? options.recordTypes ?? [],
+				fetch: deviceOptions.fetch ?? ownerFetch,
+				now: deviceOptions.now
+			});
+			stores.push(store);
+			return store;
+		},
+		async close() {
+			for (const store of stores) store.close();
+			undoRedirect();
+			await google.close();
+			await testDb.close();
+		}
+	};
+}

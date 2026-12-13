@@ -19,6 +19,12 @@ export { SyncError } from './sync.js';
 /** A record as pages see it: its id and the current value of each field. */
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
+/**
+ * A safety rule (ADR 0001): it gets the current records of one type and returns what pages
+ * see. It changes only what is shown: its result is never stored or written to the log.
+ */
+export type SafetyRule = (records: Shown[]) => Shown[];
+
 export interface StoreOptions {
 	/** The IndexedDB database name. Default `fitally`. */
 	name?: string;
@@ -37,6 +43,8 @@ export interface StoreOptions {
 	/** For tests: an IndexedDB other than the browser's. */
 	indexedDB?: IDBFactory;
 	IDBKeyRange?: typeof IDBKeyRange;
+	/** The safety rule of each record type, by record type name. */
+	safetyRules?: Record<string, SafetyRule>;
 }
 
 export interface Store {
@@ -46,7 +54,7 @@ export interface Store {
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
 	remove(recordType: string, id: string): Promise<void>;
-	/** The records of `recordType` that are not deleted, in id order. */
+	/** The records of `recordType` that are not deleted, in id order, with its safety rule applied. */
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -132,7 +140,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
 			return record;
 		});
-		return shown.filter((record) => own(record, DELETED) !== true);
+		const current = shown.filter((record) => own(record, DELETED) !== true);
+		const rule = own(options.safetyRules ?? {}, recordType);
+		return rule ? rule(current) : current;
 	}
 
 	const pulling = writable<number | undefined>(undefined);

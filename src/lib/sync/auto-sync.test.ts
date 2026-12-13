@@ -45,7 +45,7 @@ function fakeServer() {
 				await held;
 				if (server.status !== 200) return new Response(null, { status: server.status });
 				const changes = request.changes.map((change) => ({ ...change, seq: ++seq }));
-				const answer: SyncResponse = { changes, nextSeq: seq, more: false };
+				const answer: SyncResponse = { changes, nextSeq: seq, more: false, restoreNumber: 0 };
 				return Response.json(answer);
 			} finally {
 				running--;

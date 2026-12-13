@@ -36,4 +36,10 @@ export interface SyncResponse {
 	nextSeq: number;
 	/** True when there are more changes to pull. */
 	more: boolean;
+	/**
+	 * Goes up by one with each backup restore. After a restore the server may have lost
+	 * changes and gives new changes `seq`s a Device already saw. So a Device that sees it
+	 * change sends its whole log again and pulls from the start.
+	 */
+	restoreNumber: number;
 }

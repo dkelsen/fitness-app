@@ -1,4 +1,6 @@
 // POST /api/sync on PGlite, with a real Better Auth sign-in through the fake Google.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -10,6 +12,11 @@ import { createAuth, type Auth } from '../auth/auth.js';
 import { redirectGoogleApis } from '../auth/google.js';
 import { createTestDb, type TestDb } from '../db/pglite.js';
 import { createSyncHandler } from './sync.js';
+
+/** The SQL that scripts/restore.sh runs after pg_restore to raise the restore number. */
+const RESTORE_NUMBER_SQL = /^RESTORE_NUMBER_SQL="(.+)"$/m.exec(
+	readFileSync(resolve(import.meta.dirname, '../../../../scripts/restore.sh'), 'utf8')
+)?.[1] as string;
 
 const ORIGIN = 'http://localhost';
 const OWNER_EMAIL = 'owner@example.com';
@@ -134,6 +141,23 @@ describe('POST /api/sync', () => {
 		const pulled = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
 
 		expect(pulled.changes.map((c) => c.changeId)).toEqual([first.changeId, second.changeId]);
+	});
+
+	it('carries the restore number in every sync response, and the restore script raises it', async () => {
+		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const withChanges = await syncOk({
+			deviceId: PHONE,
+			since: first.nextSeq,
+			changes: [change(PHONE, 'text', 'Rows')]
+		});
+		expect(first.restoreNumber).toBe(0);
+		expect(withChanges.restoreNumber).toBe(0);
+
+		// The SQL that scripts/restore.sh runs after pg_restore.
+		await testDb.client.query(RESTORE_NUMBER_SQL);
+
+		const after = await syncOk({ deviceId: PHONE, since: withChanges.nextSeq, changes: [] });
+		expect(after.restoreNumber).toBe(1);
 	});
 });
 

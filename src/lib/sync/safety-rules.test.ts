@@ -25,7 +25,7 @@ describe('a safety rule', () => {
 		const sent: SyncRequest[] = [];
 		const fetch = (_url: string, init?: RequestInit) => {
 			sent.push(JSON.parse(init?.body as string) as SyncRequest);
-			const answer: SyncResponse = { changes: [], nextSeq: 0, more: false };
+			const answer: SyncResponse = { changes: [], nextSeq: 0, more: false, restoreNumber: 0 };
 			return Promise.resolve(Response.json(answer));
 		};
 		const store = await openStore({

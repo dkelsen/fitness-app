@@ -13,7 +13,7 @@ export interface SyncOptions {
 	allowedEmail: string;
 }
 
-const { changeLog } = schema;
+const { changeLog, syncMeta } = schema;
 
 // Any constant: it names the lock that appends to the change log take.
 const APPEND_LOCK = 340_001;
@@ -56,10 +56,13 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 			.where(gt(changeLog.seq, since))
 			.orderBy(asc(changeLog.seq));
 
+		const [meta] = await db.select({ restoreNumber: syncMeta.restoreNumber }).from(syncMeta);
+
 		const body: SyncResponse = {
 			changes: rows,
 			nextSeq: rows.at(-1)?.seq ?? since,
-			more: false
+			more: false,
+			restoreNumber: meta.restoreNumber
 		};
 		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
 	};

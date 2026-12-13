@@ -4,7 +4,8 @@
 	be restored; edit it after restoring.
 -->
 <script lang="ts">
-	import { groupOf, isUsed, remove, type Exercise } from './data.svelte.js';
+	import { resolve } from '$app/paths';
+	import { groupOf, historyOf, isUsed, remove, type Exercise } from './data.svelte.js';
 
 	let {
 		exercise,
@@ -13,6 +14,8 @@
 	}: { exercise: Exercise; onedit: () => void; ondeleted: () => void } = $props();
 
 	const used = $derived(isUsed(exercise));
+	const logged = $derived(historyOf(exercise));
+	const unit = $derived(exercise.timed ? '' : ' kg');
 
 	function del() {
 		if (confirm(`Delete ${exercise.name}? It is not used anywhere.`)) {
@@ -50,14 +53,23 @@
 	{/if}
 	<dt class="label">Logged as</dt>
 	<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
-	<dt class="label">Last time</dt>
-	<dd>
-		{#if exercise.last}
-			<span class="num">{exercise.last.sets}</span>
-			<span class="muted">{exercise.last.date}{exercise.timed ? '' : ' · kg'}</span>
-		{:else}<span class="muted">Not logged yet</span>{/if}
-	</dd>
 </dl>
+
+<!-- Round 5: the last three Sessions, newest first; the rest on the History page. -->
+<div class="label recent">Recent{unit ? ' · kg × reps' : ''}</div>
+{#if logged.length}
+	{#each logged.slice(0, 3) as l (l.date)}
+		<div class="session">
+			<span class="date">{l.date}</span>
+			<span class="sets">{l.sets.join('  ')}</span>
+		</div>
+	{/each}
+	<a class="all" href={resolve('/exercises/[id]/history', { id: exercise.id })}>
+		All {logged.length} Sessions ›
+	</a>
+{:else}
+	<p class="muted none">Not logged yet</p>
+{/if}
 
 {#if !exercise.archived}
 	<div class="actions">
@@ -86,9 +98,33 @@
 		margin: 4px 0 0;
 		font-size: 17px;
 	}
-	.num {
-		font: 600 16px var(--font-num);
+	.recent {
+		margin-top: 28px;
+	}
+	.session {
+		display: flex;
+		gap: 16px;
+		align-items: baseline;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.date {
+		flex: 0 0 52px;
+		font: 13px var(--font-num);
+		color: var(--muted);
+	}
+	.sets {
+		font: 600 15px var(--font-num);
+		white-space: pre-wrap;
+	}
+	.all {
 		display: block;
+		padding: 12px 0 0;
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.none {
+		margin: 8px 0 0;
 	}
 	.muted {
 		color: var(--muted);

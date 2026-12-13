@@ -34,7 +34,10 @@
 	});
 
 	const clash = $derived(name.trim() ? sameName(name, exercise?.id) : undefined);
-	const close = $derived(clash ? [] : closeMatches(name, exercise?.id));
+	// Round 5: "Already have it?" only helps when adding; a rename keeps the clash check only.
+	const close = $derived(clash || exercise ? [] : closeMatches(name));
+	// Round 5: once Sets are logged, how they are logged is fixed; old Sets would not fit.
+	const locked = $derived(!!exercise?.last);
 	// Round 3: a primary Muscle is required, so every Exercise sits in a Muscle Group.
 	const ok = $derived(name.trim().length > 0 && !clash && !!primary);
 
@@ -112,12 +115,19 @@
 			{/if}
 
 			<div class="label">Logged as</div>
-			<div class="seg" role="group" aria-label="Logged as">
-				<button type="button" class:on={!timed} onclick={() => (timed = false)}>
-					Weight × reps
-				</button>
-				<button type="button" class:on={timed} onclick={() => (timed = true)}>Seconds held</button>
-			</div>
+			{#if locked}
+				<p class="fixed">
+					{timed ? 'Seconds held' : 'Weight × reps'}
+					<span>Fixed: Sets are already logged this way. To log it another way, add a new Exercise.</span>
+				</p>
+			{:else}
+				<div class="seg" role="group" aria-label="Logged as">
+					<button type="button" class:on={!timed} onclick={() => (timed = false)}>
+						Weight × reps
+					</button>
+					<button type="button" class:on={timed} onclick={() => (timed = true)}>Seconds held</button>
+				</div>
+			{/if}
 
 			<div class="rows">
 				<button type="button" class="pick" onclick={() => (picking = 'primary')}>
@@ -136,6 +146,16 @@
 </Sheet>
 
 <style>
+	.fixed {
+		margin: 6px 0 0;
+		font-size: 17px;
+	}
+	.fixed span {
+		display: block;
+		margin-top: 4px;
+		font-size: 13px;
+		color: var(--muted);
+	}
 	.body {
 		max-height: 78dvh;
 		overflow-y: auto;

@@ -223,3 +223,36 @@ export function remove(e: Exercise): void {
 
 /** Which variant the list page is showing. Kept here so the Exercise page can follow it. */
 export const proto = $state({ variant: 'D' });
+
+/** Round 5, sample only: one past Session's Sets of an Exercise, newest first. */
+export type Logged = { date: string; sets: string[] };
+
+/** Sample only: makes up weekly past Sessions that lead to `last`, a little lighter each week back. */
+export function historyOf(e: Exercise): Logged[] {
+	if (!e.last) return [];
+	const sets = e.last.sets.split(' · ');
+	const start = new Date(`${e.last.date} 2026`);
+	const count = 3 + (Number(e.id.slice(1)) % 6);
+	return Array.from({ length: count }, (_, k) => {
+		const d = new Date(start);
+		d.setDate(d.getDate() - 7 * k);
+		return {
+			date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+			sets: sets.map((s) => older(s, k))
+		};
+	});
+}
+
+function older(set: string, k: number): string {
+	const back = Math.ceil(k / 2);
+	const weighted = set.match(/^(−?[\d.]+) × (\d+)$/);
+	if (weighted) {
+		const w = Number(weighted[1].replace('−', '-'));
+		const step = Math.abs(w) >= 40 ? 2.5 : 1;
+		const reps = Number(weighted[2]) + (k % 2);
+		return `${String(w - step * back).replace('-', '−')} × ${reps}`;
+	}
+	const secs = set.match(/^(\d+) s$/);
+	if (secs) return `${Math.max(10, Number(secs[1]) - 5 * k)} s`;
+	return String(Math.max(3, Number(set) - back));
+}

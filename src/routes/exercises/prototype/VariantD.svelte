@@ -21,6 +21,9 @@
 		type Group
 	} from './data.svelte.js';
 
+	// Round 5: variant E hides the Muscle names under each Muscle Group, to compare.
+	let { names = true }: { names?: boolean } = $props();
+
 	let query = $state('');
 	const level = $derived(page.url.searchParams.get('group') ?? '');
 
@@ -80,7 +83,7 @@
 				{#each groups as g (g)}
 					<button onclick={() => open(g)}>
 						<span class="g">{g}<span class="n">{countIn(g)}</span></span>
-						<span class="ms">{muscles[g].join(' · ')}</span>
+						{#if names}<span class="ms">{muscles[g].join(' · ')}</span>{/if}
 					</button>
 				{/each}
 			</div>

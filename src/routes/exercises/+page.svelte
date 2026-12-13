@@ -21,7 +21,8 @@
 		{ key: 'A', name: 'Search + chips' },
 		{ key: 'B', name: 'Muscle Groups first' },
 		{ key: 'C', name: 'One field at the thumb' },
-		{ key: 'D', name: 'C + Muscle Groups' }
+		{ key: 'D', name: 'C + Muscle Groups' },
+		{ key: 'E', name: 'D without Muscle names' }
 	];
 	const variant = $derived(page.url.searchParams.get('variant') ?? proto.variant);
 	$effect(() => {
@@ -51,7 +52,7 @@
 </script>
 
 {#if variant === 'A'}<VariantA />{:else if variant === 'B'}<VariantB
-	/>{:else if variant === 'C'}<VariantC />{:else}<VariantD />{/if}
+	/>{:else if variant === 'C'}<VariantC />{:else}<VariantD names={variant !== 'E'} />{/if}
 
 {#if openSheetName() === 'proto-add'}
 	<ExerciseForm draftName={lib.draftName} onsaved={added} onopen={open} />

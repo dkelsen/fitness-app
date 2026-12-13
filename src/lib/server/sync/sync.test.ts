@@ -1,6 +1,4 @@
 // POST /api/sync on PGlite, with a real Better Auth sign-in through the fake Google.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -11,12 +9,8 @@ import type { Change, LoggedChange, SyncRequest, SyncResponse } from '../../sync
 import { createAuth, type Auth } from '../auth/auth.js';
 import { redirectGoogleApis } from '../auth/google.js';
 import { createTestDb, type TestDb } from '../db/pglite.js';
+import { RESTORE_NUMBER_SQL } from '../../testing/restore-number.js';
 import { createSyncHandler } from './sync.js';
-
-/** The SQL that scripts/restore.sh runs after pg_restore to raise the restore number. */
-const RESTORE_NUMBER_SQL = /^RESTORE_NUMBER_SQL="(.+)"$/m.exec(
-	readFileSync(resolve(import.meta.dirname, '../../../../scripts/restore.sh'), 'utf8')
-)?.[1] as string;
 
 const ORIGIN = 'http://localhost';
 const OWNER_EMAIL = 'owner@example.com';

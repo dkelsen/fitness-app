@@ -19,6 +19,7 @@ import { createTestDb, type TestDb } from '../server/db/pglite.js';
 import { createSyncHandler } from '../server/sync/sync.js';
 import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
 import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
+import { RESTORE_NUMBER_SQL } from './restore-number.js';
 
 // Each Device gets its own IndexedDB below. Dexie's live queries also need a global one,
 // or they never run: Node has none, a browser always has one.
@@ -58,11 +59,27 @@ export interface SyncWorld {
 	 * `allowedEmail` sets ALLOWED_EMAIL for these requests (default: the Owner's).
 	 */
 	fetchAs(cookie: string, options?: { allowedEmail?: string }): Fetch;
+	/** Notes where the server's change log is now, like a nightly backup. */
+	backup(): Promise<Backup>;
+	/**
+	 * Puts the server back to `backup`, like scripts/restore.sh: the changes that came
+	 * later are gone, the next `seq` is the one after the backup's, and the restore number
+	 * goes up by one (with the script's own SQL).
+	 */
+	restore(backup: Backup): Promise<void>;
 	/** The Owner's Auth Session cookie. */
 	ownerCookie: string;
 	/** A `fetch` as the Owner, signed in: the default of `device()`. */
 	ownerFetch: Fetch;
 	close(): Promise<void>;
+}
+
+/** The server's change log at the time of a backup. */
+export interface Backup {
+	/** The last `seq` in the log. */
+	seq: number;
+	/** The state of the `seq` sequence, as pg_dump saves it. */
+	sequence: { last_value: number; is_called: boolean };
 }
 
 /** One request to the server and its answer, as JSON. */
@@ -161,6 +178,29 @@ export async function createSyncWorld(
 			if (!indexedDB) throw new Error('Not a Device of this world');
 			device.close();
 			return open(indexedDB, deviceOptions);
+		},
+		async backup() {
+			const client = testDb.client;
+			const [log] = (
+				await client.query<{ seq: number }>(
+					'select coalesce(max(seq), 0)::int as seq from change_log'
+				)
+			).rows;
+			const [sequence] = (
+				await client.query<Backup['sequence']>(
+					'select last_value::int, is_called from change_log_seq_seq'
+				)
+			).rows;
+			return { seq: log.seq, sequence };
+		},
+		async restore(backup) {
+			const client = testDb.client;
+			await client.query('delete from change_log where seq > $1', [backup.seq]);
+			await client.query("select setval('change_log_seq_seq', $1, $2)", [
+				backup.sequence.last_value,
+				backup.sequence.is_called
+			]);
+			await client.query(RESTORE_NUMBER_SQL);
 		},
 		async close() {
 			for (const store of stores) store.close();

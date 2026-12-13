@@ -36,6 +36,8 @@ export interface Meta {
 	lastSeq: number;
 	/** The largest clock this Device has seen or made. */
 	clock: string;
+	/** The server's restore number at the last sync. A new one means a backup restore. */
+	restoreNumber: number;
 	/** When the last sync ended, in ms. */
 	lastSyncedAt: number;
 	/** The app version the record tables were built with. */

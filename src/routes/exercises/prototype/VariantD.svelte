@@ -149,8 +149,7 @@
 	.big button {
 		flex-direction: column;
 		align-items: stretch !important;
-		padding: 10px 0;
-		border-bottom: 1px solid var(--line);
+		padding: 7px 0;
 	}
 	.g {
 		display: flex;
@@ -192,7 +191,9 @@
 		color: var(--muted);
 	}
 	.small {
-		margin-top: 14px;
+		margin-top: 16px;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
 	}
 	.small button {
 		font-size: 20px;

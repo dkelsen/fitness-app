@@ -47,15 +47,20 @@ a {
 	font-weight: 700;
 	letter-spacing: -0.02em;
 	line-height: 1.05;
-	/* PROTOTYPE (#10): more room between eyebrow, title and the line under it. */
-	margin: 10px 0 12px;
+	/* PROTOTYPE (#10): eyebrow, title and lead sit tight as one header group;
+	   the space goes after the group, before the content. */
+	margin: 4px 0 28px;
+}
+
+.title:has(+ .lead) {
+	margin-bottom: 6px;
 }
 
 /* The muted line under a page title. */
 .lead {
 	color: var(--muted);
 	line-height: 1.5;
-	margin: 0 0 24px;
+	margin: 0 0 28px;
 }
 
 /* Hidden on screen, read by screen readers. */

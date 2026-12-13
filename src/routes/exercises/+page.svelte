@@ -1,6 +1,6 @@
 <!--
 	PROTOTYPE (issue #10), throwaway: three variants of the Exercise library, switched with
-	?variant=A|B|C. Data is in-memory sample data (prototype/data.svelte.ts); a reload resets it.
+	?variant=A|B|C|D (D, round 2, is the default). Data is in-memory sample data (prototype/data.svelte.ts); a reload resets it.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
@@ -12,6 +12,7 @@
 	import VariantA from './prototype/VariantA.svelte';
 	import VariantB from './prototype/VariantB.svelte';
 	import VariantC from './prototype/VariantC.svelte';
+	import VariantD from './prototype/VariantD.svelte';
 	import ExerciseForm from './prototype/ExerciseForm.svelte';
 	import ExerciseDetail from './prototype/ExerciseDetail.svelte';
 	import { find, lib, proto, type Exercise } from './prototype/data.svelte.js';
@@ -19,7 +20,8 @@
 	const variants = [
 		{ key: 'A', name: 'Search + chips' },
 		{ key: 'B', name: 'Muscle Groups first' },
-		{ key: 'C', name: 'One field at the thumb' }
+		{ key: 'C', name: 'One field at the thumb' },
+		{ key: 'D', name: 'Round 2: C + Muscle Groups' }
 	];
 	const variant = $derived(page.url.searchParams.get('variant') ?? proto.variant);
 	$effect(() => {
@@ -38,9 +40,9 @@
 		}
 	}
 	async function added(e: Exercise) {
-		lib.highlight = e.id;
 		await closeSheet();
-		document.querySelector('.hl')?.scrollIntoView({ block: 'center' });
+		// The new Exercise's page confirms it exists, and is where its Muscles get added.
+		if (variant !== 'B') await goto(resolve('/exercises/[id]', { id: e.id }));
 	}
 	async function edit() {
 		await closeSheet();
@@ -48,7 +50,8 @@
 	}
 </script>
 
-{#if variant === 'B'}<VariantB />{:else if variant === 'C'}<VariantC />{:else}<VariantA />{/if}
+{#if variant === 'A'}<VariantA />{:else if variant === 'B'}<VariantB
+	/>{:else if variant === 'C'}<VariantC />{:else}<VariantD />{/if}
 
 {#if openSheetName() === 'proto-add'}
 	<ExerciseForm draftName={lib.draftName} onsaved={added} onopen={open} />

@@ -1,6 +1,7 @@
 <!--
-	PROTOTYPE. What one Exercise shows: its Muscles, how it is measured, the last Sets and the
-	Workout Days that use it. Actions: Edit, and Delete (unused) or Archive (used).
+	PROTOTYPE. What one Exercise shows: its Muscles, how a Set of it is logged, and the last
+	Sets. Actions: Edit, and Delete (unused) or Archive (used). An archived Exercise can only
+	be restored; edit it after restoring.
 -->
 <script lang="ts">
 	import { groupOf, isUsed, remove, type Exercise } from './data.svelte.js';
@@ -30,24 +31,25 @@
 
 {#if exercise.archived}
 	<div class="banner">
-		Archived: hidden when picking Exercises. Past Sessions still show it.
+		Archived: hidden when picking Exercises. Past Sessions still show it. Restore it to edit it or
+		use it again.
 		<button onclick={() => (exercise.archived = false)}>Restore</button>
 	</div>
 {/if}
 
 <dl>
-	<dt class="label">Primary</dt>
+	<dt class="label">Primary muscle</dt>
 	<dd>
 		{#if exercise.primary}{exercise.primary}{:else}<button class="add" onclick={onedit}>
 				+ Add Muscles
 			</button>{/if}
 	</dd>
 	{#if exercise.secondary.length}
-		<dt class="label">Also works</dt>
+		<dt class="label">Secondary muscle(s)</dt>
 		<dd>{exercise.secondary.join(' · ')}</dd>
 	{/if}
-	<dt class="label">Measured in</dt>
-	<dd>{exercise.timed ? 'Seconds held' : 'Reps, with optional weight'}</dd>
+	<dt class="label">Logged as</dt>
+	<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 	<dt class="label">Last time</dt>
 	<dd>
 		{#if exercise.last}
@@ -55,22 +57,18 @@
 			<span class="muted">{exercise.last.date}{exercise.timed ? '' : ' · kg'}</span>
 		{:else}<span class="muted">Not logged yet</span>{/if}
 	</dd>
-	<dt class="label">In your Program</dt>
-	<dd>
-		{#each exercise.usedIn as day (day)}<div>{day}</div>{:else}<span class="muted">
-				Not in a Workout Day
-			</span>{/each}
-	</dd>
 </dl>
 
-<div class="actions">
-	<button class="edit" onclick={onedit}>Edit</button>
-	{#if !used}
-		<button class="quiet" onclick={del}>Delete</button>
-	{:else if !exercise.archived}
-		<button class="quiet" onclick={() => (exercise.archived = true)}>Archive</button>
-	{/if}
-</div>
+{#if !exercise.archived}
+	<div class="actions">
+		<button class="edit" onclick={onedit}>Edit</button>
+		{#if !used}
+			<button class="quiet" onclick={del}>Delete</button>
+		{:else}
+			<button class="quiet" onclick={() => (exercise.archived = true)}>Archive</button>
+		{/if}
+	</div>
+{/if}
 {#if used && !exercise.archived}
 	<p class="muted small">
 		Used in a Program or a past Session, so it can be archived but not deleted.

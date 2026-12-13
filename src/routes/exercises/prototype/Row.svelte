@@ -1,7 +1,7 @@
 <!-- PROTOTYPE. One Exercise in a list: name, and its primary Muscle on the right. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { lib, type Exercise } from './data.svelte.js';
+	import { type Exercise } from './data.svelte.js';
 
 	let {
 		exercise,
@@ -26,21 +26,11 @@
 {/snippet}
 
 {#if onpick}
-	<button
-		class="row"
-		class:dim
-		class:hl={lib.highlight === exercise.id}
-		onclick={() => onpick(exercise)}
-	>
+	<button class="row" class:dim onclick={() => onpick(exercise)}>
 		{@render body()}
 	</button>
 {:else}
-	<a
-		class="row"
-		class:dim
-		class:hl={lib.highlight === exercise.id}
-		href={resolve('/exercises/[id]', { id: exercise.id })}
-	>
+	<a class="row" class:dim href={resolve('/exercises/[id]', { id: exercise.id })}>
 		{@render body()}
 	</a>
 {/if}

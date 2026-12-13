@@ -1,6 +1,7 @@
 <!--
-	PROTOTYPE. Add or edit an Exercise. Only the name is needed; Muscles are optional and
-	folded away for a quick add. Close matches show while typing; a same name (any case) blocks.
+	PROTOTYPE. Add or edit an Exercise. Only the name is needed; Muscles are optional. Close
+	matches show while typing; a same name (any case) blocks. Each Muscle row opens a grouped
+	list inside the sheet (in the real app, a step that back closes).
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -24,13 +25,12 @@
 	let timed = $state(false);
 	let primary = $state<string | undefined>(undefined);
 	let secondary = $state<string[]>([]);
-	let showMuscles = $state(false);
+	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
 	$effect.pre(() => {
 		name = exercise?.name ?? draftName;
 		timed = exercise?.timed ?? false;
 		primary = exercise?.primary;
 		secondary = [...(exercise?.secondary ?? [])];
-		showMuscles = !!exercise;
 	});
 
 	const clash = $derived(name.trim() ? sameName(name, exercise?.id) : undefined);
@@ -41,6 +41,7 @@
 		if (as === 'primary') {
 			primary = primary === m ? undefined : m;
 			secondary = secondary.filter((s) => s !== m);
+			picking = undefined;
 		} else if (m !== primary) {
 			secondary = secondary.includes(m) ? secondary.filter((s) => s !== m) : [...secondary, m];
 		}
@@ -54,70 +55,83 @@
 </script>
 
 <Sheet label={exercise ? 'Edit Exercise' : 'New Exercise'}>
-	<form class="body" onsubmit={submit}>
-		<div class="label">{exercise ? 'Edit Exercise' : 'New Exercise'}</div>
-		<input
-			class="name"
-			bind:value={name}
-			placeholder="Name, e.g. Belt Squat"
-			autocomplete="off"
-			{@attach (el) => {
-				if (!exercise) setTimeout(() => el.focus(), 50);
-			}}
-		/>
-
-		{#if clash}
-			<p class="warn">
-				You already have <button type="button" onclick={() => onopen(clash)}>
-					{clash.name}
-				</button>{clash.archived ? ' (archived)' : ''}. Names must be unique.
-			</p>
-		{:else if close.length}
-			<div class="close">
-				<div class="label">Already have it?</div>
-				{#each close as c (c.id)}
-					<button type="button" onclick={() => onopen(c)}>
-						{c.name}<span>{c.archived ? 'ARCHIVED' : (c.primary ?? '')}</span>
-					</button>
+	{#if picking}
+		<div class="body">
+			<div class="label">
+				{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
+			</div>
+			<div class="list">
+				{#each groups as g (g)}
+					<div class="label grp">{g}</div>
+					{#each muscles[g] as m (m)}
+						{@const on = picking === 'primary' ? primary === m : secondary.includes(m)}
+						{@const off = picking === 'secondary' && primary === m}
+						<button
+							type="button"
+							class="m"
+							class:on
+							disabled={off}
+							onclick={() => tapMuscle(m, picking!)}
+						>
+							{m}<span>{off ? 'PRIMARY' : on ? '✓' : ''}</span>
+						</button>
+					{/each}
 				{/each}
 			</div>
-		{/if}
-
-		<div class="seg" role="group" aria-label="Measured in">
-			<button type="button" class:on={!timed} onclick={() => (timed = false)}>Reps</button>
-			<button type="button" class:on={timed} onclick={() => (timed = true)}>Seconds held</button>
+			<button type="button" class="save" onclick={() => (picking = undefined)}>Done</button>
 		</div>
+	{:else}
+		<form class="body" onsubmit={submit}>
+			<div class="label">{exercise ? 'Edit Exercise' : 'New Exercise'}</div>
+			<input
+				class="name"
+				bind:value={name}
+				placeholder="Name, e.g. Belt Squat"
+				autocomplete="off"
+				{@attach (el) => {
+					if (!exercise) setTimeout(() => el.focus(), 50);
+				}}
+			/>
 
-		{#if !showMuscles}
-			<button type="button" class="more" onclick={() => (showMuscles = true)}>
-				+ Muscles <span>optional</span>
-			</button>
-		{:else}
-			{#each ['primary', 'secondary'] as const as as (as)}
-				<div class="label mlabel">
-					{as === 'primary' ? 'Primary muscle · one' : 'Also works · any'}
+			{#if clash}
+				<p class="warn">
+					You already have <button type="button" onclick={() => onopen(clash)}>
+						{clash.name}
+					</button>{clash.archived ? ' (archived)' : ''}. Names must be unique.
+				</p>
+			{:else if close.length}
+				<div class="close">
+					<div class="label">Already have it?</div>
+					{#each close as c (c.id)}
+						<button type="button" onclick={() => onopen(c)}>
+							{c.name}<span>{c.archived ? 'ARCHIVED' : (c.primary ?? '')}</span>
+						</button>
+					{/each}
 				</div>
-				{#each groups as g (g)}
-					<div class="chips">
-						<span class="g">{g}</span>
-						{#each muscles[g] as m (m)}
-							<button
-								type="button"
-								class="chip"
-								class:on={as === 'primary' ? primary === m : secondary.includes(m)}
-								disabled={as === 'secondary' && primary === m}
-								onclick={() => tapMuscle(m, as)}
-							>
-								{m}
-							</button>
-						{/each}
-					</div>
-				{/each}
-			{/each}
-		{/if}
+			{/if}
 
-		<button class="save" disabled={!ok}>{exercise ? 'Save' : 'Add Exercise'}</button>
-	</form>
+			<div class="label">Logged as</div>
+			<div class="seg" role="group" aria-label="Logged as">
+				<button type="button" class:on={!timed} onclick={() => (timed = false)}>
+					Weight × reps
+				</button>
+				<button type="button" class:on={timed} onclick={() => (timed = true)}>Seconds held</button>
+			</div>
+
+			<div class="rows">
+				<button type="button" class="pick" onclick={() => (picking = 'primary')}>
+					<span class="label">Primary muscle</span>
+					<span class:none={!primary}>{primary ?? 'None'} ›</span>
+				</button>
+				<button type="button" class="pick" onclick={() => (picking = 'secondary')}>
+					<span class="label">Secondary muscle(s)</span>
+					<span class:none={!secondary.length}>{secondary.join(', ') || 'None'} ›</span>
+				</button>
+			</div>
+
+			<button class="save" disabled={!ok}>{exercise ? 'Save' : 'Add Exercise'}</button>
+		</form>
+	{/if}
 </Sheet>
 
 <style>
@@ -210,6 +224,50 @@
 	}
 	.chip:disabled {
 		opacity: 0.3;
+	}
+	.rows {
+		border-top: 1px solid var(--line);
+	}
+	.pick {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		width: 100%;
+		padding: 14px 0;
+		border-bottom: 1px solid var(--line);
+		text-align: right;
+	}
+	.pick .label {
+		flex: none;
+	}
+	.none {
+		color: var(--dim);
+	}
+	.list {
+		overflow-y: auto;
+	}
+	.grp {
+		margin: 14px 0 2px;
+		color: var(--dim);
+	}
+	.m {
+		display: flex;
+		justify-content: space-between;
+		width: 100%;
+		padding: 11px 0;
+		border-bottom: 1px solid var(--line);
+		font-size: 17px;
+		text-align: left;
+	}
+	.m.on {
+		color: var(--accent);
+	}
+	.m:disabled {
+		color: var(--dim);
+	}
+	.m span {
+		font: 12px var(--font-num);
 	}
 	.save {
 		margin-top: 6px;

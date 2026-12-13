@@ -28,6 +28,8 @@ export type Exercise = {
 	secondary: string[];
 	timed: boolean;
 	archived: boolean;
+	/** Added by the Owner, not part of the starter set. Only used to filter. */
+	custom: boolean;
 	/** Sample only: Workout Days that use it. */
 	usedIn: string[];
 	/** Sample only: the last Sets logged, as text. */
@@ -48,6 +50,7 @@ function ex(
 		secondary,
 		timed: false,
 		archived: false,
+		custom: false,
 		usedIn: [],
 		...more
 	};
@@ -146,7 +149,12 @@ const seed: Exercise[] = [
 	ex('Side Plank', 'Obliques', ['Abs'], { timed: true }),
 	ex('Dead Hang', 'Forearms', ['Lats'], { timed: true }),
 	// A quick-added Exercise: a name only, no Muscles yet.
-	ex('Belt Squat', '', [], { primary: undefined })
+	ex('Belt Squat', '', [], { primary: undefined, custom: true }),
+	ex('Pendulum Squat', 'Quads', ['Glutes'], {
+		custom: true,
+		usedIn: [lowerB],
+		last: { date: '3 Dec', sets: '70 × 10 · 70 × 9 · 70 × 9' }
+	})
 ];
 
 export const lib = $state({ exercises: seed, selected: '', draftName: '', highlight: '' });
@@ -191,13 +199,16 @@ export function sameName(name: string, excludeId = ''): Exercise | undefined {
 	return lib.exercises.find((e) => e.id !== excludeId && e.name.toLowerCase() === k);
 }
 
-export function save(e: Omit<Exercise, 'id' | 'usedIn' | 'archived'>, id?: string): Exercise {
+export function save(
+	e: Omit<Exercise, 'id' | 'usedIn' | 'archived' | 'custom'>,
+	id?: string
+): Exercise {
 	const existing = id ? find(id) : undefined;
 	if (existing) {
 		Object.assign(existing, e);
 		return existing;
 	}
-	const created: Exercise = { ...e, id: `new${++n}`, usedIn: [], archived: false };
+	const created: Exercise = { ...e, id: `new${++n}`, usedIn: [], archived: false, custom: true };
 	lib.exercises.push(created);
 	return created;
 }
@@ -212,4 +223,4 @@ export function remove(e: Exercise): void {
 }
 
 /** Which variant the list page is showing. Kept here so the Exercise page can follow it. */
-export const proto = $state({ variant: 'A' });
+export const proto = $state({ variant: 'D' });

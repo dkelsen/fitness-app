@@ -1,46 +1,122 @@
 // Large outboxes and large logs: sync goes in rounds, and saves its progress after each.
-// Its own world, so the other test files' changes don't change the page counts here.
+// Each describe has its own world, so the page counts don't depend on other tests.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import type { Store } from './store.js';
 import { newId } from './uuid.js';
 
-const note = { name: 'note', fields: ['text', 'pinned'] };
+// Ten fields, so each write makes ten changes and a big log is quick to write.
+const FIELDS = Array.from({ length: 10 }, (_, i) => `f${i}`);
+const row = { name: 'row', fields: FIELDS };
 
-let world: SyncWorld;
+// Writing and syncing thousands of changes on fake-indexeddb takes seconds.
+const SLOW = 30_000;
 
-beforeAll(async () => {
-	world = await createSyncWorld({ recordTypes: [note] });
-});
-
-afterAll(async () => {
-	await world?.close();
-});
-
-/** Writes `count` notes on `device`, two changes each. Returns their ids. */
-async function writeNotes(device: Store, count: number, label: string): Promise<string[]> {
+/** Writes `count` rows on `device`, ten changes each. Returns their ids. */
+async function writeRows(device: Store, count: number, label: string): Promise<string[]> {
 	const ids = Array.from({ length: count }, () => newId());
 	for (const [i, id] of ids.entries()) {
-		await device.write('note', id, { text: `${label} ${i}`, pinned: i % 2 === 0 });
+		await device.write('row', id, Object.fromEntries(FIELDS.map((f) => [f, `${label} ${i} ${f}`])));
 	}
 	return ids;
 }
 
+/** Whether `device` shows every row in `ids` with all its fields as `writeRows` wrote them. */
+async function showsAll(device: Store, ids: string[], label: string) {
+	const shown = new Map((await device.read('row')).map((r) => [r.id, r]));
+	return ids.every((id, i) => FIELDS.every((f) => shown.get(id)?.[f] === `${label} ${i} ${f}`));
+}
+
 describe('sync in rounds', () => {
-	it('sends an outbox of more than 500 changes in several requests', async () => {
-		const sent = recording(world.ownerFetch);
-		const phone = await world.device({ fetch: sent.fetch });
-		const laptop = await world.device();
-		const ids = await writeNotes(phone, 600, 'outbox');
+	let world: SyncWorld;
 
-		await phone.sync();
-		await laptop.sync();
-
-		expect(sent.exchanges.map((e) => e.request.changes.length)).toEqual([500, 500, 200]);
-		const onLaptop = new Map((await laptop.read('note')).map((r) => [r.id, r.text]));
-		expect(ids.map((id) => onLaptop.get(id))).toEqual(ids.map((_, i) => `outbox ${i}`));
-		// Everything went up: the next sync sends nothing.
-		await phone.sync();
-		expect(sent.exchanges.at(-1)?.request.changes).toEqual([]);
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [row] });
 	});
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
+	it(
+		'sends an outbox of more than 500 changes in several requests',
+		async () => {
+			const sent = recording(world.ownerFetch);
+			const phone = await world.device({ fetch: sent.fetch });
+			const laptop = await world.device();
+			const ids = await writeRows(phone, 120, 'outbox');
+
+			await phone.sync();
+			await laptop.sync();
+
+			expect(sent.exchanges.map((e) => e.request.changes.length)).toEqual([500, 500, 200]);
+			expect(await showsAll(laptop, ids, 'outbox')).toBe(true);
+			// Everything went up: the next sync sends nothing.
+			await phone.sync();
+			expect(sent.exchanges.at(-1)?.request.changes).toEqual([]);
+		},
+		SLOW
+	);
+});
+
+describe('catch-up in pages', () => {
+	let world: SyncWorld;
+	/** The rows the first Device wrote and synced: 3500 changes on the server. */
+	let logged: string[];
+
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [row] });
+		const phone = await world.device();
+		logged = await writeRows(phone, 350, 'logged');
+		await phone.sync();
+	}, SLOW);
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
+	it(
+		'catches a new Device up on a few thousand changes in pages',
+		async () => {
+			const pulled = recording(world.ownerFetch);
+			const laptop = await world.device({ fetch: pulled.fetch });
+
+			await laptop.sync();
+
+			const pages = pulled.exchanges.map((e) => e.response!);
+			expect(pages.map((p) => p.changes.length)).toEqual([1000, 1000, 1000, 500]);
+			expect(pages.map((p) => p.more)).toEqual([true, true, true, false]);
+			expect(pulled.exchanges.map((e) => e.request.since)).toEqual([
+				0,
+				...pages.slice(0, -1).map((p) => p.nextSeq)
+			]);
+			expect(await showsAll(laptop, logged, 'logged')).toBe(true);
+		},
+		SLOW
+	);
+
+	it(
+		'continues a catch-up stopped part way from the saved seq',
+		async () => {
+			let requests = 0;
+			const pulled = recording(async (input, init) => {
+				requests += 1;
+				// The connection drops at the third request.
+				if (requests === 3) throw new TypeError('The connection dropped');
+				return world.ownerFetch(input, init);
+			});
+			const laptop = await world.device({ fetch: pulled.fetch });
+
+			await expect(laptop.sync()).rejects.toThrow('The connection dropped');
+			const beforeStop = pulled.exchanges.map((e) => e.response!);
+			expect(await showsAll(laptop, logged, 'logged')).toBe(false);
+			await laptop.sync();
+
+			expect(beforeStop).toHaveLength(2);
+			expect(beforeStop[1].nextSeq).toBeGreaterThan(beforeStop[0].nextSeq);
+			expect(pulled.exchanges[2].request.since).toBe(beforeStop[1].nextSeq);
+			expect(await showsAll(laptop, logged, 'logged')).toBe(true);
+		},
+		SLOW
+	);
 });

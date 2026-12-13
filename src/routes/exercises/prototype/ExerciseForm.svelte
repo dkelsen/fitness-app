@@ -99,9 +99,7 @@
 
 			{#if clash}
 				<p class="warn">
-					You already have <button type="button" onclick={() => onopen(clash)}>
-						{clash.name}
-					</button>{clash.archived ? ' (archived)' : ''}. Names must be unique.
+					Another Exercise already has this name. Names must be unique.
 				</p>
 			{:else if close.length}
 				<div class="close">
@@ -114,13 +112,9 @@
 				</div>
 			{/if}
 
-			<div class="label">Logged as</div>
-			{#if locked}
-				<p class="fixed">
-					{timed ? 'Seconds held' : 'Weight × reps'}
-					<span>Fixed: Sets are already logged this way. To log it another way, add a new Exercise.</span>
-				</p>
-			{:else}
+			<!-- Round 6: once Sets are logged, "Logged as" is fixed and not shown at all. -->
+			{#if !locked}
+				<div class="label">Logged as</div>
 				<div class="seg" role="group" aria-label="Logged as">
 					<button type="button" class:on={!timed} onclick={() => (timed = false)}>
 						Weight × reps
@@ -146,16 +140,6 @@
 </Sheet>
 
 <style>
-	.fixed {
-		margin: 6px 0 0;
-		font-size: 17px;
-	}
-	.fixed span {
-		display: block;
-		margin-top: 4px;
-		font-size: 13px;
-		color: var(--muted);
-	}
 	.body {
 		max-height: 78dvh;
 		overflow-y: auto;

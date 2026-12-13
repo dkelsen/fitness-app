@@ -47,12 +47,16 @@ a {
 	font-weight: 700;
 	letter-spacing: -0.02em;
 	line-height: 1.05;
-	/* PROTOTYPE (#10): eyebrow, title and lead sit tight as one header group;
-	   the space goes after the group, before the content. */
+}
+
+/* PROTOTYPE (#10): eyebrow, title and lead sit tight as one header group;
+	   the space goes after the group, before the content. Only page headings (h1), so the
+	   bottom bar's and cards' .title keep their own spacing. */
+h1.title {
 	margin: 4px 0 28px;
 }
 
-.title:has(+ .lead) {
+h1.title:has(+ .lead) {
 	margin-bottom: 6px;
 }
 

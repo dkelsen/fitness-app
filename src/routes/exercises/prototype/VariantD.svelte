@@ -21,8 +21,8 @@
 		type Group
 	} from './data.svelte.js';
 
-	// Round 5: variant E hides the Muscle names under each Muscle Group, to compare.
-	let { names = true }: { names?: boolean } = $props();
+	// Round 6: D hides; variant E shows the Muscle names under each Muscle Group, to compare.
+	let { names = false }: { names?: boolean } = $props();
 
 	let query = $state('');
 	const level = $derived(page.url.searchParams.get('group') ?? '');

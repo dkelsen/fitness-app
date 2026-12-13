@@ -33,7 +33,7 @@ export type Exercise = {
 	/** Sample only: Workout Days that use it. */
 	usedIn: string[];
 	/** Sample only: the last Sets logged, as text. */
-	last?: { date: string; sets: string };
+	last?: { date: string; sets: string; sessions?: number };
 };
 
 let n = 0;
@@ -64,7 +64,7 @@ const lowerB = 'Upper/Lower · Lower B';
 const seed: Exercise[] = [
 	ex('Barbell Bench Press', 'Chest', ['Front delts', 'Triceps'], {
 		usedIn: [upperA],
-		last: { date: '9 Dec', sets: '80 × 8 · 80 × 8 · 80 × 7' }
+		last: { date: '9 Dec', sets: '80 × 8 · 80 × 8 · 80 × 7', sessions: 8 }
 	}),
 	ex('Incline Barbell Bench Press', 'Upper chest', ['Front delts', 'Triceps']),
 	ex('Incline Dumbbell Press', 'Upper chest', ['Front delts', 'Triceps'], {
@@ -144,7 +144,7 @@ const seed: Exercise[] = [
 	ex('Plank', 'Abs', ['Obliques'], {
 		timed: true,
 		usedIn: [lowerB],
-		last: { date: '10 Dec', sets: '60 s · 55 s' }
+		last: { date: '10 Dec', sets: '60 s · 55 s', sessions: 6 }
 	}),
 	ex('Side Plank', 'Obliques', ['Abs'], { timed: true }),
 	ex('Dead Hang', 'Forearms', ['Lats'], { timed: true }),
@@ -232,7 +232,7 @@ export function historyOf(e: Exercise): Logged[] {
 	if (!e.last) return [];
 	const sets = e.last.sets.split(' · ');
 	const start = new Date(`${e.last.date} 2026`);
-	const count = 3 + (Number(e.id.slice(1)) % 6);
+	const count = e.last.sessions ?? 3 + (Number(e.id.slice(1)) % 6);
 	return Array.from({ length: count }, (_, k) => {
 		const d = new Date(start);
 		d.setDate(d.getDate() - 7 * k);

@@ -55,17 +55,17 @@
 	<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 </dl>
 
-<!-- Round 5: the last three Sessions, newest first; the rest on the History page. -->
-<div class="label recent">Recent{unit ? ' · kg × reps' : ''}</div>
+<!-- Round 6: only the last Session, the one that sets today's weights; the rest on the History page. -->
+<div class="label recent">Last time{unit ? ' · kg × reps' : ''}</div>
 {#if logged.length}
-	{#each logged.slice(0, 3) as l (l.date)}
+	{#each logged.slice(0, 1) as l (l.date)}
 		<div class="session">
 			<span class="date">{l.date}</span>
 			<span class="sets">{l.sets.join('  ')}</span>
 		</div>
 	{/each}
 	<a class="all" href={resolve('/exercises/[id]/history', { id: exercise.id })}>
-		All {logged.length} Sessions ›
+		History · {logged.length} Sessions ›
 	</a>
 {:else}
 	<p class="muted none">Not logged yet</p>

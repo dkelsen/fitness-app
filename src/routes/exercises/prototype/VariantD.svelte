@@ -1,6 +1,6 @@
 <!--
 	PROTOTYPE variant D, round 2: C's single "Search or add" field at the thumb, over B's tidy
-	Muscle Groups index. The index lists the groups in large type, then All A–Z, Added by you
+	Muscle Groups index. The index lists the groups in large type, then All Exercises, Added by you
 	and Archived. A group pushes its own level (back returns), listing Exercises under each
 	Muscle. Typing searches every Exercise, archived ones last; when nothing has the typed
 	name, the top row adds it. No separate "New Exercise" button. An Exercise opens as a page.
@@ -36,10 +36,21 @@
 
 	const isGroup = (l: string): l is Group => (groups as string[]).includes(l);
 	const lists: Record<string, { title: string; list: () => typeof live; dim?: boolean }> = {
-		all: { title: 'All A–Z', list: () => live },
+		all: { title: 'All Exercises', list: () => live },
 		mine: { title: 'Added by you', list: () => mine },
 		archived: { title: 'Archived', list: () => archived, dim: true }
 	};
+
+	const plural = (n: number) => `${n} Exercise${n === 1 ? '' : 's'}`;
+	function byLetter(list: typeof live): [string, typeof live][] {
+		const out: [string, typeof live][] = [];
+		for (const e of list) {
+			const l = e.name[0].toUpperCase();
+			if (out.at(-1)?.[0] !== l) out.push([l, []]);
+			out.at(-1)![1].push(e);
+		}
+		return out;
+	}
 
 	function open(l: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
@@ -67,44 +78,53 @@
 			<div class="label">{live.length} Exercises</div>
 			<div class="big">
 				{#each groups as g (g)}
-					<button onclick={() => open(g)}>{g}<span>{countIn(g)}</span></button>
+					<button onclick={() => open(g)}>
+						<span class="g">{g}<span class="n">{countIn(g)}</span></span>
+						<span class="ms">{muscles[g].join(' · ')}</span>
+					</button>
 				{/each}
 			</div>
 			<div class="small">
-				<button onclick={() => open('all')}>All A–Z<span>{live.length}</span></button>
+				<button onclick={() => open('all')}>
+					All Exercises<span class="n">{live.length}</span>
+				</button>
 				{#if mine.length}
-					<button onclick={() => open('mine')}>Added by you<span>{mine.length}</span></button>
+					<button onclick={() => open('mine')}>
+						Added by you<span class="n">{mine.length}</span>
+					</button>
 				{/if}
 				{#if archived.length}
-					<button onclick={() => open('archived')}>Archived<span>{archived.length}</span></button>
+					<button onclick={() => open('archived')}>
+						Archived<span class="n">{archived.length}</span>
+					</button>
 				{/if}
 			</div>
 		{:else if isGroup(level)}
 			<div class="label">Muscle Group</div>
 			<h1 class="title">{level}</h1>
+			<p class="lead">{plural(countIn(level))}</p>
 			{#each muscles[level] as m (m)}
 				{@const own = live.filter((e) => e.primary === m)}
-				{@const also = live.filter(
-					(e) => e.secondary.includes(m) && groupOf(e.primary ?? '') !== level
-				)}
-				<section>
-					<div class="label sec">{m} · {own.length}</div>
-					{#each own as e (e.id)}<Row exercise={e} note="" />{/each}
-					{#if also.length}
-						<details>
-							<summary>{m} as secondary · {also.length}</summary>
-							{#each also as e (e.id)}<Row exercise={e} dim />{/each}
-						</details>
-					{/if}
-				</section>
+				{#if own.length}
+					<section>
+						<div class="label sec">{m} · {own.length}</div>
+						{#each own as e (e.id)}<Row exercise={e} note="" />{/each}
+					</section>
+				{/if}
 			{/each}
 		{:else if lists[level]}
+			{@const list = lists[level].list()}
 			<div class="label">Exercises</div>
 			<h1 class="title">{lists[level].title}</h1>
-			{#if level === 'archived'}
-				<p class="hint">Hidden when picking Exercises. Open one to restore it.</p>
-			{/if}
-			{#each lists[level].list() as e (e.id)}<Row exercise={e} dim={lists[level].dim} />{/each}
+			<p class="lead">
+				{plural(list.length)}{level === 'archived'
+					? '. Hidden when picking Exercises; open one to restore it.'
+					: ''}
+			</p>
+			{#each byLetter(list) as [l, part] (l)}
+				<div class="label sec">{l}</div>
+				{#each part as e (e.id)}<Row exercise={e} dim={lists[level].dim} />{/each}
+			{/each}
 		{/if}
 	</main>
 
@@ -126,6 +146,33 @@
 	.big {
 		margin-top: 8px;
 	}
+	.big button {
+		flex-direction: column;
+		align-items: stretch !important;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.g {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font: inherit;
+		color: var(--ink);
+	}
+	.ms {
+		margin-top: 2px;
+		font: 13px var(--font-ui);
+		letter-spacing: 0;
+		color: var(--muted);
+	}
+	.n {
+		font: 600 14px var(--font-num);
+		color: var(--accent);
+	}
+	.small .n {
+		font-weight: 400;
+		color: var(--muted);
+	}
 	.big button,
 	.small button {
 		display: flex;
@@ -135,10 +182,10 @@
 		text-align: left;
 	}
 	.big button {
-		font-size: 40px;
+		font-size: 34px;
 		font-weight: 700;
 		letter-spacing: -0.03em;
-		line-height: 1.25;
+		line-height: 1.15;
 	}
 	span {
 		font: 13px var(--font-num);
@@ -146,8 +193,6 @@
 	}
 	.small {
 		margin-top: 14px;
-		padding-top: 12px;
-		border-top: 1px solid var(--line);
 	}
 	.small button {
 		font-size: 20px;
@@ -158,12 +203,9 @@
 	.sec {
 		margin-top: 20px;
 	}
-	section .sec {
+	section .sec,
+	main > .sec {
 		color: var(--accent);
-	}
-	.hint {
-		color: var(--muted);
-		margin: 0 0 8px;
 	}
 	.addrow {
 		display: block;
@@ -173,14 +215,6 @@
 		border: 1px dashed var(--accent);
 		border-radius: var(--radius);
 		color: var(--accent);
-	}
-	summary {
-		padding: 10px 0;
-		font: 12px var(--font-num);
-		color: var(--muted);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		cursor: pointer;
 	}
 	.dock {
 		position: sticky;

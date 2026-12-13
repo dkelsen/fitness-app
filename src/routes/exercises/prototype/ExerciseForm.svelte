@@ -1,5 +1,5 @@
 <!--
-	PROTOTYPE. Add or edit an Exercise. Only the name is needed; Muscles are optional. Close
+	PROTOTYPE. Add or edit an Exercise. A name and a primary Muscle are needed; secondary Muscles are optional. Close
 	matches show while typing; a same name (any case) blocks. Each Muscle row opens a grouped
 	list inside the sheet (in the real app, a step that back closes).
 -->
@@ -35,7 +35,8 @@
 
 	const clash = $derived(name.trim() ? sameName(name, exercise?.id) : undefined);
 	const close = $derived(clash ? [] : closeMatches(name, exercise?.id));
-	const ok = $derived(name.trim().length > 0 && !clash);
+	// Round 3: a primary Muscle is required, so every Exercise sits in a Muscle Group.
+	const ok = $derived(name.trim().length > 0 && !clash && !!primary);
 
 	function tapMuscle(m: string, as: 'primary' | 'secondary') {
 		if (as === 'primary') {
@@ -121,7 +122,7 @@
 			<div class="rows">
 				<button type="button" class="pick" onclick={() => (picking = 'primary')}>
 					<span class="label">Primary muscle</span>
-					<span class:none={!primary}>{primary ?? 'None'} ›</span>
+					<span class:need={!primary}>{primary ?? 'Pick one'} ›</span>
 				</button>
 				<button type="button" class="pick" onclick={() => (picking = 'secondary')}>
 					<span class="label">Secondary muscle(s)</span>
@@ -243,6 +244,9 @@
 	}
 	.none {
 		color: var(--dim);
+	}
+	.need {
+		color: var(--accent);
 	}
 	.list {
 		overflow-y: auto;

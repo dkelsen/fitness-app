@@ -148,8 +148,7 @@ const seed: Exercise[] = [
 	}),
 	ex('Side Plank', 'Obliques', ['Abs'], { timed: true }),
 	ex('Dead Hang', 'Forearms', ['Lats'], { timed: true }),
-	// A quick-added Exercise: a name only, no Muscles yet.
-	ex('Belt Squat', '', [], { primary: undefined, custom: true }),
+	ex('Belt Squat', 'Quads', ['Glutes'], { custom: true }),
 	ex('Pendulum Squat', 'Quads', ['Glutes'], {
 		custom: true,
 		usedIn: [lowerB],

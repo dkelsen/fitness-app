@@ -21,7 +21,7 @@
 		{ key: 'A', name: 'Search + chips' },
 		{ key: 'B', name: 'Muscle Groups first' },
 		{ key: 'C', name: 'One field at the thumb' },
-		{ key: 'D', name: 'Round 2: C + Muscle Groups' }
+		{ key: 'D', name: 'C + Muscle Groups' }
 	];
 	const variant = $derived(page.url.searchParams.get('variant') ?? proto.variant);
 	$effect(() => {

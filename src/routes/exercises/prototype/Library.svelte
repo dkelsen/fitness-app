@@ -1,5 +1,5 @@
 <!--
-	PROTOTYPE variant D, round 2: C's single "Search or add" field at the thumb, over B's tidy
+	PROTOTYPE, the Exercise library: one "Search or add" field at the thumb, over a tidy
 	Muscle Groups index. The index lists the groups in large type, then All Exercises, Added by you
 	and Archived. A group pushes its own level (back returns), listing Exercises under each
 	Muscle. Typing searches every Exercise, archived ones last; when nothing has the typed
@@ -20,9 +20,6 @@
 		sameName,
 		type Group
 	} from './data.svelte.js';
-
-	// Round 6: D hides; variant E shows the Muscle names under each Muscle Group, to compare.
-	let { names = false }: { names?: boolean } = $props();
 
 	let query = $state('');
 	const level = $derived(page.url.searchParams.get('group') ?? '');
@@ -57,7 +54,7 @@
 
 	function open(l: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
-		void goto(`?variant=D&group=${l}`);
+		void goto(`?group=${l}`);
 	}
 	function add() {
 		lib.draftName = q;
@@ -83,7 +80,6 @@
 				{#each groups as g (g)}
 					<button onclick={() => open(g)}>
 						<span class="g">{g}<span class="n">{countIn(g)}</span></span>
-						{#if names}<span class="ms">{muscles[g].join(' · ')}</span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -144,7 +140,7 @@
 	}
 	main {
 		flex: 1;
-		padding: 52px 20px 20px;
+		padding: 24px 20px 20px;
 	}
 	.big {
 		margin-top: 8px;
@@ -160,12 +156,6 @@
 		align-items: baseline;
 		font: inherit;
 		color: var(--ink);
-	}
-	.ms {
-		margin-top: 2px;
-		font: 13px var(--font-ui);
-		letter-spacing: 0;
-		color: var(--muted);
 	}
 	.n {
 		font: 600 14px var(--font-num);

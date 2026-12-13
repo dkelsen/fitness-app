@@ -156,7 +156,7 @@ const seed: Exercise[] = [
 	})
 ];
 
-export const lib = $state({ exercises: seed, selected: '', draftName: '', highlight: '' });
+export const lib = $state({ exercises: seed, draftName: '' });
 
 export const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name);
 
@@ -221,5 +221,3 @@ export function remove(e: Exercise): void {
 	lib.exercises = lib.exercises.filter((x) => x.id !== e.id);
 }
 
-/** Which variant the list page is showing. Kept here so the Exercise page can follow it. */
-export const proto = $state({ variant: 'D' });

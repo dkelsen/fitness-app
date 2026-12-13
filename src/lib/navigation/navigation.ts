@@ -22,8 +22,7 @@ import { page } from '$app/state';
 export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
 /** The sheets: the menu, and the sign-out and sign-in denied messages on Settings. */
-export type Sheet =
-	'menu' | 'signout' | 'denied' | 'proto-add' | 'proto-edit' | 'proto-filter' | 'proto-view';
+export type Sheet = 'menu' | 'signout' | 'denied' | 'proto-add' | 'proto-edit';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

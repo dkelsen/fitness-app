@@ -192,4 +192,23 @@ describe('two Devices and one server', () => {
 
 		expect(await noteOn(phone, id)).toEqual({ id, text: 'Bench 5x5' });
 	});
+
+	it('does not move the clock back when a later sync brings only older changes', async () => {
+		const laptop = await world.device({ now: () => 2_000_000_000_000 });
+		const phone = await world.device({ now: () => 1_800_000_000_000 });
+		const tablet = await world.device({ now: () => 1_700_000_000_000 });
+		const id = newId();
+		await laptop.write('note', id, { text: 'from the laptop, clock far ahead' });
+		await laptop.sync();
+		await phone.sync();
+
+		await tablet.write('note', newId(), { text: 'from the tablet, clock behind' });
+		await tablet.sync();
+		await phone.sync();
+		await phone.write('note', id, { text: 'from the phone, written last' });
+		await phone.sync();
+		await laptop.sync();
+
+		expect((await noteOn(laptop, id))?.text).toBe('from the phone, written last');
+	});
 });

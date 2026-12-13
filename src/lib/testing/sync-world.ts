@@ -110,10 +110,14 @@ export async function createSyncWorld(
 
 	function fetchAs(cookie: string, { allowedEmail = OWNER_EMAIL } = {}): Fetch {
 		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail });
-		return (input, init = {}) => {
+		return async (input, init = {}) => {
+			const url = new URL(input, ORIGIN);
+			// Like the app's router: only POST /api/sync reaches the sync handler.
+			if (url.pathname !== '/api/sync' || init.method !== 'POST')
+				return new Response(null, { status: 404 });
 			const headers = new Headers(init.headers);
 			headers.set('cookie', cookie);
-			return handle(new Request(new URL(input, ORIGIN), { ...init, headers }));
+			return handle(new Request(url, { ...init, headers }));
 		};
 	}
 

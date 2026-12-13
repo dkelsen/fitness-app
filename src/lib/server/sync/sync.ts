@@ -1,0 +1,66 @@
+// POST /api/sync: the Device sends its new changes and gets back the changes after `since`.
+// The server knows nothing about the domain: it appends what it gets and returns the log.
+import { asc, gt, sql } from 'drizzle-orm';
+import type { LoggedChange, SyncRequest, SyncResponse } from '../../sync/protocol.js';
+import { isAllowedEmail } from '../auth/allowed-email.js';
+import type { Auth } from '../auth/auth.js';
+import { schema, type Db } from '../db/index.js';
+
+export interface SyncOptions {
+	db: Db;
+	auth: Auth;
+	/** The one account that may sync (ALLOWED_EMAIL). Any capitals. */
+	allowedEmail: string;
+}
+
+const { changeLog } = schema;
+
+// Any constant: it names the lock that appends to the change log take.
+const APPEND_LOCK = 340_001;
+
+export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
+	return async (request: Request): Promise<Response> => {
+		const authSession = await auth.api.getSession({ headers: request.headers });
+		if (!authSession) return new Response(null, { status: 401 });
+		// Checked on every request: an auth session from before ALLOWED_EMAIL changed can't sync.
+		if (!isAllowedEmail(authSession.user.email, allowedEmail))
+			return new Response(null, { status: 403 });
+
+		const { since, changes } = (await request.json()) as SyncRequest;
+
+		if (changes.length > 0) {
+			await db.transaction(async (tx) => {
+				// One append at a time, so the rows commit in `seq` order. Without it, a Device
+				// could read seq 6 while seq 5 is not committed yet, and never see seq 5.
+				await tx.execute(sql`select pg_advisory_xact_lock(${APPEND_LOCK})`);
+				// A change the log already has is skipped, so sending again is safe.
+				await tx
+					.insert(changeLog)
+					.values(changes)
+					.onConflictDoNothing({ target: changeLog.changeId });
+			});
+		}
+
+		const rows: LoggedChange[] = await db
+			.select({
+				seq: changeLog.seq,
+				changeId: changeLog.changeId,
+				deviceId: changeLog.deviceId,
+				recordType: changeLog.recordType,
+				recordId: changeLog.recordId,
+				field: changeLog.field,
+				value: changeLog.value,
+				clock: changeLog.clock
+			})
+			.from(changeLog)
+			.where(gt(changeLog.seq, since))
+			.orderBy(asc(changeLog.seq));
+
+		const body: SyncResponse = {
+			changes: rows,
+			nextSeq: rows.at(-1)?.seq ?? since,
+			more: false
+		};
+		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
+	};
+}

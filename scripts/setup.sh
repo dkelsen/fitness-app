@@ -508,10 +508,16 @@ setup_main_app() {
 	deploy_if_changed
 }
 
+# The settings that only staging gets, never production: they turn on test features.
+# SYNC_CHECK turns on the Sync check page. Add a new staging-only setting here, and to
+# stagingOnly in scripts/setup.test.ts.
+STAGING_ONLY_VARS=("SYNC_CHECK=1")
+
 # setup_staging_app DATABASE_URL PRODUCTION_ENV: the staging copy of the app. It has
-# its own database, domain and auth secret, and the sign-in settings of production
-# (from PRODUCTION_ENV, the environment variables of the production app). It keeps
-# the branch that was deployed to it last. Set STAGING_APP_ID.
+# its own database, domain and auth secret, the sign-in settings of production
+# (from PRODUCTION_ENV, the environment variables of the production app) and the
+# staging-only settings (STAGING_ONLY_VARS). It keeps the branch that was deployed to
+# it last. Set STAGING_APP_ID.
 setup_staging_app() {
 	local database_url=$1 production_env=$2
 	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile keep-branch
@@ -523,6 +529,7 @@ setup_staging_app() {
 		vars+=("$key=$(env_get "$key" "$production_env")")
 	done
 	has_env BETTER_AUTH_SECRET || vars+=("BETTER_AUTH_SECRET=$(openssl rand -base64 32)")
+	vars+=("${STAGING_ONLY_VARS[@]}")
 	save_env "${vars[@]}"
 	deploy_if_changed
 }

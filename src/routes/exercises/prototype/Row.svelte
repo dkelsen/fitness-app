@@ -25,11 +25,11 @@
 {/snippet}
 
 {#if onpick}
-	<button class="row" class:dim onclick={() => onpick(exercise)}>
+	<button class="row exrow" class:dim onclick={() => onpick(exercise)}>
 		{@render body()}
 	</button>
 {:else}
-	<a class="row" class:dim href={resolve('/exercises/[id]', { id: exercise.id })}>
+	<a class="row exrow" class:dim href={resolve('/exercises/[id]', { id: exercise.id })}>
 		{@render body()}
 	</a>
 {/if}
@@ -42,9 +42,12 @@
 		gap: 12px;
 		width: 100%;
 		padding: 13px 0;
-		border-bottom: 1px solid var(--line);
 		text-align: left;
 		text-decoration: none;
+	}
+	/* A line only between two rows; the last row in a list has none. */
+	:global(.exrow + .exrow) {
+		border-top: 1px solid var(--line);
 	}
 	.name {
 		font-size: 17px;
@@ -63,9 +66,5 @@
 	}
 	.dim .name {
 		color: var(--muted);
-	}
-	.hl {
-		box-shadow: inset 3px 0 0 var(--accent);
-		padding-left: 10px;
 	}
 </style>

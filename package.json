@@ -46,6 +46,8 @@
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
+		"fake-indexeddb": "^6.2.9",
+		"fast-check": "^4.11.0",
 		"globals": "^17.14.0",
 		"jose": "^6.3.1",
 		"prettier": "^3.10.1",
@@ -59,6 +61,7 @@
 	},
 	"dependencies": {
 		"better-auth": "1.7.30",
+		"dexie": "^4.4.7",
 		"drizzle-orm": "^0.45.4",
 		"postgres": "^4.3.0"
 	}

@@ -37,11 +37,20 @@ export interface DeviceOptions {
 	fetch?: Fetch;
 	/** The Device's wall clock, in ms. Defaults to the real one. */
 	now?: StoreOptions['now'];
+	/** The app version the Device runs. Defaults to the store's. */
+	appVersion?: StoreOptions['appVersion'];
+	/** The Dexie schema version. Defaults to the store's. */
+	schemaVersion?: StoreOptions['schemaVersion'];
 }
 
 export interface SyncWorld {
 	/** A new Device with an empty store. */
 	device(options?: DeviceOptions): Promise<Store>;
+	/**
+	 * The same Device after an app update: closes `device` and opens its IndexedDB again
+	 * with `options` (for example more record types and a new app version).
+	 */
+	update(device: Store, options?: DeviceOptions): Promise<Store>;
 	/** Signs `email` in and returns the cookie header of its Auth Session. */
 	signIn(email: string): Promise<string>;
 	/**
@@ -99,6 +108,22 @@ export async function createSyncWorld(
 		rateLimit: false
 	});
 	const stores: Store[] = [];
+	const databases = new Map<Store, IDBFactory>();
+
+	async function open(indexedDB: IDBFactory, deviceOptions: DeviceOptions): Promise<Store> {
+		const store = await openStore({
+			indexedDB,
+			IDBKeyRange,
+			recordTypes: deviceOptions.recordTypes ?? options.recordTypes ?? [],
+			fetch: deviceOptions.fetch ?? ownerFetch,
+			now: deviceOptions.now,
+			appVersion: deviceOptions.appVersion,
+			schemaVersion: deviceOptions.schemaVersion
+		});
+		stores.push(store);
+		databases.set(store, indexedDB);
+		return store;
+	}
 
 	async function signIn(email: string): Promise<string> {
 		const callback = await signInOverHttp((request) => auth.handler(request), ORIGIN, { email });
@@ -129,17 +154,13 @@ export async function createSyncWorld(
 		ownerFetch,
 		signIn,
 		fetchAs,
-		async device(deviceOptions = {}) {
-			// Every Device has its own IndexedDB, with the database name the app uses.
-			const store = await openStore({
-				indexedDB: new IDBFactory(),
-				IDBKeyRange,
-				recordTypes: deviceOptions.recordTypes ?? options.recordTypes ?? [],
-				fetch: deviceOptions.fetch ?? ownerFetch,
-				now: deviceOptions.now
-			});
-			stores.push(store);
-			return store;
+		// Every Device has its own IndexedDB, with the database name the app uses.
+		device: (deviceOptions = {}) => open(new IDBFactory(), deviceOptions),
+		async update(device, deviceOptions = {}) {
+			const indexedDB = databases.get(device);
+			if (!indexedDB) throw new Error('Not a Device of this world');
+			device.close();
+			return open(indexedDB, deviceOptions);
 		},
 		async close() {
 			for (const store of stores) store.close();

@@ -10,6 +10,7 @@ import { DeviceDb, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
 import { syncOnce, type SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
+import { version } from '../version.js';
 
 export type { RecordType } from './database.js';
 export { SyncError } from './sync.js';
@@ -32,6 +33,10 @@ export interface StoreOptions {
 	fetch?: SyncDeps['fetch'];
 	/** The sync endpoint. Default `/api/sync`. */
 	syncUrl?: string;
+	/** The app version. Default: the version the app was built with. */
+	appVersion?: string;
+	/** The Dexie schema version. Raise it when a record type or field is added. Default 1. */
+	schemaVersion?: number;
 	/** The wall clock, in ms. Default `Date.now`. */
 	now?: () => number;
 	/** For tests: an IndexedDB other than the browser's. */
@@ -72,11 +77,13 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	const db = new DeviceDb({
 		name: options.name ?? 'fitally',
 		recordTypes: options.recordTypes,
+		schemaVersion: options.schemaVersion ?? 1,
 		indexedDB: options.indexedDB,
 		IDBKeyRange: options.IDBKeyRange
 	});
 	const now = options.now ?? Date.now;
 	const deviceId = await db.deviceId();
+	await db.rebuildIfStale(options.appVersion ?? version);
 
 	function fieldsOf(recordType: string): Set<string> {
 		const fields = types.get(recordType);

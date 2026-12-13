@@ -24,7 +24,7 @@ async function addWaitingChange(page: Page) {
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
 			const opening = indexedDB.open('fitally');
 			opening.onsuccess = () => resolve(opening.result);
-			opening.onerror = () => reject(opening.error);
+			opening.onerror = () => reject(new Error(String(opening.error)));
 		});
 		const read = db.transaction('meta').objectStore('meta').get('deviceId');
 		const deviceId = await new Promise<string>((resolve) => {
@@ -51,8 +51,8 @@ async function browserKeepsData(page: Page, grants: boolean) {
 	await page.addInitScript((grants) => {
 		let kept = false;
 		Object.assign(navigator.storage, {
-			persisted: async () => kept,
-			persist: async () => (kept = grants)
+			persisted: () => Promise.resolve(kept),
+			persist: () => Promise.resolve((kept = grants))
 		});
 	}, grants);
 }

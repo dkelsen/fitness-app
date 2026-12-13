@@ -7,13 +7,13 @@ function browserStorage({ grants }: { grants: boolean }) {
 	const storage = {
 		asks: 0,
 		kept: false,
-		async persisted() {
-			return storage.kept;
+		persisted() {
+			return Promise.resolve(storage.kept);
 		},
-		async persist() {
+		persist() {
 			storage.asks++;
 			storage.kept ||= grants;
-			return storage.kept;
+			return Promise.resolve(storage.kept);
 		}
 	};
 	return storage;

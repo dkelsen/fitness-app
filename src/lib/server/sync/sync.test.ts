@@ -161,6 +161,10 @@ describe('POST /api/sync', () => {
 		expect(first.nextSeq).toBe(first.changes[999].seq);
 		expect(second.more).toBe(false);
 		expect([...first.changes, ...second.changes].map(withoutSeq)).toEqual(sent);
+		// Exactly 1000 left: one full page, and nothing more.
+		const lastFull = await syncOk({ deviceId: LAPTOP, since: first.changes[0].seq, changes: [] });
+		expect(lastFull.changes).toHaveLength(1000);
+		expect(lastFull.more).toBe(false);
 	});
 });
 
@@ -230,6 +234,8 @@ describe('POST /api/sync shape check', () => {
 	const badChanges: [string, (c: Change) => unknown][] = [
 		['a change_id that is not a UUID', (c) => ({ ...c, changeId: 'not-a-uuid' })],
 		['a change_id in capitals', (c) => ({ ...c, changeId: c.changeId.toUpperCase() })],
+		['a change_id with text before it', (c) => ({ ...c, changeId: `id:${c.changeId}` })],
+		['a record_id in a list', (c) => ({ ...c, recordId: [c.recordId] })],
 		['a device_id that is not a UUID', (c) => ({ ...c, deviceId: '1234' })],
 		['a record_id that is not a UUID', (c) => ({ ...c, recordId: `${c.recordId}0` })],
 		['a record_id that is a number', (c) => ({ ...c, recordId: 7 })],
@@ -241,6 +247,7 @@ describe('POST /api/sync shape check', () => {
 		['a field that is not a string', (c) => ({ ...c, field: null })],
 		['a clock that is not well formed', (c) => ({ ...c, clock: '2026-12-13T10:00:00Z' })],
 		['a clock with no device id', (c) => ({ ...c, clock: c.clock.slice(0, 21) })],
+		['a clock in a list', (c) => ({ ...c, clock: [c.clock] })],
 		['a missing clock', (c) => ({ ...c, clock: undefined })],
 		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
 		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],

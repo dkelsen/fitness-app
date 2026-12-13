@@ -57,6 +57,23 @@ describe('sync in rounds', () => {
 		},
 		SLOW
 	);
+
+	it(
+		'sends an outbox of exactly 500 changes in one request',
+		async () => {
+			const sent = recording(world.ownerFetch);
+			const phone = await world.device({ fetch: sent.fetch });
+			// Caught up first, so this sync has nothing to pull but its own changes.
+			await phone.sync();
+			sent.exchanges.length = 0;
+			await writeRows(phone, 50, 'exactly 500');
+
+			await phone.sync();
+
+			expect(sent.exchanges.map((e) => e.request.changes.length)).toEqual([500]);
+		},
+		SLOW
+	);
 });
 
 describe('catch-up in pages', () => {

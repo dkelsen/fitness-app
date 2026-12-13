@@ -127,6 +127,7 @@ describe('sync runs by itself', () => {
 		for (const text of ['B', 'Be', 'Ben', 'Bench']) {
 			await device.write('note', id, { text });
 			await timers.advance(500);
+			await synced(device);
 		}
 		expect(server.requests).toHaveLength(1);
 
@@ -190,6 +191,7 @@ describe('sync runs by itself', () => {
 		const { server, page, device } = await start();
 
 		page.show('hidden');
+		await synced(device);
 		expect(server.requests).toHaveLength(1);
 		page.show('visible');
 		await synced(device);
@@ -241,7 +243,24 @@ describe('sync runs by itself', () => {
 		await timers.advance(60 * MINUTE);
 
 		expect(server.requests).toHaveLength(1);
+		expect(get(device.syncState)).toBe('idle');
 		expect(timers.pending).toBe(0);
+		await expect(device.read('note')).rejects.toThrow('Database has been closed');
+	});
+
+	it('runs without the browser events, and closes', async () => {
+		const server = fakeServer();
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: (url, init) => server.fetch(url, init)
+		});
+		const device = autoSync(store, { signedIn: () => true, timers: fakeTimers() });
+		await synced(device);
+
+		expect(server.requests).toHaveLength(1);
+		expect(() => device.close()).not.toThrow();
 	});
 
 	it('runs no sync while signed out, and asks to sign in', async () => {

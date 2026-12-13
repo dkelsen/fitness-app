@@ -10,12 +10,19 @@ import { DeviceDb, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
 import { syncOnce, type SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
+import { version } from '../version.js';
 
 export type { RecordType } from './database.js';
 export { SyncError } from './sync.js';
 
 /** A record as pages see it: its id and the current value of each field. */
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
+
+/**
+ * A safety rule (ADR 0001): it gets the current records of one type and returns what pages
+ * see. It changes only what is shown: its result is never stored or written to the log.
+ */
+export type SafetyRule = (records: Shown[]) => Shown[];
 
 export interface StoreOptions {
 	/** The IndexedDB database name. Default `fitally`. */
@@ -26,11 +33,17 @@ export interface StoreOptions {
 	fetch?: SyncDeps['fetch'];
 	/** The sync endpoint. Default `/api/sync`. */
 	syncUrl?: string;
+	/** The app version. Default: the version the app was built with. */
+	appVersion?: string;
+	/** The Dexie schema version. Raise it when a record type or field is added. Default 1. */
+	schemaVersion?: number;
 	/** The wall clock, in ms. Default `Date.now`. */
 	now?: () => number;
 	/** For tests: an IndexedDB other than the browser's. */
 	indexedDB?: IDBFactory;
 	IDBKeyRange?: typeof IDBKeyRange;
+	/** The safety rule of each record type, by record type name. */
+	safetyRules?: Record<string, SafetyRule>;
 }
 
 export interface Store {
@@ -40,7 +53,7 @@ export interface Store {
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
 	remove(recordType: string, id: string): Promise<void>;
-	/** The records of `recordType` that are not deleted, in id order. */
+	/** The records of `recordType` that are not deleted, in id order, with its safety rule applied. */
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -64,11 +77,13 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	const db = new DeviceDb({
 		name: options.name ?? 'fitally',
 		recordTypes: options.recordTypes,
+		schemaVersion: options.schemaVersion ?? 1,
 		indexedDB: options.indexedDB,
 		IDBKeyRange: options.IDBKeyRange
 	});
 	const now = options.now ?? Date.now;
 	const deviceId = await db.deviceId();
+	await db.rebuildIfStale(options.appVersion ?? version);
 
 	function fieldsOf(recordType: string): Set<string> {
 		const fields = types.get(recordType);
@@ -119,7 +134,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
 			return record;
 		});
-		return shown.filter((record) => own(record, DELETED) !== true);
+		const current = shown.filter((record) => own(record, DELETED) !== true);
+		const rule = own(options.safetyRules ?? {}, recordType);
+		return rule ? rule(current) : current;
 	}
 
 	return {

@@ -162,4 +162,34 @@ describe('two Devices and one server', () => {
 			stop();
 		}
 	});
+
+	it('lets a later write win over a change from a Device whose clock is far ahead', async () => {
+		const laptop = await world.device({ now: () => 2_000_000_000_000 });
+		const phone = await world.device({ now: () => 1_800_000_000_000 });
+		const id = newId();
+		await laptop.write('note', id, { text: 'from the laptop, clock a year ahead' });
+		await laptop.sync();
+		await phone.sync();
+
+		await phone.write('note', id, { text: 'from the phone, after it saw the laptop' });
+		await phone.sync();
+		await laptop.sync();
+
+		expect((await noteOn(laptop, id))?.text).toBe('from the phone, after it saw the laptop');
+		expect((await noteOn(phone, id))?.text).toBe('from the phone, after it saw the laptop');
+	});
+
+	it('syncs a Device that gets changes of a record type it does not register', async () => {
+		const exercise = { name: 'exercise', fields: ['name'] };
+		const laptop = await world.device({ recordTypes: [note, exercise] });
+		const phone = await world.device({ recordTypes: [note] });
+		const id = newId();
+		await laptop.write('exercise', newId(), { name: 'Bench Press' });
+		await laptop.write('note', id, { text: 'Bench 5x5' });
+		await laptop.sync();
+
+		await phone.sync();
+
+		expect(await noteOn(phone, id)).toEqual({ id, text: 'Bench 5x5' });
+	});
 });

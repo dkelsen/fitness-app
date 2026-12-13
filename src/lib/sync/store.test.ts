@@ -6,8 +6,11 @@ import { newId } from './uuid.js';
 
 const note: RecordType = { name: 'note', fields: ['text'] };
 
-function open(recordTypes: RecordType[]) {
-	return openStore({ name: 'device', indexedDB: new IDBFactory(), IDBKeyRange, recordTypes });
+function open(
+	recordTypes: RecordType[],
+	options: { indexedDB?: IDBFactory; now?: () => number } = {}
+) {
+	return openStore({ indexedDB: new IDBFactory(), IDBKeyRange, recordTypes, ...options });
 }
 
 describe('the store', () => {
@@ -65,5 +68,38 @@ describe('the store', () => {
 		]);
 		expect(await store.read('set')).toEqual([{ id: first, reps: 4, weight: 100 }]);
 		store.close();
+	});
+
+	it('makes the device id once and keeps it when the app opens again', async () => {
+		const indexedDB = new IDBFactory();
+		const first = await open([note], { indexedDB });
+		const other = await open([note]);
+		const id = first.deviceId;
+		first.close();
+		other.close();
+
+		const again = await open([note], { indexedDB });
+
+		expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		expect(again.deviceId).toBe(id);
+		expect(other.deviceId).not.toBe(id);
+		again.close();
+	});
+
+	it('lets the later of two writes in the same ms win, also after the app opens again', async () => {
+		const indexedDB = new IDBFactory();
+		const now = () => 1_800_000_000_000;
+		const id = newId();
+		const store = await open([note], { indexedDB, now });
+		await store.write('note', id, { text: 'first' });
+		await store.write('note', id, { text: 'second' });
+		expect(await store.read('note')).toEqual([{ id, text: 'second' }]);
+		store.close();
+
+		const again = await open([note], { indexedDB, now });
+		await again.write('note', id, { text: 'third' });
+
+		expect(await again.read('note')).toEqual([{ id, text: 'third' }]);
+		again.close();
 	});
 });

@@ -99,7 +99,6 @@ export async function createSyncWorld(
 		rateLimit: false
 	});
 	const stores: Store[] = [];
-	let devices = 0;
 
 	async function signIn(email: string): Promise<string> {
 		const callback = await signInOverHttp((request) => auth.handler(request), ORIGIN, { email });
@@ -127,9 +126,8 @@ export async function createSyncWorld(
 		signIn,
 		fetchAs,
 		async device(deviceOptions = {}) {
-			devices += 1;
+			// Every Device has its own IndexedDB, with the database name the app uses.
 			const store = await openStore({
-				name: `device-${devices}`,
 				indexedDB: new IDBFactory(),
 				IDBKeyRange,
 				recordTypes: deviceOptions.recordTypes ?? options.recordTypes ?? [],

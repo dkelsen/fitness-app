@@ -34,6 +34,8 @@ export interface StoreOptions {
 }
 
 export interface Store {
+	/** This Device's id: made when the store first opens, then kept. */
+	readonly deviceId: string;
 	/** Sets `fields` of the record `id`. Makes one change per field. */
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
@@ -121,6 +123,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	}
 
 	return {
+		deviceId,
 		write,
 		remove,
 		read,

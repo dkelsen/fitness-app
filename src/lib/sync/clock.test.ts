@@ -62,6 +62,14 @@ describe('the clock', () => {
 		expect(second).toBe(formatClock(1_800_000_000_000, 1, PHONE));
 	});
 
+	it('uses the last counter value before the counter is full', () => {
+		const almost = formatClock(1_800_000_000_000, 0xfffe, PHONE);
+
+		expect(nextClock(almost, 1_800_000_000_000, PHONE)).toBe(
+			formatClock(1_800_000_000_000, 0xffff, PHONE)
+		);
+	});
+
 	it('moves one ms ahead when the counter is full', () => {
 		const full = formatClock(1_800_000_000_000, 0xffff, PHONE);
 

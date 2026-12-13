@@ -3,13 +3,12 @@
 import {
 	ALLOWED_EMAIL,
 	BETTER_AUTH_SECRET,
-	DATABASE_URL,
 	GOOGLE_CLIENT_ID,
 	GOOGLE_CLIENT_SECRET,
 	GOOGLE_FAKE_URL,
 	ORIGIN
 } from '$app/env/private';
-import { createPostgresDb } from '../db/index.js';
+import { getDb } from '../db/app-db.js';
 import { createAuth, type Auth } from './auth.js';
 import { redirectGoogleApis } from './google.js';
 
@@ -35,7 +34,7 @@ export function getAuth(): Auth {
 		redirectGoogleApis(googleFakeUrl);
 	}
 	auth = createAuth({
-		db: createPostgresDb(required('DATABASE_URL', DATABASE_URL)).db,
+		db: getDb(),
 		baseURL,
 		secret: required('BETTER_AUTH_SECRET', BETTER_AUTH_SECRET),
 		googleClientId: required('GOOGLE_CLIENT_ID', GOOGLE_CLIENT_ID),

@@ -32,12 +32,27 @@ describe('a Device on an older app version', () => {
 		await laptop.sync();
 		await phone.sync();
 
+		await expect(phone.read('exercise')).rejects.toThrow('Unknown record type exercise');
+
 		const updated = await world.update(phone, {
 			recordTypes: [note, exercise],
 			appVersion: 'v2'
 		});
 
 		expect(await shown(updated, 'exercise', id)).toEqual({ id, name: 'Bench Press' });
+	});
+
+	it('rebuilds when only the schema version changes', async () => {
+		const laptop = await world.device({ recordTypes: [note, exercise] });
+		const phone = await world.device({ recordTypes: [note] });
+		const id = newId();
+		await laptop.write('exercise', id, { name: 'Squat' });
+		await laptop.sync();
+		await phone.sync();
+
+		const updated = await world.update(phone, { recordTypes: [note, exercise], schemaVersion: 2 });
+
+		expect(await shown(updated, 'exercise', id)).toEqual({ id, name: 'Squat' });
 	});
 
 	it('keeps a field it does not know, leaves it out, and shows it after an update', async () => {

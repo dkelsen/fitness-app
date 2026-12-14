@@ -89,7 +89,8 @@ describe('the sync status', () => {
 			.toEqual<SyncStatus>({
 				state: 'syncing',
 				waiting: 1,
-				lastSyncedAt: undefined
+				lastSyncedAt: undefined,
+				pulled: 0
 			});
 		answer();
 		await syncing;
@@ -98,6 +99,25 @@ describe('the sync status', () => {
 			.toEqual<SyncStatus>({
 				state: 'idle',
 				waiting: 0,
+				lastSyncedAt: 1_000_000
+			});
+	});
+
+	it('shows an error, keeps the count and the last sync, when the server refuses a batch (400)', async () => {
+		const device = await phone(() => world.ownerFetch);
+		await device.sync();
+		const status = watch(device.status);
+
+		// Over the 64 KB the server takes for one value: it refuses the whole batch.
+		await device.write('note', newId(), { text: 'x'.repeat(65 * 1024) });
+		await device.write('note', newId(), { text: 'a good change in the same batch' });
+		await device.sync();
+
+		await expect
+			.poll(() => status.current)
+			.toEqual<SyncStatus>({
+				state: 'error',
+				waiting: 2,
 				lastSyncedAt: 1_000_000
 			});
 	});

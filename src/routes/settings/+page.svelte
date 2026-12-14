@@ -9,6 +9,7 @@
 	import MessageSheet from '#lib/components/MessageSheet.svelte';
 	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { keepDeviceData } from '#lib/device-store.js';
 	import { builtOn, version } from '#lib/version.js';
 	import SignedIn from './SignedIn.svelte';
 	import SignedOut from './SignedOut.svelte';
@@ -19,6 +20,12 @@
 		if (page.url.searchParams.get('error') !== 'ACCOUNT_NOT_ALLOWED') return;
 		await goto(resolve('/settings'), { replace: true });
 		await openSheet('denied');
+	});
+
+	// The browser refused to keep the data: say so, quietly.
+	let refused = $state(false);
+	onMount(() => {
+		void keepDeviceData().then((kept) => (refused = kept === false));
 	});
 
 	async function confirmSignOut() {
@@ -42,6 +49,9 @@
 		<Row label="Version" note="BUILT {builtOn}">
 			<span class="version">{version}</span>
 		</Row>
+		{#if refused}
+			<Row label="Storage: this browser may clear data" muted />
+		{/if}
 	</Group>
 </main>
 

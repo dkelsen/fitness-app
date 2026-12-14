@@ -228,6 +228,31 @@ describe('POST /api/sync', () => {
 		expect(again.logId).toBe(first.logId);
 	});
 
+	it('stores no change from a Device that names another log ID, and answers with its own', async () => {
+		const start = await pullAll();
+		const { logId } = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [] });
+		const otherLog = '0193b3a0-0000-7000-a000-000000000001';
+		const forOtherLog = change(PHONE, 'text', 'for the old log');
+		const forThisLog = change(PHONE, 'text', 'for this log');
+
+		const refused = await syncOk({
+			deviceId: PHONE,
+			since: start.nextSeq,
+			logId: otherLog,
+			changes: [forOtherLog]
+		});
+		const stored = await syncOk({
+			deviceId: PHONE,
+			since: start.nextSeq,
+			logId,
+			changes: [forThisLog]
+		});
+
+		expect(refused.logId).toBe(logId);
+		expect(refused.changes).toEqual([]);
+		expect(stored.changes.map(withoutSeq)).toEqual([forThisLog]);
+	});
+
 	it('says a fresh start is allowed only when the handler is set up to allow it', async () => {
 		const handle = (freshStart?: boolean) =>
 			createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL, freshStart })(
@@ -347,6 +372,15 @@ describe('POST /api/sync shape check', () => {
 		['a missing clock', (c) => ({ ...c, clock: undefined })],
 		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
 		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],
+		// Postgres refuses these in text and jsonb: without the check, the insert fails (500).
+		['a value with a NUL character', (c) => ({ ...c, value: 'Bench\u00005x5' })],
+		['a value with a lone surrogate', (c) => ({ ...c, value: 'Bench \ud83d' })],
+		['a NUL character deep in a value', (c) => ({ ...c, value: { sets: [{ note: 'a\u0000' }] } })],
+		['a lone surrogate deep in a value', (c) => ({ ...c, value: [1, ['\udc00']] })],
+		['a NUL character in a key of a value', (c) => ({ ...c, value: { 'a\u0000': 1 } })],
+		['a lone surrogate in a key of a value', (c) => ({ ...c, value: { '\ud800': 1 } })],
+		['a record_type with a NUL character', (c) => ({ ...c, recordType: 'no\u0000te' })],
+		['a field with a lone surrogate', (c) => ({ ...c, field: 'text\ud800' })],
 		['a change that is not an object', () => 'text=Bench'],
 		['a change that is null', () => null]
 	];
@@ -378,6 +412,15 @@ describe('POST /api/sync shape check', () => {
 		expect(answer.changes.find((c) => c.changeId === longest.changeId)).toMatchObject(longest);
 	});
 
+	it('accepts a value with an emoji, other control characters and a surrogate pair', async () => {
+		const unusual = change(PHONE, 'text', { 'set 😀': ['\u0001\t\n', '\ud83d\ude00'] });
+
+		const start = await pullAll();
+		const answer = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [unusual] });
+
+		expect(answer.changes.find((c) => c.changeId === unusual.changeId)).toMatchObject(unusual);
+	});
+
 	it('refuses a batch of 501 changes with 400 and stores nothing', async () => {
 		const sent = Array.from({ length: 501 }, (_, i) => change(PHONE, 'text', `change ${i}`));
 
@@ -387,13 +430,38 @@ describe('POST /api/sync shape check', () => {
 		expect(await anyStored(sent)).toBe(false);
 	});
 
+	it('refuses the whole batch with 400 and stores nothing for a value nested 20000 deep', async () => {
+		// Built as text: the value is too deep for JSON.stringify, on a Device too.
+		const good = change(PHONE, 'text', 'good');
+		const bad = change(PHONE, 'text', null);
+		const deep = '['.repeat(20_000) + ']'.repeat(20_000);
+		const badText = JSON.stringify(bad).replace('"value":null', `"value":${deep}`);
+		const body = `{"deviceId":"${PHONE}","since":0,"changes":[${JSON.stringify(good)},${badText}]}`;
+		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL });
+
+		const response = await handle(
+			new Request(`${ORIGIN}/api/sync`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: ownerCookie },
+				body
+			})
+		);
+
+		expect(response.status).toBe(400);
+		expect(await anyStored([good, bad])).toBe(false);
+	});
+
 	it.each([
 		['a body that is not JSON', 'deviceId=1'],
 		['a request with no changes list', JSON.stringify({ deviceId: PHONE, since: 0 })],
 		['a deviceId that is not a UUID', JSON.stringify({ deviceId: 'x', since: 0, changes: [] })],
 		['a negative since', JSON.stringify({ deviceId: PHONE, since: -1, changes: [] })],
 		['a since that is not whole', JSON.stringify({ deviceId: PHONE, since: 1.5, changes: [] })],
-		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })]
+		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })],
+		[
+			'a logId that is not a UUID',
+			JSON.stringify({ deviceId: PHONE, since: 0, logId: 'staging', changes: [] })
+		]
 	])('answers 400 to %s', async (_, body) => {
 		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL });
 

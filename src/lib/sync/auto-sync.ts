@@ -70,7 +70,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 	let again = false;
 
 	/** Runs one sync, unless signed out. Never throws. Returns whether it worked. */
-	async function syncOnce(): Promise<boolean> {
+	async function runSync(): Promise<boolean> {
 		if (!options.signedIn()) {
 			state.set('sign-in');
 			return false;
@@ -92,7 +92,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			let worked: boolean;
 			do {
 				again = false;
-				worked = await syncOnce();
+				worked = await runSync();
 			} while (worked && again);
 		} finally {
 			running = undefined;

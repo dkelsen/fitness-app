@@ -8,7 +8,7 @@
 // - `meta`: one row per setting (see `Meta`).
 //
 // The record tables can always be built again from `changes`.
-import { Dexie, type Table } from 'dexie';
+import { Dexie, type Collection, type Table } from 'dexie';
 import { laterClock } from './clock.js';
 import { merge, own, put, type FieldChange, type RecordFields, type State } from './merge.js';
 import type { Change } from './protocol.js';
@@ -48,6 +48,9 @@ export interface Meta {
 	schemaVersion: number;
 }
 
+/** The field a delete sets: the change `deleted = true`. Every record type has it. */
+export const DELETED = 'deleted';
+
 /** A record type: its name and the fields a page may write. */
 export interface RecordType {
 	name: string;
@@ -65,17 +68,38 @@ export interface DatabaseOptions {
 	IDBKeyRange?: typeof IDBKeyRange;
 }
 
+/** The change as it waits in the outbox. */
+export function inOutbox(change: Change): StoredChange {
+	return { ...change, outbox: 1 };
+}
+
+/**
+ * The fields a page may write, by record type name. Throws on a record type registered
+ * twice, or with a field named `id` or `deleted`.
+ */
+function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
+	const types = new Map<string, ReadonlySet<string>>();
+	for (const type of recordTypes) {
+		if (types.has(type.name)) throw new Error(`Record type ${type.name} is registered twice`);
+		for (const field of type.fields) {
+			if (field === 'id' || field === DELETED)
+				throw new Error(`Record type ${type.name} can't have a field named ${field}`);
+		}
+		types.set(type.name, new Set(type.fields));
+	}
+	return types;
+}
+
 export class DeviceDb extends Dexie {
 	changes!: Table<StoredChange, string>;
 	meta!: Table<{ key: keyof Meta; value: unknown }, string>;
-	/** The fields of each registered record type, `deleted` included. */
-	private readonly types: Map<string, Set<string>>;
+	/** The fields a page may write, of each registered record type. */
+	private readonly types: Map<string, ReadonlySet<string>>;
 
+	/** Throws on a record type that can't be registered (see `registry`). */
 	constructor({ name, recordTypes, schemaVersion, indexedDB, IDBKeyRange }: DatabaseOptions) {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
-		this.types = new Map(
-			recordTypes.map((type) => [type.name, new Set([...type.fields, 'deleted'])])
-		);
+		this.types = registry(recordTypes);
 		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
 		this.version(schemaVersion).stores(tables);
@@ -86,9 +110,14 @@ export class DeviceDb extends Dexie {
 		return this.table(recordTableName(recordType));
 	}
 
-	/** The tables a transaction that applies changes needs. */
-	allTables(): Table[] {
-		return this.tables;
+	/** The fields a page may write of `recordType`, or undefined when it isn't registered. */
+	fieldsOf(recordType: string): ReadonlySet<string> | undefined {
+		return this.types.get(recordType);
+	}
+
+	/** The changes in the outbox: the server may not have them yet. */
+	outbox(): Collection<StoredChange, string> {
+		return this.changes.where('outbox').equals(1);
 	}
 
 	async getMeta<K extends keyof Meta>(key: K): Promise<Meta[K] | undefined> {
@@ -116,7 +145,7 @@ export class DeviceDb extends Dexie {
 	 * left out, and a fix to the merge repairs the tables this way.
 	 */
 	async rebuildIfStale(appVersion: string): Promise<void> {
-		await this.transaction('rw', this.allTables(), async () => {
+		await this.transaction('rw', this.tables, async () => {
 			const builtWith = [await this.getMeta('appVersion'), await this.getMeta('schemaVersion')];
 			if (builtWith[0] === appVersion && builtWith[1] === this.verno) return;
 			await this.rebuildFrom(await this.changes.toArray());
@@ -142,7 +171,10 @@ export class DeviceDb extends Dexie {
 	 * Device doesn't register stay in `changes` only.
 	 */
 	async applyChanges(changes: FieldChange[]): Promise<void> {
-		const known = changes.filter((change) => this.types.get(change.recordType)?.has(change.field));
+		const known = changes.filter((change) => {
+			const fields = this.types.get(change.recordType);
+			return fields !== undefined && (change.field === DELETED || fields.has(change.field));
+		});
 		const state: State = {};
 		for (const change of known) {
 			const ids = own(state, change.recordType) ?? {};

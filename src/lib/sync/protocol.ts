@@ -1,5 +1,8 @@
 // The body of `POST /api/sync`, shared by the Device and the server.
 
+/** The most changes a Device may send in one request: the server refuses more. */
+export const MAX_CHANGES_PER_REQUEST = 500;
+
 /** One change: it sets one field of one record (ADR 0001). */
 export interface Change {
 	/** UUIDv7, made by the Device. The server stores each change once. */
@@ -25,6 +28,11 @@ export interface SyncRequest {
 	deviceId: string;
 	/** The last `seq` the Device has. 0 for a new Device. */
 	since: number;
+	/**
+	 * The log ID the Device synced with last, if any. When the server's log has another
+	 * one, the server stores none of `changes`: they were meant for the old log.
+	 */
+	logId?: string;
 	/** The Device's changes that the server may not have yet. */
 	changes: Change[];
 }

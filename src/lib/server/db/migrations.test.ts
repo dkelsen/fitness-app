@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { PGlite } from '@electric-sql/pglite';
+import { pushSchema } from 'drizzle-kit/api';
+import { drizzle } from 'drizzle-orm/pglite';
 import { describe, expect, it } from 'vitest';
+import { schema } from './index.js';
 import { createMigratedDb, createTestDb } from './pglite.js';
 
 /** Every `table.column` in the public schema, plus each table on its own as `table`. */
@@ -48,6 +51,23 @@ describe('migrations', () => {
 		} finally {
 			await migrated.close();
 			await full.close();
+		}
+	}, 15_000);
+
+	it('leave nothing of the schema for push to do', async () => {
+		// Push compares the whole schema (tables, columns, types, defaults, nullability,
+		// indexes, constraints) with a database that has only the migrations. What it would
+		// do is a preview of the migration that is still missing.
+		const migrated = await createMigratedDb();
+		try {
+			const { statementsToExecute } = await pushSchema(schema, drizzle(migrated.client));
+			const message =
+				'No migration yet for these statements:\n' +
+				statementsToExecute.map((statement) => `  ${statement}`).join('\n') +
+				'\nThe Owner approves the schema, then runs the generate script.';
+			expect(statementsToExecute, message).toEqual([]);
+		} finally {
+			await migrated.close();
 		}
 	}, 15_000);
 });

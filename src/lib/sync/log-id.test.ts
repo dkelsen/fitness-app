@@ -104,6 +104,25 @@ describe('a new log ID, with no fresh start allowed', () => {
 			lastSeq
 		]);
 	});
+
+	it('puts no change in the new log, on the sync that finds it or on later ones', async () => {
+		const store = await world.device();
+		const phone = autoSync(store, { signedIn: () => true, timers: fakeTimers() });
+		const [synced, waiting, later] = [newId(), newId(), newId()].sort();
+		await phone.write('note', synced, { text: 'synced' });
+		await phone.sync();
+		await world.resetLog();
+		await phone.write('note', waiting, { text: 'waiting' });
+
+		await phone.sync();
+		await phone.write('note', later, { text: 'written after the stop' });
+		await phone.sync();
+
+		const fresh = await world.device();
+		await fresh.sync();
+		expect(await notesOn(fresh, [synced, waiting, later])).toEqual([]);
+		expect(await fresh.read('note')).toEqual([]);
+	});
 });
 
 /** Keeps a subscription open, so a test can wait for the live status to change. */

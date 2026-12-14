@@ -4,7 +4,7 @@
 	import Row from '#lib/components/settings/Row.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { syncStatus } from '#lib/device-store.js';
-	import { alertLine, syncedLine, waitingLine } from '#lib/sync/status.js';
+	import { alertLine, syncedLine, syncedNote, waitingLine } from '#lib/sync/status.js';
 
 	let { email, onsignout }: { email: string; onsignout: () => void } = $props();
 
@@ -21,10 +21,7 @@
 <Row label={email} note="SIGNED IN WITH GOOGLE">
 	<Pill text="ON" on />
 </Row>
-<Row
-	label={syncedLine($syncStatus, now)}
-	note={$syncStatus.state === 'offline' ? 'OFFLINE, TRIES AGAIN LATER' : undefined}
-/>
+<Row label={syncedLine($syncStatus, now)} note={syncedNote($syncStatus)} />
 <Row label={waitingLine($syncStatus.waiting)} />
 {#if alert}
 	<Row label={alert} note="YOUR CHANGES WAIT ON THIS DEVICE" />

@@ -1,7 +1,12 @@
 // One sync round with the server: send the outbox, merge the answer. See rounds.ts for a
 // whole sync.
-import type { DeviceDb, StoredChange } from './database.js';
-import type { Change, SyncRequest, SyncResponse } from './protocol.js';
+import { inOutbox, type DeviceDb, type StoredChange } from './database.js';
+import {
+	MAX_CHANGES_PER_REQUEST,
+	type Change,
+	type SyncRequest,
+	type SyncResponse
+} from './protocol.js';
 
 /** The server answered with an error status, such as 401 when the Auth Session expired. */
 export class SyncError extends Error {
@@ -42,9 +47,6 @@ export interface SyncDeps {
 	now: () => number;
 }
 
-/** The most outbox changes one request sends: the server refuses more. */
-export const MAX_CHANGES_UP = 500;
-
 /** What one round did. */
 export interface Round {
 	/** The ids of the outbox changes this round sent. */
@@ -61,11 +63,11 @@ export interface Round {
 	 * rounds sent: after a restore the whole log is in the outbox again, and after a fresh
 	 * start the outbox is all that is left.
 	 */
-	restored?: true;
+	pullFromStart?: true;
 }
 
 /**
- * Sends up to 500 outbox changes with the last `seq`, merges the changes the server returns,
+ * Sends up to `MAX_CHANGES_PER_REQUEST` outbox changes with the last `seq`, merges the changes the server returns,
  * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
  * When the answer has a new log ID, it starts fresh if the server allows it (see
@@ -81,16 +83,18 @@ export async function syncOnce(
 	skip: ReadonlySet<string>
 ): Promise<Round> {
 	const deviceId = await db.deviceId();
-	const [since, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
+	const [since, logId, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
 		(await db.getMeta('lastSeq')) ?? 0,
+		await db.getMeta('logId'),
 		// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
 		// a time, which is many times slower.
-		await db.changes.where('outbox').equals(1).toArray()
+		await db.outbox().toArray()
 	]);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
-	const outbox = waiting.slice(0, MAX_CHANGES_UP);
+	const outbox = waiting.slice(0, MAX_CHANGES_PER_REQUEST);
 
-	const request: SyncRequest = { deviceId, since, changes: outbox.map(toChange) };
+	// With the log ID, so the server stores no change when its log is another one.
+	const request: SyncRequest = { deviceId, since, logId, changes: outbox.map(toChange) };
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -102,21 +106,20 @@ export async function syncOnce(
 	const answer = (await response.json()) as SyncResponse;
 
 	// Checked before the restore number: a fresh start also starts the restore number again.
-	const logId = await db.getMeta('logId');
 	if (logId !== undefined && logId !== answer.logId) {
 		if (!answer.freshStart) throw new LogChanged(logId, answer.logId);
 		await startFresh(db, answer);
-		return { sent: [], pulled: 0, more: true, outboxLeft: true, restored: true };
+		return { sent: [], pulled: 0, more: true, outboxLeft: true, pullFromStart: true };
 	}
 
 	const restoreNumber = await db.getMeta('restoreNumber');
 	if (restoreNumber !== undefined && restoreNumber !== answer.restoreNumber) {
 		await sendAllAgain(db, answer.restoreNumber);
 		// The next rounds send the whole log again, the changes earlier rounds sent too.
-		return { sent: [], pulled: 0, more: true, outboxLeft: true, restored: true };
+		return { sent: [], pulled: 0, more: true, outboxLeft: true, pullFromStart: true };
 	}
 
-	await db.transaction('rw', db.allTables(), async () => {
+	await db.transaction('rw', db.tables, async () => {
 		const stored = await db.changes.bulkGet(answer.changes.map((change) => change.changeId));
 		const rows: StoredChange[] = [];
 		const pulled: StoredChange[] = [];
@@ -141,7 +144,7 @@ export async function syncOnce(
 		sent: outbox.map((change) => change.changeId),
 		pulled: answer.changes.length,
 		more: answer.more,
-		outboxLeft: waiting.length > MAX_CHANGES_UP
+		outboxLeft: waiting.length > MAX_CHANGES_PER_REQUEST
 	};
 }
 
@@ -154,7 +157,7 @@ export async function syncOnce(
 async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> {
 	await db.transaction('rw', db.meta, db.changes, async () => {
 		const all = await db.changes.toArray();
-		await db.changes.bulkPut(all.map((change) => ({ ...toChange(change), outbox: 1 as const })));
+		await db.changes.bulkPut(all.map((change) => inOutbox(toChange(change))));
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', restoreNumber);
 	});
@@ -167,8 +170,8 @@ async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> 
  * from the start. This answer is not merged: its `seq`s may already be in the new log.
  */
 async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
-	await db.transaction('rw', db.allTables(), async () => {
-		await db.rebuildFrom(await db.changes.where('outbox').equals(1).toArray());
+	await db.transaction('rw', db.tables, async () => {
+		await db.rebuildFrom(await db.outbox().toArray());
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
 		await db.setMeta('logId', answer.logId);

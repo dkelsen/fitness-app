@@ -66,7 +66,7 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 			.limit(MAX_CHANGES_OUT + 1);
 
 		const page = rows.slice(0, MAX_CHANGES_OUT);
-		const [meta] = await db.select({ restoreNumber: syncMeta.restoreNumber }).from(syncMeta);
+		const meta = await readSyncMeta(db);
 		const body: SyncResponse = {
 			changes: page,
 			nextSeq: page.at(-1)?.seq ?? since,
@@ -75,4 +75,17 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 		};
 		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
 	};
+}
+
+/**
+ * The one row of `sync_meta`. A database that has no row yet gets it here, with the
+ * defaults (restore number 0). Two requests that make it at once both get the same row.
+ */
+async function readSyncMeta(db: Db): Promise<{ restoreNumber: number }> {
+	const read = () => db.select({ restoreNumber: syncMeta.restoreNumber }).from(syncMeta);
+	const [found] = await read();
+	if (found) return found;
+	await db.insert(syncMeta).values({}).onConflictDoNothing();
+	const [made] = await read();
+	return made;
 }

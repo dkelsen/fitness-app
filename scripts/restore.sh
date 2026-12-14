@@ -209,7 +209,8 @@ fi
 # 6. Raise the restore number. The server sends it with every sync, so each Device sees
 # that the server went back in time: it sends all its changes again and pulls from the
 # start. Changes made after the backup come back that way. Nothing is deleted.
-RESTORE_NUMBER_SQL="UPDATE sync_meta SET restore_number = restore_number + 1 RETURNING restore_number"
+# A database that never synced may have no sync_meta row yet: then the number becomes 1.
+RESTORE_NUMBER_SQL="INSERT INTO sync_meta (restore_number) VALUES (1) ON CONFLICT (id) DO UPDATE SET restore_number = sync_meta.restore_number + 1 RETURNING restore_number"
 act "raise the restore number"
 if [ "$DRY_RUN" = 0 ]; then
 	number=$(remote docker exec "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 \

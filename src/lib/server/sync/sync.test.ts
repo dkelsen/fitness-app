@@ -165,6 +165,30 @@ describe('POST /api/sync', () => {
 		expect(after.restoreNumber).toBe(1);
 	});
 
+	it('answers with restore number 0 when the sync meta row is missing, and makes the row', async () => {
+		await testDb.client.query('delete from sync_meta');
+
+		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const again = await syncOk({ deviceId: PHONE, since: first.nextSeq, changes: [] });
+		const raised = await testDb.client.query<{ restore_number: number }>(RESTORE_NUMBER_SQL);
+		const after = await syncOk({ deviceId: PHONE, since: first.nextSeq, changes: [] });
+
+		expect([first.restoreNumber, again.restoreNumber]).toEqual([0, 0]);
+		// The script's UPDATE found the row the sync made.
+		expect(raised.rows).toEqual([{ restore_number: 1 }]);
+		expect(after.restoreNumber).toBe(1);
+	});
+
+	it('raises the restore number to 1 when the restore finds no sync meta row', async () => {
+		await testDb.client.query('delete from sync_meta');
+
+		const raised = await testDb.client.query<{ restore_number: number }>(RESTORE_NUMBER_SQL);
+		const after = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+
+		expect(raised.rows).toEqual([{ restore_number: 1 }]);
+		expect(after.restoreNumber).toBe(1);
+	});
+
 	it('returns at most 1000 changes, with more and the nextSeq to continue from', async () => {
 		const start = await pullAll();
 		const sent = Array.from({ length: 1001 }, (_, i) => change(PHONE, 'text', `change ${i}`));

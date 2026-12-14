@@ -1,6 +1,6 @@
 // The shape check of a sync request. The server checks only the shape of what a Device
 // sends, never the domain: any record type, any field, any JSON value.
-import { CLOCK_PATTERN } from '../../sync/clock.js';
+import { CLOCK_PATTERN, isClockOf } from '../../sync/clock.js';
 import { MAX_CHANGES_PER_REQUEST, type Change, type SyncRequest } from '../../sync/protocol.js';
 import { UUID_PATTERN } from '../../sync/uuid.js';
 /** The longest `record_type` and `field`, in characters. */
@@ -36,6 +36,7 @@ function checkChange(change: unknown): Change | undefined {
 	if (!isUuid(changeId) || !isUuid(deviceId) || !isUuid(recordId)) return undefined;
 	if (!isName(recordType) || !isName(field)) return undefined;
 	if (typeof clock !== 'string' || !CLOCK_PATTERN.test(clock)) return undefined;
+	if (!isClockOf(clock, deviceId)) return undefined;
 	if (!isStorableValue(value)) return undefined;
 	return { changeId, deviceId, recordType, recordId, field, value, clock };
 }

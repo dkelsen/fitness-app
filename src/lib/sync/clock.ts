@@ -36,6 +36,11 @@ export function nextClock(seen: string | undefined, now: number, deviceId: strin
 	return formatClock(wall, counter, deviceId);
 }
 
+/** Whether `clock` names `deviceId` as its Device: a change's clock must name its own. */
+export function isClockOf(clock: string, deviceId: string): boolean {
+	return clock.endsWith(`:${deviceId}`);
+}
+
 /** The later of two clocks. */
 export function laterClock(a: string | undefined, b: string): string {
 	return a !== undefined && a > b ? a : b;

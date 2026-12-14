@@ -1,5 +1,6 @@
 // One sync round with the server: send the outbox, merge the answer. See rounds.ts for a
 // whole sync.
+import { CLOCK_PATTERN, isClockOf } from './clock.js';
 import { inOutbox, type DeviceDb, type StoredChange } from './database.js';
 import {
 	MAX_CHANGES_PER_REQUEST,
@@ -14,6 +15,17 @@ export class SyncError extends Error {
 	constructor(readonly status: number) {
 		super(`Sync failed with status ${status}`);
 		this.name = 'SyncError';
+	}
+}
+
+/**
+ * The server's answer has a change whose clock names another Device than the change. The
+ * round takes nothing of the answer, and sync stops with an error.
+ */
+export class BadPulledChange extends Error {
+	constructor(readonly changeId: string) {
+		super(`The server sent change ${changeId}, whose clock is of another Device`);
+		this.name = 'BadPulledChange';
 	}
 }
 
@@ -110,6 +122,10 @@ export async function syncOnce(
 	});
 	if (!response.ok) throw new SyncError(response.status);
 	const answer = (await response.json()) as SyncResponse;
+	const bad = answer.changes.find(
+		(change) => CLOCK_PATTERN.test(change.clock) && !isClockOf(change.clock, change.deviceId)
+	);
+	if (bad) throw new BadPulledChange(bad.changeId);
 
 	// Checked before the restore number: a fresh start also starts the restore number again.
 	if (changeLogId !== undefined && changeLogId !== answer.changeLogId) {

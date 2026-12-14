@@ -371,6 +371,7 @@ describe('POST /api/sync shape check', () => {
 		['a clock that is not well formed', (c) => ({ ...c, clock: '2026-12-13T10:00:00Z' })],
 		['a clock with no device id', (c) => ({ ...c, clock: c.clock.slice(0, 21) })],
 		['a clock in a list', (c) => ({ ...c, clock: [c.clock] })],
+		['a clock of another Device', (c) => ({ ...c, clock: c.clock.replace(PHONE, LAPTOP) })],
 		['a missing clock', (c) => ({ ...c, clock: undefined })],
 		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
 		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],

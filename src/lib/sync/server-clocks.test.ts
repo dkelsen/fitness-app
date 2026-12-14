@@ -2,8 +2,10 @@
 // sent, but a Device must not trust that: a clock that is not well formed must never win a
 // field, and must never stop the Device's own changes from being well formed.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
-import { CLOCK_PATTERN } from './clock.js';
+import { autoSync } from './auto-sync.js';
+import { CLOCK_PATTERN, formatClock } from './clock.js';
 import type { LoggedChange, SyncRequest, SyncResponse } from './protocol.js';
 import { openStore, type RecordType } from './store.js';
 import { newId } from './uuid.js';
@@ -97,4 +99,37 @@ describe('a clock pulled from the server that is not well formed', () => {
 			store.close();
 		}
 	);
+});
+
+/** Timers that never fire: the test runs each sync itself. */
+const noTimers = {
+	setTimeout: () => undefined,
+	clearTimeout: () => {},
+	setInterval: () => undefined,
+	clearInterval: () => {}
+};
+
+describe('a change pulled from the server whose clock is of another Device', () => {
+	it('stops the sync with an error and merges nothing of the answer', async () => {
+		const id = newId(NOW);
+		const mismatched = pulledChange(id, 'from the server', formatClock(NOW, 0, newId(NOW)));
+		const server = fakeServer([mismatched]);
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: server.fetch,
+			now: () => NOW
+		});
+		const device = autoSync(store, { signedIn: () => true, timers: noTimers });
+
+		await device.sync();
+
+		expect(get(device.syncState)).toBe('error');
+		expect(await device.read('note')).toEqual([]);
+		// The next sync asks again from the start: the answer was not taken.
+		await device.sync();
+		expect(server.sent.map((request) => request.since)).toEqual([0, 0]);
+		device.close();
+	});
 });

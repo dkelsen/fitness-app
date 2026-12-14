@@ -9,7 +9,7 @@
 //
 // The record tables can always be built again from `changes`.
 import { Dexie, type Collection, type Table } from 'dexie';
-import { laterClock } from './clock.js';
+import { CLOCK_PATTERN, laterClock } from './clock.js';
 import { merge, own, put, type FieldChange, type RecordFields, type State } from './merge.js';
 import type { Change } from './protocol.js';
 import { newId } from './uuid.js';
@@ -168,9 +168,11 @@ export class DeviceDb extends Dexie {
 	/**
 	 * Merges `changes` into the record tables and moves the clock past theirs.
 	 * Call it inside a transaction on all tables. Changes of a record type or field this
-	 * Device doesn't register stay in `changes` only.
+	 * Device doesn't register stay in `changes` only, and so do changes whose clock is not
+	 * well formed: such a clock could win every field, or stop the clock from moving on.
 	 */
-	async applyChanges(changes: FieldChange[]): Promise<void> {
+	async applyChanges(all: FieldChange[]): Promise<void> {
+		const changes = all.filter((change) => CLOCK_PATTERN.test(change.clock));
 		const known = changes.filter((change) => {
 			const fields = this.types.get(change.recordType);
 			return fields !== undefined && (change.field === DELETED || fields.has(change.field));

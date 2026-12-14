@@ -1,0 +1,100 @@
+// Clocks a Device pulls from the server. The server checks the shape of every clock it is
+// sent, but a Device must not trust that: a clock that is not well formed must never win a
+// field, and must never stop the Device's own changes from being well formed.
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { CLOCK_PATTERN } from './clock.js';
+import type { LoggedChange, SyncRequest, SyncResponse } from './protocol.js';
+import { openStore, type RecordType } from './store.js';
+import { newId } from './uuid.js';
+
+const note: RecordType = { name: 'note', fields: ['text'] };
+const OTHER_DEVICE = '0193b3a0-0000-7000-8000-000000000002';
+const NOW = 1_800_000_000_000;
+
+/**
+ * A server that answers the first sync with `pulled` and later syncs with nothing, and
+ * keeps every request it got.
+ */
+function fakeServer(pulled: LoggedChange[]) {
+	const sent: SyncRequest[] = [];
+	const fetch = (_url: string, init?: RequestInit) => {
+		const request = JSON.parse(init?.body as string) as SyncRequest;
+		sent.push(request);
+		const answer: SyncResponse = {
+			changes: request.since === 0 ? pulled : [],
+			nextSeq: pulled.length,
+			more: false,
+			restoreNumber: 0,
+			changeLogId: '0193b3a0-0000-7000-8000-0000000010a0',
+			freshStart: false
+		};
+		return Promise.resolve(Response.json(answer));
+	};
+	return { fetch, sent };
+}
+
+function pulledChange(recordId: string, value: unknown, clock: string): LoggedChange {
+	return {
+		seq: 1,
+		changeId: newId(NOW),
+		deviceId: OTHER_DEVICE,
+		recordType: 'note',
+		recordId,
+		field: 'text',
+		value,
+		clock
+	};
+}
+
+// Each one sorts after every well-formed clock of today, or can't be read as a clock at all.
+const badClocks = [
+	['a wall time without its leading zeros', `1800000000000:0000:${OTHER_DEVICE}`],
+	['a counter in upper case', `001800000000000:FFFF:${OTHER_DEVICE}`],
+	['text that is no clock', 'zzz'],
+	['an empty clock', '']
+];
+
+describe('a clock pulled from the server that is not well formed', () => {
+	it.each(badClocks)('does not beat a later write on the Device: %s', async (_name, clock) => {
+		const id = newId(NOW);
+		const server = fakeServer([pulledChange(id, 'from the server', clock)]);
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: server.fetch,
+			now: () => NOW
+		});
+		await store.sync();
+
+		await store.write('note', id, { text: 'written on the Device, later' });
+
+		expect(await store.read('note')).toEqual([{ id, text: 'written on the Device, later' }]);
+		store.close();
+	});
+
+	it.each(badClocks)(
+		'leaves the clocks of the next changes well formed, so the server takes them: %s',
+		async (_name, clock) => {
+			const server = fakeServer([pulledChange(newId(NOW), 'from the server', clock)]);
+			const store = await openStore({
+				indexedDB: new IDBFactory(),
+				IDBKeyRange,
+				recordTypes: [note],
+				fetch: server.fetch,
+				now: () => NOW
+			});
+			await store.sync();
+
+			await store.write('note', newId(NOW), { text: 'first' });
+			await store.write('note', newId(NOW), { text: 'second' });
+			await store.sync();
+
+			const clocks = server.sent.at(-1)?.changes.map((change) => change.clock);
+			expect(clocks).toHaveLength(2);
+			for (const made of clocks ?? []) expect(made).toMatch(CLOCK_PATTERN);
+			store.close();
+		}
+	);
+});

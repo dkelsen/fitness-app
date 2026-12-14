@@ -33,6 +33,11 @@ export const variables = defineEnvVars({
 			'Turns on the Sync check page (/sync-check) when set, for example to 1. Staging and the end-to-end build only: production never sets it.',
 		schema: optional
 	},
+	SYNC_FRESH_START: {
+		description:
+			'Lets a Device start fresh when the change log gets a new log ID, as after a staging database reset, when set, for example to 1. Staging only: production never sets it, so a Device there stops syncing instead and deletes nothing.',
+		schema: optional
+	},
 	GOOGLE_FAKE_URL: {
 		description:
 			'Tests only: the URL of a fake Google that gets the server-side Google requests. Only the end-to-end build (E2E_BUILD=1) reads it; production ignores it.',

@@ -20,7 +20,9 @@ vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_ID: 'test-client-id',
 	GOOGLE_CLIENT_SECRET: 'test-client-secret',
 	BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
-	GOOGLE_FAKE_URL: undefined
+	GOOGLE_FAKE_URL: undefined,
+	// As on staging: Devices may start fresh after a new log ID.
+	SYNC_FRESH_START: '1'
 }));
 
 const database = vi.hoisted(() => ({ testDb: undefined as TestDb | undefined, opened: 0 }));
@@ -85,5 +87,6 @@ it('lets the signed-in Owner sync, with sign-in and sync on one database', async
 	expect(response.headers.get('cache-control')).toBe('no-store');
 	const body = (await response.json()) as SyncResponse;
 	expect(body.changes).toMatchObject([sent]);
+	expect(body.freshStart).toBe(true);
 	expect(database.opened).toBe(1);
 });

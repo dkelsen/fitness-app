@@ -3,14 +3,16 @@
 // It is written as a fixed-width string, `<wall ms, 15 digits>:<counter, 4 hex digits>:<device id>`,
 // so comparing two clocks as strings gives their order. Two changes made in the same ms on
 // one Device differ by the counter; on two Devices, the device id breaks the tie.
+import { UUID_TEXT } from './uuid.js';
 
 const WALL_DIGITS = 15;
 const COUNTER_DIGITS = 4;
 const MAX_COUNTER = 0xffff;
 
 /** A well-formed clock. The server checks changes against it, so both sides agree. */
-export const CLOCK_PATTERN =
-	/^\d{15}:[0-9a-f]{4}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const CLOCK_PATTERN = new RegExp(
+	`^\\d{${WALL_DIGITS}}:[0-9a-f]{${COUNTER_DIGITS}}:${UUID_TEXT}$`
+);
 
 export function formatClock(wall: number, counter: number, deviceId: string): string {
 	const w = String(wall).padStart(WALL_DIGITS, '0');

@@ -1,18 +1,12 @@
 // The shape check of a sync request. The server checks only the shape of what a Device
 // sends, never the domain: any record type, any field, any JSON value.
 import { CLOCK_PATTERN } from '../../sync/clock.js';
-import type { Change, SyncRequest } from '../../sync/protocol.js';
-
-/** The most changes a Device may send in one request. */
-export const MAX_CHANGES_IN = 500;
+import { MAX_CHANGES_PER_REQUEST, type Change, type SyncRequest } from '../../sync/protocol.js';
+import { UUID_PATTERN } from '../../sync/uuid.js';
 /** The longest `record_type` and `field`, in characters. */
 export const MAX_NAME_LENGTH = 64;
 /** The largest `value`, in bytes of UTF-8 JSON. */
 export const MAX_VALUE_BYTES = 64 * 1024;
-
-// Lower case only, as Devices make them: the change comes back exactly as it was sent,
-// so the Device finds it by its `change_id`.
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const encoder = new TextEncoder();
 
@@ -26,7 +20,7 @@ export function checkSyncRequest(body: unknown): SyncRequest | undefined {
 	if (!isUuid(deviceId)) return undefined;
 	if (!Number.isSafeInteger(since) || (since as number) < 0) return undefined;
 	if (logId !== undefined && !isUuid(logId)) return undefined;
-	if (!Array.isArray(changes) || changes.length > MAX_CHANGES_IN) return undefined;
+	if (!Array.isArray(changes) || changes.length > MAX_CHANGES_PER_REQUEST) return undefined;
 	const checked: Change[] = [];
 	for (const change of changes) {
 		const good = checkChange(change);
@@ -78,6 +72,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null;
 }
 
+// Lower case only, as Devices make them: the change comes back exactly as it was sent,
+// so the Device finds it by its `change_id`.
 function isUuid(value: unknown): value is string {
 	return typeof value === 'string' && UUID_PATTERN.test(value);
 }

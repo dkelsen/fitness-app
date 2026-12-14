@@ -1,6 +1,12 @@
 // UUIDv7: 48 bits of Unix time in ms, then random bits. Ids made later sort later,
 // which keeps the change log and the record tables roughly in creation order.
 
+/** The text of a UUID, lower case. Not anchored, so a longer pattern can contain it. */
+export const UUID_TEXT = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/** A whole string that is a UUID, lower case, as `newId` makes them. */
+export const UUID_PATTERN = new RegExp(`^${UUID_TEXT}$`);
+
 /** A new UUIDv7, for a record id or a change id. */
 export function newId(now: number = Date.now()): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(16));

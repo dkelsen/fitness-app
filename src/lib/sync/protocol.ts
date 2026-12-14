@@ -1,5 +1,8 @@
 // The body of `POST /api/sync`, shared by the Device and the server.
 
+/** The most changes a Device may send in one request: the server refuses more. */
+export const MAX_CHANGES_PER_REQUEST = 500;
+
 /** One change: it sets one field of one record (ADR 0001). */
 export interface Change {
 	/** UUIDv7, made by the Device. The server stores each change once. */

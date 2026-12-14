@@ -9,6 +9,9 @@ const DAY = 24 * HOUR;
 const count = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
+/** The line that asks the Owner to sign in. Settings shows it signed out too. */
+export const SIGN_IN_LINE = 'Sign in to sync';
+
 /**
  * The line that asks the Owner for attention, or undefined when sync needs nothing:
  * - "Sign in to sync": signed out on this Device, or the server refused the Auth Session
@@ -17,7 +20,7 @@ const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 
  * Only being offline asks for nothing: sync tries again by itself.
  */
 export function alertLine(status: SyncStatus, signedIn: boolean): string | undefined {
-	if (!signedIn || status.state === 'sign-in') return 'Sign in to sync';
+	if (!signedIn || status.state === 'sign-in') return SIGN_IN_LINE;
 	if (status.state === 'error') return 'Sync stopped because of an error';
 	return undefined;
 }
@@ -37,6 +40,11 @@ export function syncedLine(status: SyncStatus, now: number): string {
 	}
 	if (status.lastSyncedAt === undefined) return 'Not synced yet';
 	return `Last synced ${ago(now - status.lastSyncedAt)}`;
+}
+
+/** The small line under the last sync: "OFFLINE, TRIES AGAIN LATER" while offline. */
+export function syncedNote(status: SyncStatus): string | undefined {
+	return status.state === 'offline' ? 'OFFLINE, TRIES AGAIN LATER' : undefined;
 }
 
 /** "3 changes waiting", or "All changes synced". */

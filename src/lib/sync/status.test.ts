@@ -1,7 +1,7 @@
 // What Settings and the ≡ dot show for a sync status.
 import { describe, expect, it } from 'vitest';
 import type { SyncStatus } from './auto-sync.js';
-import { alertLine, showsDot, syncedLine, waitingLine } from './status.js';
+import { alertLine, showsDot, syncedLine, syncedNote, waitingLine } from './status.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -111,5 +111,13 @@ describe('the waiting line', () => {
 		expect(waitingLine(1)).toBe('1 change waiting');
 		expect(waitingLine(2)).toBe('2 changes waiting');
 		expect(waitingLine(1234)).toBe('1,234 changes waiting');
+	});
+});
+
+describe('the note under the last sync', () => {
+	it('says sync tries again later while offline, and nothing otherwise', () => {
+		expect(syncedNote(status({ state: 'offline' }))).toBe('OFFLINE, TRIES AGAIN LATER');
+		for (const state of ['idle', 'syncing', 'sign-in', 'error'] as const)
+			expect(syncedNote(status({ state }))).toBeUndefined();
 	});
 });

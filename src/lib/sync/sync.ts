@@ -19,6 +19,22 @@ export class ServerUnreachable extends Error {
 	}
 }
 
+/**
+ * The server's log has a new log ID, and the server does not allow a fresh start (as on
+ * production). Sync stops and deletes nothing: the Owner must find out why the log changed.
+ */
+export class LogChanged extends Error {
+	constructor(
+		readonly was: string,
+		readonly now: string
+	) {
+		super(
+			`The server's change log changed from ${was} to ${now}, and a fresh start is not allowed`
+		);
+		this.name = 'LogChanged';
+	}
+}
+
 export interface SyncDeps {
 	db: DeviceDb;
 	fetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -40,8 +56,10 @@ export interface Round {
 	/** True when the outbox has changes this round did not send, and that are not in `skip`. */
 	outboxLeft: boolean;
 	/**
-	 * True when the answer had a new restore number. The round merged nothing, and the whole
-	 * log is in the outbox again: the next rounds must not skip what earlier rounds sent.
+	 * True when the answer had a new restore number or a new log ID. The round merged
+	 * nothing, and the next rounds pull from the start. They must not skip what earlier
+	 * rounds sent: after a restore the whole log is in the outbox again, and after a fresh
+	 * start the outbox is all that is left.
 	 */
 	restored?: true;
 }
@@ -50,8 +68,10 @@ export interface Round {
  * Sends up to 500 outbox changes with the last `seq`, merges the changes the server returns,
  * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
- * When the answer has a new restore number, it puts the whole log back in the outbox and
- * merges nothing (see `sendAllAgain`); the next rounds send it.
+ * When the answer has a new log ID, it starts fresh if the server allows it (see
+ * `startFresh`), and else throws `LogChanged`. When the answer has a new restore number, it
+ * puts the whole log back in the outbox and merges nothing (see `sendAllAgain`); the next
+ * rounds send it.
  * Throws a `SyncError` when the server refuses, and `ServerUnreachable` when it can't be
  * reached.
  * Either way nothing changes on the Device, so the outbox waits for the next sync.
@@ -81,6 +101,14 @@ export async function syncOnce(
 	if (!response.ok) throw new SyncError(response.status);
 	const answer = (await response.json()) as SyncResponse;
 
+	// Checked before the restore number: a fresh start also starts the restore number again.
+	const logId = await db.getMeta('logId');
+	if (logId !== undefined && logId !== answer.logId) {
+		if (!answer.freshStart) throw new LogChanged(logId, answer.logId);
+		await startFresh(db, answer);
+		return { sent: [], pulled: 0, more: true, outboxLeft: true, restored: true };
+	}
+
 	const restoreNumber = await db.getMeta('restoreNumber');
 	if (restoreNumber !== undefined && restoreNumber !== answer.restoreNumber) {
 		await sendAllAgain(db, answer.restoreNumber);
@@ -106,6 +134,7 @@ export async function syncOnce(
 		await db.applyChanges(pulled);
 		await db.setMeta('lastSeq', answer.nextSeq);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
+		await db.setMeta('logId', answer.logId);
 		await db.setMeta('lastSyncedAt', now());
 	});
 	return {
@@ -128,6 +157,21 @@ async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> 
 		await db.changes.bulkPut(all.map((change) => ({ ...toChange(change), outbox: 1 as const })));
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', restoreNumber);
+	});
+}
+
+/**
+ * The server's log started again empty, as after a staging reset, and the server allows a
+ * fresh start. The synced changes belong to the old log, so they and the records built from
+ * them are deleted. The outbox stays, to be sent to the new log, and the next pull starts
+ * from the start. This answer is not merged: its `seq`s may already be in the new log.
+ */
+async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
+	await db.transaction('rw', db.allTables(), async () => {
+		await db.rebuildFrom(await db.changes.where('outbox').equals(1).toArray());
+		await db.setMeta('lastSeq', 0);
+		await db.setMeta('restoreNumber', answer.restoreNumber);
+		await db.setMeta('logId', answer.logId);
 	});
 }
 

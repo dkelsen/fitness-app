@@ -10,6 +10,9 @@ import type { SyncRequest, SyncResponse } from './protocol.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
 
+/** The server's log ID in the fake answers: one log, never reset. */
+const LOG_ID = '0193b3a0-0000-7000-8000-0000000010a0';
+
 const note = { name: 'note', fields: ['text'] };
 const MINUTE = 60_000;
 
@@ -49,7 +52,14 @@ function fakeServer() {
 				if (server.status !== 200) return new Response(null, { status: server.status });
 				if (server.garbled) return new Response('<html>not the sync answer</html>');
 				const changes = request.changes.map((change) => ({ ...change, seq: ++seq }));
-				const answer: SyncResponse = { changes, nextSeq: seq, more: false, restoreNumber: 0 };
+				const answer: SyncResponse = {
+					changes,
+					nextSeq: seq,
+					more: false,
+					restoreNumber: 0,
+					logId: LOG_ID,
+					freshStart: false
+				};
 				return Response.json(answer);
 			} finally {
 				running--;
@@ -419,7 +429,9 @@ describe('the sync status during a catch-up', () => {
 					changes,
 					nextSeq,
 					more: nextSeq < pages * perPage,
-					restoreNumber: 0
+					restoreNumber: 0,
+					logId: LOG_ID,
+					freshStart: false
 				};
 				return Response.json(answer);
 			}

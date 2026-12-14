@@ -25,7 +25,14 @@ describe('a safety rule', () => {
 		const sent: SyncRequest[] = [];
 		const fetch = (_url: string, init?: RequestInit) => {
 			sent.push(JSON.parse(init?.body as string) as SyncRequest);
-			const answer: SyncResponse = { changes: [], nextSeq: 0, more: false, restoreNumber: 0 };
+			const answer: SyncResponse = {
+				changes: [],
+				nextSeq: 0,
+				more: false,
+				restoreNumber: 0,
+				logId: '0193b3a0-0000-7000-8000-0000000010a0',
+				freshStart: false
+			};
 			return Promise.resolve(Response.json(answer));
 		};
 		const store = await openStore({

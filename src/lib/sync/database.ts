@@ -38,6 +38,8 @@ export interface Meta {
 	clock: string;
 	/** The server's restore number at the last sync. A new one means a backup restore. */
 	restoreNumber: number;
+	/** The server's log ID at the last sync. A new one means the log started again empty. */
+	logId: string;
 	/** When the last sync ended, in ms. */
 	lastSyncedAt: number;
 	/** The app version the record tables were built with. */
@@ -117,11 +119,21 @@ export class DeviceDb extends Dexie {
 		await this.transaction('rw', this.allTables(), async () => {
 			const builtWith = [await this.getMeta('appVersion'), await this.getMeta('schemaVersion')];
 			if (builtWith[0] === appVersion && builtWith[1] === this.verno) return;
-			for (const type of this.types.keys()) await this.records(type).clear();
-			await this.applyChanges(await this.changes.toArray());
+			await this.rebuildFrom(await this.changes.toArray());
 			await this.setMeta('appVersion', appVersion);
 			await this.setMeta('schemaVersion', this.verno);
 		});
+	}
+
+	/**
+	 * Makes `changes` the whole log of this Device, and builds the record tables from it:
+	 * every other change and record is deleted. Call it inside a transaction on all tables.
+	 */
+	async rebuildFrom(changes: StoredChange[]): Promise<void> {
+		await this.changes.clear();
+		await this.changes.bulkAdd(changes);
+		for (const type of this.types.keys()) await this.records(type).clear();
+		await this.applyChanges(changes);
 	}
 
 	/**

@@ -189,6 +189,60 @@ describe('POST /api/sync', () => {
 		expect(after.restoreNumber).toBe(1);
 	});
 
+	it('carries the same log ID in every sync response, also after a restart and a backup restore', async () => {
+		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const withChanges = await syncOk({
+			deviceId: PHONE,
+			since: first.nextSeq,
+			changes: [change(PHONE, 'text', 'log ID')]
+		});
+		// A restart: a new handler on the same database.
+		const restarted = await createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL })(
+			new Request(`${ORIGIN}/api/sync`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: ownerCookie },
+				body: JSON.stringify({ deviceId: PHONE, since: 0, changes: [] })
+			})
+		);
+		const afterRestart = (await restarted.json()) as SyncResponse;
+		await testDb.client.query(RESTORE_NUMBER_SQL);
+		const afterRestore = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+
+		expect(first.logId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+		expect([withChanges.logId, afterRestart.logId, afterRestore.logId]).toEqual([
+			first.logId,
+			first.logId,
+			first.logId
+		]);
+	});
+
+	it('gives a database that has no sync meta row yet a new log ID, then keeps it', async () => {
+		const before = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		// Like a staging reset: the database starts empty, and its log gets a new identity.
+		await testDb.client.query('delete from sync_meta');
+
+		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const again = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+
+		expect(first.logId).not.toBe(before.logId);
+		expect(again.logId).toBe(first.logId);
+	});
+
+	it('says a fresh start is allowed only when the handler is set up to allow it', async () => {
+		const handle = (freshStart?: boolean) =>
+			createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL, freshStart })(
+				new Request(`${ORIGIN}/api/sync`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json', cookie: ownerCookie },
+					body: JSON.stringify({ deviceId: PHONE, since: 0, changes: [] })
+				})
+			);
+		const answers = [await handle(true), await handle(false), await handle(undefined)];
+		const bodies = (await Promise.all(answers.map((a) => a.json()))) as SyncResponse[];
+
+		expect(bodies.map((body) => body.freshStart)).toEqual([true, false, false]);
+	});
+
 	it('returns at most 1000 changes, with more and the nextSeq to continue from', async () => {
 		const start = await pullAll();
 		const sent = Array.from({ length: 1001 }, (_, i) => change(PHONE, 'text', `change ${i}`));

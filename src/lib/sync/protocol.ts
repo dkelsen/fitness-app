@@ -42,4 +42,15 @@ export interface SyncResponse {
 	 * change sends its whole log again and pulls from the start.
 	 */
 	restoreNumber: number;
+	/**
+	 * The identity of the server's change log. It changes only when the log starts again
+	 * empty, as after a staging reset. Then the `seq`s the Device saw belong to another log.
+	 */
+	logId: string;
+	/**
+	 * Whether a Device that sees a new log ID may delete its synced data, keep its outbox,
+	 * and pull from the start. Only staging allows it. Elsewhere the Device stops syncing
+	 * with an error and deletes nothing.
+	 */
+	freshStart: boolean;
 }

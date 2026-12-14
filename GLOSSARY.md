@@ -57,7 +57,7 @@ One week of a **Cycle**. It holds a set number of **Workout Days**, taken in tur
 _Avoid_: Week, calendar week, microcycle
 
 **Archived**:
-The state of an **Exercise** or **Program** that is kept because something refers to it, but is hidden from picking.
+An **Exercise** or **Program** hidden from picking but kept, because something refers to it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
 _Avoid_: Deleted, hidden, retired
 
 ## Logging

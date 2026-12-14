@@ -29,10 +29,10 @@ export interface SyncRequest {
 	/** The last `seq` the Device has. 0 for a new Device. */
 	since: number;
 	/**
-	 * The log ID the Device synced with last, if any. When the server's log has another
+	 * The change log ID the Device synced with last, if any. When the server's log has another
 	 * one, the server stores none of `changes`: they were meant for the old log.
 	 */
-	logId?: string;
+	changeLogId?: string;
 	/** The Device's changes that the server may not have yet. */
 	changes: Change[];
 }
@@ -54,9 +54,9 @@ export interface SyncResponse {
 	 * The identity of the server's change log. It changes only when the log starts again
 	 * empty, as after a staging reset. Then the `seq`s the Device saw belong to another log.
 	 */
-	logId: string;
+	changeLogId: string;
 	/**
-	 * Whether a Device that sees a new log ID may delete its synced data, keep its outbox,
+	 * Whether a Device that sees a new change log ID may delete its synced data, keep its outbox,
 	 * and pull from the start. Only staging allows it. Elsewhere the Device stops syncing
 	 * with an error and deletes nothing.
 	 */

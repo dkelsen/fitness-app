@@ -21,7 +21,7 @@ vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_SECRET: 'test-client-secret',
 	BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
 	GOOGLE_FAKE_URL: undefined,
-	// As on staging: Devices may start fresh after a new log ID.
+	// As on staging: Devices may start fresh after a new change log ID.
 	SYNC_FRESH_START: '1'
 }));
 

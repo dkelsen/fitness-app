@@ -1,4 +1,4 @@
-// Devices and one server whose log starts again empty, with a new log ID, as after a
+// Devices and one server whose log starts again empty, with a new change log ID, as after a
 // staging reset. With a fresh start allowed (staging), a Device drops its synced data,
 // keeps its outbox, and pulls from the start. Without it (production), sync stops with an
 // error and nothing is deleted. Each world here resets its log, so each has its own.
@@ -17,7 +17,7 @@ async function notesOn(device: Store, ids: string[]) {
 	return (await device.read('note')).filter((record) => ids.includes(record.id));
 }
 
-describe('a new log ID, with a fresh start allowed', () => {
+describe('a new change log ID, with a fresh start allowed', () => {
 	let world: SyncWorld;
 
 	beforeAll(async () => {
@@ -48,7 +48,7 @@ describe('a new log ID, with a fresh start allowed', () => {
 		expect(await notesOn(phone, [mine, theirs, waiting])).toEqual([
 			{ id: waiting, text: 'waiting on the phone' }
 		]);
-		// The sync that sees the new log ID pulls from the start, with the outbox.
+		// The sync that sees the new change log ID pulls from the start, with the outbox.
 		expect(afterReset.at(-1)?.request.since).toBe(0);
 		expect(afterReset.at(-1)?.request.changes.map((change) => change.recordId)).toEqual([waiting]);
 		expect(afterReset.at(-1)?.response?.more).toBe(false);
@@ -64,7 +64,7 @@ describe('a new log ID, with a fresh start allowed', () => {
 	});
 });
 
-describe('a new log ID, with no fresh start allowed', () => {
+describe('a new change log ID, with no fresh start allowed', () => {
 	let world: SyncWorld;
 
 	beforeAll(async () => {

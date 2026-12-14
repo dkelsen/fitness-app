@@ -510,7 +510,7 @@ setup_main_app() {
 
 # The settings that only staging gets, never production: they turn on test features.
 # SYNC_CHECK turns on the Sync check page. SYNC_FRESH_START lets Devices start fresh
-# after a staging database reset gives the change log a new log ID. Add a new
+# after a staging database reset gives a new change log ID. Add a new
 # staging-only setting here, and to stagingOnly in scripts/setup.test.ts.
 STAGING_ONLY_VARS=("SYNC_CHECK=1" "SYNC_FRESH_START=1")
 

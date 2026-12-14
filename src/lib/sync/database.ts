@@ -38,8 +38,8 @@ export interface Meta {
 	clock: string;
 	/** The server's restore number at the last sync. A new one means a backup restore. */
 	restoreNumber: number;
-	/** The server's log ID at the last sync. A new one means the log started again empty. */
-	logId: string;
+	/** The server's change log ID at the last sync. A new one means the log started again empty. */
+	changeLogId: string;
 	/** When the last sync ended, in ms. */
 	lastSyncedAt: number;
 	/** The app version the record tables were built with. */

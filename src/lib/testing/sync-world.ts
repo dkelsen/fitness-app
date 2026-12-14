@@ -69,7 +69,7 @@ export interface SyncWorld {
 	restore(backup: Backup): Promise<void>;
 	/**
 	 * Starts the server's log again, empty, like a staging reset: no changes, `seq`s from 1,
-	 * and a new log ID (the handler makes the sync meta row again).
+	 * and a new change log ID (the handler makes the sync meta row again).
 	 */
 	resetLog(): Promise<void>;
 	/** The Owner's Auth Session cookie. */
@@ -117,7 +117,7 @@ export function recording(fetch: Fetch): { fetch: Fetch; exchanges: Exchange[] }
 export async function createSyncWorld(
 	options: {
 		recordTypes?: RecordType[];
-		/** Whether the server allows a fresh start after a new log ID (SYNC_FRESH_START). */
+		/** Whether the server allows a fresh start after a new change log ID (SYNC_FRESH_START). */
 		freshStart?: boolean;
 	} = {}
 ): Promise<SyncWorld> {

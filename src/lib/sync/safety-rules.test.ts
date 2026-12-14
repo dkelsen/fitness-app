@@ -30,7 +30,7 @@ describe('a safety rule', () => {
 				nextSeq: 0,
 				more: false,
 				restoreNumber: 0,
-				logId: '0193b3a0-0000-7000-8000-0000000010a0',
+				changeLogId: '0193b3a0-0000-7000-8000-0000000010a0',
 				freshStart: false
 			};
 			return Promise.resolve(Response.json(answer));

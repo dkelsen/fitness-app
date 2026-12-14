@@ -16,10 +16,10 @@ const encoder = new TextEncoder();
  */
 export function checkSyncRequest(body: unknown): SyncRequest | undefined {
 	if (!isObject(body)) return undefined;
-	const { deviceId, since, logId, changes } = body;
+	const { deviceId, since, changeLogId, changes } = body;
 	if (!isUuid(deviceId)) return undefined;
 	if (!Number.isSafeInteger(since) || (since as number) < 0) return undefined;
-	if (logId !== undefined && !isUuid(logId)) return undefined;
+	if (changeLogId !== undefined && !isUuid(changeLogId)) return undefined;
 	if (!Array.isArray(changes) || changes.length > MAX_CHANGES_PER_REQUEST) return undefined;
 	const checked: Change[] = [];
 	for (const change of changes) {
@@ -27,7 +27,7 @@ export function checkSyncRequest(body: unknown): SyncRequest | undefined {
 		if (!good) return undefined;
 		checked.push(good);
 	}
-	return { deviceId, since: since as number, logId, changes: checked };
+	return { deviceId, since: since as number, changeLogId, changes: checked };
 }
 
 function checkChange(change: unknown): Change | undefined {

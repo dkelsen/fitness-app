@@ -189,12 +189,12 @@ describe('POST /api/sync', () => {
 		expect(after.restoreNumber).toBe(1);
 	});
 
-	it('carries the same log ID in every sync response, also after a restart and a backup restore', async () => {
+	it('carries the same change log ID in every sync response, also after a restart and a backup restore', async () => {
 		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
 		const withChanges = await syncOk({
 			deviceId: PHONE,
 			since: first.nextSeq,
-			changes: [change(PHONE, 'text', 'log ID')]
+			changes: [change(PHONE, 'text', 'change log ID')]
 		});
 		// A restart: a new handler on the same database.
 		const restarted = await createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL })(
@@ -208,15 +208,17 @@ describe('POST /api/sync', () => {
 		await testDb.client.query(RESTORE_NUMBER_SQL);
 		const afterRestore = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
 
-		expect(first.logId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-		expect([withChanges.logId, afterRestart.logId, afterRestore.logId]).toEqual([
-			first.logId,
-			first.logId,
-			first.logId
+		expect(first.changeLogId).toMatch(
+			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+		);
+		expect([withChanges.changeLogId, afterRestart.changeLogId, afterRestore.changeLogId]).toEqual([
+			first.changeLogId,
+			first.changeLogId,
+			first.changeLogId
 		]);
 	});
 
-	it('gives a database that has no sync meta row yet a new log ID, then keeps it', async () => {
+	it('gives a database that has no sync meta row yet a new change log ID, then keeps it', async () => {
 		const before = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
 		// Like a staging reset: the database starts empty, and its log gets a new identity.
 		await testDb.client.query('delete from sync_meta');
@@ -224,13 +226,13 @@ describe('POST /api/sync', () => {
 		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
 		const again = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
 
-		expect(first.logId).not.toBe(before.logId);
-		expect(again.logId).toBe(first.logId);
+		expect(first.changeLogId).not.toBe(before.changeLogId);
+		expect(again.changeLogId).toBe(first.changeLogId);
 	});
 
-	it('stores no change from a Device that names another log ID, and answers with its own', async () => {
+	it('stores no change from a Device that names another change log ID, and answers with its own', async () => {
 		const start = await pullAll();
-		const { logId } = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [] });
+		const { changeLogId } = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [] });
 		const otherLog = '0193b3a0-0000-7000-a000-000000000001';
 		const forOtherLog = change(PHONE, 'text', 'for the old log');
 		const forThisLog = change(PHONE, 'text', 'for this log');
@@ -238,17 +240,17 @@ describe('POST /api/sync', () => {
 		const refused = await syncOk({
 			deviceId: PHONE,
 			since: start.nextSeq,
-			logId: otherLog,
+			changeLogId: otherLog,
 			changes: [forOtherLog]
 		});
 		const stored = await syncOk({
 			deviceId: PHONE,
 			since: start.nextSeq,
-			logId,
+			changeLogId,
 			changes: [forThisLog]
 		});
 
-		expect(refused.logId).toBe(logId);
+		expect(refused.changeLogId).toBe(changeLogId);
 		expect(refused.changes).toEqual([]);
 		expect(stored.changes.map(withoutSeq)).toEqual([forThisLog]);
 	});
@@ -459,8 +461,8 @@ describe('POST /api/sync shape check', () => {
 		['a since that is not whole', JSON.stringify({ deviceId: PHONE, since: 1.5, changes: [] })],
 		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })],
 		[
-			'a logId that is not a UUID',
-			JSON.stringify({ deviceId: PHONE, since: 0, logId: 'staging', changes: [] })
+			'a changeLogId that is not a UUID',
+			JSON.stringify({ deviceId: PHONE, since: 0, changeLogId: 'staging', changes: [] })
 		]
 	])('answers 400 to %s', async (_, body) => {
 		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL });

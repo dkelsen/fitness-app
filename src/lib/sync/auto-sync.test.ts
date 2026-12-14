@@ -10,8 +10,8 @@ import type { SyncRequest, SyncResponse } from './protocol.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
 
-/** The server's log ID in the fake answers: one log, never reset. */
-const LOG_ID = '0193b3a0-0000-7000-8000-0000000010a0';
+/** The server's change log ID in the fake answers: one log, never reset. */
+const CHANGE_LOG_ID = '0193b3a0-0000-7000-8000-0000000010a0';
 
 const note = { name: 'note', fields: ['text'] };
 const MINUTE = 60_000;
@@ -57,7 +57,7 @@ function fakeServer() {
 					nextSeq: seq,
 					more: false,
 					restoreNumber: 0,
-					logId: LOG_ID,
+					changeLogId: CHANGE_LOG_ID,
 					freshStart: false
 				};
 				return Response.json(answer);
@@ -430,7 +430,7 @@ describe('the sync status during a catch-up', () => {
 					nextSeq,
 					more: nextSeq < pages * perPage,
 					restoreNumber: 0,
-					logId: LOG_ID,
+					changeLogId: CHANGE_LOG_ID,
 					freshStart: false
 				};
 				return Response.json(answer);

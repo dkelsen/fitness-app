@@ -25,10 +25,10 @@ export class ServerUnreachable extends Error {
 }
 
 /**
- * The server's log has a new log ID, and the server does not allow a fresh start (as on
+ * The server's log has a new change log ID, and the server does not allow a fresh start (as on
  * production). Sync stops and deletes nothing: the Owner must find out why the log changed.
  */
-export class LogChanged extends Error {
+export class ChangeLogChanged extends Error {
 	constructor(
 		readonly was: string,
 		readonly now: string
@@ -36,7 +36,7 @@ export class LogChanged extends Error {
 		super(
 			`The server's change log changed from ${was} to ${now}, and a fresh start is not allowed`
 		);
-		this.name = 'LogChanged';
+		this.name = 'ChangeLogChanged';
 	}
 }
 
@@ -58,7 +58,7 @@ export interface Round {
 	/** True when the outbox has changes this round did not send, and that are not in `skip`. */
 	outboxLeft: boolean;
 	/**
-	 * True when the answer had a new restore number or a new log ID. The round merged
+	 * True when the answer had a new restore number or a new change log ID. The round merged
 	 * nothing, and the next rounds pull from the start. They must not skip what earlier
 	 * rounds sent: after a restore the whole log is in the outbox again, and after a fresh
 	 * start the outbox is all that is left.
@@ -70,8 +70,8 @@ export interface Round {
  * Sends up to `MAX_CHANGES_PER_REQUEST` outbox changes with the last `seq`, merges the changes the server returns,
  * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
- * When the answer has a new log ID, it starts fresh if the server allows it (see
- * `startFresh`), and else throws `LogChanged`. When the answer has a new restore number, it
+ * When the answer has a new change log ID, it starts fresh if the server allows it (see
+ * `startFresh`), and else throws `ChangeLogChanged`. When the answer has a new restore number, it
  * puts the whole log back in the outbox and merges nothing (see `sendAllAgain`); the next
  * rounds send it.
  * Throws a `SyncError` when the server refuses, and `ServerUnreachable` when it can't be
@@ -83,18 +83,23 @@ export async function syncOnce(
 	skip: ReadonlySet<string>
 ): Promise<Round> {
 	const deviceId = await db.deviceId();
-	const [since, logId, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
-		(await db.getMeta('lastSeq')) ?? 0,
-		await db.getMeta('logId'),
-		// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
-		// a time, which is many times slower.
-		await db.outbox().toArray()
-	]);
+	const [since, changeLogId, inOutbox] = await db.transaction(
+		'r',
+		db.meta,
+		db.changes,
+		async () => [
+			(await db.getMeta('lastSeq')) ?? 0,
+			await db.getMeta('changeLogId'),
+			// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
+			// a time, which is many times slower.
+			await db.outbox().toArray()
+		]
+	);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
 	const outbox = waiting.slice(0, MAX_CHANGES_PER_REQUEST);
 
-	// With the log ID, so the server stores no change when its log is another one.
-	const request: SyncRequest = { deviceId, since, logId, changes: outbox.map(toChange) };
+	// With the change log ID, so the server stores no change when its log is another one.
+	const request: SyncRequest = { deviceId, since, changeLogId, changes: outbox.map(toChange) };
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -106,8 +111,8 @@ export async function syncOnce(
 	const answer = (await response.json()) as SyncResponse;
 
 	// Checked before the restore number: a fresh start also starts the restore number again.
-	if (logId !== undefined && logId !== answer.logId) {
-		if (!answer.freshStart) throw new LogChanged(logId, answer.logId);
+	if (changeLogId !== undefined && changeLogId !== answer.changeLogId) {
+		if (!answer.freshStart) throw new ChangeLogChanged(changeLogId, answer.changeLogId);
 		await startFresh(db, answer);
 		return { sent: [], pulled: 0, more: true, outboxLeft: true, pullFromStart: true };
 	}
@@ -137,7 +142,7 @@ export async function syncOnce(
 		await db.applyChanges(pulled);
 		await db.setMeta('lastSeq', answer.nextSeq);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
-		await db.setMeta('logId', answer.logId);
+		await db.setMeta('changeLogId', answer.changeLogId);
 		await db.setMeta('lastSyncedAt', now());
 	});
 	return {
@@ -174,7 +179,7 @@ async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
 		await db.rebuildFrom(await db.outbox().toArray());
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
-		await db.setMeta('logId', answer.logId);
+		await db.setMeta('changeLogId', answer.changeLogId);
 	});
 }
 

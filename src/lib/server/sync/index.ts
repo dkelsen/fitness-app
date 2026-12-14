@@ -14,7 +14,7 @@ export function getSyncHandler(): (request: Request) => Promise<Response> {
 		db: getDb(),
 		auth: getAuth(),
 		allowedEmail: ALLOWED_EMAIL,
-		// Staging only: production never sets it, so a Device there stops on a new log ID.
+		// Staging only: production never sets it, so a Device there stops on a new change log ID.
 		freshStart: !!SYNC_FRESH_START
 	});
 	return handler;

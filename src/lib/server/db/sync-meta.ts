@@ -20,7 +20,7 @@ export const syncMeta = pgTable(
 		 * the log gets a new one. A Device that sees it change starts fresh, or stops syncing
 		 * (see `freshStart` in src/lib/server/sync/sync.ts).
 		 */
-		logId: uuid('log_id').notNull().defaultRandom()
+		changeLogId: uuid('change_log_id').notNull().defaultRandom()
 	},
 	(table) => [check('sync_meta_one_row', sql`${table.id}`)]
 );

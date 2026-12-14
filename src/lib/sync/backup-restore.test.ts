@@ -130,3 +130,97 @@ describe('a backup restore', () => {
 		expect(await notesOn(fresh, [kept, removed, waiting])).toEqual(before);
 	});
 });
+
+describe('a backup restore with a large log', () => {
+	// Ten fields, so each write makes ten changes and a big log is quick to write.
+	const FIELDS = Array.from({ length: 10 }, (_, i) => `f${i}`);
+	const row = { name: 'row', fields: FIELDS };
+	// Writing and syncing thousands of changes on fake-indexeddb takes seconds.
+	const SLOW = 30_000;
+	let big: SyncWorld;
+
+	beforeAll(async () => {
+		big = await createSyncWorld({ recordTypes: [row] });
+	});
+
+	afterAll(async () => {
+		await big?.close();
+	});
+
+	/** Writes `count` rows on `device`, ten changes each. Returns their ids. */
+	async function writeRows(device: Store, count: number, label: string): Promise<string[]> {
+		const ids = Array.from({ length: count }, () => newId());
+		for (const [i, id] of ids.entries()) {
+			await device.write(
+				'row',
+				id,
+				Object.fromEntries(FIELDS.map((f) => [f, `${label} ${i} ${f}`]))
+			);
+		}
+		return ids;
+	}
+
+	/** Whether `device` shows every row in `ids` with all its fields as `writeRows` wrote them. */
+	async function showsAll(device: Store, ids: string[], label: string) {
+		const shown = new Map((await device.read('row')).map((r) => [r.id, r]));
+		return ids.every((id, i) => FIELDS.every((f) => shown.get(id)?.[f] === `${label} ${i} ${f}`));
+	}
+
+	it(
+		'sends a log of more than 500 changes again in requests of at most 500, in one sync',
+		async () => {
+			const sent = recording(big.ownerFetch);
+			const phone = await big.device({ fetch: sent.fetch });
+			await phone.sync();
+			const backup = await big.backup();
+			const ids = await writeRows(phone, 120, 'lost');
+			await phone.sync();
+			await big.restore(backup);
+			sent.exchanges.length = 0;
+
+			await phone.sync();
+
+			// The first answer shows the new restore number. Then the whole log goes up again,
+			// from the start, and the Device pulls until `more` is false.
+			const requests = sent.exchanges.map((e) => e.request);
+			expect(requests.map((r) => r.changes.length)).toEqual([0, 500, 500, 200]);
+			expect(requests[1].since).toBe(0);
+			expect(sent.exchanges.at(-1)?.response?.more).toBe(false);
+			const fresh = await big.device();
+			await fresh.sync();
+			expect(await showsAll(fresh, ids, 'lost')).toBe(true);
+		},
+		SLOW
+	);
+
+	it(
+		'sends again in the same sync the changes an earlier round sent, when the restore comes between rounds',
+		async () => {
+			let restoreAfterNext: (() => Promise<void>) | undefined;
+			const phone = await big.device({
+				fetch: async (input, init) => {
+					const response = await big.ownerFetch(input, init);
+					const restore = restoreAfterNext;
+					restoreAfterNext = undefined;
+					await restore?.();
+					return response;
+				}
+			});
+			const before = await writeRows(phone, 60, 'before');
+			await phone.sync();
+			const backup = await big.backup();
+			const after = await writeRows(phone, 120, 'after');
+			// The first round sends 500 changes. Then the server goes back to the backup, so
+			// they are lost, and the second round's answer has the new restore number.
+			restoreAfterNext = () => big.restore(backup);
+
+			await phone.sync();
+
+			const fresh = await big.device();
+			await fresh.sync();
+			expect(await showsAll(fresh, before, 'before')).toBe(true);
+			expect(await showsAll(fresh, after, 'after')).toBe(true);
+		},
+		SLOW
+	);
+});

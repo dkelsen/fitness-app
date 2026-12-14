@@ -40,8 +40,12 @@ export function createSyncHandler({ db, auth, allowedEmail, freshStart = false }
 		const checked = checkSyncRequest(await request.json().catch(() => undefined));
 		if (!checked) return new Response(null, { status: 400 });
 		const { since, changes } = checked;
+		const meta = await readSyncMeta(db);
 
-		if (changes.length > 0) {
+		// Changes for another log (the Device synced with a log that has since started again
+		// empty) are not stored: the answer has the new log ID, and the Device decides.
+		const forThisLog = checked.logId === undefined || checked.logId === meta.logId;
+		if (changes.length > 0 && forThisLog) {
 			await db.transaction(async (tx) => {
 				// One append at a time, so the rows commit in `seq` order. Without it, a Device
 				// could read seq 6 while seq 5 is not committed yet, and never see seq 5.
@@ -72,7 +76,6 @@ export function createSyncHandler({ db, auth, allowedEmail, freshStart = false }
 			.limit(MAX_CHANGES_OUT + 1);
 
 		const page = rows.slice(0, MAX_CHANGES_OUT);
-		const meta = await readSyncMeta(db);
 		const body: SyncResponse = {
 			changes: page,
 			nextSeq: page.at(-1)?.seq ?? since,

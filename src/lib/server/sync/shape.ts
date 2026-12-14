@@ -22,9 +22,10 @@ const encoder = new TextEncoder();
  */
 export function checkSyncRequest(body: unknown): SyncRequest | undefined {
 	if (!isObject(body)) return undefined;
-	const { deviceId, since, changes } = body;
+	const { deviceId, since, logId, changes } = body;
 	if (!isUuid(deviceId)) return undefined;
 	if (!Number.isSafeInteger(since) || (since as number) < 0) return undefined;
+	if (logId !== undefined && !isUuid(logId)) return undefined;
 	if (!Array.isArray(changes) || changes.length > MAX_CHANGES_IN) return undefined;
 	const checked: Change[] = [];
 	for (const change of changes) {
@@ -32,7 +33,7 @@ export function checkSyncRequest(body: unknown): SyncRequest | undefined {
 		if (!good) return undefined;
 		checked.push(good);
 	}
-	return { deviceId, since: since as number, changes: checked };
+	return { deviceId, since: since as number, logId, changes: checked };
 }
 
 function checkChange(change: unknown): Change | undefined {

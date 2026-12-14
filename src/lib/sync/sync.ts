@@ -81,8 +81,9 @@ export async function syncOnce(
 	skip: ReadonlySet<string>
 ): Promise<Round> {
 	const deviceId = await db.deviceId();
-	const [since, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
+	const [since, logId, inOutbox] = await db.transaction('r', db.meta, db.changes, async () => [
 		(await db.getMeta('lastSeq')) ?? 0,
+		await db.getMeta('logId'),
 		// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
 		// a time, which is many times slower.
 		await db.changes.where('outbox').equals(1).toArray()
@@ -90,7 +91,8 @@ export async function syncOnce(
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
 	const outbox = waiting.slice(0, MAX_CHANGES_UP);
 
-	const request: SyncRequest = { deviceId, since, changes: outbox.map(toChange) };
+	// With the log ID, so the server stores no change when its log is another one.
+	const request: SyncRequest = { deviceId, since, logId, changes: outbox.map(toChange) };
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -102,7 +104,6 @@ export async function syncOnce(
 	const answer = (await response.json()) as SyncResponse;
 
 	// Checked before the restore number: a fresh start also starts the restore number again.
-	const logId = await db.getMeta('logId');
 	if (logId !== undefined && logId !== answer.logId) {
 		if (!answer.freshStart) throw new LogChanged(logId, answer.logId);
 		await startFresh(db, answer);

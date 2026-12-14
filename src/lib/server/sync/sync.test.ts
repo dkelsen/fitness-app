@@ -228,6 +228,31 @@ describe('POST /api/sync', () => {
 		expect(again.logId).toBe(first.logId);
 	});
 
+	it('stores no change from a Device that names another log ID, and answers with its own', async () => {
+		const start = await pullAll();
+		const { logId } = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [] });
+		const otherLog = '0193b3a0-0000-7000-a000-000000000001';
+		const forOtherLog = change(PHONE, 'text', 'for the old log');
+		const forThisLog = change(PHONE, 'text', 'for this log');
+
+		const refused = await syncOk({
+			deviceId: PHONE,
+			since: start.nextSeq,
+			logId: otherLog,
+			changes: [forOtherLog]
+		});
+		const stored = await syncOk({
+			deviceId: PHONE,
+			since: start.nextSeq,
+			logId,
+			changes: [forThisLog]
+		});
+
+		expect(refused.logId).toBe(logId);
+		expect(refused.changes).toEqual([]);
+		expect(stored.changes.map(withoutSeq)).toEqual([forThisLog]);
+	});
+
 	it('says a fresh start is allowed only when the handler is set up to allow it', async () => {
 		const handle = (freshStart?: boolean) =>
 			createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL, freshStart })(
@@ -432,7 +457,11 @@ describe('POST /api/sync shape check', () => {
 		['a deviceId that is not a UUID', JSON.stringify({ deviceId: 'x', since: 0, changes: [] })],
 		['a negative since', JSON.stringify({ deviceId: PHONE, since: -1, changes: [] })],
 		['a since that is not whole', JSON.stringify({ deviceId: PHONE, since: 1.5, changes: [] })],
-		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })]
+		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })],
+		[
+			'a logId that is not a UUID',
+			JSON.stringify({ deviceId: PHONE, since: 0, logId: 'staging', changes: [] })
+		]
 	])('answers 400 to %s', async (_, body) => {
 		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL });
 

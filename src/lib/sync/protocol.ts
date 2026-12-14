@@ -25,6 +25,11 @@ export interface SyncRequest {
 	deviceId: string;
 	/** The last `seq` the Device has. 0 for a new Device. */
 	since: number;
+	/**
+	 * The log ID the Device synced with last, if any. When the server's log has another
+	 * one, the server stores none of `changes`: they were meant for the old log.
+	 */
+	logId?: string;
 	/** The Device's changes that the server may not have yet. */
 	changes: Change[];
 }

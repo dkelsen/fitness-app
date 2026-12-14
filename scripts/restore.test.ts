@@ -33,6 +33,7 @@ beforeEach(async () => {
 	bin = join(dir, 'bin');
 	await run('mkdir', ['-p', bin]);
 	await writeFile(join(dir, 'tables'), '0');
+	await writeFile(join(dir, 'restore-number'), '4');
 	await writeFile(join(dir, 'key'), 'AGE-SECRET-KEY-TEST');
 	await fake('ssh', `echo "ssh $1" >> "${dir}/calls"; shift; bash -c "$*"`);
 	await fake(
@@ -40,6 +41,12 @@ beforeEach(async () => {
 		`echo "docker $*" >> "${dir}/calls"
 case "$*" in
   "ps "*) echo fitally-db-restore.1.abc ;;
+  *"restore_number + 1"*)
+    n=$(cat "${dir}/restore-number")
+    [ "$n" != missing ] || { echo 'ERROR:  relation "sync_meta" does not exist' >&2; exit 1; }
+    n=$(( n + 1 ))
+    echo "$n" > "${dir}/restore-number"
+    echo "$n" ;;
   *"-tAc"*) cat "${dir}/tables" ;;
   *"pg_restore --list"*) cat > /dev/null; echo "; list" ;;
   *"pg_restore "*) cat > "${dir}/restored" ;;
@@ -95,6 +102,26 @@ describe('restore script', () => {
 		expect(log).not.toContain('key-secret');
 	});
 
+	it('raises the restore number by one after loading the backup', async () => {
+		const { stderr } = await restore();
+
+		expect(await readFile(join(dir, 'restore-number'), 'utf8')).toBe('5\n');
+		expect(stderr).toContain('The restore number is now 5.');
+		const log = (await calls()).split('\n');
+		const loaded = log.findIndex((line) => line.includes('pg_restore --no-owner'));
+		const raised = log.findIndex((line) => line.includes('restore_number + 1'));
+		expect(loaded).toBeGreaterThan(-1);
+		expect(raised).toBeGreaterThan(loaded);
+		expect(log[raised]).toContain('-v ON_ERROR_STOP=1');
+	});
+
+	it('stops with an error when the restore number is not raised', async () => {
+		// A backup from before the restore number existed has no sync_meta table.
+		await writeFile(join(dir, 'restore-number'), 'missing');
+
+		await expect(restore()).rejects.toThrow(/could not raise the restore number/);
+	});
+
 	it('refuses a database that has tables and loads nothing', async () => {
 		await writeFile(join(dir, 'tables'), '3');
 
@@ -116,6 +143,7 @@ describe('restore script', () => {
 		const { stderr } = await restore(['--dry-run']);
 
 		expect(stderr).toContain('would load the dump');
+		expect(stderr).toContain('would raise the restore number');
 		expect(await calls()).toBe('');
 	});
 });

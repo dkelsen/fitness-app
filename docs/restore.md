@@ -9,6 +9,14 @@ You need the backup key file, `rclone`, `age`, and SSH access to the server as a
    scripts/restore.sh --ssh <ssh host of the server> --key <path to fitally-backup.key>
    ```
 
-   It asks for `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Copy them from the environment of `fitally-backup` in Dokploy. It loads the newest backup (`--help` shows how to pick another) and lists the restored tables.
+   It asks for `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Copy them from the environment of `fitally-backup` in Dokploy. It loads the newest backup (`--help` shows how to pick another), raises the restore number (see below) and lists the restored tables.
 
 3. Switch to the restored database: copy the "Internal Connection URL" of `fitally-db-restore`, set it as `DATABASE_URL` in `fitally` and `fitally-backup`, and deploy both.
+
+## What the Devices do after a restore
+
+The backup is older than the Devices' data: changes sent after the backup are not in it. The script raises the restore number in the database by one, and the server sends that number with every sync. When a Device sees a new restore number, it sends all its changes again and then gets every change from the start. So the changes made after the backup come back from the Devices that have them. Nothing is deleted from a Device.
+
+The changes come back only from Devices that still have them. A Device that was cleared or lost takes its changes that the backup doesn't have with it.
+
+If the script stops with "could not raise the restore number", don't switch to the restored database: Devices would skip new changes. The backup is probably from before the restore number existed.

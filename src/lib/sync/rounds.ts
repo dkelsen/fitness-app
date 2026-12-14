@@ -15,6 +15,8 @@ export async function syncRounds(
 	let pulled = 0;
 	for (;;) {
 		const round = await syncOnce(deps, sent);
+		// After a restore the server may have lost what earlier rounds sent: send it again.
+		if (round.restored) sent.clear();
 		for (const id of round.sent) sent.add(id);
 		pulled += round.pulled;
 		onPulled(pulled);

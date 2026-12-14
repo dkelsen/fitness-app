@@ -49,7 +49,7 @@ function fakeServer() {
 				if (server.status !== 200) return new Response(null, { status: server.status });
 				if (server.garbled) return new Response('<html>not the sync answer</html>');
 				const changes = request.changes.map((change) => ({ ...change, seq: ++seq }));
-				const answer: SyncResponse = { changes, nextSeq: seq, more: false };
+				const answer: SyncResponse = { changes, nextSeq: seq, more: false, restoreNumber: 0 };
 				return Response.json(answer);
 			} finally {
 				running--;
@@ -415,7 +415,12 @@ describe('the sync status during a catch-up', () => {
 					seq: since + i + 1
 				}));
 				const nextSeq = since + changes.length;
-				const answer: SyncResponse = { changes, nextSeq, more: nextSeq < pages * perPage };
+				const answer: SyncResponse = {
+					changes,
+					nextSeq,
+					more: nextSeq < pages * perPage,
+					restoreNumber: 0
+				};
 				return Response.json(answer);
 			}
 		};

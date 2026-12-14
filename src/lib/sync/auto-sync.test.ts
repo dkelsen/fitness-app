@@ -4,7 +4,8 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeTimers, type FakeTimers } from '../testing/fake-timers.js';
-import { autoSync, SYNC_AFTER_CHANGE_MS, type SyncingStore } from './auto-sync.js';
+import { autoSync, SYNC_AFTER_CHANGE_MS, type SyncingStore, type SyncStatus } from './auto-sync.js';
+import { formatClock } from './clock.js';
 import type { SyncRequest, SyncResponse } from './protocol.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
@@ -376,5 +377,73 @@ describe('sync runs by itself', () => {
 
 		expect(server.requests).toHaveLength(2);
 		expect(get(device.syncState)).toBe('offline');
+	});
+});
+
+describe('the sync status during a catch-up', () => {
+	/**
+	 * A server with `pages` pages of `perPage` changes from another Device.
+	 * `hold(n)` keeps the answer for page n (from 0) back until `release()`.
+	 */
+	function pagingServer(pages: number, perPage: number) {
+		const other = newId();
+		let gate: { page: number; open: Promise<void>; arrived: () => void } | undefined;
+		const server = {
+			hold(page: number) {
+				let release = () => {};
+				let arrived = () => {};
+				const open = new Promise<void>((resolve) => (release = resolve));
+				const reached = new Promise<void>((resolve) => (arrived = resolve));
+				gate = { page, open, arrived };
+				return { reached, release };
+			},
+			async fetch(_url: string, init?: RequestInit): Promise<Response> {
+				const { since } = JSON.parse(init?.body as string) as SyncRequest;
+				const page = since / perPage;
+				if (gate?.page === page) {
+					gate.arrived();
+					await gate.open;
+				}
+				const changes = Array.from({ length: page < pages ? perPage : 0 }, (_, i) => ({
+					changeId: newId(),
+					deviceId: other,
+					recordType: 'note',
+					recordId: newId(),
+					field: 'text',
+					value: `change ${since + i + 1}`,
+					clock: formatClock(since + i + 1, 0, other),
+					seq: since + i + 1
+				}));
+				const nextSeq = since + changes.length;
+				const answer: SyncResponse = { changes, nextSeq, more: nextSeq < pages * perPage };
+				return Response.json(answer);
+			}
+		};
+		return server;
+	}
+
+	it('counts the changes pulled so far while a catch-up runs, and stops counting after', async () => {
+		const server = pagingServer(3, 4);
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: (url, init) => server.fetch(url, init)
+		});
+		const third = server.hold(2);
+		device = autoSync(store, { signedIn: () => true, timers: fakeTimers() });
+		const seen: SyncStatus[] = [];
+		device.status.subscribe((status) => seen.push(status));
+
+		await third.reached;
+		await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({ state: 'syncing', pulled: 8 }));
+		third.release();
+		await synced(device);
+
+		expect(seen.filter((s) => s.state === 'syncing').map((s) => s.pulled ?? 0)).toEqual(
+			expect.arrayContaining([4, 8])
+		);
+		expect(get(device.status).pulled).toBeUndefined();
+		expect(get(device.status).state).toBe('idle');
 	});
 });

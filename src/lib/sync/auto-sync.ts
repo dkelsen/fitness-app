@@ -153,7 +153,10 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			changed();
 		},
 		syncState: { subscribe: state.subscribe },
-		status: derived([state, store.progress], ([state, progress]) => ({ state, ...progress })),
+		// `pulled` comes only while a sync runs: the store sets it then, and clears it after.
+		status: derived([state, store.progress, store.pulling], ([state, progress, pulled]) =>
+			pulled === undefined ? { state, ...progress } : { state, ...progress, pulled }
+		),
 		close() {
 			stop();
 			store.close();

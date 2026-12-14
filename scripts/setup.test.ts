@@ -273,10 +273,12 @@ describe('setup script', () => {
 				'ALLOWED_EMAIL=me@example.com',
 				'GOOGLE_CLIENT_ID=google-id',
 				'GOOGLE_CLIENT_SECRET=google-secret-value',
-				'SYNC_CHECK=1'
+				'SYNC_CHECK=1',
+				'SYNC_FRESH_START=1'
 			])
 		);
 		expect(productionEnv.filter((v) => v.startsWith('SYNC_CHECK='))).toEqual([]);
+		expect(productionEnv.filter((v) => v.startsWith('SYNC_FRESH_START='))).toEqual([]);
 		const authSecret = (vars: string[]) => vars.find((v) => v.startsWith('BETTER_AUTH_SECRET='));
 		expect(authSecret(stagingEnv)).toBeDefined();
 		expect(authSecret(stagingEnv)).not.toBe(authSecret(productionEnv));
@@ -332,7 +334,7 @@ describe('setup script', () => {
 		};
 		const testOnly = ['GOOGLE_FAKE_URL'];
 		// Set on staging, never on production (STAGING_ONLY_VARS in setup.sh).
-		const stagingOnly = ['SYNC_CHECK'];
+		const stagingOnly = ['SYNC_CHECK', 'SYNC_FRESH_START'];
 		const appVars = Object.keys(variables).filter((name) => !testOnly.includes(name));
 		const productionVars = appVars.filter((name) => !stagingOnly.includes(name));
 		const backupScript = await readFile(join(root, 'scripts/backup.sh'), 'utf8');
@@ -350,7 +352,7 @@ describe('setup script', () => {
 
 	it('changes nothing when everything exists', async () => {
 		await everythingExists(
-			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_CHECK=x'
+			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_CHECK=x\nSYNC_FRESH_START=x'
 		);
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
@@ -383,7 +385,7 @@ describe('setup script', () => {
 			env: string;
 		};
 		expect(applicationId).toBe('app3');
-		expect(env.split('\n')).toContain('SYNC_CHECK=1');
+		expect(env.split('\n')).toEqual(expect.arrayContaining(['SYNC_CHECK=1', 'SYNC_FRESH_START=1']));
 		expect(log).toContainEqual(
 			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
 		);

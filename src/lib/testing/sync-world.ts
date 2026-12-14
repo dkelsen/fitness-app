@@ -67,6 +67,11 @@ export interface SyncWorld {
 	 * goes up by one (with the script's own SQL).
 	 */
 	restore(backup: Backup): Promise<void>;
+	/**
+	 * Starts the server's log again, empty, like a staging reset: no changes, `seq`s from 1,
+	 * and a new log ID (the handler makes the sync meta row again).
+	 */
+	resetLog(): Promise<void>;
 	/** The Owner's Auth Session cookie. */
 	ownerCookie: string;
 	/** A `fetch` as the Owner, signed in: the default of `device()`. */
@@ -110,7 +115,11 @@ export function recording(fetch: Fetch): { fetch: Fetch; exchanges: Exchange[] }
 }
 
 export async function createSyncWorld(
-	options: { recordTypes?: RecordType[] } = {}
+	options: {
+		recordTypes?: RecordType[];
+		/** Whether the server allows a fresh start after a new log ID (SYNC_FRESH_START). */
+		freshStart?: boolean;
+	} = {}
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
 	const undoRedirect = redirectGoogleApis(google.url);
@@ -151,7 +160,12 @@ export async function createSyncWorld(
 	}
 
 	function fetchAs(cookie: string, { allowedEmail = OWNER_EMAIL } = {}): Fetch {
-		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail });
+		const handle = createSyncHandler({
+			db: testDb.db,
+			auth,
+			allowedEmail,
+			freshStart: options.freshStart
+		});
 		return async (input, init = {}) => {
 			const url = new URL(input, ORIGIN);
 			// Like the app's router: only POST /api/sync reaches the sync handler.
@@ -201,6 +215,12 @@ export async function createSyncWorld(
 				backup.sequence.is_called
 			]);
 			await client.query(RESTORE_NUMBER_SQL);
+		},
+		async resetLog() {
+			const client = testDb.client;
+			await client.query('delete from change_log');
+			await client.query("select setval('change_log_seq_seq', 1, false)");
+			await client.query('delete from sync_meta');
 		},
 		async close() {
 			for (const store of stores) store.close();

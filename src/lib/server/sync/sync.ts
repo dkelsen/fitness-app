@@ -12,6 +12,12 @@ export interface SyncOptions {
 	auth: Auth;
 	/** The one account that may sync (ALLOWED_EMAIL). Any capitals. */
 	allowedEmail: string;
+	/**
+	 * Whether a Device that sees a new log ID may delete its synced data and start again
+	 * from this log (SYNC_FRESH_START, staging only). Off by default: production never
+	 * allows it, so a Device there stops syncing with an error instead.
+	 */
+	freshStart?: boolean;
 }
 
 const { changeLog, syncMeta } = schema;
@@ -22,7 +28,7 @@ export const MAX_CHANGES_OUT = 1000;
 // Any constant: it names the lock that appends to the change log take.
 const APPEND_LOCK = 340_001;
 
-export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
+export function createSyncHandler({ db, auth, allowedEmail, freshStart = false }: SyncOptions) {
 	return async (request: Request): Promise<Response> => {
 		const authSession = await auth.api.getSession({ headers: request.headers });
 		if (!authSession) return new Response(null, { status: 401 });
@@ -71,7 +77,9 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 			changes: page,
 			nextSeq: page.at(-1)?.seq ?? since,
 			more: rows.length > MAX_CHANGES_OUT,
-			restoreNumber: meta.restoreNumber
+			restoreNumber: meta.restoreNumber,
+			logId: meta.logId,
+			freshStart
 		};
 		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
 	};
@@ -79,10 +87,12 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 
 /**
  * The one row of `sync_meta`. A database that has no row yet gets it here, with the
- * defaults (restore number 0). Two requests that make it at once both get the same row.
+ * defaults (restore number 0, a new log ID). Two requests that make it at once both get
+ * the same row.
  */
-async function readSyncMeta(db: Db): Promise<{ restoreNumber: number }> {
-	const read = () => db.select({ restoreNumber: syncMeta.restoreNumber }).from(syncMeta);
+async function readSyncMeta(db: Db): Promise<{ restoreNumber: number; logId: string }> {
+	const read = () =>
+		db.select({ restoreNumber: syncMeta.restoreNumber, logId: syncMeta.logId }).from(syncMeta);
 	const [found] = await read();
 	if (found) return found;
 	await db.insert(syncMeta).values({}).onConflictDoNothing();

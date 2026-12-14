@@ -120,6 +120,7 @@ The scripts check that they act only on staging. These checks guard against mist
 Staging gets some environment variables that production never gets. They turn on features for tests. The setup script sets them on the staging app only (`STAGING_ONLY_VARS` in `scripts/setup.sh`). If the staging app was made before a setting existed, run the setup script again: it adds the setting and deploys staging again. It does not change production.
 
 - `SYNC_CHECK=1` turns on the Sync check page, `https://staging.<your domain>/sync-check`. The page is not in the menu: type its URL. On it, you add, edit and delete short test notes, and watch them sync between your Devices. When `SYNC_CHECK` is not set, the page shows "Nothing here", and the app writes no notes. The end-to-end tests also set it (`playwright.config.ts`).
+- `SYNC_FRESH_START=1` lets the Devices start fresh after a [reset of the staging database](#reset-the-staging-database). The server's change log has a log ID. A reset gives it a new one. When a Device sees the new log ID, it deletes the data it synced with the old log, keeps its changes that wait to be sent, and pulls from the start. Without this setting, as on production, the Device stops syncing instead, Settings shows "Sync stopped because of an error", and the Device deletes nothing.
 
 Never set these variables on production. If one is there by mistake, delete it in Dokploy (the `fitally` app, "Environment") and deploy again.
 
@@ -138,4 +139,4 @@ Do a reset in these cases:
 - You switch staging to another PR that changes the database tables. Each branch's migrations stay in the database. So a branch can see tables it does not know, or the migration tool can skip a migration of the branch that is older than the last one it applied.
 - You want a fresh start.
 
-After a reset, sign in on staging again. Workouts that you made on staging are gone from the server. If you run `scripts/setup.sh` after a reset, it changes nothing.
+After a reset, the change log has a new log ID, so each Device starts fresh on its next sync. It deletes the data that it synced before the reset, keeps the changes that it had not sent yet, and sends them to the empty log. This needs `SYNC_FRESH_START` (see [Settings that only staging has](#settings-that-only-staging-has)). After a reset, sign in on staging again. Workouts that you made on staging are gone from the server. If you run `scripts/setup.sh` after a reset, it changes nothing.

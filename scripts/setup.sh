@@ -509,9 +509,10 @@ setup_main_app() {
 }
 
 # The settings that only staging gets, never production: they turn on test features.
-# SYNC_CHECK turns on the Sync check page. Add a new staging-only setting here, and to
-# stagingOnly in scripts/setup.test.ts.
-STAGING_ONLY_VARS=("SYNC_CHECK=1")
+# SYNC_CHECK turns on the Sync check page. SYNC_FRESH_START lets Devices start fresh
+# after a staging database reset gives the change log a new log ID. Add a new
+# staging-only setting here, and to stagingOnly in scripts/setup.test.ts.
+STAGING_ONLY_VARS=("SYNC_CHECK=1" "SYNC_FRESH_START=1")
 
 # setup_staging_app DATABASE_URL PRODUCTION_ENV: the staging copy of the app. It has
 # its own database, domain and auth secret, the sign-in settings of production

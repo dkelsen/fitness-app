@@ -57,27 +57,41 @@ const badClocks = [
 	['an empty clock', '']
 ];
 
+/** Timers that never fire: the test runs each sync itself. */
+const noTimers = {
+	setTimeout: () => undefined,
+	clearTimeout: () => {},
+	setInterval: () => undefined,
+	clearInterval: () => {}
+};
+
 describe('a clock pulled from the server that is not well formed', () => {
-	it.each(badClocks)('does not beat a later write on the Device: %s', async (_name, clock) => {
-		const id = newId(NOW);
-		const server = fakeServer([pulledChange(id, 'from the server', clock)]);
-		const store = await openStore({
-			indexedDB: new IDBFactory(),
-			IDBKeyRange,
-			recordTypes: [note],
-			fetch: server.fetch,
-			now: () => NOW
-		});
-		await store.sync();
+	it.each(badClocks)(
+		'stops the sync with an error and merges nothing of the answer: %s',
+		async (_name, clock) => {
+			const id = newId(NOW);
+			const server = fakeServer([pulledChange(id, 'from the server', clock)]);
+			const store = await openStore({
+				indexedDB: new IDBFactory(),
+				IDBKeyRange,
+				recordTypes: [note],
+				fetch: server.fetch,
+				now: () => NOW
+			});
+			const device = autoSync(store, { signedIn: () => true, timers: noTimers });
 
-		await store.write('note', id, { text: 'written on the Device, later' });
+			await device.sync();
 
-		expect(await store.read('note')).toEqual([{ id, text: 'written on the Device, later' }]);
-		store.close();
-	});
+			expect(get(device.syncState)).toBe('error');
+			expect(await device.read('note')).toEqual([]);
+			await device.write('note', id, { text: 'written on the Device, later' });
+			expect(await device.read('note')).toEqual([{ id, text: 'written on the Device, later' }]);
+			device.close();
+		}
+	);
 
 	it.each(badClocks)(
-		'leaves the clocks of the next changes well formed, so the server takes them: %s',
+		'keeps the clocks of the next changes well formed, so the server takes them: %s',
 		async (_name, clock) => {
 			const server = fakeServer([pulledChange(newId(NOW), 'from the server', clock)]);
 			const store = await openStore({
@@ -87,27 +101,21 @@ describe('a clock pulled from the server that is not well formed', () => {
 				fetch: server.fetch,
 				now: () => NOW
 			});
-			await store.sync();
+			const device = autoSync(store, { signedIn: () => true, timers: noTimers });
+			await device.sync();
 
-			await store.write('note', newId(NOW), { text: 'first' });
-			await store.write('note', newId(NOW), { text: 'second' });
-			await store.sync();
+			await device.write('note', newId(NOW), { text: 'first' });
+			await device.write('note', newId(NOW), { text: 'second' });
+			await device.sync();
 
+			expect(get(device.syncState)).toBe('error');
 			const clocks = server.sent.at(-1)?.changes.map((change) => change.clock);
 			expect(clocks).toHaveLength(2);
 			for (const made of clocks ?? []) expect(made).toMatch(CLOCK_PATTERN);
-			store.close();
+			device.close();
 		}
 	);
 });
-
-/** Timers that never fire: the test runs each sync itself. */
-const noTimers = {
-	setTimeout: () => undefined,
-	clearTimeout: () => {},
-	setInterval: () => undefined,
-	clearInterval: () => {}
-};
 
 describe('a change pulled from the server whose clock is of another Device', () => {
 	it('stops the sync with an error and merges nothing of the answer', async () => {

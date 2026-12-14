@@ -19,12 +19,12 @@ export class SyncError extends Error {
 }
 
 /**
- * The server's answer has a change whose clock names another Device than the change. The
- * round takes nothing of the answer, and sync stops with an error.
+ * The server's answer has a change whose clock is not well formed, or names another Device
+ * than the change. The round takes nothing of the answer, and sync stops with an error.
  */
 export class BadPulledChange extends Error {
 	constructor(readonly changeId: string) {
-		super(`The server sent change ${changeId}, whose clock is of another Device`);
+		super(`The server sent change ${changeId}, whose clock is bad or of another Device`);
 		this.name = 'BadPulledChange';
 	}
 }
@@ -123,7 +123,7 @@ export async function syncOnce(
 	if (!response.ok) throw new SyncError(response.status);
 	const answer = (await response.json()) as SyncResponse;
 	const bad = answer.changes.find(
-		(change) => CLOCK_PATTERN.test(change.clock) && !isClockOf(change.clock, change.deviceId)
+		(change) => !CLOCK_PATTERN.test(change.clock) || !isClockOf(change.clock, change.deviceId)
 	);
 	if (bad) throw new BadPulledChange(bad.changeId);
 

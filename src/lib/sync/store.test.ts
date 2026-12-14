@@ -102,4 +102,23 @@ describe('the store', () => {
 		expect(await again.read('note')).toEqual([{ id, text: 'third' }]);
 		again.close();
 	});
+
+	it('lets each later write win while the wall clock jumps ahead, goes back and stands still', async () => {
+		// A clock set ahead and then fixed, the same ms twice, and a clock reset to 1970.
+		const times = [
+			1_800_000_000_000, 1_900_000_000_000, 1_800_000_000_000, 1_800_000_000_000, 0,
+			1_900_000_000_000, 1_900_000_000_001
+		];
+		let now = times[0];
+		const id = newId();
+		const store = await open([note], { now: () => now });
+
+		for (const [i, time] of times.entries()) {
+			now = time;
+			await store.write('note', id, { text: `edit ${i}` });
+
+			expect(await store.read('note')).toEqual([{ id, text: `edit ${i}` }]);
+		}
+		store.close();
+	});
 });

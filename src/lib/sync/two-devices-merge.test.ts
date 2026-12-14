@@ -112,4 +112,23 @@ describe('two Devices merge', () => {
 			text: 'from a phone whose clock says 1970'
 		});
 	});
+
+	it('keeps a record deleted on both Devices when the other Device edited it later, offline', async () => {
+		const phone = await world.device({ now: () => 1_800_000_000_000 });
+		const laptop = await world.device({ now: () => 1_800_000_060_000 });
+		const id = newId();
+		await phone.write('item', id, { text: 'Bench', position: keyBetween(undefined, undefined) });
+		await phone.sync();
+		await laptop.sync();
+
+		// Offline: the phone deletes the item, and a minute later the laptop edits its text.
+		await phone.remove('item', id);
+		await laptop.write('item', id, { text: 'Bench Press' });
+		await laptop.sync();
+		await phone.sync();
+		await laptop.sync();
+
+		expect((await phone.read('item')).find((record) => record.id === id)).toBeUndefined();
+		expect((await laptop.read('item')).find((record) => record.id === id)).toBeUndefined();
+	});
 });

@@ -3,6 +3,13 @@
 /** The most changes a Device may send in one request: the server refuses more. */
 export const MAX_CHANGES_PER_REQUEST = 500;
 
+/**
+ * The most bytes a Device puts in one request body (the JSON). The server (SvelteKit
+ * adapter-node) refuses bodies over 512 KB by default (BODY_SIZE_LIMIT), so this leaves
+ * room. A request always has at least one change: one value is at most 64 KB.
+ */
+export const MAX_REQUEST_BYTES = 400 * 1024;
+
 /** One change: it sets one field of one record (ADR 0001). */
 export interface Change {
 	/** UUIDv7, made by the Device. The server stores each change once. */

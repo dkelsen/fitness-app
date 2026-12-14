@@ -3,6 +3,7 @@
 import { inOutbox, type DeviceDb, type StoredChange } from './database.js';
 import {
 	MAX_CHANGES_PER_REQUEST,
+	MAX_REQUEST_BYTES,
 	type Change,
 	type SyncRequest,
 	type SyncResponse
@@ -67,8 +68,8 @@ export interface Round {
 }
 
 /**
- * Sends up to `MAX_CHANGES_PER_REQUEST` outbox changes with the last `seq`, merges the changes the server returns,
- * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
+ * Sends a batch of outbox changes (see `batch`) with the last `seq`, merges the changes
+ * the server returns, sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
  * When the answer has a new change log ID, it starts fresh if the server allows it (see
  * `startFresh`), and else throws `ChangeLogChanged`. When the answer has a new restore number, it
@@ -96,10 +97,10 @@ export async function syncOnce(
 		]
 	);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
-	const outbox = waiting.slice(0, MAX_CHANGES_PER_REQUEST);
 
 	// With the change log ID, so the server stores no change when its log is another one.
-	const request: SyncRequest = { deviceId, since, changeLogId, changes: outbox.map(toChange) };
+	const request: SyncRequest = { deviceId, since, changeLogId, changes: [] };
+	const outbox = batch(request, waiting);
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -149,7 +150,7 @@ export async function syncOnce(
 		sent: outbox.map((change) => change.changeId),
 		pulled: answer.changes.length,
 		more: answer.more,
-		outboxLeft: waiting.length > MAX_CHANGES_PER_REQUEST
+		outboxLeft: waiting.length > outbox.length
 	};
 }
 
@@ -181,6 +182,28 @@ async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
 		await db.setMeta('restoreNumber', answer.restoreNumber);
 		await db.setMeta('changeLogId', answer.changeLogId);
 	});
+}
+
+const encoder = new TextEncoder();
+
+/**
+ * Fills `request.changes` from the front of `waiting`: up to `MAX_CHANGES_PER_REQUEST`
+ * changes, while the request body stays within `MAX_REQUEST_BYTES`. It always takes the
+ * first change, so a sync never gets stuck. Returns the outbox changes it took.
+ */
+function batch(request: SyncRequest, waiting: StoredChange[]): StoredChange[] {
+	let bytes = encoder.encode(JSON.stringify(request)).length;
+	const taken: StoredChange[] = [];
+	for (const stored of waiting.slice(0, MAX_CHANGES_PER_REQUEST)) {
+		const change = toChange(stored);
+		// The change's JSON, and a comma between changes.
+		const size = encoder.encode(JSON.stringify(change)).length + (taken.length > 0 ? 1 : 0);
+		if (taken.length > 0 && bytes + size > MAX_REQUEST_BYTES) break;
+		bytes += size;
+		taken.push(stored);
+		request.changes.push(change);
+	}
+	return taken;
 }
 
 /** The change as the protocol has it, without the Device's own bookkeeping. */

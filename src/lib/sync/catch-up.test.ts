@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import type { Store } from './store.js';
+import { MAX_REQUEST_BYTES } from './protocol.js';
 import { newId } from './uuid.js';
 
 // Ten fields, so each write makes ten changes and a big log is quick to write.
@@ -71,6 +72,37 @@ describe('sync in rounds', () => {
 			await phone.sync();
 
 			expect(sent.exchanges.map((e) => e.request.changes.length)).toEqual([500]);
+		},
+		SLOW
+	);
+
+	it(
+		'sends large values in several requests, each body under the server limit of 512 KB',
+		async () => {
+			const sent = recording(world.ownerFetch);
+			const phone = await world.device({ fetch: sent.fetch });
+			const laptop = await world.device();
+			// 3 rows of 10 values of 60,000 characters: about 1.8 MB of changes.
+			const big = (i: number, f: string) => `${i} ${f} `.padEnd(60_000, 'x');
+			const ids = [newId(), newId(), newId()];
+			for (const [i, id] of ids.entries()) {
+				await phone.write('row', id, Object.fromEntries(FIELDS.map((f) => [f, big(i, f)])));
+			}
+
+			await phone.sync();
+			await laptop.sync();
+
+			const bodies = sent.exchanges.map((e) => new TextEncoder().encode(JSON.stringify(e.request)));
+			expect(bodies.length).toBeGreaterThan(1);
+			for (const body of bodies) {
+				expect(body.length).toBeLessThan(512 * 1024);
+				expect(body.length).toBeLessThanOrEqual(MAX_REQUEST_BYTES);
+			}
+			expect(sent.exchanges.flatMap((e) => e.request.changes)).toHaveLength(30);
+			const shown = new Map((await laptop.read('row')).map((r) => [r.id, r]));
+			expect(ids.every((id, i) => FIELDS.every((f) => shown.get(id)?.[f] === big(i, f)))).toBe(
+				true
+			);
 		},
 		SLOW
 	);

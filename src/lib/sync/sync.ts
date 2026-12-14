@@ -31,14 +31,19 @@ export interface Round {
 	more: boolean;
 	/** True when the outbox has changes this round did not send, and that are not in `skip`. */
 	outboxLeft: boolean;
+	/**
+	 * True when the answer had a new restore number. The round merged nothing, and the whole
+	 * log is in the outbox again: the next rounds must not skip what earlier rounds sent.
+	 */
+	restored?: true;
 }
 
 /**
  * Sends up to 500 outbox changes with the last `seq`, merges the changes the server returns,
  * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
- * When the answer has a new restore number, it sends the whole log again first (see
- * `sendAllAgain`).
+ * When the answer has a new restore number, it puts the whole log back in the outbox and
+ * merges nothing (see `sendAllAgain`); the next rounds send it.
  * Throws a `SyncError` when the server refuses, and the fetch error when it can't be reached.
  * Either way nothing changes on the Device, so the outbox waits for the next sync.
  */
@@ -68,7 +73,8 @@ export async function syncOnce(
 	const restoreNumber = await db.getMeta('restoreNumber');
 	if (restoreNumber !== undefined && restoreNumber !== answer.restoreNumber) {
 		await sendAllAgain(db, answer.restoreNumber);
-		return syncOnce({ db, fetch, url, now }, new Set());
+		// The next rounds send the whole log again, the changes earlier rounds sent too.
+		return { sent: [], pulled: 0, more: true, outboxLeft: true, restored: true };
 	}
 
 	await db.transaction('rw', db.allTables(), async () => {

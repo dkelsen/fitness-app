@@ -1,9 +1,11 @@
 // The app's one Device store, opened on launch, with sync running by itself.
 // The logic is in `#lib/sync/` (tested there); this file only wires it to the browser.
 import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
-import { autoSync, type SyncingStore } from '#lib/sync/auto-sync.js';
+import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
+import { keepData } from '#lib/sync/keep-data.js';
 import { NOTE } from '#lib/sync/sync-check.js';
 import { openStore, type RecordType } from '#lib/sync/store.js';
+import { readable, type Readable } from 'svelte/store';
 
 /**
  * The record types this app version knows. Later slices add theirs, and raise
@@ -31,4 +33,36 @@ export function deviceStore(): Promise<SyncingStore> {
 export async function refreshAuthSessionAndSync(): Promise<void> {
 	await refreshAuthSession();
 	if (authSession.signedIn) await (await deviceStore()).sync();
+}
+
+/** The sync status of the Device store, for Settings and the ≡ dot. Opens the store. */
+export const syncStatus: Readable<SyncStatus> = readable<SyncStatus>(
+	{ state: 'idle', waiting: 0, lastSyncedAt: undefined },
+	(set) => {
+		let unsubscribe: (() => void) | undefined;
+		let stopped = false;
+		void deviceStore().then((store) => {
+			if (!stopped) unsubscribe = store.status.subscribe(set);
+		});
+		return () => {
+			stopped = true;
+			unsubscribe?.();
+		};
+	}
+);
+
+const ASKED_TO_KEEP_DATA = 'fitally.storage.asked';
+
+let kept: Promise<boolean | undefined> | undefined;
+
+/**
+ * Asks the browser to keep the data, on first launch only (see `keepData`). Resolves to
+ * false when the browser refused, and Settings says so.
+ */
+export function keepDeviceData(): Promise<boolean | undefined> {
+	kept ??= keepData(navigator.storage, {
+		get: () => localStorage.getItem(ASKED_TO_KEEP_DATA) !== null,
+		set: () => localStorage.setItem(ASKED_TO_KEEP_DATA, '1')
+	}).catch(() => undefined);
+	return kept;
 }

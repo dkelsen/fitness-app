@@ -11,6 +11,14 @@ export class SyncError extends Error {
 	}
 }
 
+/** The server could not be reached: no connection, or the request failed on the way. */
+export class ServerUnreachable extends Error {
+	constructor(cause: unknown) {
+		super(`The sync server could not be reached: ${String(cause)}`, { cause });
+		this.name = 'ServerUnreachable';
+	}
+}
+
 export interface SyncDeps {
 	db: DeviceDb;
 	fetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -37,7 +45,8 @@ export interface Round {
  * Sends up to 500 outbox changes with the last `seq`, merges the changes the server returns,
  * sets the `seq` of the sent changes that came back, and saves the new last `seq`.
  * Outbox changes in `skip` are not sent: an earlier round of the same sync sent them.
- * Throws a `SyncError` when the server refuses, and the fetch error when it can't be reached.
+ * Throws a `SyncError` when the server refuses, and `ServerUnreachable` when it can't be
+ * reached.
  * Either way nothing changes on the Device, so the outbox waits for the next sync.
  */
 export async function syncOnce(
@@ -59,6 +68,8 @@ export async function syncOnce(
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(request)
+	}).catch((cause: unknown) => {
+		throw new ServerUnreachable(cause);
 	});
 	if (!response.ok) throw new SyncError(response.status);
 	const answer = (await response.json()) as SyncResponse;

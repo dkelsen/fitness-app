@@ -15,5 +15,6 @@ describe('migrations', () => {
 		} finally {
 			await close();
 		}
-	});
+		// Starting PGlite takes seconds while other test files keep the CPU busy.
+	}, 15_000);
 });

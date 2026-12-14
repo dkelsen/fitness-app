@@ -115,6 +115,14 @@ The staging workflows run the scripts and the workflow file of the branch that t
 
 The scripts check that they act only on staging. These checks guard against mistakes. They do not guard against a branch that changes them. So give push access only to people that you trust with production.
 
+### Settings that only staging has
+
+Staging gets some environment variables that production never gets. They turn on features for tests. The setup script sets them on the staging app only (`STAGING_ONLY_VARS` in `scripts/setup.sh`). If the staging app was made before a setting existed, run the setup script again: it adds the setting and deploys staging again. It does not change production.
+
+- `SYNC_CHECK=1` turns on the Sync check page, `https://staging.<your domain>/sync-check`. The page is not in the menu: type its URL. On it, you add, edit and delete short test notes, and watch them sync between your Devices. When `SYNC_CHECK` is not set, the page shows "Nothing here", and the app writes no notes. The end-to-end tests also set it (`playwright.config.ts`).
+
+Never set these variables on production. If one is there by mistake, delete it in Dokploy (the `fitally` app, "Environment") and deploy again.
+
 ## Reset the staging database
 
 On GitHub, open "Actions", then "Reset staging database", then "Run workflow". The run takes a few minutes. It does this:

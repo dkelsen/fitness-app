@@ -4,11 +4,12 @@
 // record tables. Reads come from the record tables. `sync()` exchanges changes with the
 // server.
 import { liveQuery } from 'dexie';
-import { readable, type Readable } from 'svelte/store';
+import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import { DeviceDb, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
-import { syncOnce, type SyncDeps } from './sync.js';
+import { syncRounds } from './rounds.js';
+import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
 import { version } from '../version.js';
 
@@ -57,8 +58,13 @@ export interface Store {
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
-	/** One sync round with the server. See `syncOnce`. */
+	/** Syncs with the server, in rounds, until nothing is left to send or pull. See `syncRounds`. */
 	sync(): Promise<void>;
+	/**
+	 * While a sync runs, the number of changes it has pulled so far (0 at its start), so a
+	 * catch-up can show its progress. Undefined when no sync runs.
+	 */
+	readonly pulling: Readable<number | undefined>;
 	close(): void;
 }
 
@@ -139,6 +145,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		return rule ? rule(current) : current;
 	}
 
+	const pulling = writable<number | undefined>(undefined);
+
 	return {
 		deviceId,
 		write,
@@ -149,8 +157,21 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
 				return () => subscription.unsubscribe();
 			}),
-		sync: () =>
-			syncOnce({ db, fetch: options.fetch ?? fetch, url: options.syncUrl ?? '/api/sync', now }),
+		pulling: { subscribe: pulling.subscribe },
+		async sync() {
+			pulling.set(0);
+			try {
+				const deps = {
+					db,
+					fetch: options.fetch ?? fetch,
+					url: options.syncUrl ?? '/api/sync',
+					now
+				};
+				await syncRounds(deps, pulling.set);
+			} finally {
+				pulling.set(undefined);
+			}
+		},
 		close: () => db.close()
 	};
 }

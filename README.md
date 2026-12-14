@@ -46,6 +46,8 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
 
+"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
+
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working.
 
 Nothing deploys to production unless every CI check passes. A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.
@@ -61,6 +63,8 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
+
+Stryker runs in incremental mode. It keeps its last result in `reports/stryker-incremental.json` and tests again only the bugs in changed code or covered by changed tests. CI keeps this file between runs: a PR starts from its own last run, or else from the last run on `main`. Stryker can't see changes to other files, such as dependencies, configs or shared test helpers. CI starts from an empty file when the lockfile or a config changes. To test every bug again on your machine, run `pnpm test:mutation --force`.
 
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 58%, and the `break` value is 55%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 

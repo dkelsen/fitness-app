@@ -1,4 +1,5 @@
-# Every PR and every push to main runs all checks.
+# Every push to main runs all checks. A PR runs them on every push while it is ready
+# for review, and once when it is marked ready. Draft PRs run nothing, to save CI minutes.
 # A push to main that passes every check deploys to Dokploy. Nothing else deploys
 # production. Staging deploys are in deploy-staging.yml.
 # scripts/setup.sh sets the Actions secrets: DOKPLOY_URL, DOKPLOY_API_KEY and
@@ -7,6 +8,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -21,6 +23,7 @@ concurrency:
 jobs:
   checks:
     name: svelte-check, lint, Vitest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -38,7 +41,7 @@ jobs:
   # copies every commit's trailers onto main, so catch them while the PR is open.
   commits:
     name: No AI trailers in commits
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +55,7 @@ jobs:
 
   e2e:
     name: Playwright (Chromium and Firefox)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -74,10 +78,16 @@ jobs:
 
   # Do the unit tests catch bugs? Stryker plants small bugs in the server and sync code
   # and fails when the tests catch fewer than the break threshold in stryker.config.json.
-  # Every run tests all mutants. Stryker's incremental mode can reuse a stale result
-  # when only the tests change, so it would let a weakened test pass.
+  # Stryker runs in incremental mode: it diffs the mutated files and the test files
+  # against the last result and re-tests only the mutants they touch. Vitest reports
+  # where each test is, so a changed or weakened test re-runs the mutants it covered.
+  # Stryker can't see other changes (dependencies, configs, test helpers that are not
+  # test files). The cache key starts with a hash of the lockfile and the configs, so a
+  # change to one of those starts from an empty file and runs every mutant.
+  # A PR restores its own latest result, else the latest result from main.
   mutation:
     name: Mutation testing (Stryker)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -87,7 +97,28 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: stryker
+        env:
+          INPUTS: ${{ hashFiles('pnpm-lock.yaml', 'stryker.config.json', 'vite.config.ts', 'tsconfig.json') }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          echo "prefix=stryker-$INPUTS" >> "$GITHUB_OUTPUT"
+          echo "key=stryker-$INPUTS-$BRANCH-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "branch=stryker-$INPUTS-$BRANCH-" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: ${{ steps.stryker.outputs.key }}
+          restore-keys: |
+            ${{ steps.stryker.outputs.branch }}
+            ${{ steps.stryker.outputs.prefix }}-main-
       - run: pnpm test:mutation
+      # Save even when the score is below break: the next run reuses the result.
+      - if: always() && hashFiles('reports/stryker-incremental.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: ${{ steps.stryker.outputs.key }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:

@@ -1,10 +1,11 @@
 // POST /api/sync: the Device sends its new changes and gets back the changes after `since`.
 // The server knows nothing about the domain: it appends what it gets and returns the log.
 import { asc, gt, sql } from 'drizzle-orm';
-import type { LoggedChange, SyncRequest, SyncResponse } from '../../sync/protocol.js';
+import type { LoggedChange, SyncResponse } from '../../sync/protocol.js';
 import { isAllowedEmail } from '../auth/allowed-email.js';
 import type { Auth } from '../auth/auth.js';
 import { schema, type Db } from '../db/index.js';
+import { checkSyncRequest } from './shape.js';
 
 export interface SyncOptions {
 	db: Db;
@@ -14,6 +15,9 @@ export interface SyncOptions {
 }
 
 const { changeLog } = schema;
+
+/** The most changes the server returns in one response. */
+export const MAX_CHANGES_OUT = 1000;
 
 // Any constant: it names the lock that appends to the change log take.
 const APPEND_LOCK = 340_001;
@@ -26,7 +30,10 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 		if (!isAllowedEmail(authSession.user.email, allowedEmail))
 			return new Response(null, { status: 403 });
 
-		const { since, changes } = (await request.json()) as SyncRequest;
+		// One bad change refuses the whole batch, and nothing is stored.
+		const checked = checkSyncRequest(await request.json().catch(() => undefined));
+		if (!checked) return new Response(null, { status: 400 });
+		const { since, changes } = checked;
 
 		if (changes.length > 0) {
 			await db.transaction(async (tx) => {
@@ -54,12 +61,15 @@ export function createSyncHandler({ db, auth, allowedEmail }: SyncOptions) {
 			})
 			.from(changeLog)
 			.where(gt(changeLog.seq, since))
-			.orderBy(asc(changeLog.seq));
+			.orderBy(asc(changeLog.seq))
+			// One more than a page: if it is there, the Device has more to pull.
+			.limit(MAX_CHANGES_OUT + 1);
 
+		const page = rows.slice(0, MAX_CHANGES_OUT);
 		const body: SyncResponse = {
-			changes: rows,
-			nextSeq: rows.at(-1)?.seq ?? since,
-			more: false
+			changes: page,
+			nextSeq: page.at(-1)?.seq ?? since,
+			more: rows.length > MAX_CHANGES_OUT
 		};
 		return Response.json(body, { headers: { 'cache-control': 'no-store' } });
 	};

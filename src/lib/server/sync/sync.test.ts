@@ -88,6 +88,17 @@ async function syncOk(body: SyncRequest, cookie?: string): Promise<SyncResponse>
 	return (await response.json()) as SyncResponse;
 }
 
+/** Every change after `since`, page by page, and the `nextSeq` at the end of the log. */
+async function pullAll(since = 0): Promise<{ changes: LoggedChange[]; nextSeq: number }> {
+	const changes: LoggedChange[] = [];
+	for (;;) {
+		const page = await syncOk({ deviceId: LAPTOP, since, changes: [] });
+		changes.push(...page.changes);
+		since = page.nextSeq;
+		if (!page.more) return { changes, nextSeq: since };
+	}
+}
+
 function withoutSeq(logged: LoggedChange): Change {
 	const { seq, ...rest } = logged;
 	expect(seq).toBeGreaterThan(0);
@@ -96,7 +107,7 @@ function withoutSeq(logged: LoggedChange): Change {
 
 describe('POST /api/sync', () => {
 	it('returns the changes sent to a later request with a smaller since, in seq order', async () => {
-		const start = await syncOk({ deviceId: LAPTOP, since: 0, changes: [] });
+		const start = await pullAll();
 		const fromPhone = [
 			change(PHONE, 'text', 'Bench 5x5'),
 			change(PHONE, 'pinned', true),
@@ -122,7 +133,7 @@ describe('POST /api/sync', () => {
 	});
 
 	it('stores each change once when the same changes are sent twice', async () => {
-		const start = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
+		const start = await pullAll();
 		const first = change(PHONE, 'text', 'Deadlift');
 		const second = change(PHONE, 'deleted', true);
 
@@ -135,12 +146,32 @@ describe('POST /api/sync', () => {
 
 		expect(pulled.changes.map((c) => c.changeId)).toEqual([first.changeId, second.changeId]);
 	});
+
+	it('returns at most 1000 changes, with more and the nextSeq to continue from', async () => {
+		const start = await pullAll();
+		const sent = Array.from({ length: 1001 }, (_, i) => change(PHONE, 'text', `change ${i}`));
+		for (let i = 0; i < sent.length; i += 500)
+			await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: sent.slice(i, i + 500) });
+
+		const first = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
+		const second = await syncOk({ deviceId: LAPTOP, since: first.nextSeq, changes: [] });
+
+		expect(first.changes).toHaveLength(1000);
+		expect(first.more).toBe(true);
+		expect(first.nextSeq).toBe(first.changes[999].seq);
+		expect(second.more).toBe(false);
+		expect([...first.changes, ...second.changes].map(withoutSeq)).toEqual(sent);
+		// Exactly 1000 left: one full page, and nothing more.
+		const lastFull = await syncOk({ deviceId: LAPTOP, since: first.changes[0].seq, changes: [] });
+		expect(lastFull.changes).toHaveLength(1000);
+		expect(lastFull.more).toBe(false);
+	});
 });
 
 describe('POST /api/sync access', () => {
 	/** Whether `changes` reached the log, seen by the signed-in Owner. */
 	async function stored(changes: Change[]) {
-		const all = await syncOk({ deviceId: LAPTOP, since: 0, changes: [] });
+		const all = await pullAll();
 		const ids = new Set(all.changes.map((c) => c.changeId));
 		return changes.some((c) => ids.has(c.changeId));
 	}
@@ -189,5 +220,95 @@ describe('POST /api/sync access', () => {
 		const response = await syncSpelledDifferently({ deviceId: PHONE, since: 0, changes: [] });
 
 		expect(response.status).toBe(200);
+	});
+});
+
+describe('POST /api/sync shape check', () => {
+	/** Whether any of `changes` reached the log, seen by the signed-in Owner. */
+	async function anyStored(changes: Change[]) {
+		const all = await pullAll();
+		const ids = new Set(all.changes.map((c) => c.changeId));
+		return changes.some((c) => ids.has(c.changeId));
+	}
+
+	const badChanges: [string, (c: Change) => unknown][] = [
+		['a change_id that is not a UUID', (c) => ({ ...c, changeId: 'not-a-uuid' })],
+		['a change_id in capitals', (c) => ({ ...c, changeId: c.changeId.toUpperCase() })],
+		['a change_id with text before it', (c) => ({ ...c, changeId: `id:${c.changeId}` })],
+		['a record_id in a list', (c) => ({ ...c, recordId: [c.recordId] })],
+		['a device_id that is not a UUID', (c) => ({ ...c, deviceId: '1234' })],
+		['a record_id that is not a UUID', (c) => ({ ...c, recordId: `${c.recordId}0` })],
+		['a record_id that is a number', (c) => ({ ...c, recordId: 7 })],
+		['an empty record_type', (c) => ({ ...c, recordType: '' })],
+		['a record_type of 65 characters', (c) => ({ ...c, recordType: 'r'.repeat(65) })],
+		['a record_type that is not a string', (c) => ({ ...c, recordType: ['note'] })],
+		['an empty field', (c) => ({ ...c, field: '' })],
+		['a field of 65 characters', (c) => ({ ...c, field: 'f'.repeat(65) })],
+		['a field that is not a string', (c) => ({ ...c, field: null })],
+		['a clock that is not well formed', (c) => ({ ...c, clock: '2026-12-13T10:00:00Z' })],
+		['a clock with no device id', (c) => ({ ...c, clock: c.clock.slice(0, 21) })],
+		['a clock in a list', (c) => ({ ...c, clock: [c.clock] })],
+		['a missing clock', (c) => ({ ...c, clock: undefined })],
+		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
+		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],
+		['a change that is not an object', () => 'text=Bench'],
+		['a change that is null', () => null]
+	];
+
+	it.each(badChanges)(
+		'refuses the whole batch with 400 and stores nothing for %s',
+		async (_, spoil) => {
+			const good = [change(PHONE, 'text', 'good before'), change(PHONE, 'text', 'good after')];
+			const bad = change(PHONE, 'text', 'bad');
+			const sent = [good[0], spoil(bad), good[1]];
+
+			const response = await sync({ deviceId: PHONE, since: 0, changes: sent as Change[] });
+
+			expect(response.status).toBe(400);
+			expect(await anyStored([...good, bad])).toBe(false);
+		}
+	);
+
+	it('accepts names of 64 characters and a value of 64 KB', async () => {
+		// The value is 64 KB as JSON, with its two quotes.
+		const longest = {
+			...change(PHONE, 'f'.repeat(64), 'x'.repeat(64 * 1024 - 2)),
+			recordType: 'r'.repeat(64)
+		};
+
+		const start = await pullAll();
+		const answer = await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [longest] });
+
+		expect(answer.changes.find((c) => c.changeId === longest.changeId)).toMatchObject(longest);
+	});
+
+	it('refuses a batch of 501 changes with 400 and stores nothing', async () => {
+		const sent = Array.from({ length: 501 }, (_, i) => change(PHONE, 'text', `change ${i}`));
+
+		const response = await sync({ deviceId: PHONE, since: 0, changes: sent });
+
+		expect(response.status).toBe(400);
+		expect(await anyStored(sent)).toBe(false);
+	});
+
+	it.each([
+		['a body that is not JSON', 'deviceId=1'],
+		['a request with no changes list', JSON.stringify({ deviceId: PHONE, since: 0 })],
+		['a deviceId that is not a UUID', JSON.stringify({ deviceId: 'x', since: 0, changes: [] })],
+		['a negative since', JSON.stringify({ deviceId: PHONE, since: -1, changes: [] })],
+		['a since that is not whole', JSON.stringify({ deviceId: PHONE, since: 1.5, changes: [] })],
+		['a since that is text', JSON.stringify({ deviceId: PHONE, since: '0', changes: [] })]
+	])('answers 400 to %s', async (_, body) => {
+		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL });
+
+		const response = await handle(
+			new Request(`${ORIGIN}/api/sync`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: ownerCookie },
+				body
+			})
+		);
+
+		expect(response.status).toBe(400);
 	});
 });

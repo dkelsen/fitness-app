@@ -41,8 +41,36 @@ function checkChange(change: unknown): Change | undefined {
 	if (!isUuid(changeId) || !isUuid(deviceId) || !isUuid(recordId)) return undefined;
 	if (!isName(recordType) || !isName(field)) return undefined;
 	if (typeof clock !== 'string' || !CLOCK_PATTERN.test(clock)) return undefined;
-	if (encoder.encode(JSON.stringify(value) ?? '').length > MAX_VALUE_BYTES) return undefined;
+	if (!isStorableValue(value)) return undefined;
 	return { changeId, deviceId, recordType, recordId, field, value, clock };
+}
+
+/**
+ * Whether Postgres can store `value` as `jsonb`, as the Device sent it: at most
+ * `MAX_VALUE_BYTES`, and no string or key that Postgres refuses (see `isStorable`).
+ */
+function isStorableValue(value: unknown): boolean {
+	let storable = true;
+	let json: string | undefined;
+	try {
+		// The replacer sees every key and every value, at every depth.
+		json = JSON.stringify(value, (key: string, part: unknown) => {
+			if (!isStorable(key) || (typeof part === 'string' && !isStorable(part))) storable = false;
+			return part;
+		});
+	} catch {
+		// Nested too deep to walk.
+		return false;
+	}
+	return storable && encoder.encode(json ?? '').length <= MAX_VALUE_BYTES;
+}
+
+/**
+ * Postgres refuses the NUL character in `text` and `jsonb`, and a lone surrogate (half of
+ * a UTF-16 pair) is not valid Unicode: `jsonb` refuses it, and `text` changes it.
+ */
+function isStorable(text: string): boolean {
+	return text.isWellFormed() && !text.includes('\u0000');
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -54,5 +82,10 @@ function isUuid(value: unknown): value is string {
 }
 
 function isName(value: unknown): value is string {
-	return typeof value === 'string' && value.length > 0 && value.length <= MAX_NAME_LENGTH;
+	return (
+		typeof value === 'string' &&
+		value.length > 0 &&
+		value.length <= MAX_NAME_LENGTH &&
+		isStorable(value)
+	);
 }

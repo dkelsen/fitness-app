@@ -22,13 +22,6 @@
       "when": 1797182142114,
       "tag": "0002_change_log",
       "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797193588280,
-      "tag": "0003_sync_meta",
-      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 // Sync runs by itself (spec #34, "Sync loop"): the triggers, one sync at a time, and the
 // sync state that the status in Settings and the ≡ dot read.
-import { writable, type Readable } from 'svelte/store';
-import { SyncError, type Store } from './store.js';
+import { derived, writable, type Readable } from 'svelte/store';
+import { ServerUnreachable, SyncError, type Store, type SyncProgress } from './store.js';
 
 /**
  * What sync is doing.
@@ -9,10 +9,20 @@ import { SyncError, type Store } from './store.js';
  * - `syncing`: a sync runs now.
  * - `sign-in`: signed out, or the server refused the Auth Session (401) or the account
  *   (403). Changes wait in the outbox. Settings shows "Sign in to sync".
- * - `offline`: the server could not be reached, or failed. Sync waits for the next trigger.
- *   This is not an error the Owner must handle.
+ * - `offline`: the server could not be reached, or failed (5xx). Sync waits for the next
+ *   trigger. This is not an error the Owner must handle.
+ * - `error`: sync stopped on a failure it doesn't expect, such as a 400 or an answer it
+ *   can't read. Changes wait in the outbox, triggers keep trying, and the next sync that
+ *   works clears it. Settings says so: no failure is silent.
  */
-export type SyncState = 'idle' | 'syncing' | 'sign-in' | 'offline';
+export type SyncState = 'idle' | 'syncing' | 'sign-in' | 'offline' | 'error';
+
+/** The sync status: what Settings and the ≡ dot show. */
+export interface SyncStatus extends SyncProgress {
+	state: SyncState;
+	/** While `syncing`, how many changes this sync has pulled so far, to show a catch-up. */
+	pulled?: number;
+}
 
 /** The timers the triggers use. The browser's by default; tests pass fake ones. */
 export interface Timers {
@@ -42,6 +52,8 @@ export interface AutoSyncOptions {
 export interface SyncingStore extends Store {
 	/** What sync is doing now. */
 	readonly syncState: Readable<SyncState>;
+	/** The sync status: the state, the changes waiting, and when the last sync ended. */
+	readonly status: Readable<SyncStatus>;
 }
 
 /** How long after a local change sync runs. More changes in this time wait with it. */
@@ -69,7 +81,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			state.set('idle');
 			return true;
 		} catch (error) {
-			state.set(asksToSignIn(error) ? 'sign-in' : 'offline');
+			state.set(stateAfter(error));
 			return false;
 		}
 	}
@@ -141,6 +153,10 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			changed();
 		},
 		syncState: { subscribe: state.subscribe },
+		// `pulled` comes only while a sync runs: the store sets it then, and clears it after.
+		status: derived([state, store.progress, store.pulling], ([state, progress, pulled]) =>
+			pulled === undefined ? { state, ...progress } : { state, ...progress, pulled }
+		),
 		close() {
 			stop();
 			store.close();
@@ -149,9 +165,14 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 }
 
 /**
- * The server refused the Auth Session (401: none, or expired) or the account (403: not the
- * allowed email). Any other failure, such as no connection or a 5xx, counts as offline.
+ * The state a failed sync leaves.
+ * - 401 (no Auth Session, or expired) or 403 (not the allowed email): `sign-in`.
+ * - The server can't be reached, or failed (5xx): `offline`, quietly.
+ * - Anything else, such as a 400 or an answer that can't be read: `error`.
  */
-function asksToSignIn(error: unknown): boolean {
-	return error instanceof SyncError && (error.status === 401 || error.status === 403);
+function stateAfter(error: unknown): SyncState {
+	if (error instanceof ServerUnreachable) return 'offline';
+	if (!(error instanceof SyncError)) return 'error';
+	if (error.status === 401 || error.status === 403) return 'sign-in';
+	return error.status >= 500 ? 'offline' : 'error';
 }

@@ -14,7 +14,7 @@ import { newId } from './uuid.js';
 import { version } from '../version.js';
 
 export type { RecordType } from './database.js';
-export { SyncError } from './sync.js';
+export { ServerUnreachable, SyncError } from './sync.js';
 
 /** A record as pages see it: its id and the current value of each field. */
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
@@ -60,12 +60,22 @@ export interface Store {
 	live(recordType: string): Readable<Shown[] | undefined>;
 	/** Syncs with the server, in rounds, until nothing is left to send or pull. See `syncRounds`. */
 	sync(): Promise<void>;
+	/** The changes waiting to be sent, and when the last sync ended. Updates by itself. */
+	readonly progress: Readable<SyncProgress>;
 	/**
 	 * While a sync runs, the number of changes it has pulled so far (0 at its start), so a
 	 * catch-up can show its progress. Undefined when no sync runs.
 	 */
 	readonly pulling: Readable<number | undefined>;
 	close(): void;
+}
+
+/** What the Device knows about its sync, from its own data. */
+export interface SyncProgress {
+	/** How many changes wait in the outbox. */
+	waiting: number;
+	/** When the last sync ended, in ms. Undefined before the first sync. */
+	lastSyncedAt: number | undefined;
 }
 
 const DELETED = 'deleted';
@@ -157,6 +167,14 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
 				return () => subscription.unsubscribe();
 			}),
+		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {
+			const query = liveQuery(async () => ({
+				waiting: await db.changes.where('outbox').equals(1).count(),
+				lastSyncedAt: await db.getMeta('lastSyncedAt')
+			}));
+			const subscription = query.subscribe({ next: set });
+			return () => subscription.unsubscribe();
+		}),
 		pulling: { subscribe: pulling.subscribe },
 		async sync() {
 			pulling.set(0);

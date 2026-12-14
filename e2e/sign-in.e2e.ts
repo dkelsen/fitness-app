@@ -10,8 +10,8 @@ test('sign in → Settings shows the email and the menu shows SIGNED IN', async 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('ON', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('Sync status', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('—', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await expect(account(page).getByRole('button', { name: 'Sign out' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();

@@ -1,6 +1,6 @@
 // One sync round with the server: send the outbox, merge the answer. See rounds.ts for a
 // whole sync.
-import type { DeviceDb, StoredChange } from './database.js';
+import { inOutbox, type DeviceDb, type StoredChange } from './database.js';
 import {
 	MAX_CHANGES_PER_REQUEST,
 	type Change,
@@ -88,7 +88,7 @@ export async function syncOnce(
 		await db.getMeta('logId'),
 		// The whole outbox, then filtered here: a Dexie filter walks a cursor, one change at
 		// a time, which is many times slower.
-		await db.changes.where('outbox').equals(1).toArray()
+		await db.outbox().toArray()
 	]);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
 	const outbox = waiting.slice(0, MAX_CHANGES_PER_REQUEST);
@@ -119,7 +119,7 @@ export async function syncOnce(
 		return { sent: [], pulled: 0, more: true, outboxLeft: true, pullFromStart: true };
 	}
 
-	await db.transaction('rw', db.allTables(), async () => {
+	await db.transaction('rw', db.tables, async () => {
 		const stored = await db.changes.bulkGet(answer.changes.map((change) => change.changeId));
 		const rows: StoredChange[] = [];
 		const pulled: StoredChange[] = [];
@@ -157,7 +157,7 @@ export async function syncOnce(
 async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> {
 	await db.transaction('rw', db.meta, db.changes, async () => {
 		const all = await db.changes.toArray();
-		await db.changes.bulkPut(all.map((change) => ({ ...toChange(change), outbox: 1 as const })));
+		await db.changes.bulkPut(all.map((change) => inOutbox(toChange(change))));
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', restoreNumber);
 	});
@@ -170,8 +170,8 @@ async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> 
  * from the start. This answer is not merged: its `seq`s may already be in the new log.
  */
 async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
-	await db.transaction('rw', db.allTables(), async () => {
-		await db.rebuildFrom(await db.changes.where('outbox').equals(1).toArray());
+	await db.transaction('rw', db.tables, async () => {
+		await db.rebuildFrom(await db.outbox().toArray());
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
 		await db.setMeta('logId', answer.logId);

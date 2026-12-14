@@ -6,7 +6,7 @@
 import { liveQuery } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
-import { DeviceDb, type RecordType, type StoredChange } from './database.js';
+import { DELETED, DeviceDb, inOutbox, type RecordType, type StoredChange } from './database.js';
 import { own, put } from './merge.js';
 import { syncRounds } from './rounds.js';
 import type { SyncDeps } from './sync.js';
@@ -78,18 +78,7 @@ export interface SyncProgress {
 	lastSyncedAt: number | undefined;
 }
 
-const DELETED = 'deleted';
-
 export async function openStore(options: StoreOptions): Promise<Store> {
-	const types = new Map<string, Set<string>>();
-	for (const type of options.recordTypes) {
-		if (types.has(type.name)) throw new Error(`Record type ${type.name} is registered twice`);
-		for (const field of type.fields) {
-			if (field === 'id' || field === DELETED)
-				throw new Error(`Record type ${type.name} can't have a field named ${field}`);
-		}
-		types.set(type.name, new Set(type.fields));
-	}
 	const db = new DeviceDb({
 		name: options.name ?? 'fitally',
 		recordTypes: options.recordTypes,
@@ -101,14 +90,19 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	const deviceId = await db.deviceId();
 	await db.rebuildIfStale(options.appVersion ?? version);
 
-	function fieldsOf(recordType: string): Set<string> {
-		const fields = types.get(recordType);
+	/** The fields a page may write of `recordType`. Throws when it isn't registered. */
+	function knownFields(recordType: string): ReadonlySet<string> {
+		const fields = db.fieldsOf(recordType);
 		if (!fields) throw new Error(`Unknown record type ${recordType}`);
 		return fields;
 	}
 
+	function assertKnownType(recordType: string): void {
+		knownFields(recordType);
+	}
+
 	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
-		const known = fieldsOf(recordType);
+		const known = knownFields(recordType);
 		for (const field of Object.keys(fields)) {
 			if (!known.has(field)) throw new Error(`Unknown field ${field} of ${recordType}`);
 		}
@@ -116,26 +110,25 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	}
 
 	async function remove(recordType: string, id: string) {
-		fieldsOf(recordType);
+		assertKnownType(recordType);
 		await addChanges(recordType, id, { [DELETED]: true });
 	}
 
 	/** In one transaction: one outbox change per field, merged into the record table. */
 	async function addChanges(recordType: string, id: string, fields: Record<string, unknown>) {
-		await db.transaction('rw', db.allTables(), async () => {
+		await db.transaction('rw', db.tables, async () => {
 			let clock = await db.getMeta('clock');
 			const made: StoredChange[] = Object.entries(fields).map(([field, value]) => {
 				clock = nextClock(clock, now(), deviceId);
-				return {
+				return inOutbox({
 					changeId: newId(),
 					deviceId,
 					recordType,
 					recordId: id,
 					field,
 					value,
-					clock,
-					outbox: 1
-				};
+					clock
+				});
 			});
 			await db.changes.bulkAdd(made);
 			await db.applyChanges(made);
@@ -143,7 +136,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	}
 
 	async function read(recordType: string): Promise<Shown[]> {
-		fieldsOf(recordType);
+		assertKnownType(recordType);
 		const rows = await db.records(recordType).toArray();
 		const shown = rows.map(({ id, fields }) => {
 			const record: Shown = { id };
@@ -169,7 +162,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			}),
 		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {
 			const query = liveQuery(async () => ({
-				waiting: await db.changes.where('outbox').equals(1).count(),
+				waiting: await db.outbox().count(),
 				lastSyncedAt: await db.getMeta('lastSyncedAt')
 			}));
 			const subscription = query.subscribe({ next: set });

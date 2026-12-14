@@ -1,5 +1,12 @@
 {
   "skills": {
+    "c4-diff": {
+      "commit": "cda48474b9f978a5e098df2100d1105ab1aee7bb",
+      "computedHash": "71d40a4a381b235bfde3b2ca2231dd8dfb1c5009e0c9a788d167816505d43a70",
+      "skillPath": "skills/engineering/c4-diff/SKILL.md",
+      "source": "jovaneyck/skills",
+      "sourceType": "github"
+    },
     "code-review": {
       "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "computedHash": "0754aabfc90c431bd4c6136283c4f950deaec881673747d2e4ea01c5d6081e39",

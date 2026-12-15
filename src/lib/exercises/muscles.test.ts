@@ -1,6 +1,14 @@
 // The fixed list of Muscle Groups and Muscles (#51). Records store a Muscle's key.
 import { describe, expect, it } from 'vitest';
-import { MUSCLE_GROUPS, MUSCLES, isMuscle, muscleGroupOf, muscleName } from './muscles.js';
+import {
+	MUSCLE_GROUPS,
+	MUSCLES,
+	isMuscle,
+	muscleGroupOf,
+	muscleGroupOfSlug,
+	muscleGroupSlug,
+	muscleName
+} from './muscles.js';
 
 describe('the Muscle list', () => {
 	it('has the six Muscle Groups in order, each with its Muscles and their stable keys', () => {
@@ -49,4 +57,25 @@ describe('the Muscle list', () => {
 		expect(isMuscle('constructor')).toBe(false);
 		expect(isMuscle(undefined)).toBe(false);
 	});
+});
+
+describe('Muscle Group slugs', () => {
+	it.each([
+		['Chest', 'chest'],
+		['Back', 'back'],
+		['Shoulders', 'shoulders'],
+		['Arms', 'arms'],
+		['Legs', 'legs'],
+		['Core', 'core']
+	] as const)('%s has the slug %s, and the slug gives it back', (group, slug) => {
+		expect(muscleGroupSlug(group)).toBe(slug);
+		expect(muscleGroupOfSlug(slug)).toBe(group);
+	});
+
+	it.each(['Chest', 'all', 'added', 'neck', '', 'constructor'])(
+		'%j is no Muscle Group slug',
+		(slug) => {
+			expect(muscleGroupOfSlug(slug)).toBeUndefined();
+		}
+	);
 });

@@ -1,21 +1,33 @@
 <!--
 	One Settings row: a label with an optional small line under it on the left, and
-	whatever the row passes as children (a pill, a value) on the right.
+	whatever the row passes as children (a pill, a value) on the right. `dot` marks the
+	line that says why ≡ shows the dot.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Dot from '../Dot.svelte';
 
 	let {
 		label,
 		note,
 		muted = false,
+		dot = false,
 		children
-	}: { label: string; note?: string; muted?: boolean; children?: Snippet } = $props();
+	}: {
+		label: string;
+		note?: string;
+		muted?: boolean;
+		/** Marks the line that says why ≡ shows the dot. */
+		dot?: boolean;
+		children?: Snippet;
+	} = $props();
 </script>
 
 <div class="row">
 	<div>
-		<span class:muted>{label}</span>
+		<span class:muted class="label">
+			{label}{#if dot}<Dot />{/if}
+		</span>
 		{#if note}<small>{note}</small>{/if}
 	</div>
 	{@render children?.()}
@@ -29,6 +41,11 @@
 		gap: 12px;
 		padding: 16px 0;
 		border-bottom: 1px solid var(--line);
+	}
+	.label {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 	}
 	.muted {
 		color: var(--muted);

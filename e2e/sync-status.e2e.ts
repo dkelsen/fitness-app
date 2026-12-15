@@ -9,6 +9,9 @@ const account = (page: Page) => page.getByRole('region', { name: 'Account & sync
 const about = (page: Page) => page.getByRole('region', { name: 'About' });
 const menuWithDot = (page: Page) => page.getByRole('button', { name: "Menu, changes can't sync" });
 const menuWithoutDot = (page: Page) => page.getByRole('button', { name: 'Menu', exact: true });
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
+/** The dot that leads from ≡ to the Settings line that explains it. */
+const dot = (page: Page) => page.getByRole('img', { name: "Changes can't sync" });
 
 /**
  * Puts one change in the Device's outbox, as a page that writes would, then reloads so the
@@ -107,6 +110,35 @@ test('signed out, Settings says "Sign in to sync" with the changes waiting, and 
 	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('1 CHANGE WAITING', { exact: true })).toBeVisible();
 	await expect(menuWithDot(page)).toBeVisible();
+});
+
+test('the ≡ dot leads through the menu to the Settings line that explains it', async ({ page }) => {
+	await page.goto('/settings');
+	await addWaitingChange(page);
+	await page.reload();
+
+	// On Settings, the dot marks the line that says why, and nothing else.
+	const explained = account(page)
+		.locator('.row')
+		.filter({ has: page.getByText('Sign in to sync', { exact: true }) });
+	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
+	await expect(dot(page)).toHaveCount(1);
+
+	// In the menu, the dot is on Settings, the way to that line.
+	await menuWithDot(page).click();
+	const settings = menu(page).getByRole('button', { name: /^Settings/ });
+	await expect(settings.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
+	await expect(menu(page).getByRole('img', { name: "Changes can't sync" })).toHaveCount(1);
+});
+
+test('with nothing to fix, the menu and Settings show no dot', async ({ page }) => {
+	await signIn(page);
+	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
+	await expect(dot(page)).toHaveCount(0);
+
+	await menuWithoutDot(page).click();
+	await expect(menu(page).getByRole('button', { name: /^Settings/ })).toBeVisible();
+	await expect(dot(page)).toHaveCount(0);
 });
 
 test('the storage row shows when the browser refuses to keep the data', async ({ page }) => {

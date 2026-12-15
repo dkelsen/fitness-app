@@ -1,8 +1,9 @@
 <!--
-	The add sheet: a name, Logged as, a required primary Muscle and optional secondary
-	Muscles. A name another Exercise already has blocks saving. "Already have it?" shows close
-	matches as the name is typed; it warns but never blocks. Each Muscle row opens a list of
-	Muscles, grouped by Muscle Group, inside the sheet.
+	The add and edit sheet: a name, Logged as, a required primary Muscle and optional
+	secondary Muscles. A name another Exercise already has blocks saving. When adding,
+	"Already have it?" shows close matches as the name is typed; it warns but never blocks.
+	When editing an Exercise with logged Sets, Logged as is fixed and not shown. Each Muscle
+	row opens a list of Muscles, grouped by Muscle Group, inside the sheet.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -19,31 +20,44 @@
 	let {
 		draftName = '',
 		exercises,
+		editing,
+		loggedAsFixed = false,
 		onadd,
 		onopen
 	}: {
 		/** The name typed in the field that opened the sheet. */
 		draftName?: string;
-		/** Every shown Exercise, for the name check. */
+		/** Every other shown Exercise, for the name check. */
 		exercises: readonly Exercise[];
+		/** The Exercise to edit. Without it, the sheet adds a new one. */
+		editing?: Exercise;
+		/** Hides Logged as: the Exercise being edited has logged Sets. */
+		loggedAsFixed?: boolean;
+		/** Saves the draft: adds the new Exercise, or edits `editing`. */
 		onadd: (draft: ExerciseDraft) => Promise<void>;
-		/** Opens a close match's page. */
-		onopen: (exercise: Exercise) => void;
+		/** Opens a close match's page. Needed when adding. */
+		onopen?: (exercise: Exercise) => void;
 	} = $props();
 
-	// The sheet copies its start name once; it is mounted anew each time it opens.
+	// The sheet copies its start values once; it is mounted anew each time it opens.
 	// svelte-ignore state_referenced_locally
-	let name = $state(draftName);
-	let timed = $state(false);
-	let primaryMuscle = $state<MuscleKey | undefined>(undefined);
-	let secondaryMuscles = $state<MuscleKey[]>([]);
+	let name = $state(editing?.name ?? draftName);
+	// svelte-ignore state_referenced_locally
+	let timed = $state(editing?.timed ?? false);
+	// svelte-ignore state_referenced_locally
+	let primaryMuscle = $state<MuscleKey | undefined>(editing?.primaryMuscle);
+	// svelte-ignore state_referenced_locally
+	let secondaryMuscles = $state<MuscleKey[]>([...(editing?.secondaryMuscles ?? [])]);
+	// svelte-ignore state_referenced_locally
+	const title = editing ? 'Edit Exercise' : 'New Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
 	let saving = $state(false);
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
 	const clash = $derived(!!sameName(name, exercises));
 	const ok = $derived(!draftProblem(draft, exercises));
-	const close = $derived(closeMatches(exercises, name));
+	// "Already have it?" only when adding.
+	const close = $derived(editing ? [] : closeMatches(exercises, name));
 
 	function tap(muscle: MuscleKey) {
 		if (picking === 'primary') {
@@ -69,7 +83,7 @@
 	}
 </script>
 
-<Sheet label="New Exercise">
+<Sheet label={title}>
 	{#if picking}
 		<div class="body">
 			<div class="label">
@@ -99,7 +113,7 @@
 		</div>
 	{:else}
 		<form class="body" onsubmit={submit}>
-			<div class="label">New Exercise</div>
+			<div class="label">{title}</div>
 			<input
 				class="name"
 				aria-label="Name"
@@ -107,6 +121,7 @@
 				placeholder="Name, e.g. Belt Squat"
 				autocomplete="off"
 				{@attach (element: HTMLInputElement) => {
+					if (editing) return;
 					const timer = setTimeout(() => element.focus(), 50);
 					return () => clearTimeout(timer);
 				}}
@@ -120,27 +135,34 @@
 				<section class="close" aria-labelledby="already">
 					<div class="label" id="already">Already have it?</div>
 					{#each close as match (match.id)}
-						<button type="button" onclick={() => onopen(match)}>
+						<button type="button" onclick={() => onopen?.(match)}>
 							{match.name}<span>{closeMatchTag(match)}</span>
 						</button>
 					{/each}
 				</section>
 			{/if}
 
-			<div class="label">Logged as</div>
-			<div class="seg" role="group" aria-label="Logged as">
-				<button
-					type="button"
-					class:on={!timed}
-					aria-pressed={!timed}
-					onclick={() => (timed = false)}
-				>
-					Weight × reps
-				</button>
-				<button type="button" class:on={timed} aria-pressed={timed} onclick={() => (timed = true)}>
-					Seconds held
-				</button>
-			</div>
+			{#if !loggedAsFixed}
+				<div class="label">Logged as</div>
+				<div class="seg" role="group" aria-label="Logged as">
+					<button
+						type="button"
+						class:on={!timed}
+						aria-pressed={!timed}
+						onclick={() => (timed = false)}
+					>
+						Weight × reps
+					</button>
+					<button
+						type="button"
+						class:on={timed}
+						aria-pressed={timed}
+						onclick={() => (timed = true)}
+					>
+						Seconds held
+					</button>
+				</div>
+			{/if}
 
 			<div class="rows">
 				<button type="button" class="pick" onclick={() => (picking = 'primary')}>
@@ -157,7 +179,7 @@
 				</button>
 			</div>
 
-			<button class="save" disabled={!ok || saving}>Add Exercise</button>
+			<button class="save" disabled={!ok || saving}>{editing ? 'Save' : 'Add Exercise'}</button>
 		</form>
 	{/if}
 </Sheet>

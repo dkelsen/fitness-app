@@ -35,6 +35,8 @@ export interface ExerciseDraft {
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
 
+export type EditResult = { ok: true } | { ok: false; problem: string };
+
 /** The parts of the Device store the module uses. */
 export type ExerciseStore = Pick<Store, 'write' | 'read' | 'live'>;
 
@@ -88,6 +90,11 @@ export function draftProblem(
 	return undefined;
 }
 
+/** Whether two lists hold the same Muscles, in any order. */
+function sameSet(a: readonly MuscleKey[], b: readonly MuscleKey[]): boolean {
+	return a.length === b.length && a.every((muscle) => b.includes(muscle));
+}
+
 /** A–Z by name, ignoring case. */
 function byName(a: Exercise, b: Exercise): number {
 	return a.name.localeCompare(b.name, 'en');
@@ -119,14 +126,42 @@ export function nameContains(list: readonly Exercise[], query: string): Exercise
 	return list.filter((exercise) => nameKey(exercise.name).includes(key));
 }
 
-export function exerciseLibrary(store: ExerciseStore) {
+/** A logged Set, as far as the Exercise module needs it. */
+export interface LoggedSet {
+	exerciseId: string;
+}
+
+/** Where the Exercise module finds the logged Sets on the Device. */
+export interface ExerciseSources {
+	/**
+	 * Every logged Set. Sets come in Slice 4, so for now there are none; unit tests pass
+	 * made-up ones.
+	 */
+	loggedSets?: () => Promise<readonly LoggedSet[]>;
+}
+
+const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
+
+/** Logged as is fixed once an Exercise has logged Sets, so old Sets always fit. */
+export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
+
+export function exerciseLibrary(
+	store: ExerciseStore,
+	{ loggedSets = noSets }: ExerciseSources = {}
+) {
 	/** Every shown Exercise, Archived ones too, A–Z. */
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
 	}
 
+	/** Whether the Exercise `id` has logged Sets. */
+	async function hasLoggedSets(id: string): Promise<boolean> {
+		return (await loggedSets()).some((set) => set.exerciseId === id);
+	}
+
 	return {
 		list,
+		hasLoggedSets,
 
 		/** `list()` as a Svelte store that updates when an Exercise changes. */
 		live(): Readable<Exercise[] | undefined> {
@@ -151,6 +186,37 @@ export function exerciseLibrary(store: ExerciseStore) {
 				archived: false
 			});
 			return { ok: true, id };
+		},
+
+		/** Edits the Exercise `id`. */
+		async edit(id: string, draft: ExerciseDraft): Promise<EditResult> {
+			const all = await list();
+			const before = all.find((exercise) => exercise.id === id);
+			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
+			// Its own name, in another case, is no clash.
+			const others = all.filter((exercise) => exercise.id !== id);
+			const problem = draftProblem(draft, others);
+			if (problem) return { ok: false, problem };
+			if (draft.timed !== before.timed && (await hasLoggedSets(id))) {
+				return { ok: false, problem: LOGGED_AS_FIXED };
+			}
+			// Only the fields that changed, so an edit of other fields on another Device stays.
+			const after = {
+				name: normalizeName(draft.name),
+				primaryMuscle: draft.primaryMuscle,
+				secondaryMuscles: [...new Set(draft.secondaryMuscles)],
+				timed: draft.timed
+			};
+			const changed: Record<string, unknown> = {};
+			if (after.name !== before.name) changed.name = after.name;
+			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
+			if (!sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
+				// One field: the whole list, so a later change replaces it whole.
+				changed.secondaryMuscles = after.secondaryMuscles;
+			}
+			if (after.timed !== before.timed) changed.timed = after.timed;
+			if (Object.keys(changed).length) await store.write(EXERCISE.name, id, changed);
+			return { ok: true };
 		}
 	};
 }

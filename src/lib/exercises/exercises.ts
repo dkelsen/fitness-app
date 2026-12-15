@@ -4,12 +4,21 @@ import { derived, type Readable } from 'svelte/store';
 import type { RecordType, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
+import { STARTER_EXERCISES } from './starters.js';
 
-/** The Exercise record type, as registered with the Sync Engine. */
+/** The Exercise record type, as registered with the Sync Engine, with the starter Exercises. */
 export const EXERCISE: RecordType = {
 	name: 'exercise',
-	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived']
+	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
+	starting: STARTER_EXERCISES
 };
+
+const starterIds = new Set(STARTER_EXERCISES.map((starter) => starter.id));
+
+/** Whether `id` is a starter Exercise's. "Added by you" is every Exercise that isn't. */
+export function isStarterId(id: string): boolean {
+	return starterIds.has(id);
+}
 
 export interface Exercise {
 	id: string;

@@ -88,3 +88,13 @@ const GROUP_OF = Object.fromEntries(
 export function muscleGroupOf(key: MuscleKey): MuscleGroupName {
 	return GROUP_OF[key];
 }
+
+/** The path segment of a Muscle Group's page, such as `shoulders`. */
+export function muscleGroupSlug(group: MuscleGroupName): string {
+	return group.toLowerCase();
+}
+
+/** The Muscle Group whose page has the path segment `slug`, if any. */
+export function muscleGroupOfSlug(slug: string): MuscleGroupName | undefined {
+	return MUSCLE_GROUPS.find((group) => muscleGroupSlug(group.name) === slug)?.name;
+}

@@ -1,5 +1,6 @@
 <!--
-	The Exercises page: the count and the lists, and one "Search or add…" field docked at the
+	The Exercises page: the count, the six Muscle Groups with their counts, then All
+	Exercises and Added by you (only when it holds something), and one "Search or add…" field docked at the
 	thumb. Typing filters every Exercise by name, Archived ones last. Unless an Exercise has
 	the typed name, the top row adds it: it opens the add sheet, and after save the new
 	Exercise's page opens.
@@ -11,6 +12,7 @@
 	import type { Readable } from 'svelte/store';
 	import { deviceExercises } from '#lib/device-store.js';
 	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
+	import { addedByYou, countByMuscleGroup } from '#lib/exercises/browse.js';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
 	import {
 		nameContains,
@@ -19,6 +21,7 @@
 		type Exercise,
 		type ExerciseDraft
 	} from '#lib/exercises/exercises.js';
+	import { MUSCLE_GROUPS, muscleGroupSlug } from '#lib/exercises/muscles.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -31,6 +34,8 @@
 
 	const exercises = $derived($all ?? []);
 	const shown = $derived(exercises.filter((exercise) => !exercise.archived));
+	const groupCounts = $derived(countByMuscleGroup(exercises));
+	const added = $derived(addedByYou(exercises));
 	const q = $derived(normalizeName(query));
 	const hits = $derived(q ? nameContains(shown, q) : []);
 	const archivedHits = $derived(
@@ -73,8 +78,24 @@
 			{/if}
 		{:else if $all}
 			<div class="label">{plural(shown.length)}</div>
+			<div class="big">
+				{#each MUSCLE_GROUPS as group (group.name)}
+					<a
+						href={resolve('/exercises/[group=muscleGroup]', {
+							group: muscleGroupSlug(group.name)
+						})}
+					>
+						{group.name}<span class="n">{groupCounts[group.name]}</span>
+					</a>
+				{/each}
+			</div>
 			<div class="small">
 				<a href={resolve('/exercises/all')}>All Exercises<span class="n">{shown.length}</span></a>
+				{#if added.length}
+					<a href={resolve('/exercises/added')}>
+						Added by you<span class="n">{added.length}</span>
+					</a>
+				{/if}
 			</div>
 		{/if}
 	</main>
@@ -103,21 +124,39 @@
 		flex: 1;
 		padding: 24px 20px 20px;
 	}
+	.big {
+		margin-top: 8px;
+	}
+	.big a,
+	.small a {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		width: 100%;
+		text-decoration: none;
+	}
+	.big a {
+		font-size: 34px;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+		padding: 7px 0;
+		color: var(--ink);
+	}
+	.big .n {
+		font-weight: 600;
+		color: var(--accent);
+	}
 	.small {
 		margin-top: 16px;
 		padding-top: 12px;
 		border-top: 1px solid var(--line);
 	}
 	.small a {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		width: 100%;
 		font-size: 20px;
 		font-weight: 500;
 		padding: 6px 0;
 		color: var(--muted);
-		text-decoration: none;
 	}
 	.n {
 		font: 400 14px var(--font-num);

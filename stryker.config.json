@@ -5,6 +5,7 @@
 	"mutate": [
 		"src/lib/server/**/*.ts",
 		"src/lib/sync/**/*.ts",
+		"src/lib/exercises/**/*.ts",
 		"!**/*.test.ts",
 		"!src/lib/server/db/auth-schema.ts"
 	],

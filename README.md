@@ -85,7 +85,7 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 ### What no check covers yet
 
-- The mutation score covers only `src/lib/server/` and `src/lib/sync/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
+- The mutation score covers only `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
 - **GitHub doesn't block a merge when a check fails.** The repo is private on the free GitHub plan, so it can't require checks before a merge. A red PR can still be merged by hand. Merge only when every check is green. GitHub Pro can make the checks required.
 - **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.

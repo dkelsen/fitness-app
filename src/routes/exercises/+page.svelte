@@ -1,6 +1,7 @@
 <!--
 	The Exercises page: the count and the lists, and one "Search or add…" field docked at the
-	thumb. Typing filters every Exercise by name, Archived ones last. Unless an Exercise has
+	thumb. Typing searches every Exercise by name (abbreviations, prefixes, one typo), best
+	first, Archived ones last. Unless an Exercise has
 	the typed name, the top row adds it: it opens the add sheet, and after save the new
 	Exercise's page opens.
 -->
@@ -13,12 +14,12 @@
 	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
 	import {
-		nameContains,
 		normalizeName,
 		sameName,
 		type Exercise,
 		type ExerciseDraft
 	} from '#lib/exercises/exercises.js';
+	import { searchExercises } from '#lib/exercises/search.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -32,15 +33,9 @@
 	const exercises = $derived($all ?? []);
 	const shown = $derived(exercises.filter((exercise) => !exercise.archived));
 	const q = $derived(normalizeName(query));
-	const hits = $derived(q ? nameContains(shown, q) : []);
-	const archivedHits = $derived(
-		q
-			? nameContains(
-					exercises.filter((exercise) => exercise.archived),
-					q
-				)
-			: []
-	);
+	const results = $derived(searchExercises(exercises, q));
+	const hits = $derived(results.found);
+	const archivedHits = $derived(results.archived);
 	const exists = $derived(!!q && !!sameName(q, exercises));
 	const plural = (n: number) => `${n} Exercise${n === 1 ? '' : 's'}`;
 
@@ -55,6 +50,12 @@
 		await closeSheet();
 		query = '';
 		await goto(resolve('/exercises/[id]', { id: result.id }));
+	}
+
+	/** "Already have it?": leaves the add sheet for that Exercise's page. */
+	async function open(exercise: Exercise) {
+		await closeSheet();
+		await goto(resolve('/exercises/[id]', { id: exercise.id }));
 	}
 </script>
 
@@ -90,7 +91,7 @@
 </div>
 
 {#if openSheetName() === 'exercise-add'}
-	<AddExerciseSheet {draftName} {exercises} onadd={add} />
+	<AddExerciseSheet {draftName} {exercises} onadd={add} onopen={open} />
 {/if}
 
 <style>

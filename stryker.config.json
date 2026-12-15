@@ -20,6 +20,6 @@
 	"incrementalFile": "reports/stryker-incremental.json",
 	"tempDirName": ".stryker-tmp",
 	"concurrency": 3,
-	"timeoutMS": 60000,
+	"timeoutMS": 10000,
 	"timeoutFactor": 3
 }

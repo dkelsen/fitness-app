@@ -81,10 +81,10 @@ jobs:
   # Stryker runs in incremental mode: it diffs the mutated files and the test files
   # against the last result and re-tests only the mutants they touch. Vitest reports
   # where each test is, so a changed or weakened test re-runs the mutants it covered.
-  # Stryker can't see other changes (dependencies, configs, test helpers that are not
-  # test files). The cache key starts with a hash of the lockfile and the configs, so a
-  # change to one of those starts from an empty file and runs every mutant.
-  # A PR restores its own latest result, else the latest result from main.
+  # A PR restores its own latest result, else the latest result from main, else the
+  # newest result it can read. Stryker can't see other changes (dependencies, configs,
+  # test helpers that are not test files). mutation-weekly.yml catches those: it tests
+  # every mutant on main once a week, and PRs start from that result.
   mutation:
     name: Mutation testing (Stryker)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
@@ -99,19 +99,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - id: stryker
         env:
-          INPUTS: ${{ hashFiles('pnpm-lock.yaml', 'stryker.config.json', 'vite.config.ts', 'tsconfig.json') }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          echo "prefix=stryker-$INPUTS" >> "$GITHUB_OUTPUT"
-          echo "key=stryker-$INPUTS-$BRANCH-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "branch=stryker-$INPUTS-$BRANCH-" >> "$GITHUB_OUTPUT"
+          echo "key=stryker-$BRANCH-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "branch=stryker-$BRANCH-" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v6
         with:
           path: reports/stryker-incremental.json
           key: ${{ steps.stryker.outputs.key }}
           restore-keys: |
             ${{ steps.stryker.outputs.branch }}
-            ${{ steps.stryker.outputs.prefix }}-main-
+            stryker-main-
+            stryker-
       - run: pnpm test:mutation
       # Save even when the score is below break: the next run reuses the result.
       - if: always() && hashFiles('reports/stryker-incremental.json') != ''

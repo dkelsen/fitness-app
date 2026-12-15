@@ -38,6 +38,10 @@ The log keeps every change forever. Also, a device can run an older version of t
 
 A list, such as the Prescriptions of a Workout Day, is not one field. Each item is its own record, with the id of its parent and a sort key. Then two devices can add and move items at the same time, and both changes are kept.
 
+_Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51):_
+
+One exception: the secondary Muscles of an Exercise are one field. A later change replaces the whole set, with no merging, which keeps the logic simple. The cost is small: the set is picked as one choice, so two devices rarely change it offline at the same time, and a lost edit is easy to see and fix.
+
 ## Starting records
 
 _Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51):_
@@ -59,4 +63,5 @@ The server keeps only a log because it never reads your data: every screen gets 
 ## History
 
 - 2026-12-07: First version.
+- 2026-12-15: Secondary Muscles of an Exercise are one field, an exception to the list rule ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).

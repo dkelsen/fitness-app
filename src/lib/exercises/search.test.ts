@@ -172,7 +172,8 @@ describe('searching Exercises on the store', () => {
 		const store = await openStore({
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
-			recordTypes: [EXERCISE],
+			// No starter Exercises: these tests set up their own.
+			recordTypes: [{ ...EXERCISE, starting: [] }],
 			fetch: () => Promise.reject(new Error('offline'))
 		});
 		const exercises = exerciseLibrary(store);

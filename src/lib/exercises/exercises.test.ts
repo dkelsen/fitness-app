@@ -366,12 +366,52 @@ describe('editing an Exercise', () => {
 	it('refuses an Exercise that is not shown, and writes nothing', async () => {
 		const { store, exercises, id } = await withOne();
 		await store.remove(EXERCISE.name, id);
+		await exercises.add({ ...draft, name: 'Hack Squat' });
+		await exercises.add({ ...draft, name: 'Leg Press' });
 
 		expect(await exercises.edit(id, { ...draft, name: 'Hack Squat' })).toEqual({
 			ok: false,
 			problem: 'This Exercise is not on this Device.'
 		});
-		expect(await exercises.list()).toEqual([]);
+		expect((await exercises.list()).map((exercise) => exercise.name)).toEqual([
+			'Hack Squat',
+			'Leg Press'
+		]);
+	});
+
+	it.each([
+		{ why: 'nothing changed', change: {}, sent: 0 },
+		{ why: 'the same name with other spaces', change: { name: ' Belt  Squat ' }, sent: 0 },
+		{
+			why: 'the same secondary Muscles in another order',
+			change: { secondaryMuscles: ['adductors', 'glutes'] },
+			sent: 0
+		},
+		{ why: 'only the name changed', change: { name: 'Hack Squat' }, sent: 1 },
+		{ why: 'only the primary Muscle changed', change: { primaryMuscle: 'hamstrings' }, sent: 1 },
+		{ why: 'a secondary Muscle was taken off', change: { secondaryMuscles: ['glutes'] }, sent: 1 },
+		{
+			why: 'a secondary Muscle was swapped',
+			change: { secondaryMuscles: ['glutes', 'abductors'] },
+			sent: 1
+		},
+		{ why: 'only Logged as changed', change: { timed: true }, sent: 1 },
+		{ why: 'the name and Logged as changed', change: { name: 'Hack Squat', timed: true }, sent: 2 }
+	] as const)('writes $sent change(s) when $why', async ({ change, sent }) => {
+		const start: ExerciseDraft = { ...draft, secondaryMuscles: ['glutes', 'adductors'] };
+		const { store, exercises, id } = await withOne(start);
+		const progress = store.progress;
+		const stop = progress.subscribe(() => {});
+		// The add waits as one change per field.
+		await expect.poll(() => get(progress).waiting).toBe(5);
+
+		const result = await exercises.edit(id, { ...start, ...(change as Partial<ExerciseDraft>) });
+
+		expect(result).toEqual({ ok: true });
+		await expect.poll(() => get(progress).waiting).toBe(5 + sent);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(get(progress).waiting).toBe(5 + sent);
+		stop();
 	});
 });
 

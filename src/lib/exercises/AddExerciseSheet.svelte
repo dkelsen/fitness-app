@@ -1,8 +1,9 @@
 <!--
 	The add and edit sheet: a name, Logged as, a required primary Muscle and optional
-	secondary Muscles. A name another Exercise already has blocks saving. When editing an
-	Exercise with logged Sets, Logged as is fixed and not shown. Each Muscle row opens a list
-	of Muscles, grouped by Muscle Group, inside the sheet.
+	secondary Muscles. A name another Exercise already has blocks saving. When adding,
+	"Already have it?" shows close matches as the name is typed; it warns but never blocks.
+	When editing an Exercise with logged Sets, Logged as is fixed and not shown. Each Muscle
+	row opens a list of Muscles, grouped by Muscle Group, inside the sheet.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -14,13 +15,15 @@
 		type ExerciseDraft
 	} from './exercises.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
+	import { closeMatchTag, closeMatches } from './search.js';
 
 	let {
 		draftName = '',
 		exercises,
 		editing,
 		loggedAsFixed = false,
-		onadd
+		onadd,
+		onopen
 	}: {
 		/** The name typed in the field that opened the sheet. */
 		draftName?: string;
@@ -32,6 +35,8 @@
 		loggedAsFixed?: boolean;
 		/** Saves the draft: adds the new Exercise, or edits `editing`. */
 		onadd: (draft: ExerciseDraft) => Promise<void>;
+		/** Opens a close match's page. Needed when adding. */
+		onopen?: (exercise: Exercise) => void;
 	} = $props();
 
 	// The sheet copies its start values once; it is mounted anew each time it opens.
@@ -51,6 +56,8 @@
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
 	const clash = $derived(!!sameName(name, exercises));
 	const ok = $derived(!draftProblem(draft, exercises));
+	// "Already have it?" only when adding.
+	const close = $derived(editing ? [] : closeMatches(exercises, name));
 
 	function tap(muscle: MuscleKey) {
 		if (picking === 'primary') {
@@ -124,6 +131,17 @@
 				<p class="warn">{NAME_TAKEN}</p>
 			{/if}
 
+			{#if close.length}
+				<section class="close" aria-labelledby="already">
+					<div class="label" id="already">Already have it?</div>
+					{#each close as match (match.id)}
+						<button type="button" onclick={() => onopen?.(match)}>
+							{match.name}<span>{closeMatchTag(match)}</span>
+						</button>
+					{/each}
+				</section>
+			{/if}
+
 			{#if !loggedAsFixed}
 				<div class="label">Logged as</div>
 				<div class="seg" role="group" aria-label="Logged as">
@@ -189,6 +207,21 @@
 	.warn {
 		margin: 0;
 		color: var(--danger);
+	}
+	.close button {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		width: 100%;
+		padding: 8px 0;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+	}
+	.close span {
+		flex: none;
+		font: 12px var(--font-num);
+		color: var(--muted);
+		text-transform: uppercase;
 	}
 	.seg {
 		display: flex;

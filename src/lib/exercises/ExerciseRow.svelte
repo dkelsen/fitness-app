@@ -1,17 +1,24 @@
-<!-- One Exercise in a list: its name, and on the right a TIMED tag and its primary Muscle. -->
+<!--
+	One Exercise in a list: its name, and on the right a TIMED tag and its primary Muscle.
+	Under a Muscle heading, pass `muscle={false}`: the heading already names it.
+-->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Exercise } from './exercises.js';
 	import { muscleName } from './muscles.js';
 
-	let { exercise, dim = false }: { exercise: Exercise; dim?: boolean } = $props();
+	let {
+		exercise,
+		dim = false,
+		muscle = true
+	}: { exercise: Exercise; dim?: boolean; muscle?: boolean } = $props();
 </script>
 
 <a class="row exrow" class:dim href={resolve('/exercises/[id]', { id: exercise.id })}>
 	<span class="name">{exercise.name}</span>
 	<span class="side">
 		{#if exercise.timed}<span class="tag">TIMED</span>{/if}
-		{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}
+		{#if muscle}{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}{/if}
 	</span>
 </a>
 

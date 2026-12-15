@@ -9,6 +9,7 @@ import {
 	byFirstLetter,
 	exerciseLibrary,
 	nameContains,
+	normalizeName,
 	type Exercise,
 	type ExerciseDraft
 } from './exercises.js';
@@ -269,5 +270,157 @@ describe('nameContains', () => {
 		['squat', []]
 	])('%j keeps the Exercises whose name contains it, ignoring case', (query, names) => {
 		expect(nameContains(list, query).map((e) => e.name)).toEqual(names);
+	});
+});
+
+describe('editing an Exercise', () => {
+	async function withOne(change: Partial<ExerciseDraft> = {}) {
+		const made = await library();
+		const added = await made.exercises.add({ ...draft, ...change });
+		if (!added.ok) throw new Error(added.problem);
+		return { ...made, id: added.id };
+	}
+
+	it('changes the name, primary and secondary Muscles, and Logged as', async () => {
+		const { exercises, id } = await withOne({ secondaryMuscles: ['glutes'] });
+
+		const result = await exercises.edit(id, {
+			name: '  Hack   Squat ',
+			primaryMuscle: 'glutes',
+			secondaryMuscles: ['quads', 'adductors'],
+			timed: true
+		});
+
+		expect(result).toEqual({ ok: true });
+		expect(await exercises.list()).toEqual([
+			{
+				id,
+				name: 'Hack Squat',
+				primaryMuscle: 'glutes',
+				secondaryMuscles: ['quads', 'adductors'],
+				timed: true,
+				archived: false
+			}
+		]);
+	});
+
+	it.each(['Pec Deck', 'pec deck', '  PEC   deck '])(
+		'blocks renaming to %j when another Exercise is named Pec Deck, and changes nothing',
+		async (name) => {
+			const { exercises, id } = await withOne();
+			await exercises.add({ ...draft, name: 'Pec Deck', primaryMuscle: 'chest' });
+
+			const result = await exercises.edit(id, { ...draft, name, primaryMuscle: 'glutes' });
+
+			expect(result).toEqual({
+				ok: false,
+				problem: 'Another Exercise already has this name. Names must be unique.'
+			});
+			expect(await exercises.find(id)).toMatchObject({
+				name: 'Belt Squat',
+				primaryMuscle: 'quads'
+			});
+		}
+	);
+
+	it.each(['Belt Squat', 'BELT squat', ' belt  Squat '])(
+		'allows renaming to its own name %j, in another case',
+		async (name) => {
+			const { exercises, id } = await withOne();
+
+			expect(await exercises.edit(id, { ...draft, name })).toEqual({ ok: true });
+			expect((await exercises.find(id))?.name).toBe(normalizeName(name));
+		}
+	);
+
+	it.each([
+		{ why: 'an empty name', change: { name: '   ' }, problem: 'Name the Exercise.' },
+		{
+			why: 'no primary Muscle',
+			change: { primaryMuscle: undefined },
+			problem: 'Pick a primary Muscle.'
+		},
+		{
+			why: 'a primary Muscle that is also secondary',
+			change: { primaryMuscle: 'glutes', secondaryMuscles: ['glutes'] },
+			problem: "The primary Muscle can't also be a secondary Muscle."
+		},
+		{
+			why: 'a secondary Muscle that is not in the list',
+			change: { secondaryMuscles: ['neck'] },
+			problem: 'Pick secondary Muscles from the list.'
+		}
+	] as const)('refuses $why, and changes nothing', async ({ change, problem }) => {
+		const { exercises, id } = await withOne();
+
+		const result = await exercises.edit(id, {
+			...draft,
+			name: 'Hack Squat',
+			...(change as Partial<ExerciseDraft>)
+		});
+
+		expect(result).toEqual({ ok: false, problem });
+		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', primaryMuscle: 'quads' });
+	});
+
+	it('refuses an Exercise that is not shown, and writes nothing', async () => {
+		const { store, exercises, id } = await withOne();
+		await store.remove(EXERCISE.name, id);
+
+		expect(await exercises.edit(id, { ...draft, name: 'Hack Squat' })).toEqual({
+			ok: false,
+			problem: 'This Exercise is not on this Device.'
+		});
+		expect(await exercises.list()).toEqual([]);
+	});
+});
+
+describe('the Logged as lock', () => {
+	/** An Exercise library whose Device holds made-up logged Sets of `setsOf` Exercises. */
+	async function withSets(setsOf: (id: string) => string[]) {
+		const { store, exercises: plain } = await library();
+		const added = await plain.add(draft);
+		if (!added.ok) throw new Error(added.problem);
+		const id = added.id;
+		const exercises = exerciseLibrary(store, {
+			loggedSets: () => Promise.resolve(setsOf(id).map((exerciseId) => ({ exerciseId })))
+		});
+		return { exercises, id };
+	}
+
+	it("can't change when the Exercise has logged Sets, and nothing changes", async () => {
+		const { exercises, id } = await withSets((id) => [id]);
+
+		expect(await exercises.hasLoggedSets(id)).toBe(true);
+		expect(await exercises.edit(id, { ...draft, name: 'Hack Squat', timed: true })).toEqual({
+			ok: false,
+			problem: "Logged as can't change: this Exercise has logged Sets."
+		});
+		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', timed: false });
+	});
+
+	it('still lets the rest change when Logged as stays the same', async () => {
+		const { exercises, id } = await withSets((id) => [id]);
+
+		expect(await exercises.edit(id, { ...draft, name: 'Hack Squat' })).toEqual({ ok: true });
+		expect(await exercises.find(id)).toMatchObject({ name: 'Hack Squat', timed: false });
+	});
+
+	it('can change when no Sets are logged, even when other Exercises have some', async () => {
+		const other = '0193b3a0-0000-7000-8000-0000000000aa';
+		const { exercises, id } = await withSets(() => [other]);
+
+		expect(await exercises.hasLoggedSets(id)).toBe(false);
+		expect(await exercises.edit(id, { ...draft, timed: true })).toEqual({ ok: true });
+		expect(await exercises.find(id)).toMatchObject({ timed: true });
+	});
+
+	it('finds no logged Sets in this slice, so Logged as can always change', async () => {
+		const { exercises } = await library();
+		const added = await exercises.add(draft);
+		const id = added.ok ? added.id : '';
+
+		expect(await exercises.hasLoggedSets(id)).toBe(false);
+		expect(await exercises.edit(id, { ...draft, timed: true })).toEqual({ ok: true });
 	});
 });

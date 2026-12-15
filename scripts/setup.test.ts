@@ -145,6 +145,66 @@ function expectNoSecrets(output: string) {
 	}
 }
 
+// A Dokploy server and a Cloudflare account where setup has run before. `stagingEnv` is
+// the environment of the staging app.
+async function everythingExists(stagingEnv: string) {
+	await emptyServers();
+	await respond('GET_fitally-backups', { success: true, result: {} });
+	await respond('GET_lifecycle', { success: true, result: { rules: [{ id: 'expire-30d' }] } });
+	await respond('GET_project.all', [
+		{
+			name: 'fitally',
+			environments: [
+				{
+					environmentId: 'env1',
+					isDefault: true,
+					postgres: [{ postgresId: 'pg1', name: 'fitally-db' }],
+					applications: [
+						{ applicationId: 'app1', name: 'fitally' },
+						{ applicationId: 'app2', name: 'fitally-backup' }
+					]
+				},
+				{
+					environmentId: 'env2',
+					name: 'staging',
+					isDefault: false,
+					postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
+					applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
+				}
+			]
+		}
+	]);
+	const app = {
+		sourceType: 'github',
+		owner: 'dkelsen',
+		repository: 'fitness-app',
+		branch: 'main',
+		githubId: 'gh1',
+		buildType: 'dockerfile',
+		autoDeploy: false
+	};
+	await respond('GET_application.one.app1', {
+		...app,
+		dockerfile: 'Dockerfile',
+		env: 'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x'
+	});
+	await respond('GET_application.one.app2', {
+		...app,
+		dockerfile: 'backup.Dockerfile',
+		env: 'DATABASE_URL=x\nR2_ACCOUNT_ID=x\nR2_BUCKET=x\nAGE_RECIPIENT=x\nR2_ACCESS_KEY_ID=x\nR2_SECRET_ACCESS_KEY=x'
+	});
+	// Staging runs the branch that was deployed to it last, not main.
+	await respond('GET_application.one.app3', {
+		...app,
+		branch: 'my-feature',
+		dockerfile: 'Dockerfile',
+		env: stagingEnv
+	});
+	await respond('GET_domain.byApplicationId.app1', [{ host: 'fit.example.com' }]);
+	await respond('GET_domain.byApplicationId.app3', [{ host: 'staging.fit.example.com' }]);
+	await respond('GET_schedule.list', [{ name: 'nightly backup' }]);
+}
+
 describe('setup script', () => {
 	it('calls nothing in a dry run and prints no secret', async () => {
 		const { stdout, stderr } = await setup(['--dry-run']);
@@ -212,9 +272,13 @@ describe('setup script', () => {
 				'DATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally',
 				'ALLOWED_EMAIL=me@example.com',
 				'GOOGLE_CLIENT_ID=google-id',
-				'GOOGLE_CLIENT_SECRET=google-secret-value'
+				'GOOGLE_CLIENT_SECRET=google-secret-value',
+				'SYNC_CHECK=1',
+				'SYNC_FRESH_START=1'
 			])
 		);
+		expect(productionEnv.filter((v) => v.startsWith('SYNC_CHECK='))).toEqual([]);
+		expect(productionEnv.filter((v) => v.startsWith('SYNC_FRESH_START='))).toEqual([]);
 		const authSecret = (vars: string[]) => vars.find((v) => v.startsWith('BETTER_AUTH_SECRET='));
 		expect(authSecret(stagingEnv)).toBeDefined();
 		expect(authSecret(stagingEnv)).not.toBe(authSecret(productionEnv));
@@ -269,13 +333,16 @@ describe('setup script', () => {
 			return env.split('\n').map((pair) => pair.split('=')[0]);
 		};
 		const testOnly = ['GOOGLE_FAKE_URL'];
+		// Set on staging, never on production (STAGING_ONLY_VARS in setup.sh).
+		const stagingOnly = ['SYNC_CHECK', 'SYNC_FRESH_START'];
 		const appVars = Object.keys(variables).filter((name) => !testOnly.includes(name));
+		const productionVars = appVars.filter((name) => !stagingOnly.includes(name));
 		const backupScript = await readFile(join(root, 'scripts/backup.sh'), 'utf8');
 		const backupVars = backupScript.match(/^for name in (.+); do$/m)![1].split(' ');
 		const example = await readFile(join(root, '.env.example'), 'utf8');
 		const exampleVars = [...example.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
 
-		expect(keysSetOn('app1').sort()).toEqual(appVars.sort());
+		expect(keysSetOn('app1').sort()).toEqual(productionVars.sort());
 		expect(keysSetOn('app2').sort()).toEqual(backupVars.sort());
 		expect(keysSetOn('app3').sort()).toEqual(appVars.sort());
 		expect(exampleVars.sort()).toEqual(
@@ -284,61 +351,9 @@ describe('setup script', () => {
 	});
 
 	it('changes nothing when everything exists', async () => {
-		await emptyServers();
-		await respond('GET_fitally-backups', { success: true, result: {} });
-		await respond('GET_lifecycle', { success: true, result: { rules: [{ id: 'expire-30d' }] } });
-		await respond('GET_project.all', [
-			{
-				name: 'fitally',
-				environments: [
-					{
-						environmentId: 'env1',
-						isDefault: true,
-						postgres: [{ postgresId: 'pg1', name: 'fitally-db' }],
-						applications: [
-							{ applicationId: 'app1', name: 'fitally' },
-							{ applicationId: 'app2', name: 'fitally-backup' }
-						]
-					},
-					{
-						environmentId: 'env2',
-						name: 'staging',
-						isDefault: false,
-						postgres: [{ postgresId: 'pg2', name: 'fitally-staging-db' }],
-						applications: [{ applicationId: 'app3', name: 'fitally-staging' }]
-					}
-				]
-			}
-		]);
-		const app = {
-			sourceType: 'github',
-			owner: 'dkelsen',
-			repository: 'fitness-app',
-			branch: 'main',
-			githubId: 'gh1',
-			buildType: 'dockerfile',
-			autoDeploy: false
-		};
-		await respond('GET_application.one.app1', {
-			...app,
-			dockerfile: 'Dockerfile',
-			env: 'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x'
-		});
-		await respond('GET_application.one.app2', {
-			...app,
-			dockerfile: 'backup.Dockerfile',
-			env: 'DATABASE_URL=x\nR2_ACCOUNT_ID=x\nR2_BUCKET=x\nAGE_RECIPIENT=x\nR2_ACCESS_KEY_ID=x\nR2_SECRET_ACCESS_KEY=x'
-		});
-		// Staging runs the branch that was deployed to it last, not main.
-		await respond('GET_application.one.app3', {
-			...app,
-			branch: 'my-feature',
-			dockerfile: 'Dockerfile',
-			env: 'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x'
-		});
-		await respond('GET_domain.byApplicationId.app1', [{ host: 'fit.example.com' }]);
-		await respond('GET_domain.byApplicationId.app3', [{ host: 'staging.fit.example.com' }]);
-		await respond('GET_schedule.list', [{ name: 'nightly backup' }]);
+		await everythingExists(
+			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_CHECK=x\nSYNC_FRESH_START=x'
+		);
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
 
@@ -351,6 +366,30 @@ describe('setup script', () => {
 		);
 		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).not.toContain('age-keygen');
+	});
+
+	// A setting that turns on a test feature, such as the Sync check page (SYNC_CHECK), is
+	// for staging only. Production must never get it, on a new server or on a rerun.
+	it('adds the staging-only settings to an existing staging app, and never to production', async () => {
+		await everythingExists(
+			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x'
+		);
+
+		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
+
+		const log = (await calls()).split('\n');
+		const saved = log.filter((l) => l.includes('saveEnvironment'));
+		expect(saved).toHaveLength(1);
+		const { applicationId, env } = JSON.parse(saved[0].slice(saved[0].indexOf('{'))) as {
+			applicationId: string;
+			env: string;
+		};
+		expect(applicationId).toBe('app3');
+		expect(env.split('\n')).toEqual(expect.arrayContaining(['SYNC_CHECK=1', 'SYNC_FRESH_START=1']));
+		expect(log).toContainEqual(
+			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
+		);
+		expect(log.filter((l) => l.includes('"app1"') && /^(POST|PUT) /.test(l))).toEqual([]);
 	});
 
 	it('gives a new staging app the sign-in settings of production, without asking', async () => {

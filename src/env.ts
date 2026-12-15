@@ -1,6 +1,6 @@
 // Environment variables (https://svelte.dev/docs/kit/environment-variables).
-// Every variable here must also be in .env.example and set by scripts/setup.sh;
-// scripts/setup.test.ts fails if one is missing.
+// Every variable here must also be in .env.example and set by scripts/setup.sh (some on
+// staging only); scripts/setup.test.ts fails if one is missing.
 //
 // The server variables are read when the app runs, not when it is built, so one image
 // works everywhere. They are optional here because the build has none of them: the code
@@ -26,6 +26,16 @@ export const variables = defineEnvVars({
 	},
 	BETTER_AUTH_SECRET: {
 		description: 'A long random string that signs auth sessions.',
+		schema: optional
+	},
+	SYNC_CHECK: {
+		description:
+			'Turns on the Sync check page (/sync-check) when set, for example to 1. Staging and the end-to-end build only: production never sets it.',
+		schema: optional
+	},
+	SYNC_FRESH_START: {
+		description:
+			'Lets a Device start fresh when it sees a new change log ID, as after a staging database reset, when set, for example to 1. Staging only: production never sets it, so a Device there stops syncing instead and deletes nothing.',
 		schema: optional
 	},
 	GOOGLE_FAKE_URL: {

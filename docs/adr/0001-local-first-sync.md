@@ -22,7 +22,21 @@ The server accepts every change. Each device applies the same rules to the same 
 
 A delete is a change like any other: it marks the record as deleted. Nothing is removed from the log. A deleted record that something still uses shows as Archived. A deleted record that nothing uses is hidden.
 
+These rules change only what the app shows, not the data. For example, the second "Bench Press" shows as "Bench Press (2)", but its saved name stays "Bench Press". The app checks the rules again each time it shows the data.
+
+Why not save "Bench Press (2)" as a change? A saved result goes out of date. If you later rename the first "Bench Press", the second one would still be called "Bench Press (2)", although it is no longer a duplicate. A result that is only shown is always current: the second one then shows as "Bench Press" again. Also, a rule with a bug that saved changes would leave wrong data in the log. A rule that only shows its result is fixed by fixing the code.
+
 The app enforces domain rules on the device, when you make the change. For example, you must end a Cycle before you add or remove Workout Days of its Program. These rules are not checked again during sync. So if your offline phone starts a Cycle and your laptop removes a Workout Day before the phone syncs, both changes are kept.
+
+## Changing the shape of data
+
+The log keeps every change forever. Also, a device can run an older version of the app for a while: a PWA updates on the next launch, and a phone offline in the gym keeps its old version until it has signal again. So a change to the shape of the data must work for old apps and for old entries in the log:
+
+1. **Only add.** A new field or a new kind of record is always safe. An old app keeps changes it does not understand in its log and ignores them. When the app updates, it replays its log and uses them.
+2. **Never rename a field, and never give a field a new meaning.** To change a field, add a new field and stop writing the old one.
+3. **Keep reading old fields.** Old values stay in the log, and a new device replays them. The app can stop writing a field, but it must still read it, or turn it into the new field when it reads the log. Never edit the log itself.
+
+A list, such as the Prescriptions of a Workout Day, is not one field. Each item is its own record, with the id of its parent and a sort key. Then two devices can add and move items at the same time, and both changes are kept.
 
 ## Why
 

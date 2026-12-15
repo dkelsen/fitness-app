@@ -22,10 +22,10 @@ import { page } from '$app/state';
 export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
 /**
- * The sheets: the menu, the sign-out and sign-in denied messages on Settings, and the add
- * sheet on Exercises.
+ * The sheets: the menu, the sign-out and sign-in denied messages on Settings, the add
+ * sheet on Exercises and the Delete confirm on an Exercise page.
  */
-export type Sheet = 'menu' | 'signout' | 'denied' | 'exercise-add';
+export type Sheet = 'menu' | 'signout' | 'denied' | 'exercise-add' | 'exercise-delete';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

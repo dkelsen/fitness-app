@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import { deviceExercises } from '#lib/device-store.js';
+	import { allExercises } from '#lib/exercises/browse.js';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
 	import { byFirstLetter, type Exercise } from '#lib/exercises/exercises.js';
 
@@ -12,7 +13,7 @@
 		all = (await deviceExercises()).live();
 	});
 
-	const shown = $derived(($all ?? []).filter((exercise) => !exercise.archived));
+	const shown = $derived(allExercises($all ?? []));
 </script>
 
 <main>

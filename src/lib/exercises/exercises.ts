@@ -32,9 +32,31 @@ export interface ExerciseDraft {
 }
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
+export type CommandResult = { ok: true } | { ok: false; problem: string };
 
 /** The parts of the Device store the module uses. */
-export type ExerciseStore = Pick<Store, 'write' | 'read' | 'live'>;
+export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
+
+/**
+ * Whether something (a Program, a logged Set) refers to the Exercise `id`. Nothing can in
+ * this slice: Slices 3 and 4 plug in their records. So every Exercise shows Delete.
+ */
+export function isReferredTo(id: string): boolean {
+	void id;
+	return false;
+}
+
+/** The one action an Exercise page offers besides Edit, or instead of it when Archived. */
+export type ExerciseAction = 'delete' | 'archive' | 'restore';
+
+export interface LibraryOptions {
+	/** For tests: made-up references, in place of `isReferredTo`. */
+	isReferredTo?: (id: string) => boolean;
+}
+
+const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
+const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
+const ARCHIVED = 'This Exercise is archived. Restore it first.';
 
 /** An Exercise as pages see it, from the record the store shows. */
 function toExercise(record: Shown): Exercise {
@@ -117,10 +139,17 @@ export function nameContains(list: readonly Exercise[], query: string): Exercise
 	return list.filter((exercise) => nameKey(exercise.name).includes(key));
 }
 
-export function exerciseLibrary(store: ExerciseStore) {
+export function exerciseLibrary(store: ExerciseStore, options: LibraryOptions = {}) {
+	const referred = options.isReferredTo ?? isReferredTo;
+
 	/** Every shown Exercise, Archived ones too, A–Z. */
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
+	}
+
+	/** The shown Exercise `id`, or undefined. */
+	async function find(id: string): Promise<Exercise | undefined> {
+		return (await list()).find((exercise) => exercise.id === id);
 	}
 
 	return {
@@ -131,10 +160,7 @@ export function exerciseLibrary(store: ExerciseStore) {
 			return derived(store.live(EXERCISE.name), (records) => records && exercisesOf(records));
 		},
 
-		/** The shown Exercise `id`, or undefined. */
-		async find(id: string): Promise<Exercise | undefined> {
-			return (await list()).find((exercise) => exercise.id === id);
-		},
+		find,
 
 		/** Adds an Exercise. */
 		async add(draft: ExerciseDraft): Promise<AddResult> {
@@ -149,6 +175,35 @@ export function exerciseLibrary(store: ExerciseStore) {
 				archived: false
 			});
 			return { ok: true, id };
+		},
+
+		/**
+		 * Restore for an Archived Exercise; else Delete when nothing refers to it, Archive when
+		 * something does. An Archived Exercise stays Archived whatever refers to it.
+		 */
+		actionFor(exercise: Exercise): ExerciseAction {
+			if (exercise.archived) return 'restore';
+			return referred(exercise.id) ? 'archive' : 'delete';
+		},
+
+		/** Deletes an Exercise nothing refers to. It shows nowhere after, and frees its name. */
+		async remove(id: string): Promise<CommandResult> {
+			if ((await find(id))?.archived) return { ok: false, problem: ARCHIVED };
+			if (referred(id)) return { ok: false, problem: REFERRED };
+			await store.remove(EXERCISE.name, id);
+			return { ok: true };
+		},
+
+		/** Archives an Exercise something refers to: hidden from picking, kept, restorable. */
+		async archive(id: string): Promise<CommandResult> {
+			if (!referred(id)) return { ok: false, problem: NOT_REFERRED };
+			await store.write(EXERCISE.name, id, { archived: true });
+			return { ok: true };
+		},
+
+		/** Restores an Exercise: `archived = false` and `deleted = false`, so it also undeletes. */
+		async restore(id: string): Promise<void> {
+			await store.write(EXERCISE.name, id, { archived: false, deleted: false });
 		}
 	};
 }

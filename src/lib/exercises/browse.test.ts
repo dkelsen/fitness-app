@@ -1,6 +1,13 @@
 // Browsing: Muscle Group and Muscle counts, the Muscle Group pages and Added by you.
 import { describe, expect, it } from 'vitest';
-import { addedByYou, byPrimaryMuscle, countByMuscleGroup, isStarterId } from './browse.js';
+import {
+	addedByYou,
+	allExercises,
+	archivedExercises,
+	byPrimaryMuscle,
+	countByMuscleGroup,
+	isStarterId
+} from './browse.js';
 import type { Exercise } from './exercises.js';
 import type { MuscleKey } from './muscles.js';
 
@@ -117,5 +124,34 @@ describe('Added by you', () => {
 	it('holds nothing when there are no Exercises, or only Archived ones', () => {
 		expect(addedByYou([])).toEqual([]);
 		expect(addedByYou([exercise('Old Pec Deck', 'chest', { archived: true })])).toEqual([]);
+	});
+});
+
+describe('allExercises', () => {
+	it('keeps every Exercise that is not Archived, in the order given', () => {
+		const list = [
+			exercise('Cable Fly', 'chest'),
+			exercise('Old Pec Deck', 'chest', { archived: true }),
+			exercise('Belt Squat', 'quads')
+		];
+
+		expect(allExercises(list).map((e) => e.name)).toEqual(['Cable Fly', 'Belt Squat']);
+	});
+});
+
+describe('archivedExercises', () => {
+	it('keeps only the Archived Exercises, in the order given', () => {
+		const list = [
+			exercise('Old Pec Deck', 'chest', { archived: true }),
+			exercise('Cable Fly', 'chest'),
+			exercise('Hack Squat', 'quads', { archived: true })
+		];
+
+		expect(archivedExercises(list).map((e) => e.name)).toEqual(['Old Pec Deck', 'Hack Squat']);
+	});
+
+	it('holds nothing when no Exercise is Archived, so the index leaves it out', () => {
+		expect(archivedExercises([])).toEqual([]);
+		expect(archivedExercises([exercise('Cable Fly', 'chest')])).toEqual([]);
 	});
 });

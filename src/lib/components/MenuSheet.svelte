@@ -1,8 +1,14 @@
-<!-- The ≡ menu: the four main pages in large type, Settings below in smaller type. -->
+<!--
+	The ≡ menu: the four main pages in large type, Settings below in smaller type. When ≡
+	shows the dot, Settings shows it too: Settings has the line that says why.
+-->
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import { currentPage, goToPage, type Page } from '#lib/navigation/navigation.js';
 	import { authSession } from '#lib/auth/auth-session.svelte.js';
+	import { syncStatus } from '#lib/device-store.js';
+	import { showsDot } from '#lib/sync/status.js';
+	import Dot from './Dot.svelte';
 
 	// The right-hand text is placeholder state until the data exists.
 	const big: { page: Page; label: string; note: string }[] = [
@@ -12,6 +18,7 @@
 		{ page: 'history', label: 'History', note: '—' }
 	];
 	const current = $derived(currentPage());
+	const dot = $derived(showsDot($syncStatus, authSession.signedIn));
 </script>
 
 <Sheet label="Menu">
@@ -33,7 +40,9 @@
 				aria-current={current === 'settings' ? 'page' : undefined}
 				onclick={() => goToPage('settings')}
 			>
-				Settings<span class="note">{authSession.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
+				<span class="label">
+					Settings{#if dot}<Dot />{/if}
+				</span><span class="note">{authSession.signedIn ? 'SIGNED IN' : 'NOT SIGNED IN'}</span>
 			</button>
 		</div>
 	</nav>
@@ -46,6 +55,11 @@
 		align-items: baseline;
 		width: 100%;
 		text-align: left;
+	}
+	.label {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 	}
 	.on {
 		color: var(--accent);

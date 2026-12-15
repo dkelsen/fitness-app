@@ -4,10 +4,14 @@
 -->
 <script lang="ts">
 	import { currentPage, openSheet, pages } from '#lib/navigation/navigation.js';
-	import { changesCantSync } from '#lib/sync/status.js';
+	import { authSession } from '#lib/auth/auth-session.svelte.js';
+	import { syncStatus } from '#lib/device-store.js';
+	import { showsDot } from '#lib/sync/status.js';
+	import Dot from './Dot.svelte';
 
 	const current = $derived(currentPage());
-	const dot = $derived(changesCantSync());
+	// On Settings the dot is on the line that says why, so ≡ doesn't show it too.
+	const dot = $derived(current !== 'settings' && showsDot($syncStatus, authSession.signedIn));
 </script>
 
 <div class="bar">
@@ -17,7 +21,7 @@
 		onclick={() => openSheet('menu')}
 	>
 		≡
-		{#if dot}<span class="dot"></span>{/if}
+		{#if dot}<span class="corner"><Dot decorative /></span>{/if}
 	</button>
 	{#if current !== 'home'}
 		<span class="title">{pages[current].title}</span>
@@ -45,14 +49,11 @@
 		border-radius: var(--radius);
 		font-size: 22px;
 	}
-	.dot {
+	.corner {
 		position: absolute;
 		top: 8px;
 		right: 8px;
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: var(--danger);
+		display: flex;
 	}
 	.title {
 		flex: 1;

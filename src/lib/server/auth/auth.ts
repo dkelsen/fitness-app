@@ -7,6 +7,7 @@ import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { eq } from 'drizzle-orm';
 import { schema, type Db } from '../db/index.js';
+import { isAllowedEmail } from './allowed-email.js';
 
 export interface AuthOptions {
 	db: Db;
@@ -42,10 +43,9 @@ const EMAIL_AND_PASSWORD_PATHS = [
 const ACCOUNT_NOT_ALLOWED = 'ACCOUNT_NOT_ALLOWED';
 
 export function createAuth(options: AuthOptions) {
-	const allowed = options.allowedEmail.trim().toLowerCase();
 	// eslint-disable-next-line @typescript-eslint/require-await -- the hooks must return a promise
 	const refuseOthers = async (email: string) => {
-		if (email.toLowerCase() !== allowed) {
+		if (!isAllowedEmail(email, options.allowedEmail)) {
 			throw new APIError('FORBIDDEN', {
 				code: ACCOUNT_NOT_ALLOWED,
 				message: "This account can't sync here"

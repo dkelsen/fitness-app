@@ -5,14 +5,16 @@
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import MenuSheet from '#lib/components/MenuSheet.svelte';
 	import { climbToOpenedPage, openSheetName } from '#lib/navigation/navigation.js';
-	import { refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
+	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
-		void refreshAuthSession();
+		void deviceStore();
+		void keepDeviceData();
+		void refreshAuthSessionAndSync();
 		void climbToOpenedPage();
 	});
 </script>

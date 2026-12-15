@@ -174,3 +174,51 @@ test('Added by you shows on the index once an Exercise is added, and lists it by
 	const row = page.getByRole('region', { name: 'K' }).getByRole('link', { name });
 	await expect(row).toContainText('Abs');
 });
+
+test('search finds an Exercise from an abbreviation and a typo', async ({ page }) => {
+	const tag = crypto.randomUUID().slice(0, 6);
+	const name = `Dumbbell Incline Bench Press ${tag}`;
+	await openExercises(page);
+	await startAdding(page, name, 'Upper chest');
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+
+	await field(page).fill(`db inclnie ${tag}`);
+
+	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
+	await page.getByRole('link', { name }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+});
+
+test('"Already have it?" shows close matches while adding, and saving still works', async ({
+	page
+}) => {
+	const name = uniqueName('Pec Deck');
+	const longer = `${name} Fly`;
+	await openExercises(page);
+	await startAdding(page, name, 'Chest');
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+
+	// A close match opens its page.
+	await field(page).fill(name.slice(0, -2));
+	await page.getByRole('button', { name: /as a new Exercise$/ }).click();
+	const already = sheet(page).getByRole('region', { name: 'Already have it?' });
+	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+	await already.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+	await expect(sheet(page)).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+
+	// It only warns: a longer name with the same words still saves.
+	await startAdding(page, name.slice(0, -2), 'Chest');
+	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+	await sheet(page).getByRole('textbox', { name: 'Name' }).fill(longer);
+	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeHidden();
+	await sheet(page).getByRole('textbox', { name: 'Name' }).fill(name.slice(0, -2));
+	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: name.slice(0, -2) })).toBeVisible();
+});

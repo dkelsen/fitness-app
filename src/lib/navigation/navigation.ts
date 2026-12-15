@@ -21,8 +21,11 @@ import { page } from '$app/state';
 
 export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
-/** The sheets: the menu, and the sign-out and sign-in denied messages on Settings. */
-export type Sheet = 'menu' | 'signout' | 'denied';
+/**
+ * The sheets: the menu, the sign-out and sign-in denied messages on Settings, and the add
+ * sheet on Exercises.
+ */
+export type Sheet = 'menu' | 'signout' | 'denied' | 'exercise-add';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

@@ -1,0 +1,232 @@
+// The Exercise module, through its API, on the Device store with an in-memory IndexedDB.
+import Dexie from 'dexie';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { openStore } from '#lib/sync/store.js';
+import { get } from 'svelte/store';
+import {
+	EXERCISE,
+	byFirstLetter,
+	exerciseLibrary,
+	nameContains,
+	type Exercise,
+	type ExerciseDraft
+} from './exercises.js';
+
+// Dexie's live queries need a global IndexedDB, or they never run: Node has none.
+Dexie.dependencies.indexedDB ??= new IDBFactory();
+Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
+
+async function library() {
+	const store = await openStore({
+		indexedDB: new IDBFactory(),
+		IDBKeyRange,
+		recordTypes: [EXERCISE],
+		fetch: () => Promise.reject(new Error('offline'))
+	});
+	return { store, exercises: exerciseLibrary(store) };
+}
+
+const draft: ExerciseDraft = {
+	name: 'Belt Squat',
+	primaryMuscle: 'quads',
+	secondaryMuscles: [],
+	timed: false
+};
+
+describe('adding an Exercise', () => {
+	it('stores it with all its fields, and it shows in the list', async () => {
+		const { exercises } = await library();
+
+		const added = await exercises.add({
+			name: 'Cable Lateral Raise',
+			primaryMuscle: 'side-delts',
+			secondaryMuscles: ['traps'],
+			timed: false
+		});
+
+		expect(added.ok).toBe(true);
+		expect(await exercises.list()).toEqual([
+			{
+				id: added.ok ? added.id : '',
+				name: 'Cable Lateral Raise',
+				primaryMuscle: 'side-delts',
+				secondaryMuscles: ['traps'],
+				timed: false,
+				archived: false
+			}
+		]);
+	});
+
+	it('trims the name and turns runs of spaces into one', async () => {
+		const { exercises } = await library();
+
+		await exercises.add({ ...draft, name: '  Belt \t  Squat  ' });
+
+		expect((await exercises.list()).map((exercise) => exercise.name)).toEqual(['Belt Squat']);
+	});
+
+	it.each(['Belt Squat', 'belt squat', '  BELT   squat '])(
+		'blocks %j when another Exercise is named Belt Squat, and stores nothing',
+		async (name) => {
+			const { exercises } = await library();
+			await exercises.add(draft);
+
+			const result = await exercises.add({ ...draft, name, primaryMuscle: 'glutes' });
+
+			expect(result).toEqual({
+				ok: false,
+				problem: 'Another Exercise already has this name. Names must be unique.'
+			});
+			expect(await exercises.list()).toHaveLength(1);
+		}
+	);
+
+	it('blocks a name that an archived Exercise has', async () => {
+		const { store, exercises } = await library();
+		const added = await exercises.add(draft);
+		await store.write(EXERCISE.name, added.ok ? added.id : '', { archived: true });
+
+		expect(await exercises.add(draft)).toMatchObject({ ok: false });
+	});
+
+	it('allows a name that only a deleted Exercise had', async () => {
+		const { store, exercises } = await library();
+		const added = await exercises.add(draft);
+		await store.remove(EXERCISE.name, added.ok ? added.id : '');
+
+		expect(await exercises.add(draft)).toMatchObject({ ok: true });
+	});
+
+	it('allows a name that only contains another name', async () => {
+		const { exercises } = await library();
+		await exercises.add(draft);
+
+		expect(await exercises.add({ ...draft, name: 'Belt Squat Hold' })).toMatchObject({
+			ok: true
+		});
+	});
+
+	it.each([
+		{ why: 'an empty name', change: { name: '   ' }, problem: 'Name the Exercise.' },
+		{
+			why: 'no primary Muscle',
+			change: { primaryMuscle: undefined },
+			problem: 'Pick a primary Muscle.'
+		},
+		{
+			why: 'a primary Muscle that is also secondary',
+			change: { primaryMuscle: 'quads', secondaryMuscles: ['glutes', 'quads'] },
+			problem: "The primary Muscle can't also be a secondary Muscle."
+		},
+		{
+			why: 'a primary Muscle that is not in the list',
+			change: { primaryMuscle: 'neck' },
+			problem: 'Pick a primary Muscle.'
+		},
+		{
+			why: 'a secondary Muscle that is not in the list',
+			change: { secondaryMuscles: ['glutes', 'neck'] },
+			problem: 'Pick secondary Muscles from the list.'
+		}
+	] as const)('refuses $why, and stores nothing', async ({ change, problem }) => {
+		const { exercises } = await library();
+
+		const result = await exercises.add({ ...draft, ...(change as Partial<ExerciseDraft>) });
+
+		expect(result).toEqual({ ok: false, problem });
+		expect(await exercises.list()).toEqual([]);
+	});
+
+	it('stores secondary Muscles once each', async () => {
+		const { exercises } = await library();
+
+		await exercises.add({ ...draft, secondaryMuscles: ['glutes', 'adductors', 'glutes'] });
+
+		expect((await exercises.list())[0].secondaryMuscles).toEqual(['glutes', 'adductors']);
+	});
+
+	it('stores a Timed Exercise as timed', async () => {
+		const { exercises } = await library();
+
+		await exercises.add({ ...draft, name: 'Plank', primaryMuscle: 'abs', timed: true });
+
+		expect((await exercises.list())[0]).toMatchObject({ name: 'Plank', timed: true });
+	});
+});
+
+describe('reading Exercises', () => {
+	it('lists them A–Z by name, ignoring case', async () => {
+		const { exercises } = await library();
+		for (const name of ['dumbbell Curl', 'Cable Fly', 'Barbell Row', 'Dumbbell Bench Press']) {
+			await exercises.add({ ...draft, name });
+		}
+
+		expect((await exercises.list()).map((exercise) => exercise.name)).toEqual([
+			'Barbell Row',
+			'Cable Fly',
+			'Dumbbell Bench Press',
+			'dumbbell Curl'
+		]);
+	});
+
+	it('finds one Exercise by its id, or nothing', async () => {
+		const { exercises } = await library();
+		const added = await exercises.add(draft);
+
+		expect(await exercises.find(added.ok ? added.id : '')).toMatchObject({ name: 'Belt Squat' });
+		expect(await exercises.find('0193b3a0-0000-7000-8000-000000000000')).toBeUndefined();
+	});
+
+	it('updates the live list after an add', async () => {
+		const { exercises } = await library();
+		const live = exercises.live();
+		const seen: (string[] | undefined)[] = [];
+		const stop = live.subscribe((list) => seen.push(list?.map((exercise) => exercise.name)));
+		await expect.poll(() => seen.at(-1)).toEqual([]);
+
+		await exercises.add(draft);
+
+		await expect.poll(() => get(live)).toMatchObject([{ name: 'Belt Squat' }]);
+		stop();
+	});
+});
+
+const named = (...names: string[]): Exercise[] =>
+	names.map((name, index) => ({
+		id: String(index),
+		name,
+		primaryMuscle: 'chest',
+		secondaryMuscles: [],
+		timed: false,
+		archived: false
+	}));
+
+describe('byFirstLetter', () => {
+	it('groups a list under the upper-case first letter of each name, in list order', () => {
+		const groups = byFirstLetter(named('Arnold Press', 'ab Wheel', 'Bench Press', 'Calf Raise'));
+
+		expect(groups.map(([letter, list]) => [letter, list.map((e) => e.name)])).toEqual([
+			['A', ['Arnold Press', 'ab Wheel']],
+			['B', ['Bench Press']],
+			['C', ['Calf Raise']]
+		]);
+	});
+
+	it('gives nothing for no Exercises', () => {
+		expect(byFirstLetter([])).toEqual([]);
+	});
+});
+
+describe('nameContains', () => {
+	const list = named('Barbell Bench Press', 'Dumbbell Bench Press', 'Cable Fly');
+
+	it.each([
+		['bench', ['Barbell Bench Press', 'Dumbbell Bench Press']],
+		['  BELL   bench ', ['Barbell Bench Press', 'Dumbbell Bench Press']],
+		['fly', ['Cable Fly']],
+		['squat', []]
+	])('%j keeps the Exercises whose name contains it, ignoring case', (query, names) => {
+		expect(nameContains(list, query).map((e) => e.name)).toEqual(names);
+	});
+});

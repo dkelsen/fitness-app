@@ -1,0 +1,246 @@
+<!--
+	The add sheet: a name, Logged as, a required primary Muscle and optional secondary
+	Muscles. A name another Exercise already has blocks saving. Each Muscle row opens a list
+	of Muscles, grouped by Muscle Group, inside the sheet.
+-->
+<script lang="ts">
+	import Sheet from '#lib/components/Sheet.svelte';
+	import {
+		draftProblem,
+		NAME_TAKEN,
+		sameName,
+		type Exercise,
+		type ExerciseDraft
+	} from './exercises.js';
+	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
+
+	let {
+		draftName = '',
+		exercises,
+		onadd
+	}: {
+		/** The name typed in the field that opened the sheet. */
+		draftName?: string;
+		/** Every shown Exercise, for the name check. */
+		exercises: readonly Exercise[];
+		onadd: (draft: ExerciseDraft) => Promise<void>;
+	} = $props();
+
+	// The sheet copies its start name once; it is mounted anew each time it opens.
+	// svelte-ignore state_referenced_locally
+	let name = $state(draftName);
+	let timed = $state(false);
+	let primaryMuscle = $state<MuscleKey | undefined>(undefined);
+	let secondaryMuscles = $state<MuscleKey[]>([]);
+	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
+	let saving = $state(false);
+
+	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
+	const clash = $derived(!!sameName(name, exercises));
+	const ok = $derived(!draftProblem(draft, exercises));
+
+	function tap(muscle: MuscleKey) {
+		if (picking === 'primary') {
+			primaryMuscle = primaryMuscle === muscle ? undefined : muscle;
+			secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
+			picking = undefined;
+		} else if (muscle !== primaryMuscle) {
+			secondaryMuscles = secondaryMuscles.includes(muscle)
+				? secondaryMuscles.filter((other) => other !== muscle)
+				: [...secondaryMuscles, muscle];
+		}
+	}
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (!ok || saving) return;
+		saving = true;
+		try {
+			await onadd({ ...draft, secondaryMuscles: [...secondaryMuscles] });
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<Sheet label="New Exercise">
+	{#if picking}
+		<div class="body">
+			<div class="label">
+				{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
+			</div>
+			<div class="list">
+				{#each MUSCLE_GROUPS as group (group.name)}
+					<div class="label grp">{group.name}</div>
+					{#each group.muscles as muscle (muscle)}
+						{@const on =
+							picking === 'primary' ? primaryMuscle === muscle : secondaryMuscles.includes(muscle)}
+						{@const off = picking === 'secondary' && primaryMuscle === muscle}
+						<button
+							type="button"
+							class="m"
+							class:on
+							aria-pressed={on}
+							disabled={off}
+							onclick={() => tap(muscle)}
+						>
+							{muscleName(muscle)}<span aria-hidden="true">{off ? 'PRIMARY' : on ? '✓' : ''}</span>
+						</button>
+					{/each}
+				{/each}
+			</div>
+			<button type="button" class="save" onclick={() => (picking = undefined)}>Done</button>
+		</div>
+	{:else}
+		<form class="body" onsubmit={submit}>
+			<div class="label">New Exercise</div>
+			<input
+				class="name"
+				aria-label="Name"
+				bind:value={name}
+				placeholder="Name, e.g. Belt Squat"
+				autocomplete="off"
+				{@attach (element: HTMLInputElement) => {
+					const timer = setTimeout(() => element.focus(), 50);
+					return () => clearTimeout(timer);
+				}}
+			/>
+
+			{#if clash}
+				<p class="warn">{NAME_TAKEN}</p>
+			{/if}
+
+			<div class="label">Logged as</div>
+			<div class="seg" role="group" aria-label="Logged as">
+				<button
+					type="button"
+					class:on={!timed}
+					aria-pressed={!timed}
+					onclick={() => (timed = false)}
+				>
+					Weight × reps
+				</button>
+				<button type="button" class:on={timed} aria-pressed={timed} onclick={() => (timed = true)}>
+					Seconds held
+				</button>
+			</div>
+
+			<div class="rows">
+				<button type="button" class="pick" onclick={() => (picking = 'primary')}>
+					<span class="label">Primary muscle</span>
+					<span class:need={!primaryMuscle}>
+						{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'} ›
+					</span>
+				</button>
+				<button type="button" class="pick" onclick={() => (picking = 'secondary')}>
+					<span class="label">Secondary muscle(s)</span>
+					<span class:none={!secondaryMuscles.length}>
+						{secondaryMuscles.map(muscleName).join(', ') || 'None'} ›
+					</span>
+				</button>
+			</div>
+
+			<button class="save" disabled={!ok || saving}>Add Exercise</button>
+		</form>
+	{/if}
+</Sheet>
+
+<style>
+	.body {
+		max-height: 78dvh;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	input.name {
+		font: 500 22px var(--font-ui);
+		color: var(--ink);
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 12px;
+	}
+	input.name:focus {
+		outline: none;
+		border-color: var(--accent);
+	}
+	.warn {
+		margin: 0;
+		color: var(--danger);
+	}
+	.seg {
+		display: flex;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+	.seg button {
+		flex: 1;
+		padding: 10px;
+		color: var(--muted);
+	}
+	.seg .on {
+		background: var(--surface);
+		color: var(--accent);
+	}
+	.rows {
+		border-top: 1px solid var(--line);
+	}
+	.pick {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		width: 100%;
+		padding: 14px 0;
+		border-bottom: 1px solid var(--line);
+		text-align: right;
+	}
+	.pick .label {
+		flex: none;
+	}
+	.none {
+		color: var(--dim);
+	}
+	.need {
+		color: var(--accent);
+	}
+	.list {
+		overflow-y: auto;
+	}
+	.grp {
+		margin: 14px 0 2px;
+		color: var(--dim);
+	}
+	.m {
+		display: flex;
+		justify-content: space-between;
+		width: 100%;
+		padding: 11px 0;
+		border-bottom: 1px solid var(--line);
+		font-size: 17px;
+		text-align: left;
+	}
+	.m.on {
+		color: var(--accent);
+	}
+	.m:disabled {
+		color: var(--dim);
+	}
+	.m span {
+		font: 12px var(--font-num);
+	}
+	.save {
+		margin-top: 6px;
+		padding: 14px;
+		border-radius: var(--radius);
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-weight: 700;
+	}
+	.save:disabled {
+		background: var(--surface);
+		color: var(--dim);
+	}
+</style>

@@ -1,0 +1,125 @@
+// The Exercises page: add an Exercise from the "Search or add…" field, the add sheet's
+// checks, the All Exercises list and the Exercise page. Signed out, so each test has only
+// the Exercises of its own browser context; names are unique per test anyway.
+import { expect, test, type Page } from '@playwright/test';
+
+const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
+
+async function openExercises(page: Page) {
+	await page.goto('/exercises');
+	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeAttached();
+	await expect(page.getByText(/^\d+ Exercises?$/)).toBeVisible();
+}
+
+/** Types `name` in the field, taps the add row and picks `primary` in the sheet. */
+async function startAdding(page: Page, name: string, primary = 'Side delts') {
+	await field(page).fill(name);
+	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await expect(sheet(page)).toBeVisible();
+	await expect(sheet(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
+	await sheet(page)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	await sheet(page).getByRole('button', { name: primary, exact: true }).click();
+}
+
+const uniqueName = (base: string) => `${base} ${crypto.randomUUID().slice(0, 6)}`;
+
+test('adds an Exercise from the bottom field and opens its page', async ({ page }) => {
+	const name = uniqueName('Cable Lateral Raise');
+	await openExercises(page);
+
+	await startAdding(page, name);
+	await sheet(page)
+		.getByRole('button', { name: /^Secondary muscle/ })
+		.click();
+	await sheet(page).getByRole('button', { name: 'Traps', exact: true }).click();
+	await sheet(page).getByRole('button', { name: 'Done' }).click();
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+
+	await expect(sheet(page)).toBeHidden();
+	await expect(page).toHaveURL(/\/exercises\/[0-9a-f-]{36}$/);
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { level: 1, name })).toBeVisible();
+	await expect(main.getByText('Shoulders', { exact: true })).toBeVisible();
+	await expect(main.getByText('Side delts', { exact: true })).toBeVisible();
+	await expect(main.getByText('Traps', { exact: true })).toBeVisible();
+	await expect(main.getByText('Weight × reps', { exact: true })).toBeVisible();
+
+	// Back leaves the Exercise page for the Exercises page, not the sheet.
+	await page.goBack();
+	await expect(page).toHaveURL(/\/exercises$/);
+	await expect(sheet(page)).toBeHidden();
+});
+
+test('All Exercises lists a new Timed Exercise under its first letter with its Muscle and TIMED', async ({
+	page
+}) => {
+	const name = uniqueName('Plank Hold');
+	await openExercises(page);
+	await startAdding(page, name, 'Abs');
+	await sheet(page).getByRole('button', { name: 'Seconds held' }).click();
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await expect(page.getByText('Core · timed', { exact: true })).toBeVisible();
+	await expect(page.getByText('Seconds held', { exact: true })).toBeVisible();
+
+	await page.goBack();
+	await page.getByRole('link', { name: /^All Exercises/ }).click();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
+	const row = page.getByRole('region', { name: 'P' }).getByRole('link', { name });
+	await expect(row).toContainText('TIMED');
+	await expect(row).toContainText('Abs');
+	await row.click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+});
+
+test('the add sheet needs a primary Muscle before it saves', async ({ page }) => {
+	const name = uniqueName('Belt Squat');
+	await openExercises(page);
+	await field(page).fill(name);
+	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+
+	const add = sheet(page).getByRole('button', { name: 'Add Exercise' });
+	await expect(sheet(page).getByText('Pick one ›')).toBeVisible();
+	await expect(add).toBeDisabled();
+
+	await sheet(page)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	await sheet(page).getByRole('button', { name: 'Quads', exact: true }).click();
+	await expect(add).toBeEnabled();
+	// The primary Muscle can't also be secondary.
+	await sheet(page)
+		.getByRole('button', { name: /^Secondary muscle/ })
+		.click();
+	await expect(sheet(page).getByRole('button', { name: 'Quads', exact: true })).toBeDisabled();
+});
+
+test('a name another Exercise has blocks the add sheet, ignoring case and spaces', async ({
+	page
+}) => {
+	const name = uniqueName('Pec Deck');
+	await openExercises(page);
+	await startAdding(page, name, 'Chest');
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+
+	// The same name offers no add row.
+	await field(page).fill(name.toUpperCase());
+	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: /as a new Exercise$/ })).toHaveCount(0);
+
+	// A longer name offers it; renaming it in the sheet to the same name blocks saving.
+	await startAdding(page, `${name} Fly`, 'Chest');
+	await sheet(page)
+		.getByRole('textbox', { name: 'Name' })
+		.fill(`  ${name.toLowerCase().replace(' ', '   ')} `);
+	await expect(
+		sheet(page).getByText('Another Exercise already has this name. Names must be unique.')
+	).toBeVisible();
+	await expect(sheet(page).getByRole('button', { name: 'Add Exercise' })).toBeDisabled();
+});

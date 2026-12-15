@@ -3,6 +3,7 @@
 import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
 import { keepData } from '#lib/sync/keep-data.js';
+import { EXERCISE, exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { NOTE } from '#lib/sync/sync-check.js';
 import { openStore, type RecordType } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
@@ -13,8 +14,8 @@ import { readable, type Readable } from 'svelte/store';
  * in every build, but only the Sync check page writes it, and that page is on only where
  * the server sets SYNC_CHECK.
  */
-const recordTypes: RecordType[] = [NOTE];
-const schemaVersion = 2;
+const recordTypes: RecordType[] = [NOTE, EXERCISE];
+const schemaVersion = 3;
 
 let opened: Promise<SyncingStore> | undefined;
 
@@ -24,6 +25,11 @@ export function deviceStore(): Promise<SyncingStore> {
 		autoSync(store, { signedIn: () => authSession.signedIn, window, document })
 	);
 	return opened;
+}
+
+/** The Exercise module on the Device store. Pages use it, never the store, for Exercises. */
+export async function deviceExercises(): Promise<ExerciseLibrary> {
+	return exerciseLibrary(await deviceStore());
 }
 
 /**

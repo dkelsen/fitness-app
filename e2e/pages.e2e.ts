@@ -30,16 +30,19 @@ test('only Home shows the FitAlly label above its content', async ({ page }) => 
 	}
 });
 
+test('/exercises shows how many Exercises there are and All Exercises', async ({ page }) => {
+	await page.goto('/exercises');
+
+	const main = page.getByRole('main');
+	await expect(main.getByText(/^\d+ Exercises?$/)).toBeVisible();
+	await expect(main.getByRole('link', { name: /^All Exercises/ })).toBeVisible();
+});
+
 const emptyCards = [
 	{
 		path: '/programs',
 		title: 'No Programs yet',
 		text: 'A Program is your plan: its Workout Days, Exercises and Prescriptions.'
-	},
-	{
-		path: '/exercises',
-		title: 'No Exercises yet',
-		text: 'The Exercise library arrives with its starter set of Exercises.'
 	},
 	{
 		path: '/history',

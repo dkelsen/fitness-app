@@ -1,17 +1,159 @@
+<!--
+	The Exercises page: the count and the lists, and one "Search or add…" field docked at the
+	thumb. Typing filters every Exercise by name, Archived ones last. Unless an Exercise has
+	the typed name, the top row adds it: it opens the add sheet, and after save the new
+	Exercise's page opens.
+-->
 <script lang="ts">
-	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
+	import type { Readable } from 'svelte/store';
+	import { deviceExercises } from '#lib/device-store.js';
+	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
+	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
+	import {
+		nameContains,
+		normalizeName,
+		sameName,
+		type Exercise,
+		type ExerciseDraft
+	} from '#lib/exercises/exercises.js';
+	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+
+	let all = $state<Readable<Exercise[] | undefined>>();
+	let query = $state('');
+	let draftName = $state('');
+
+	onMount(async () => {
+		all = (await deviceExercises()).live();
+	});
+
+	const exercises = $derived($all ?? []);
+	const shown = $derived(exercises.filter((exercise) => !exercise.archived));
+	const q = $derived(normalizeName(query));
+	const hits = $derived(q ? nameContains(shown, q) : []);
+	const archivedHits = $derived(
+		q
+			? nameContains(
+					exercises.filter((exercise) => exercise.archived),
+					q
+				)
+			: []
+	);
+	const exists = $derived(!!q && !!sameName(q, exercises));
+	const plural = (n: number) => `${n} Exercise${n === 1 ? '' : 's'}`;
+
+	function startAdding() {
+		draftName = q;
+		void openSheet('exercise-add');
+	}
+
+	async function add(draft: ExerciseDraft) {
+		const result = await (await deviceExercises()).add(draft);
+		if (!result.ok) return;
+		await closeSheet();
+		query = '';
+		await goto(resolve('/exercises/[id]', { id: result.id }));
+	}
 </script>
 
-<main>
-	<h1 class="title">Exercises</h1>
-	<EmptyCard
-		title="No Exercises yet"
-		text="The Exercise library arrives with its starter set of Exercises."
-	/>
-</main>
+<div class="page">
+	<main>
+		<h1 class="visually-hidden">Exercises</h1>
+		{#if q}
+			{#if !exists}
+				<button class="addrow" onclick={startAdding}>+ Add “{q}” as a new Exercise</button>
+			{/if}
+			<div class="label sec">{hits.length} found</div>
+			{#each hits as exercise (exercise.id)}<ExerciseRow {exercise} />{/each}
+			{#if archivedHits.length}
+				<div class="label sec">Archived</div>
+				{#each archivedHits as exercise (exercise.id)}<ExerciseRow {exercise} dim />{/each}
+			{/if}
+		{:else if $all}
+			<div class="label">{plural(shown.length)}</div>
+			<div class="small">
+				<a href={resolve('/exercises/all')}>All Exercises<span class="n">{shown.length}</span></a>
+			</div>
+		{/if}
+	</main>
+
+	<div class="dock">
+		<input
+			type="search"
+			aria-label="Search or add"
+			placeholder="Search or add…"
+			bind:value={query}
+		/>
+	</div>
+</div>
+
+{#if openSheetName() === 'exercise-add'}
+	<AddExerciseSheet {draftName} {exercises} onadd={add} />
+{/if}
 
 <style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		min-height: calc(100dvh - 76px);
+	}
 	main {
+		flex: 1;
 		padding: 24px 20px 20px;
+	}
+	.small {
+		margin-top: 16px;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
+	}
+	.small a {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		width: 100%;
+		font-size: 20px;
+		font-weight: 500;
+		padding: 6px 0;
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.n {
+		font: 400 14px var(--font-num);
+		color: var(--muted);
+	}
+	.sec {
+		margin-top: 20px;
+		color: var(--accent);
+	}
+	.addrow {
+		display: block;
+		width: 100%;
+		padding: 14px;
+		text-align: left;
+		border: 1px dashed var(--accent);
+		border-radius: var(--radius);
+		color: var(--accent);
+	}
+	.dock {
+		position: sticky;
+		bottom: 0;
+		padding: 10px 12px;
+		background: var(--bg);
+		border-top: 1px solid var(--line);
+	}
+	input {
+		width: 100%;
+		font: 17px var(--font-ui);
+		color: var(--ink);
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 12px;
+	}
+	input:focus {
+		outline: none;
+		border-color: var(--accent);
 	}
 </style>

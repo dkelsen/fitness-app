@@ -64,6 +64,9 @@ describe('the store', () => {
 		await expect(store.write('note', id, { deleted: true })).rejects.toThrow(
 			'Unknown field deleted of note'
 		);
+		await expect(store.write('note', id, { pinned: false })).rejects.toThrow(
+			'Unknown field pinned of note'
+		);
 		expect(await store.read('note')).toEqual([{ id, text: 'Bench', deleted: false }]);
 		store.close();
 	});

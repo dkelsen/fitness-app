@@ -184,6 +184,13 @@ describe('deleting, archiving and restoring an Exercise', () => {
 		expect(await exercises.find(id)).toBeUndefined();
 	});
 
+	it('deletes an Exercise that is not on this Device yet without complaint', async () => {
+		const { exercises } = await library();
+
+		expect(await exercises.remove('0193b3a0-0000-7000-8000-0000000000a2')).toEqual({ ok: true });
+		expect(await exercises.list()).toEqual([]);
+	});
+
 	it('frees the name of a deleted Exercise', async () => {
 		const { exercises } = await library();
 		await exercises.remove(await added(exercises));

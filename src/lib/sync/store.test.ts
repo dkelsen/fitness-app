@@ -51,6 +51,23 @@ describe('the store', () => {
 		store.close();
 	});
 
+	it('undeletes a record with the write deleted = false, but deletes only through remove', async () => {
+		const store = await open([note]);
+		const id = newId();
+		await store.write('note', id, { text: 'Bench' });
+		await store.remove('note', id);
+		expect(await store.read('note')).toEqual([]);
+
+		await store.write('note', id, { deleted: false });
+
+		expect(await store.read('note')).toEqual([{ id, text: 'Bench', deleted: false }]);
+		await expect(store.write('note', id, { deleted: true })).rejects.toThrow(
+			'Unknown field deleted of note'
+		);
+		expect(await store.read('note')).toEqual([{ id, text: 'Bench', deleted: false }]);
+		store.close();
+	});
+
 	it('shows a write at once, before any sync, with the latest value per field', async () => {
 		const store = await open([note, { name: 'set', fields: ['reps', 'weight'] }]);
 		const first = newId(1_800_000_000_000);

@@ -88,6 +88,33 @@ describe('two Devices and one server', () => {
 		expect(await noteOn(phone, kept)).toEqual({ id: kept, text: 'to keep' });
 	});
 
+	it('takes an undelete to the other Device and keeps the delete and the undelete in the log', async () => {
+		const phone = await world.device();
+		const pulled = recording(world.ownerFetch);
+		const laptop = await world.device({ fetch: pulled.fetch });
+		const id = newId();
+		await phone.write('note', id, { text: 'Hip Thrust' });
+		await phone.remove('note', id);
+		await phone.sync();
+		await laptop.sync();
+		expect(await noteOn(laptop, id)).toBeUndefined();
+
+		await phone.write('note', id, { deleted: false });
+		await phone.sync();
+		await laptop.sync();
+
+		expect(await noteOn(laptop, id)).toEqual({ id, text: 'Hip Thrust', deleted: false });
+		expect(await noteOn(phone, id)).toEqual({ id, text: 'Hip Thrust', deleted: false });
+		const fromLog = pulled.exchanges
+			.flatMap((exchange) => exchange.response?.changes ?? [])
+			.filter((change) => change.recordId === id);
+		expect(fromLog.map((change) => [change.field, change.value])).toEqual([
+			['text', 'Hip Thrust'],
+			['deleted', true],
+			['deleted', false]
+		]);
+	});
+
 	it('sends nothing again and changes nothing when syncing again', async () => {
 		const sent = recording(world.ownerFetch);
 		const phone = await world.device({ fetch: sent.fetch });

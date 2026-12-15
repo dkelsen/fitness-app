@@ -10,7 +10,8 @@
 	import Dot from './Dot.svelte';
 
 	const current = $derived(currentPage());
-	const dot = $derived(showsDot($syncStatus, authSession.signedIn));
+	// On Settings the dot is on the line that says why, so ≡ doesn't show it too.
+	const dot = $derived(current !== 'settings' && showsDot($syncStatus, authSession.signedIn));
 </script>
 
 <div class="bar">

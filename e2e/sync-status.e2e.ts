@@ -109,26 +109,35 @@ test('signed out, Settings says "Sign in to sync" with the changes waiting, and 
 
 	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('1 CHANGE WAITING', { exact: true })).toBeVisible();
+
+	await page.goto('/');
 	await expect(menuWithDot(page)).toBeVisible();
 });
 
 test('the ≡ dot leads through the menu to the Settings line that explains it', async ({ page }) => {
-	await page.goto('/settings');
+	await page.goto('/');
 	await addWaitingChange(page);
 	await page.reload();
 
-	// On Settings, the dot marks the line that says why, and nothing else.
+	// In the menu, the dot is on Settings, the way to the line that says why.
+	await menuWithDot(page).click();
+	const settings = menu(page).getByRole('button', { name: /^Settings/ });
+	await expect(settings.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
+	await expect(menu(page).getByRole('img', { name: "Changes can't sync" })).toHaveCount(1);
+	await settings.click();
+
+	// On Settings, the dot marks that line, and nothing else: ≡ shows none here.
 	const explained = account(page)
 		.locator('.row')
 		.filter({ has: page.getByText('Sign in to sync', { exact: true }) });
 	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
 	await expect(dot(page)).toHaveCount(1);
+	await expect(menuWithoutDot(page)).toBeVisible();
+	await expect(menuWithDot(page)).toHaveCount(0);
 
-	// In the menu, the dot is on Settings, the way to that line.
-	await menuWithDot(page).click();
-	const settings = menu(page).getByRole('button', { name: /^Settings/ });
-	await expect(settings.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
-	await expect(menu(page).getByRole('img', { name: "Changes can't sync" })).toHaveCount(1);
+	// Back on another page, ≡ shows the dot again.
+	await page.goBack();
+	await expect(menuWithDot(page)).toBeVisible();
 });
 
 test('with nothing to fix, the menu and Settings show no dot', async ({ page }) => {

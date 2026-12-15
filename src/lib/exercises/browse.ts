@@ -44,8 +44,8 @@ export function byPrimaryMuscle(
 	group: MuscleGroupName
 ): [MuscleKey, Exercise[]][] {
 	const shown = notArchived(exercises);
-	const muscles = MUSCLE_GROUPS.find((candidate) => candidate.name === group)?.muscles ?? [];
-	return muscles
+	return MUSCLE_GROUPS.filter((candidate) => candidate.name === group)
+		.flatMap((candidate) => candidate.muscles)
 		.map((muscle): [MuscleKey, Exercise[]] => [
 			muscle,
 			shown.filter((exercise) => exercise.primaryMuscle === muscle)

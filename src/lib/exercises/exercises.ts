@@ -63,16 +63,12 @@ function nameKey(name: string): string {
 }
 
 /**
- * The shown Exercise, other than `ownId`, that already has `name`, ignoring case and extra
- * spaces. Archived Exercises count; deleted ones that are hidden don't.
+ * The Exercise in `exercises` that already has `name`, ignoring case and extra spaces.
+ * Pass the shown Exercises: Archived ones count, deleted ones that are hidden don't.
  */
-export function sameName(
-	name: string,
-	exercises: readonly Exercise[],
-	ownId?: string
-): Exercise | undefined {
+export function sameName(name: string, exercises: readonly Exercise[]): Exercise | undefined {
 	const key = nameKey(name);
-	return exercises.find((exercise) => exercise.id !== ownId && nameKey(exercise.name) === key);
+	return exercises.find((exercise) => nameKey(exercise.name) === key);
 }
 
 /** Why `draft` can't be saved, among `exercises`, or undefined when it can. */
@@ -92,10 +88,13 @@ export function draftProblem(
 
 /** A–Z by name, ignoring case. */
 function byName(a: Exercise, b: Exercise): number {
-	return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
+	return a.name.localeCompare(b.name, 'en');
 }
 
-/** The shown records as Exercises, A–Z. */
+/**
+ * The shown records as Exercises, A–Z. The store reads in id order and sort is stable, so
+ * two Exercises with the same name keep id order.
+ */
 function exercisesOf(records: Shown[]): Exercise[] {
 	return records.map(toExercise).sort(byName);
 }

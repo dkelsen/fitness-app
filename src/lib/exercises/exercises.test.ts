@@ -170,6 +170,47 @@ describe('reading Exercises', () => {
 		]);
 	});
 
+	it('shows a synced record with missing or unknown values safely', async () => {
+		const { store, exercises } = await library();
+		const id = '0193b3a0-0000-7000-8000-0000000000e1';
+		// As another app version might have written it, straight to the store.
+		await store.write(EXERCISE.name, id, {
+			name: 42,
+			primaryMuscle: 'neck',
+			secondaryMuscles: ['glutes', 'neck'],
+			timed: 'yes',
+			archived: true
+		});
+		await store.write(EXERCISE.name, '0193b3a0-0000-7000-8000-0000000000e2', { timed: false });
+
+		expect(await exercises.list()).toEqual([
+			{
+				id,
+				name: '',
+				primaryMuscle: undefined,
+				secondaryMuscles: ['glutes'],
+				timed: false,
+				archived: true
+			},
+			{
+				id: '0193b3a0-0000-7000-8000-0000000000e2',
+				name: '',
+				primaryMuscle: undefined,
+				secondaryMuscles: [],
+				timed: false,
+				archived: false
+			}
+		]);
+	});
+
+	it('lists two Exercises with the same name, as after a sync, in id order', async () => {
+		const { store, exercises } = await library();
+		const ids = ['0193b3a0-0000-7000-8000-0000000000f2', '0193b3a0-0000-7000-8000-0000000000f1'];
+		for (const id of ids) await store.write(EXERCISE.name, id, { name: 'Plank' });
+
+		expect((await exercises.list()).map((exercise) => exercise.id)).toEqual([...ids].reverse());
+	});
+
 	it('finds one Exercise by its id, or nothing', async () => {
 		const { exercises } = await library();
 		const added = await exercises.add(draft);

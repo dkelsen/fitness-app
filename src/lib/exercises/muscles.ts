@@ -80,9 +80,11 @@ export function muscleName(key: MuscleKey): string {
 	return NAMES[key];
 }
 
+const GROUP_OF = Object.fromEntries(
+	MUSCLE_GROUPS.flatMap((group) => group.muscles.map((key) => [key, group.name]))
+) as Record<MuscleKey, MuscleGroupName>;
+
 /** The Muscle Group a Muscle is in. */
 export function muscleGroupOf(key: MuscleKey): MuscleGroupName {
-	const group = MUSCLE_GROUPS.find((candidate) => candidate.muscles.includes(key));
-	if (!group) throw new Error(`Unknown Muscle ${key}`);
-	return group.name;
+	return GROUP_OF[key];
 }

@@ -3,7 +3,8 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 import { openStore } from '#lib/sync/store.js';
-import { EXERCISE, exerciseLibrary, isStarterId } from './exercises.js';
+import { addedByYou, isStarterId } from './browse.js';
+import { EXERCISE, exerciseLibrary } from './exercises.js';
 
 const { BENCH, PLANK } = vi.hoisted(() => ({
 	BENCH: '0193b3a0-0000-7000-8000-00000000e001',
@@ -81,6 +82,20 @@ describe('the starter Exercises', () => {
 		expect(isStarterId(BENCH)).toBe(true);
 		expect(isStarterId(PLANK)).toBe(true);
 		expect(added.ok && isStarterId(added.id)).toBe(false);
+	});
+
+	it('are left out of Added by you, and an Exercise the Owner adds is in it', async () => {
+		const exercises = await library();
+		await exercises.add({
+			name: 'Belt Squat',
+			primaryMuscle: 'quads',
+			secondaryMuscles: [],
+			timed: false
+		});
+
+		expect(addedByYou(await exercises.list()).map((exercise) => exercise.name)).toEqual([
+			'Belt Squat'
+		]);
 	});
 
 	it('block adding an Exercise with the same name', async () => {

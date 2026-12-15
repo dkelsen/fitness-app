@@ -13,13 +13,6 @@ export const EXERCISE: RecordType = {
 	starting: STARTER_EXERCISES
 };
 
-const starterIds = new Set(STARTER_EXERCISES.map((starter) => starter.id));
-
-/** Whether `id` is a starter Exercise's. "Added by you" is every Exercise that isn't. */
-export function isStarterId(id: string): boolean {
-	return starterIds.has(id);
-}
-
 export interface Exercise {
 	id: string;
 	name: string;

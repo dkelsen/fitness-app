@@ -37,6 +37,13 @@ describe('the starter Exercises', () => {
 		}
 	});
 
+	it('call one-leg versions "Single-Leg …"', () => {
+		for (const name of names) {
+			expect(name).not.toMatch(/one[- ]leg|single leg/i);
+			if (/single-leg/i.test(name)) expect(name).toMatch(/^Single-Leg /);
+		}
+	});
+
 	it('call one-arm versions "Single-Arm …" and fold in "Alternating" ones', () => {
 		for (const name of names) {
 			expect(name).not.toMatch(/one[- ]arm|single arm|alternat/i);
@@ -88,5 +95,50 @@ describe('the starter Exercises', () => {
 
 	it('include the hand-added Single-Arm Cable Lateral Raise', () => {
 		expect(names).toContain('Single-Arm Cable Lateral Raise');
+	});
+
+	it('hold a Legs and Core set: the rest of the 150–250 starters', () => {
+		const legsAndCore = inGroups(['Legs', 'Core']);
+		expect(legsAndCore.length).toBeGreaterThanOrEqual(50);
+		expect(legsAndCore.length).toBeLessThanOrEqual(122);
+	});
+
+	it('number about 150–250 in all', () => {
+		expect(starters.length).toBeGreaterThanOrEqual(150);
+		expect(starters.length).toBeLessThanOrEqual(250);
+	});
+
+	it('cover every Legs and Core Muscle', () => {
+		const primary = new Set(starters.map((starter) => starter.primaryMuscle));
+		const legsAndCore: MuscleKey[] = [
+			'quads',
+			'hamstrings',
+			'glutes',
+			'calves',
+			'adductors',
+			'abductors',
+			'abs',
+			'obliques'
+		];
+		for (const muscle of legsAndCore) expect(primary, muscle).toContain(muscle);
+	});
+
+	it('keep the plank variations, as Timed Exercises', () => {
+		const planks = starters.filter((starter) => /plank/i.test(String(starter.name)));
+		expect(planks.map((plank) => plank.name)).toEqual(
+			expect.arrayContaining(['Plank', 'Side Plank'])
+		);
+		for (const plank of planks) expect(plank.timed, String(plank.name)).toBe(true);
+	});
+
+	it('include the hand-added single-leg Exercises', () => {
+		expect(names).toEqual(
+			expect.arrayContaining([
+				'Bulgarian Split Squat',
+				'Single-Leg Leg Press',
+				'Single-Leg Leg Curl',
+				'Single-Leg Romanian Deadlift'
+			])
+		);
 	});
 });

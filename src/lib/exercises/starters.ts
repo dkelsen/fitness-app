@@ -440,5 +440,229 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 	starter('b45e34b7-b213-4eef-ab46-8353b93ca391', 'Dumbbell Reverse Wrist Curl', 'forearms', []),
 	starter('581d9819-84e2-4921-be9c-2b3f62b17868', 'Cable Wrist Curl', 'forearms', []),
 	starter('a330d98c-1037-4d69-b235-47cc6da59442', 'Wrist Roller', 'forearms', ['front-delts']),
-	timedStarter('d84befb8-6671-4f6c-920a-78ee0e830214', 'Plate Pinch', 'forearms', [])
+	timedStarter('d84befb8-6671-4f6c-920a-78ee0e830214', 'Plate Pinch', 'forearms', []),
+
+	// Legs
+	starter('4bcb3e5c-595f-45a0-9f9c-cb583c6ec53f', 'Barbell Squat', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors',
+		'lower-back'
+	]),
+	starter('8d87c5c4-321c-499f-8936-a65d165ccce9', 'Barbell Front Squat', 'quads', [
+		'glutes',
+		'abs',
+		'upper-back'
+	]),
+	starter('c8f13c7a-6954-41af-bb7c-ac15f537435d', 'Barbell Box Squat', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors',
+		'lower-back'
+	]),
+	starter('4e34e55a-ab7c-4caa-80c2-b689f415c2e1', 'Barbell Zercher Squat', 'quads', [
+		'glutes',
+		'abs',
+		'upper-back'
+	]),
+	starter('5e4ac7a9-6d7b-4868-89f2-640a312fb8df', 'Smith Machine Squat', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('69a7ab3d-7e17-4600-89db-2c3c8c91bbb0', 'Dumbbell Squat', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('84b4b58b-d636-4365-bb4c-fe9975d385bc', 'Goblet Squat', 'quads', [
+		'glutes',
+		'adductors',
+		'abs'
+	]),
+	starter('d6dea005-b855-4109-b652-a4399b47c83d', 'Bodyweight Squat', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('a710a25f-848b-437d-9f6a-007443080ab1', 'Hack Squat', 'quads', ['glutes', 'hamstrings']),
+	starter('90a7ce1d-9392-4d9c-b91d-8371e2a61814', 'Leg Press', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('afb497ac-4ed7-40ef-9087-ac544cb8d13a', 'Single-Leg Leg Press', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('903fedb9-9d10-45af-9e07-7b62d51354e8', 'Leg Extension', 'quads', []),
+	starter('6c562637-54bc-43ff-8c13-dfd1b241d9eb', 'Single-Leg Leg Extension', 'quads', []),
+	starter('43cb29fe-4ed0-4ac4-9578-68ac8ad08fbc', 'Sissy Squat', 'quads', []),
+	starter('dff49436-d1d1-4a7a-ac94-471655dcc5d2', 'Pistol Squat', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('a7629bf9-dc83-4abf-9c0f-7ee8ccac29f2', 'Barbell Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('953fbef6-0506-40d5-9424-146206ccea69', 'Barbell Walking Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('4b0e929a-6fbc-4796-8094-766a320e1619', 'Dumbbell Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('d6114a5f-8441-4d09-a32a-521df5c3a872', 'Dumbbell Reverse Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('6d96b5ee-7228-4769-8928-ed1d6ba991cc', 'Dumbbell Walking Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('3084a2ec-f5cf-4476-95dd-140bff5d0c5d', 'Walking Lunge', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('8eafd91f-4b94-4902-8a4a-6057ac44c636', 'Dumbbell Split Squat', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('d9ebf19c-a4b9-46ff-8479-f8c17d2a4186', 'Bulgarian Split Squat', 'quads', [
+		'glutes',
+		'hamstrings',
+		'adductors'
+	]),
+	starter('25aec7e1-f6a1-40ab-9d5c-f06aec750353', 'Barbell Step-Up', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('47a3d5c2-a285-45c4-b83e-92db0a856f74', 'Dumbbell Step-Up', 'quads', [
+		'glutes',
+		'hamstrings'
+	]),
+	starter('a4892a68-27d3-4536-8365-41cafcbcb010', 'Trap Bar Deadlift', 'quads', [
+		'glutes',
+		'hamstrings',
+		'lower-back',
+		'traps'
+	]),
+	starter('44f329bb-0cd1-4ee7-b9e1-ebaa00d9698a', 'Barbell Romanian Deadlift', 'hamstrings', [
+		'glutes',
+		'lower-back'
+	]),
+	starter('49e4cbf0-50a5-4bc0-b357-47079a9e47df', 'Dumbbell Romanian Deadlift', 'hamstrings', [
+		'glutes',
+		'lower-back'
+	]),
+	starter('ad4e0546-b2ed-4fd0-8e66-1727b147176c', 'Single-Leg Romanian Deadlift', 'hamstrings', [
+		'glutes',
+		'lower-back'
+	]),
+	starter('54e5a351-68aa-45a0-827b-c10a63e64dbe', 'Barbell Stiff-Leg Deadlift', 'hamstrings', [
+		'glutes',
+		'lower-back'
+	]),
+	starter('a8b7f24d-e91a-4e6e-9827-a87aff1d9a6c', 'Dumbbell Stiff-Leg Deadlift', 'hamstrings', [
+		'glutes',
+		'lower-back'
+	]),
+	starter('71b4d542-6101-4eaf-b3db-0458e2e13fd4', 'Barbell Sumo Deadlift', 'glutes', [
+		'quads',
+		'hamstrings',
+		'adductors',
+		'lower-back',
+		'traps'
+	]),
+	starter('845123cc-687f-48a4-9ecd-33451eb0d66c', 'Lying Leg Curl', 'hamstrings', ['calves']),
+	starter('109be9fd-b051-45f1-aa79-14ef5731148e', 'Seated Leg Curl', 'hamstrings', ['calves']),
+	starter('20807e64-fe99-4f9d-bbbf-2aa15af2182c', 'Single-Leg Leg Curl', 'hamstrings', ['calves']),
+	starter('ffe6a3ed-4047-40df-924f-c67ae5bfabe5', 'Stability Ball Leg Curl', 'hamstrings', [
+		'glutes',
+		'calves'
+	]),
+	starter('7d092dd2-c767-4dc7-a5c9-54678f11b97d', 'Glute-Ham Raise', 'hamstrings', [
+		'glutes',
+		'calves'
+	]),
+	starter('1de5827d-643f-4121-9b57-d4feb09417b0', 'Nordic Hamstring Curl', 'hamstrings', [
+		'glutes',
+		'calves'
+	]),
+	starter('9d5da1d5-a648-4b8a-b3bf-30de3b46e866', 'Barbell Hip Thrust', 'glutes', [
+		'hamstrings',
+		'quads'
+	]),
+	starter('a09122f8-0ce2-4a67-bc57-3c87383f5e88', 'Barbell Glute Bridge', 'glutes', ['hamstrings']),
+	starter('407b431a-7084-4a5f-bfd6-c2a984fbe7f6', 'Glute Bridge', 'glutes', ['hamstrings']),
+	starter('d049df6b-3491-4e5e-acc0-ddf95fa497e4', 'Single-Leg Glute Bridge', 'glutes', [
+		'hamstrings'
+	]),
+	starter('43590768-1f9c-4f50-a4ea-06a7a51cd9d6', 'Cable Glute Kickback', 'glutes', ['hamstrings']),
+	starter('9ec3dda7-57b3-4bdd-9ce9-e711f1ebbaff', 'Cable Pull-Through', 'glutes', [
+		'hamstrings',
+		'lower-back'
+	]),
+	starter('dd92dadf-a6b2-47e7-a45e-096477034d8a', 'Reverse Hyperextension', 'glutes', [
+		'hamstrings',
+		'lower-back'
+	]),
+	starter('12310686-e5c7-4ad6-9a24-f13c6573f4c2', 'Standing Calf Raise', 'calves', []),
+	starter('39a1c35b-5277-4577-a8fc-f824a81ecaef', 'Seated Calf Raise', 'calves', []),
+	starter('fc224a7f-b1c8-4d8d-9692-42b98ba51dc0', 'Barbell Calf Raise', 'calves', []),
+	starter('d440fb0e-f35d-4b5d-9296-bf0d76dc7dda', 'Dumbbell Calf Raise', 'calves', []),
+	starter('bd934aa7-09ff-4969-9ad3-0cbd93dee426', 'Smith Machine Calf Raise', 'calves', []),
+	starter('6ed5c99a-b97d-481b-8128-9f9583d47797', 'Leg Press Calf Raise', 'calves', []),
+	starter('5e119d49-ac46-48c9-91de-401e1f5fc623', 'Donkey Calf Raise', 'calves', []),
+	starter('f8171e71-2111-4cb8-9c55-208e1a619f2e', 'Machine Hip Adduction', 'adductors', []),
+	starter('545a4598-36bc-4cf9-b560-e1ef3d697f9b', 'Cable Hip Adduction', 'adductors', []),
+	timedStarter('3edad0b8-846b-4cbe-bfa1-2b3f721535bf', 'Copenhagen Plank', 'adductors', [
+		'obliques'
+	]),
+	starter('b5140f1e-6363-43c6-9fcc-a38d28a0b15f', 'Machine Hip Abduction', 'abductors', ['glutes']),
+	starter('ffff33fa-3d89-4286-9168-08a9845b5d93', 'Cable Hip Abduction', 'abductors', ['glutes']),
+	starter('77cc4ef1-c8bc-4409-bee7-ffc55ecb7c23', 'Band Monster Walk', 'abductors', ['glutes']),
+
+	// Core
+	timedStarter('387fae34-1304-4d78-a906-e16770b4642d', 'Plank', 'abs', []),
+	timedStarter('35938b47-d394-4bf1-a8c2-6e422e0c1216', 'High Plank', 'abs', ['front-delts']),
+	timedStarter('4e842f39-b8e5-4e85-bd91-a8a80824834e', 'RKC Plank', 'abs', ['obliques']),
+	timedStarter('ba2ca18d-3da8-408e-9c50-9ad90c993579', 'Stability Ball Plank', 'abs', ['obliques']),
+	timedStarter('f54303eb-0837-42f4-9ca3-2a10801dec92', 'Side Plank', 'obliques', ['abs']),
+	timedStarter('c7c06538-5b1a-41a4-949a-f2fbdc4064bc', 'Hollow Body Hold', 'abs', []),
+	starter('b388b8b7-0ac5-48c0-aa90-02bd9f3d6aec', 'Crunch', 'abs', []),
+	starter('a4fc1863-3387-4e94-80b1-ccf9a179e28d', 'Decline Crunch', 'abs', []),
+	starter('6290d7ff-a928-47aa-b64f-2f2e609f6518', 'Stability Ball Crunch', 'abs', []),
+	starter('119ab812-e3e6-4e57-a1b7-593ea1df001a', 'Cable Crunch', 'abs', []),
+	starter('46253aca-6f4a-4568-a3b6-0f9a16fc514c', 'Machine Crunch', 'abs', []),
+	starter('b3ed0e55-62d5-4ad5-b2a9-0145e42a3350', 'Weighted Crunch', 'abs', []),
+	starter('3f267b55-e230-4f2e-9a48-225bb1e2f6e3', 'Reverse Crunch', 'abs', []),
+	starter('4a1ba86b-11e4-412a-ad1d-ff714a4c140c', 'Bicycle Crunch', 'abs', ['obliques']),
+	starter('72c84422-6f8f-4e9c-bd3d-85b82c579ae6', 'Sit-Up', 'abs', []),
+	starter('e5c4c86f-3e21-457b-a0a9-b49ac7df5cdc', 'Jackknife Sit-Up', 'abs', []),
+	starter('a0ec8a25-c6dc-4708-bfa1-e72b41b3bd77', 'Hanging Leg Raise', 'abs', []),
+	starter('d03185a0-63d4-42f4-a476-e751d195ecd6', 'Hanging Knee Raise', 'abs', []),
+	starter('bb956171-49c2-4488-983c-d7e2c72d3ce1', 'Roman Chair Knee Raise', 'abs', []),
+	starter('f972280e-0242-489f-b8af-37d2d76eeaee', 'Lying Leg Raise', 'abs', []),
+	starter('335a665b-0292-4424-9355-03f76752ebe5', 'Ab Wheel Rollout', 'abs', [
+		'lats',
+		'lower-back'
+	]),
+	starter('1c0e80f7-ea71-44e0-8d8b-4d3cab3a8b72', 'Barbell Rollout', 'abs', ['lats', 'lower-back']),
+	starter('61c1ba7e-5067-4d28-8471-b7d01a58a064', 'Dead Bug', 'abs', []),
+	starter('504eb89e-5443-42d9-b0c6-9277f5305322', 'Russian Twist', 'obliques', ['abs']),
+	starter('71dbad04-7232-4725-87bc-dd21df09c130', 'Oblique Crunch', 'obliques', ['abs']),
+	starter('6f7f5239-c7d4-4539-a2dd-46679e2312bc', 'Dumbbell Side Bend', 'obliques', []),
+	starter('17f74e02-5b1d-4083-afbb-3d04cf9c8e03', 'Cable Woodchop', 'obliques', ['abs']),
+	starter('fcf55f91-fb95-4963-a8c9-f8d889604b58', 'Cable Pallof Press', 'obliques', ['abs']),
+	starter('7f231ef3-9f3d-4dd5-83cf-74ceca41ed38', 'Landmine Rotation', 'obliques', [
+		'abs',
+		'front-delts'
+	])
 ];

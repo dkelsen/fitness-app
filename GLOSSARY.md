@@ -103,3 +103,6 @@ _Avoid_: Phone, client, browser
 **Auth Session**:
 The time the **Owner** stays signed in on one **Device**. It is not a **Workout Session**.
 _Avoid_: Session, login, log in
+
+**Sync Engine**:
+The code that stores records on a **Device**, logs every change to a record, sends and receives those changes through the server, and resolves conflicts when two **Devices** change the same record.

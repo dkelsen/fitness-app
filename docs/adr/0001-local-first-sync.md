@@ -20,7 +20,9 @@ The server accepts every change. Each device applies the same rules to the same 
 - If two devices create an Exercise with the same name, both are kept, and the later one gets "(2)" after its name.
 - If two devices start the same Workout Day, both Workout Sessions are kept, and the later one counts as a redo.
 
-A delete is a change like any other: it marks the record as deleted. Nothing is removed from the log. A deleted record that something still uses shows as Archived. A deleted record that nothing uses is hidden.
+_Reworded on 2026-12-16, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51), for clarity; the meaning is unchanged:_
+
+A delete is a change like any other: it marks the record as deleted. Nothing is removed from the log. A deleted record that is still used by another record, such as a Workout Session, shows as Archived. A deleted record that is not used anywhere is hidden.
 
 These rules change only what the app shows, not the data. For example, the second "Bench Press" shows as "Bench Press (2)", but its saved name stays "Bench Press". The app checks the rules again each time it shows the data.
 
@@ -65,3 +67,4 @@ The server keeps only a log because it never reads your data: every screen gets 
 - 2026-12-07: First version.
 - 2026-12-15: Secondary Muscles of an Exercise are one field, an exception to the list rule ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
+- 2026-12-16: Reworded how deleted records that are still used are shown; same meaning ([#51](https://github.com/dkelsen/fitness-app/issues/51)).

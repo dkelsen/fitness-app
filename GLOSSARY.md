@@ -58,6 +58,7 @@ _Avoid_: Week, calendar week, microcycle
 
 **Archived**:
 An **Exercise** or **Program** hidden from picking but kept, because something refers to it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
+An **Exercise** or **Program** that is deleted on one **Device** while still being used on another also becomes Archived.
 _Avoid_: Deleted, hidden, retired
 
 ## Logging

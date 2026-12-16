@@ -3,7 +3,13 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { openStore } from '#lib/sync/store.js';
 import { EXERCISE, exerciseLibrary, type Exercise } from './exercises.js';
-import { closeMatchTag, closeMatches, oneEditApart, searchExercises } from './search.js';
+import {
+	closeMatchTag,
+	closeMatches,
+	oneEditApart,
+	searchExercises,
+	searchInList
+} from './search.js';
 
 const exercise = (name: string, archived = false): Exercise => ({
 	id: name,
@@ -286,5 +292,51 @@ describe('oneEditApart', () => {
 		['bench', 'bexxh', false]
 	])('%j and %j: %j', (a, b, expected) => {
 		expect(oneEditApart(a, b)).toBe(expected);
+	});
+});
+
+describe('searchInList, for the search field on a list page', () => {
+	const library = [
+		exercise('Barbell Curl'),
+		exercise('Cable Curl'),
+		exercise('Leg Curl'),
+		exercise('Drag Curl', true),
+		exercise('Bench Press')
+	];
+	const arms = (e: Exercise) => !e.archived && e.name !== 'Leg Curl';
+
+	it('lists the matches on the page first, then the other matches, then Archived ones', () => {
+		const result = searchInList(library, 'curl', arms);
+
+		expect(names(result.here)).toEqual(['Barbell Curl', 'Cable Curl']);
+		expect(names(result.elsewhere)).toEqual(['Leg Curl']);
+		expect(names(result.archived)).toEqual(['Drag Curl']);
+	});
+
+	it('keeps the best-first order of search in each part', () => {
+		const result = searchInList(library, 'cable curl', arms);
+
+		expect(names(result.here)).toEqual(['Cable Curl']);
+		expect(result.elsewhere).toEqual([]);
+	});
+
+	it('on the Archived page, lists Archived matches first and the others after', () => {
+		const result = searchInList(library, 'curl', (e) => e.archived);
+
+		expect(names(result.here)).toEqual(['Drag Curl']);
+		expect(names(result.elsewhere)).toEqual(['Barbell Curl', 'Cable Curl', 'Leg Curl']);
+		expect(result.archived).toEqual([]);
+	});
+
+	it('with every Exercise on the page, has nothing elsewhere', () => {
+		const result = searchInList(library, 'curl', (e) => !e.archived);
+
+		expect(names(result.here)).toEqual(['Barbell Curl', 'Cable Curl', 'Leg Curl']);
+		expect(result.elsewhere).toEqual([]);
+		expect(names(result.archived)).toEqual(['Drag Curl']);
+	});
+
+	it('finds nothing for an empty query', () => {
+		expect(searchInList(library, '  ', arms)).toEqual({ here: [], elsewhere: [], archived: [] });
 	});
 });

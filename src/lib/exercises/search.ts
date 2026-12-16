@@ -96,6 +96,36 @@ export function searchExercises(list: readonly Exercise[], query: string): Searc
 	};
 }
 
+/** What the search field of a list page shows, each part best first. */
+export interface ListSearchResult {
+	/** The matches the page lists. */
+	here: Exercise[];
+	/** The other matches that are not Archived. */
+	elsewhere: Exercise[];
+	/** The other matches that are Archived. */
+	archived: Exercise[];
+}
+
+/**
+ * Searches every Exercise in `list` from a page that lists the ones `onPage` accepts. The
+ * matches on the page come first; the others still show, so the Owner doesn't add an
+ * Exercise that another page already has.
+ */
+export function searchInList(
+	list: readonly Exercise[],
+	query: string,
+	onPage: (exercise: Exercise) => boolean
+): ListSearchResult {
+	const { found, archived } = searchExercises(list, query);
+	const ranked = [...found, ...archived];
+	const others = ranked.filter((exercise) => !onPage(exercise));
+	return {
+		here: ranked.filter(onPage),
+		elsewhere: others.filter((exercise) => !exercise.archived),
+		archived: others.filter((exercise) => exercise.archived)
+	};
+}
+
 /** How many close matches "Already have it?" shows. */
 export const CLOSE_MATCHES = 5;
 

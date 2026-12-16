@@ -8,6 +8,7 @@ import {
 	EXERCISE,
 	byFirstLetter,
 	exerciseLibrary,
+	exerciseSafetyRule,
 	isReferredTo,
 	nameContains,
 	normalizeName,
@@ -26,7 +27,8 @@ async function library(referred: ReadonlySet<string> = new Set()) {
 		IDBKeyRange,
 		// No starter Exercises: these tests set up their own.
 		recordTypes: [{ ...EXERCISE, starting: [] }],
-		fetch: () => Promise.reject(new Error('offline'))
+		fetch: () => Promise.reject(new Error('offline')),
+		safetyRules: { exercise: exerciseSafetyRule((id) => referred.has(id)) }
 	});
 	return {
 		store,
@@ -281,6 +283,62 @@ describe('deleting, archiving and restoring an Exercise', () => {
 		await exercises.restore(id);
 
 		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', archived: false });
+	});
+});
+
+describe('a deleted Exercise that something refers to', () => {
+	// As after a sync: another Device deleted it while this one started to use it offline.
+	async function deletedButUsed() {
+		const referred = new Set<string>();
+		const { store, exercises } = await library(referred);
+		const id = await added(exercises);
+		await exercises.remove(id);
+		referred.add(id);
+		return { store, exercises, referred, id };
+	}
+
+	it('shows as Archived, with only Restore', async () => {
+		const { exercises, id } = await deletedButUsed();
+
+		const exercise = await exercises.find(id);
+		expect(exercise).toEqual({
+			id,
+			name: 'Belt Squat',
+			primaryMuscle: 'quads',
+			secondaryMuscles: [],
+			timed: false,
+			archived: true
+		});
+		expect(exercises.actionFor(exercise!)).toBe('restore');
+	});
+
+	it('keeps its name taken', async () => {
+		const { exercises } = await deletedButUsed();
+
+		expect(await exercises.add(draft)).toEqual({
+			ok: false,
+			problem: 'Another Exercise already has this name. Names must be unique.'
+		});
+	});
+
+	it('comes back on Restore, and stays when its references go', async () => {
+		const { exercises, referred, id } = await deletedButUsed();
+		expect(await exercises.find(id)).toMatchObject({ archived: true });
+
+		await exercises.restore(id);
+		referred.delete(id);
+
+		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', archived: false });
+	});
+
+	it('is hidden again when nothing refers to it any more', async () => {
+		const { exercises, referred, id } = await deletedButUsed();
+		const other = await added(exercises, { name: 'Hack Squat' });
+		expect((await exercises.list()).map((exercise) => exercise.id)).toEqual([id, other]);
+
+		referred.delete(id);
+
+		expect((await exercises.list()).map((exercise) => exercise.id)).toEqual([other]);
 	});
 });
 

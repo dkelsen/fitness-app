@@ -1,7 +1,7 @@
 // What the app's Device store registers. Kept apart from device-store.ts, which needs the
 // browser, so tests can open a store with the same record types and schema version.
-import { EXERCISE } from '#lib/exercises/exercises.js';
-import type { RecordType } from '#lib/sync/store.js';
+import { EXERCISE, exerciseSafetyRule, isReferredTo } from '#lib/exercises/exercises.js';
+import type { RecordType, SafetyRule } from '#lib/sync/store.js';
 
 /**
  * The record types this app version knows. Later slices add theirs, and raise
@@ -10,3 +10,8 @@ import type { RecordType } from '#lib/sync/store.js';
  */
 export const recordTypes: RecordType[] = [EXERCISE];
 export const schemaVersion = 4;
+
+/** The safety rule of each record type, by record type name. */
+export const safetyRules: Record<string, SafetyRule> = {
+	[EXERCISE.name]: exerciseSafetyRule(isReferredTo)
+};

@@ -2,7 +2,7 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { SyncRequest, SyncResponse } from './protocol.js';
-import { openStore, type RecordType, type SafetyRule } from './store.js';
+import { openStore, type RecordType, type SafetyRule, type Shown } from './store.js';
 import { newId } from './uuid.js';
 
 const note: RecordType = { name: 'note', fields: ['text'] };
@@ -70,5 +70,48 @@ describe('a safety rule', () => {
 			{ id: second, text: 'Bench Press' }
 		]);
 		withoutRule.close();
+	});
+});
+
+describe('a safety rule and deleted records', () => {
+	const offline = () => Promise.reject(new Error('offline'));
+
+	it('gets the deleted records too, and what it keeps of them is shown', async () => {
+		const got: Shown[][] = [];
+		// A test rule like the Exercises' "deleted but used" rule: it keeps one deleted note.
+		const keepOne: SafetyRule = (records) => {
+			got.push(structuredClone(records));
+			return records.map((record) =>
+				record.text === 'Kept' ? { id: record.id, text: 'Kept', kept: true } : record
+			);
+		};
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: offline,
+			safetyRules: { note: keepOne }
+		});
+		const [kept, gone, shown] = [
+			newId(1_800_000_000_000),
+			newId(1_800_000_000_001),
+			newId(1_800_000_000_002)
+		];
+		await store.write('note', kept, { text: 'Kept' });
+		await store.write('note', gone, { text: 'Gone' });
+		await store.write('note', shown, { text: 'Shown' });
+		await store.remove('note', kept);
+		await store.remove('note', gone);
+
+		expect(await store.read('note')).toEqual([
+			{ id: kept, text: 'Kept', kept: true },
+			{ id: shown, text: 'Shown' }
+		]);
+		expect(got.at(-1)).toEqual([
+			{ id: kept, text: 'Kept', deleted: true },
+			{ id: gone, text: 'Gone', deleted: true },
+			{ id: shown, text: 'Shown' }
+		]);
+		store.close();
 	});
 });

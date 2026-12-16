@@ -1,7 +1,7 @@
 // The Exercise module (#51): the Exercise record type and the commands and reads pages use.
 // Pages call this module. They never write an Exercise's raw fields themselves.
 import { derived, type Readable } from 'svelte/store';
-import type { RecordType, Shown, Store } from '#lib/sync/store.js';
+import type { RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
 import { STARTER_EXERCISES } from './starters.js';
@@ -47,6 +47,23 @@ export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
 export function isReferredTo(id: string): boolean {
 	void id;
 	return false;
+}
+
+/**
+ * The safety rule of Exercises, for the Device store. Deleted but used: a deleted Exercise
+ * that something refers to shows as Archived, so nothing points at a missing Exercise. This
+ * happens when one Device deletes an Exercise that another started to use offline. Restore
+ * brings it back. The other deleted Exercises stay hidden.
+ */
+export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRule {
+	return (records) =>
+		records.flatMap((record) => {
+			if (record.deleted !== true) return [record];
+			if (!referred(record.id)) return [];
+			const { deleted, ...kept } = record;
+			void deleted;
+			return [{ ...kept, archived: true }];
+		});
 }
 
 /** The one action an Exercise page offers besides Edit, or instead of it when Archived. */

@@ -3,7 +3,7 @@
 import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
 import { keepData } from '#lib/sync/keep-data.js';
-import { recordTypes, schemaVersion } from '#lib/device-records.js';
+import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
@@ -12,7 +12,7 @@ let opened: Promise<SyncingStore> | undefined;
 
 /** The Device store. The first call opens it and starts sync (the launch trigger). */
 export function deviceStore(): Promise<SyncingStore> {
-	opened ??= openStore({ recordTypes, schemaVersion }).then((store) =>
+	opened ??= openStore({ recordTypes, schemaVersion, safetyRules }).then((store) =>
 		autoSync(store, { signedIn: () => authSession.signedIn, window, document })
 	);
 	return opened;

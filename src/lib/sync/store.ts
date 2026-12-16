@@ -20,8 +20,10 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
 /**
- * A safety rule (ADR 0001): it gets the current records of one type and returns what pages
- * see. It changes only what is shown: its result is never stored or written to the log.
+ * A safety rule (ADR 0001): it gets the records of one type and returns what pages see. It
+ * changes only what is shown: its result is never stored or written to the log. It gets the
+ * deleted records too (`deleted: true`), so it can keep one, for example as Archived when
+ * something refers to it. A record it returns with `deleted: true` is not shown.
  */
 export type SafetyRule = (records: Shown[]) => Shown[];
 
@@ -58,7 +60,10 @@ export interface Store {
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
 	remove(recordType: string, id: string): Promise<void>;
-	/** The records of `recordType` that are not deleted, in id order, with its safety rule applied. */
+	/**
+	 * The records of `recordType` that are not deleted, in id order, with its safety rule
+	 * applied. The rule also gets the deleted ones, and the deleted ones it keeps are shown.
+	 */
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -151,9 +156,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
 			return record;
 		});
-		const current = shown.filter((record) => own(record, DELETED) !== true);
 		const rule = own(options.safetyRules ?? {}, recordType);
-		return rule ? rule(current) : current;
+		// The rule gets the deleted records too, and may keep one. The rest stay hidden.
+		return (rule ? rule(shown) : shown).filter((record) => own(record, DELETED) !== true);
 	}
 
 	const pulling = writable<number | undefined>(undefined);

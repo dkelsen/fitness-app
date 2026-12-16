@@ -146,7 +146,11 @@ describe('editing a "(2)" Exercise', () => {
 	it('starts from the stored name, which clashes and blocks saving until it is unique', async () => {
 		const { store, exercises } = await library();
 		await store.write(EXERCISE.name, A, { name: 'Plank', ...plank });
-		await store.write(EXERCISE.name, B, { name: 'Plank', ...plank });
+		await store.write(EXERCISE.name, B, {
+			name: 'Plank',
+			...plank,
+			secondaryMuscles: ['obliques']
+		});
 
 		const shown = await exercises.find(B);
 		expect(shown).toMatchObject({ name: 'Plank (2)', storedName: 'Plank' });
@@ -154,7 +158,7 @@ describe('editing a "(2)" Exercise', () => {
 		expect(start).toEqual({
 			name: 'Plank',
 			primaryMuscle: 'abs',
-			secondaryMuscles: [],
+			secondaryMuscles: ['obliques'],
 			timed: true
 		});
 		const others = (await exercises.list()).filter((exercise) => exercise.id !== B);
@@ -167,7 +171,14 @@ describe('editing a "(2)" Exercise', () => {
 
 		expect(draftProblem({ ...start, name: 'Weighted Plank' }, others)).toBeUndefined();
 		expect(await exercises.edit(B, { ...start, name: 'Weighted Plank' })).toEqual({ ok: true });
-		expect(await exercises.find(B)).toEqual({ ...plank, id: B, name: 'Weighted Plank' });
+		expect(await exercises.find(B)).toEqual({
+			...plank,
+			id: B,
+			name: 'Weighted Plank',
+			secondaryMuscles: ['obliques']
+		});
 		expect(await exercises.find(A)).toEqual({ ...plank, id: A, name: 'Plank' });
+		// No stored name on an Exercise the "(2)" rule shows plain.
+		expect(await exercises.find(A)).not.toHaveProperty('storedName');
 	});
 });

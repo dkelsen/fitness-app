@@ -1,4 +1,3 @@
-import { page } from '$app/state';
 // PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
 // A reload resets everything. Exercises come from the real starter list.
 import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
@@ -374,18 +373,4 @@ export function removeProgram(prog: Program) {
 	}
 	if (prog.used) prog.archived = true;
 	else store.programs.splice(store.programs.indexOf(prog), 1);
-}
-
-// ---------- variants: three looks for the Program page's top ----------
-
-export const VARIANTS = ['A', 'B', 'C'] as const;
-export const VARIANT_NAMES: Record<string, string> = {
-	A: 'Scrolling tabs',
-	B: 'Numbered strip',
-	C: 'Wrapping chips'
-};
-
-export function variant(): string {
-	const v = page.url.searchParams.get('variant');
-	return v && VARIANTS.includes(v as never) ? v : 'A';
 }

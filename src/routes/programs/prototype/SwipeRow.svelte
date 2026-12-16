@@ -1,0 +1,107 @@
+<!--
+	PROTOTYPE (issue #12): a list row you swipe left to show Delete, like iOS and Android
+	lists. A tap opens it (ontap); a tap while any row is swiped open only closes that one.
+	Vertical moves scroll the page as usual.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let {
+		id,
+		open = $bindable(),
+		ontap,
+		ondelete,
+		children
+	}: {
+		id: string;
+		/** The id of the row swiped open, if any; shared by the rows of one list. */
+		open: string | null;
+		ontap: () => void;
+		ondelete: () => void;
+		children: Snippet;
+	} = $props();
+
+	const WIDTH = 88;
+	let offset = $state(0);
+	let swiping = $state(false);
+	const shown = $derived(swiping ? offset : open === id ? -WIDTH : 0);
+
+	function down(e: PointerEvent) {
+		if (e.button !== 0) return;
+		const x0 = e.clientX;
+		const y0 = e.clientY;
+		const base = open === id ? -WIDTH : 0;
+		let mode: 'tap' | 'swipe' | 'scroll' = 'tap';
+
+		const move = (ev: PointerEvent) => {
+			const dx = ev.clientX - x0;
+			const dy = ev.clientY - y0;
+			if (mode === 'tap') {
+				if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+					mode = 'swipe';
+					swiping = true;
+				} else if (Math.abs(dy) > 8) mode = 'scroll';
+			}
+			if (mode === 'swipe') offset = Math.max(-WIDTH - 20, Math.min(0, base + dx));
+		};
+		const finish = (cancelled: boolean) => {
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			window.removeEventListener('pointercancel', cancel);
+			if (mode === 'swipe') {
+				open = offset < -WIDTH / 2 ? id : open === id ? null : open;
+				swiping = false;
+			} else if (mode === 'tap' && !cancelled) {
+				if (open) open = null;
+				else ontap();
+			}
+		};
+		const up = () => finish(false);
+		const cancel = () => finish(true);
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up);
+		window.addEventListener('pointercancel', cancel);
+	}
+</script>
+
+<div class="swipe" data-row>
+	<button class="del" tabindex={open === id ? 0 : -1} onclick={ondelete}>Delete</button>
+	<div
+		class="front"
+		class:anim={!swiping}
+		style:transform="translateX({shown}px)"
+		role="button"
+		tabindex="0"
+		onpointerdown={down}
+		onkeydown={(e) => e.key === 'Enter' && ontap()}
+	>
+		{@render children()}
+	</div>
+</div>
+
+<style>
+	.swipe {
+		position: relative;
+		overflow: hidden;
+	}
+	.del {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 88px;
+		background: var(--danger);
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.front {
+		position: relative;
+		background: var(--bg);
+		touch-action: pan-y;
+		user-select: none;
+		cursor: pointer;
+	}
+	.front.anim {
+		transition: transform 0.18s ease-out;
+	}
+</style>

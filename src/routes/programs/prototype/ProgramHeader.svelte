@@ -1,9 +1,9 @@
 <!--
-	PROTOTYPE (issue #12), shared by every variant: the Program's name, the running-Cycle
+	PROTOTYPE (issue #12), the Program's name, the running-Cycle
 	note and Workout Days per week.
 -->
 <script lang="ts">
-	import { locked, shapeChange, store, type Program } from './data.svelte.js';
+	import { locked, setPerWeek, shapeChange, store, type Program } from './data.svelte.js';
 
 	let { prog }: { prog: Program } = $props();
 	const isLocked = $derived(locked(prog));
@@ -25,14 +25,14 @@
 	<span class="stepper" class:dim={isLocked}>
 		<button
 			aria-label="Fewer"
-			onclick={() => shapeChange(prog, () => (prog.perWeek = Math.max(1, prog.perWeek - 1)))}
+			onclick={() => shapeChange(prog, () => setPerWeek(prog, prog.perWeek - 1))}
 		>
 			−
 		</button>
 		<b>{prog.perWeek}</b>
 		<button
 			aria-label="More"
-			onclick={() => shapeChange(prog, () => (prog.perWeek = Math.min(7, prog.perWeek + 1)))}
+			onclick={() => shapeChange(prog, () => setPerWeek(prog, prog.perWeek + 1))}
 		>
 			+
 		</button>

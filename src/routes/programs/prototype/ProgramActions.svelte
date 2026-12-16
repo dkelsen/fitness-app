@@ -1,5 +1,5 @@
 <!--
-	PROTOTYPE (issue #12), shared by every variant: Duplicate, then Delete (never used) or
+	PROTOTYPE (issue #12), Duplicate, then Delete (never used) or
 	Archive (a Cycle has run it). Plus the "locked" message sheet.
 -->
 <script lang="ts">
@@ -7,14 +7,14 @@
 	import { resolve } from '$app/paths';
 	import MessageSheet from '#lib/components/MessageSheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
-	import { duplicate, locked, message, store, withVariant, type Program } from './data.svelte.js';
+	import { duplicate, locked, message, store, type Program } from './data.svelte.js';
 
 	let { prog }: { prog: Program } = $props();
 
 	async function dup() {
 		const copy = duplicate(prog);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
-		await goto(withVariant(resolve('/programs') + '/' + copy.id), { replaceState: true });
+		await goto(resolve('/programs') + '/' + copy.id, { replaceState: true });
 	}
 	async function remove() {
 		if (locked(prog)) {

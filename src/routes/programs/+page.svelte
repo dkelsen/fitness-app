@@ -1,23 +1,16 @@
 <!--
 	PROTOTYPE (issue #12), throwaway: the Programs page. In-memory sample data
-	(prototype/data.svelte.ts); a reload resets it. Same list in every variant.
+	(prototype/data.svelte.ts); a reload resets it. 
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PrototypeSwitcher from '#lib/components/PrototypeSwitcher.svelte';
-	import {
-		newProgram,
-		store,
-		VARIANT_NAMES,
-		VARIANTS,
-		withVariant
-	} from './prototype/data.svelte.js';
+	import { newProgram, store } from './prototype/data.svelte.js';
 
 	const active = $derived(store.programs.filter((p) => !p.archived));
 	const archived = $derived(store.programs.filter((p) => p.archived));
 
-	const href = (id: string) => withVariant(resolve('/programs') + '/' + id);
+	const href = (id: string) => resolve('/programs') + '/' + id;
 
 	async function create() {
 		const prog = newProgram();
@@ -50,8 +43,6 @@
 		{/each}
 	{/if}
 </main>
-
-<PrototypeSwitcher variants={VARIANTS} names={VARIANT_NAMES} />
 
 <style>
 	main {

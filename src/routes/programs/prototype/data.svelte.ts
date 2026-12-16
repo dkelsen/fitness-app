@@ -1,6 +1,5 @@
 // PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
 // A reload resets everything. Exercises come from the real starter list.
-import { page } from '$app/state';
 import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
 import { muscleName, type MuscleKey } from '#lib/exercises/muscles.js';
 
@@ -47,6 +46,8 @@ export interface Program {
 	id: string;
 	name: string;
 	perWeek: number;
+	/** Has the user set per week? Until then it follows the number of Workout Days. */
+	perWeekSet?: boolean;
 	days: WorkoutDay[];
 	/** Has a Cycle ever run it? Then it can only be archived, not deleted. */
 	used: boolean;
@@ -73,6 +74,7 @@ export const store = $state({
 			id: 'ppl',
 			name: 'Push Pull Legs',
 			perWeek: 4,
+			perWeekSet: true,
 			used: true,
 			archived: false,
 			days: [
@@ -113,6 +115,7 @@ export const store = $state({
 			id: 'ul',
 			name: 'Upper Lower',
 			perWeek: 4,
+			perWeekSet: true,
 			used: false,
 			archived: false,
 			days: [
@@ -146,7 +149,7 @@ export function newProgram(): Program {
 	const prog: Program = {
 		id: newId(),
 		name: 'New Program',
-		perWeek: 3,
+		perWeek: 1,
 		used: false,
 		archived: false,
 		days: [{ id: newId(), name: 'Day 1', items: [] }]
@@ -172,7 +175,37 @@ export function duplicate(prog: Program): Program {
 export function addDay(prog: Program): WorkoutDay {
 	const day = { id: newId(), name: `Day ${prog.days.length + 1}`, items: [] };
 	prog.days.push(day);
+	followDays(prog);
 	return prog.days[prog.days.length - 1];
+}
+
+export function removeDay(prog: Program, i: number) {
+	prog.days.splice(i, 1);
+	followDays(prog);
+}
+
+/** Until the user sets per week, it is the number of Workout Days (at most 7). */
+function followDays(prog: Program) {
+	if (!prog.perWeekSet) prog.perWeek = Math.max(1, Math.min(7, prog.days.length));
+}
+
+export function setPerWeek(prog: Program, n: number) {
+	prog.perWeek = Math.max(1, Math.min(7, n));
+	prog.perWeekSet = true;
+}
+
+/**
+ * After a drag puts item i in a new place: dropped inside a Superset, it joins it;
+ * dropped outside its own, it leaves it.
+ */
+export function settle(day: WorkoutDay, i: number) {
+	const item = day.items[i];
+	const before = day.items[i - 1]?.superset;
+	const after = day.items[i + 1]?.superset;
+	if (before && before === after) item.superset = before;
+	else if (item.superset && item.superset !== before && item.superset !== after)
+		item.superset = null;
+	tidy(day);
 }
 
 export function move<T>(list: T[], from: number, to: number) {
@@ -260,25 +293,6 @@ export function removePrescription(day: WorkoutDay, i: number) {
 	tidy(day);
 }
 
-// ---------- variants ----------
-
-export const VARIANTS = ['A', 'B', 'C'] as const;
-export const VARIANT_NAMES: Record<string, string> = {
-	A: 'Drill down + edit sheet',
-	B: 'One page, all inline',
-	C: 'Tabs + plan grid + edit sheet'
-};
-
-export function variant(): string {
-	const v = page.url.searchParams.get('variant');
-	return v && VARIANTS.includes(v as never) ? v : 'A';
-}
-
-/** Keeps ?variant= on links between prototype pages. */
-export function withVariant(path: string): string {
-	return `${path}?variant=${variant()}`;
-}
-
 /** A short message sheet's text, for "locked" explanations. */
 export const message = $state({ text: '' });
 
@@ -293,17 +307,4 @@ export function shapeChange(prog: Program, change: () => void) {
 		return;
 	}
 	change();
-}
-
-/** The first Cycle Weeks, to show what "per week" does with the Rotation. */
-export function weeks(prog: Program, count = 3): string[][] {
-	const out: string[][] = [];
-	if (!prog.days.length) return out;
-	let k = 0;
-	for (let w = 0; w < count; w++) {
-		const week: string[] = [];
-		for (let d = 0; d < prog.perWeek; d++) week.push(prog.days[k++ % prog.days.length].name);
-		out.push(week);
-	}
-	return out;
 }

@@ -1,104 +1,100 @@
 <!--
-	PROTOTYPE (issue #12) variant A: edit one Prescription in a sheet. Changes apply as you
-	make them (no Save). Set count stepper, Rep/Time Range, Prescription Note, Superset with
-	the next one, move up/down, Remove.
+	PROTOTYPE (issue #12): edit one Prescription in a sheet. Changes apply as you make them
+	(no Save). Every number is a −/+ stepper: Sets, and the two ends of the Rep Range (or the
+	Time Range, in steps of 5 s). Order, Supersets and delete live on the grid.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import {
-		exercise,
-		linkedToNext,
-		move,
-		removePrescription,
-		tidy,
-		toggleLink,
-		type WorkoutDay
-	} from './data.svelte.js';
+	import { exercise, type WorkoutDay } from './data.svelte.js';
 
-	let { day, index, onmove }: { day: WorkoutDay; index: number; onmove: (i: number) => void } =
-		$props();
+	let { day, index }: { day: WorkoutDay; index: number } = $props();
 
 	const item = $derived(day.items[index]);
 	const ex = $derived(exercise(item.exerciseId));
-	const hasNext = $derived(index < day.items.length - 1);
+	const step = $derived(ex.timed ? 5 : 1);
+	const unit = $derived(ex.timed ? 's' : 'reps');
 
-	function shift(to: number) {
-		move(day.items, index, to);
-		tidy(day);
-		onmove(to);
+	function sets(by: number) {
+		item.sets = Math.max(1, Math.min(10, item.sets + by));
 	}
-	async function remove() {
-		removePrescription(day, index);
-		await closeSheet();
+	/** Keeps from ≤ to: raising "from" past "to" raises both, and the other way round. */
+	function low(by: number) {
+		item.low = Math.max(step, Math.min(600, item.low + by * step));
+		if (item.high < item.low) item.high = item.low;
+	}
+	function high(by: number) {
+		item.high = Math.max(step, Math.min(600, item.high + by * step));
+		if (item.low > item.high) item.low = item.high;
 	}
 </script>
+
+{#snippet stepper(label: string, value: number, change: (by: number) => void)}
+	<div class="field">
+		<span>{label}</span>
+		<span class="stepper">
+			<button aria-label="Less {label}" onclick={() => change(-1)}>−</button>
+			<b>{value}</b>
+			<button aria-label="More {label}" onclick={() => change(1)}>+</button>
+		</span>
+	</div>
+{/snippet}
 
 <Sheet label="Prescription">
 	<div class="label">{ex.timed ? 'Timed · ' : ''}{ex.muscle}</div>
 	<h2>{ex.name}</h2>
 
-	<div class="field">
-		<span>Sets</span>
-		<span class="stepper">
-			<button onclick={() => (item.sets = Math.max(1, item.sets - 1))}>−</button>
-			<b>{item.sets}</b>
-			<button onclick={() => (item.sets = Math.min(10, item.sets + 1))}>+</button>
-		</span>
-	</div>
-	<div class="field">
-		<span>{ex.timed ? 'Seconds' : 'Reps'}</span>
-		<span class="range">
-			<input type="number" inputmode="numeric" bind:value={item.low} />
-			<span>–</span>
-			<input type="number" inputmode="numeric" bind:value={item.high} />
-		</span>
-	</div>
+	{@render stepper('Sets', item.sets, sets)}
+	{@render stepper(ex.timed ? 'Seconds, from' : 'Reps, from', item.low, low)}
+	{@render stepper('to', item.high, high)}
+	<p class="sum">
+		{item.sets} × {item.low === item.high ? item.low : `${item.low}–${item.high}`}
+		{unit}
+	</p>
+
 	<label class="note">
 		<span class="label">Prescription Note</span>
 		<input placeholder="e.g. pause at the bottom" bind:value={item.note} />
 	</label>
 
-	<div class="grid">
-		<button disabled={!hasNext} onclick={() => toggleLink(day, index)}>
-			{linkedToNext(day, index) ? '⛓ Unlink from next' : '⛓ Superset with next'}
-		</button>
-		<button disabled={index === 0} onclick={() => shift(index - 1)}>↑ Move up</button>
-		<button disabled={!hasNext} onclick={() => shift(index + 1)}>↓ Move down</button>
-		<button class="danger" onclick={remove}>Remove</button>
-	</div>
 	<button class="done" onclick={() => closeSheet()}>Done</button>
 </Sheet>
 
 <style>
 	h2 {
-		margin: 2px 0 16px;
+		margin: 2px 0 12px;
 		font-size: 22px;
 	}
 	.field {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 10px 0;
+		padding: 8px 0;
 		border-top: 1px solid var(--line);
 	}
-	.stepper,
-	.range {
+	.stepper {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		font-family: var(--font-num);
 	}
 	.stepper button {
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		font-size: 18px;
+		font-size: 20px;
 	}
 	.stepper b {
-		min-width: 20px;
+		min-width: 36px;
 		text-align: center;
+		font-size: 18px;
+	}
+	.sum {
+		margin: 4px 0 8px;
+		text-align: right;
+		font: 13px var(--font-num);
+		color: var(--muted);
 	}
 	input {
 		background: var(--surface);
@@ -106,11 +102,7 @@
 		border-radius: var(--radius);
 		color: var(--ink);
 		padding: 10px;
-		font: 16px var(--font-num);
-	}
-	.range input {
-		width: 64px;
-		text-align: center;
+		font: 16px var(--font-ui);
 	}
 	.note {
 		display: flex;
@@ -119,29 +111,9 @@
 		padding: 10px 0;
 		border-top: 1px solid var(--line);
 	}
-	.note input {
-		font-family: var(--font-ui);
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px;
-		margin: 12px 0;
-	}
-	.grid button {
-		padding: 12px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		font-size: 14px;
-	}
-	.grid button:disabled {
-		color: var(--dim);
-	}
-	.danger {
-		color: var(--danger);
-	}
 	.done {
 		width: 100%;
+		margin-top: 8px;
 		padding: 14px;
 		background: var(--accent);
 		color: var(--accent-ink);

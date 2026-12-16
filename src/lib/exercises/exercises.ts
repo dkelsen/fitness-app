@@ -40,7 +40,6 @@ export interface ExerciseDraft {
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CommandResult = { ok: true } | { ok: false; problem: string };
-export type EditResult = CommandResult;
 
 /** The parts of the Device store the module uses. */
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
@@ -107,6 +106,7 @@ export type ExerciseAction = 'delete' | 'archive' | 'restore';
 const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
 const ARCHIVED = 'This Exercise is archived. Restore it first.';
+const NOT_ARCHIVED = 'This Exercise is not archived.';
 
 /** An Exercise as pages see it, from the record the store shows. */
 function toExercise(record: Shown): Exercise {
@@ -151,28 +151,56 @@ function nameKey(name: string): string {
 	return normalizeName(name).toLowerCase();
 }
 
-/**
- * The Exercise in `exercises` that already has `name` stored, ignoring case and extra
- * spaces. Pass the shown Exercises: Archived ones count, deleted ones that are hidden don't.
- */
-export function sameName(name: string, exercises: readonly Exercise[]): Exercise | undefined {
-	const key = nameKey(name);
-	return exercises.find((exercise) => nameKey(storedNameOf(exercise)) === key);
+/** Whether the "(2)" rule shows `exercise` as `key`: such a name is only shown, never saved. */
+function shownAs(exercise: Exercise, key: string): boolean {
+	return exercise.storedName !== undefined && nameKey(exercise.name) === key;
 }
 
-/** Why `draft` can't be saved, among `exercises`, or undefined when it can. */
+/**
+ * The Exercise in `exercises` that already has `name`, ignoring case and extra spaces: as
+ * stored, or as the "(2)" rule shows it. Pass the shown Exercises: Archived ones count,
+ * deleted ones that are hidden don't. When editing, pass the other Exercises and `editing`:
+ * its stored name is its own, but a "(2)" name it shows is still taken.
+ */
+export function sameName(
+	name: string,
+	exercises: readonly Exercise[],
+	editing?: Exercise
+): Exercise | undefined {
+	const key = nameKey(name);
+	if (editing && shownAs(editing, key)) return editing;
+	return exercises.find(
+		(exercise) => nameKey(storedNameOf(exercise)) === key || shownAs(exercise, key)
+	);
+}
+
+/**
+ * Why `draft` can't be saved, among `exercises`, or undefined when it can. When editing,
+ * pass the other Exercises and `editing`, as for `sameName`.
+ */
 export function draftProblem(
 	draft: ExerciseDraft,
-	exercises: readonly Exercise[]
+	exercises: readonly Exercise[],
+	editing?: Exercise
 ): string | undefined {
 	if (!normalizeName(draft.name)) return 'Name the Exercise.';
-	if (sameName(draft.name, exercises)) return NAME_TAKEN;
+	if (sameName(draft.name, exercises, editing)) return NAME_TAKEN;
 	if (!isMuscle(draft.primaryMuscle)) return 'Pick a primary Muscle.';
 	if (!draft.secondaryMuscles.every(isMuscle)) return 'Pick secondary Muscles from the list.';
 	if (draft.secondaryMuscles.includes(draft.primaryMuscle)) {
 		return "The primary Muscle can't also be a secondary Muscle.";
 	}
 	return undefined;
+}
+
+/** The fields `draft` stores: the name normalized, each secondary Muscle once. */
+function fieldsOf(draft: ExerciseDraft) {
+	return {
+		name: normalizeName(draft.name),
+		primaryMuscle: draft.primaryMuscle,
+		secondaryMuscles: [...new Set(draft.secondaryMuscles)],
+		timed: draft.timed
+	};
 }
 
 /** Whether two lists hold the same Muscles, in any order. */
@@ -267,35 +295,25 @@ export function exerciseLibrary(
 			const problem = draftProblem(draft, await list());
 			if (problem) return { ok: false, problem };
 			const id = newId();
-			await store.write(EXERCISE.name, id, {
-				name: normalizeName(draft.name),
-				primaryMuscle: draft.primaryMuscle,
-				secondaryMuscles: [...new Set(draft.secondaryMuscles)],
-				timed: draft.timed,
-				archived: false
-			});
+			await store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false });
 			return { ok: true, id };
 		},
 
-		/** Edits the Exercise `id`. */
-		async edit(id: string, draft: ExerciseDraft): Promise<EditResult> {
+		/** Edits the Exercise `id`. An Archived Exercise is edited after restoring it. */
+		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
 			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
+			if (before.archived) return { ok: false, problem: ARCHIVED };
 			// Its own name, in another case, is no clash.
 			const others = all.filter((exercise) => exercise.id !== id);
-			const problem = draftProblem(draft, others);
+			const problem = draftProblem(draft, others, before);
 			if (problem) return { ok: false, problem };
 			if (draft.timed !== before.timed && (await hasLoggedSets(id))) {
 				return { ok: false, problem: LOGGED_AS_FIXED };
 			}
 			// Only the fields that changed, so an edit of other fields on another Device stays.
-			const after = {
-				name: normalizeName(draft.name),
-				primaryMuscle: draft.primaryMuscle,
-				secondaryMuscles: [...new Set(draft.secondaryMuscles)],
-				timed: draft.timed
-			};
+			const after = fieldsOf(draft);
 			const changed: Record<string, unknown> = {};
 			if (after.name !== storedNameOf(before)) changed.name = after.name;
 			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
@@ -332,9 +350,15 @@ export function exerciseLibrary(
 			return { ok: true };
 		},
 
-		/** Restores an Exercise: `archived = false` and `deleted = false`, so it also undeletes. */
-		async restore(id: string): Promise<void> {
+		/**
+		 * Restores an Archived Exercise: `archived = false` and `deleted = false`, so it also
+		 * undoes a delete. Refuses a shown Exercise that is not Archived.
+		 */
+		async restore(id: string): Promise<CommandResult> {
+			const exercise = await find(id);
+			if (exercise && !exercise.archived) return { ok: false, problem: NOT_ARCHIVED };
 			await store.write(EXERCISE.name, id, { archived: false, deleted: false });
+			return { ok: true };
 		}
 	};
 }

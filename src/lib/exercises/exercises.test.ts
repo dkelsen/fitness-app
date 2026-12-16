@@ -284,6 +284,42 @@ describe('deleting, archiving and restoring an Exercise', () => {
 
 		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', archived: false });
 	});
+
+	it('refuses to edit an archived Exercise, and writes nothing', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+		await exercises.archive(id);
+
+		expect(await exercises.edit(id, { ...draft, name: 'Hack Squat' })).toEqual({
+			ok: false,
+			problem: 'This Exercise is archived. Restore it first.'
+		});
+		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', archived: true });
+	});
+
+	it('says so when Restore worked', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+		await exercises.archive(id);
+
+		expect(await exercises.restore(id)).toEqual({ ok: true });
+	});
+
+	it('refuses to restore an Exercise that is not archived, and writes nothing', async () => {
+		const { store, exercises } = await library();
+		const id = await added(exercises);
+		const before = await store.read(EXERCISE.name);
+
+		expect(await exercises.restore(id)).toEqual({
+			ok: false,
+			problem: 'This Exercise is not archived.'
+		});
+		expect(await store.read(EXERCISE.name)).toEqual(before);
+	});
 });
 
 describe('a deleted Exercise that something refers to', () => {

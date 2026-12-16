@@ -10,6 +10,7 @@ import {
 	draftOf,
 	draftProblem,
 	exerciseLibrary,
+	sameName,
 	exerciseSafetyRule
 } from './exercises.js';
 
@@ -180,5 +181,58 @@ describe('editing a "(2)" Exercise', () => {
 		expect(await exercises.find(A)).toEqual({ ...plank, id: A, name: 'Plank' });
 		// No stored name on an Exercise the "(2)" rule shows plain.
 		expect(await exercises.find(A)).not.toHaveProperty('storedName');
+	});
+});
+
+describe('a name the "(2)" rule shows', () => {
+	/** Two Exercises named Plank, as after a sync: B shows as "Plank (2)". */
+	async function twoPlanks() {
+		const made = await library();
+		await made.store.write(EXERCISE.name, A, { name: 'Plank', ...plank });
+		await made.store.write(EXERCISE.name, B, { name: 'Plank', ...plank });
+		return made;
+	}
+
+	it('is taken: adding it is blocked, in any case and with extra spaces', async () => {
+		const { exercises } = await twoPlanks();
+
+		for (const name of ['Plank (2)', '  plank   (2) ']) {
+			expect(await exercises.add({ ...plank, primaryMuscle: 'abs', name })).toEqual({
+				ok: false,
+				problem: NAME_TAKEN
+			});
+		}
+		expect(sameName('plank (2)', await exercises.list())).toMatchObject({ id: B });
+	});
+
+	it('is taken when renaming another Exercise to it', async () => {
+		const { exercises } = await twoPlanks();
+		const start = draftOf((await exercises.find(A))!);
+
+		expect(await exercises.edit(A, { ...start, name: 'Plank (2)' })).toEqual({
+			ok: false,
+			problem: NAME_TAKEN
+		});
+	});
+
+	it('is taken when saving it as the stored name of the Exercise it shows on', async () => {
+		const { exercises } = await twoPlanks();
+		const shown = (await exercises.find(B))!;
+		const others = (await exercises.list()).filter((exercise) => exercise.id !== B);
+		const draft = { ...draftOf(shown), name: 'Plank (2)' };
+
+		expect(draftProblem(draft, others, shown)).toBe(NAME_TAKEN);
+		expect(sameName('Plank (2)', others, shown)).toBe(shown);
+		expect(await exercises.edit(B, draft)).toEqual({ ok: false, problem: NAME_TAKEN });
+		expect(await exercises.find(B)).toMatchObject({ name: 'Plank (2)', storedName: 'Plank' });
+	});
+
+	it('stays free on an Exercise the rule shows plain', async () => {
+		const { exercises } = await twoPlanks();
+		const shown = (await exercises.find(A))!;
+		const others = (await exercises.list()).filter((exercise) => exercise.id !== A);
+
+		expect(sameName('Plank', others, shown)).toMatchObject({ id: B });
+		expect(sameName('Side Plank', others, shown)).toBeUndefined();
 	});
 });

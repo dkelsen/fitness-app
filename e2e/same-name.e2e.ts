@@ -72,6 +72,12 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 			await expect(title(page, name)).toBeVisible();
 		}
 
+		// "(2)" is only shown, never saved: the shown name is taken, so the field offers no "+ Add".
+		await a.goto('/exercises');
+		await field(a).fill(`${name} (2)`);
+		await expect(a.getByRole('main').getByRole('link', { name: `${name} (2)` })).toBeVisible();
+		await expect(a.getByRole('button', { name: /^\+ Add/ })).toHaveCount(0);
+
 		// The edit sheet of the "(2)" one starts from the stored name, with the clash message,
 		// and blocks saving until the name is unique.
 		await a.goto(bUrl);

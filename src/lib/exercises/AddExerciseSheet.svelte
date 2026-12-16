@@ -58,8 +58,8 @@
 	let saving = $state(false);
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
-	const clash = $derived(!!sameName(name, exercises));
-	const ok = $derived(!draftProblem(draft, exercises));
+	const clash = $derived(!!sameName(name, exercises, editing));
+	const ok = $derived(!draftProblem(draft, exercises, editing));
 	// "Already have it?" only when adding.
 	const close = $derived(editing ? [] : closeMatches(exercises, name));
 

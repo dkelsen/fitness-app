@@ -106,4 +106,24 @@ describe('the safety rule of Exercises', () => {
 			{ numRuns: 60 }
 		);
 	});
+
+	it('shows no two Exercises with the same name, and keeps the name set first plain', async () => {
+		await fc.assert(
+			fc.asyncProperty(scenario, async ([changes, , , referred]) => {
+				const shown = (await shownAfter([changes], referred)).filter(({ name }) => name);
+				const names = shown.map(({ name }) => name.toLowerCase());
+
+				expect(new Set(names).size).toBe(names.length);
+				for (const { name, storedName } of shown) {
+					if (storedName !== undefined)
+						expect([`${storedName} (2)`, `${storedName} (3)`]).toContain(name);
+				}
+				// Each stored name shows plain on exactly one Exercise.
+				for (const stored of new Set(shown.map((e) => e.storedName ?? e.name))) {
+					expect(shown.filter((e) => e.name === stored)).toHaveLength(1);
+				}
+			}),
+			{ numRuns: 60 }
+		);
+	});
 });

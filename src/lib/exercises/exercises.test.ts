@@ -390,10 +390,21 @@ describe('reading Exercises', () => {
 		]);
 	});
 
-	it('lists two Exercises with the same name, as after a sync, in id order', async () => {
+	it('lists two Exercises with the same name, as after a sync, the later one as "(2)"', async () => {
 		const { store, exercises } = await library();
 		const ids = ['0193b3a0-0000-7000-8000-0000000000f2', '0193b3a0-0000-7000-8000-0000000000f1'];
 		for (const id of ids) await store.write(EXERCISE.name, id, { name: 'Plank' });
+
+		expect((await exercises.list()).map(({ id, name }) => [id, name])).toEqual([
+			[ids[0], 'Plank'],
+			[ids[1], 'Plank (2)']
+		]);
+	});
+
+	it('lists two Exercises with no name yet, as after a sync, in id order', async () => {
+		const { store, exercises } = await library();
+		const ids = ['0193b3a0-0000-7000-8000-0000000000f2', '0193b3a0-0000-7000-8000-0000000000f1'];
+		for (const id of ids) await store.write(EXERCISE.name, id, { timed: true });
 
 		expect((await exercises.list()).map((exercise) => exercise.id)).toEqual([...ids].reverse());
 	});

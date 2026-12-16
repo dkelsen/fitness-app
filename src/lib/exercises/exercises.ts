@@ -1,7 +1,7 @@
 // The Exercise module (#51): the Exercise record type and the commands and reads pages use.
 // Pages call this module. They never write an Exercise's raw fields themselves.
 import { derived, type Readable } from 'svelte/store';
-import type { RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type { ClockOf, RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
 import { STARTER_EXERCISES } from './starters.js';
@@ -23,6 +23,11 @@ export interface Exercise {
 	/** Logged as: false = weight × reps, true = seconds held (a Timed Exercise). */
 	timed: boolean;
 	archived: boolean;
+	/**
+	 * The name as stored, set only when it differs from `name`: when another shown Exercise
+	 * has the same name, and the "(2)" rule shows this one as "Name (2)".
+	 */
+	storedName?: string;
 }
 
 /** What the add sheet gives to `add`. */
@@ -50,20 +55,50 @@ export function isReferredTo(id: string): boolean {
 }
 
 /**
- * The safety rule of Exercises, for the Device store. Deleted but used: a deleted Exercise
- * that something refers to shows as Archived, so nothing points at a missing Exercise. This
- * happens when one Device deletes an Exercise that another started to use offline. Restore
- * brings it back. The other deleted Exercises stay hidden.
+ * The safety rules of Exercises, for the Device store. Both change only what is shown.
+ *
+ * - Deleted but used: a deleted Exercise that something refers to shows as Archived, so
+ *   nothing points at a missing Exercise. This happens when one Device deletes an Exercise
+ *   that another started to use offline. Restore brings it back. The other deleted
+ *   Exercises stay hidden.
+ * - "(2)": two Devices may add the same name offline. Among the shown Exercises (Archived
+ *   ones and the deleted ones kept above too), the one whose name was set later shows as
+ *   "Name (2)", the next as "Name (3)". `storedName` keeps the name as stored.
  */
 export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRule {
-	return (records) =>
-		records.flatMap((record) => {
-			if (record.deleted !== true) return [record];
-			if (!referred(record.id)) return [];
-			const { deleted, ...kept } = record;
-			void deleted;
-			return [{ ...kept, archived: true }];
+	return (records, clockOf) =>
+		numberSameNames(
+			records.flatMap((record) => {
+				if (record.deleted !== true) return [record];
+				if (!referred(record.id)) return [];
+				const { deleted, ...kept } = record;
+				void deleted;
+				return [{ ...kept, archived: true }];
+			}),
+			clockOf
+		);
+}
+
+/** The "(2)" rule: see `exerciseSafetyRule`. Keeps the order of `records`. */
+function numberSameNames(records: Shown[], clockOf: ClockOf): Shown[] {
+	const sameName = new Map<string, Shown[]>();
+	for (const record of records) {
+		if (typeof record.name !== 'string' || !record.name) continue;
+		const key = nameKey(record.name);
+		sameName.set(key, [...(sameName.get(key) ?? []), record]);
+	}
+	const numbered = new Map<Shown, Shown>();
+	for (const group of sameName.values()) {
+		// Clocks are unique, so the order is the same on every Device.
+		const byClock = group
+			.map((record) => ({ record, clock: clockOf(record.id, 'name') ?? '' }))
+			.sort((a, b) => (a.clock < b.clock ? -1 : 1));
+		byClock.slice(1).forEach(({ record }, index) => {
+			const name = record.name as string;
+			numbered.set(record, { ...record, name: `${name} (${index + 2})`, storedName: name });
 		});
+	}
+	return records.map((record) => numbered.get(record) ?? record);
 }
 
 /** The one action an Exercise page offers besides Edit, or instead of it when Archived. */
@@ -76,13 +111,30 @@ const ARCHIVED = 'This Exercise is archived. Restore it first.';
 /** An Exercise as pages see it, from the record the store shows. */
 function toExercise(record: Shown): Exercise {
 	const secondary = Array.isArray(record.secondaryMuscles) ? record.secondaryMuscles : [];
-	return {
+	const exercise: Exercise = {
 		id: record.id,
 		name: typeof record.name === 'string' ? record.name : '',
 		primaryMuscle: isMuscle(record.primaryMuscle) ? record.primaryMuscle : undefined,
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
 		archived: record.archived === true
+	};
+	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
+	return exercise;
+}
+
+/** The name of `exercise` as stored, without the "(2)" the safety rule may show. */
+function storedNameOf(exercise: Exercise): string {
+	return exercise.storedName ?? exercise.name;
+}
+
+/** The draft the edit sheet starts from: the stored name, so a "(2)" name shows its clash. */
+export function draftOf(exercise: Exercise): ExerciseDraft {
+	return {
+		name: storedNameOf(exercise),
+		primaryMuscle: exercise.primaryMuscle,
+		secondaryMuscles: [...exercise.secondaryMuscles],
+		timed: exercise.timed
 	};
 }
 
@@ -100,12 +152,12 @@ function nameKey(name: string): string {
 }
 
 /**
- * The Exercise in `exercises` that already has `name`, ignoring case and extra spaces.
- * Pass the shown Exercises: Archived ones count, deleted ones that are hidden don't.
+ * The Exercise in `exercises` that already has `name` stored, ignoring case and extra
+ * spaces. Pass the shown Exercises: Archived ones count, deleted ones that are hidden don't.
  */
 export function sameName(name: string, exercises: readonly Exercise[]): Exercise | undefined {
 	const key = nameKey(name);
-	return exercises.find((exercise) => nameKey(exercise.name) === key);
+	return exercises.find((exercise) => nameKey(storedNameOf(exercise)) === key);
 }
 
 /** Why `draft` can't be saved, among `exercises`, or undefined when it can. */
@@ -245,7 +297,7 @@ export function exerciseLibrary(
 				timed: draft.timed
 			};
 			const changed: Record<string, unknown> = {};
-			if (after.name !== before.name) changed.name = after.name;
+			if (after.name !== storedNameOf(before)) changed.name = after.name;
 			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
 			if (!sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				// One field: the whole list, so a later change replaces it whole.

@@ -2,12 +2,15 @@
 	The add and edit sheet: a name, Logged as, a required primary Muscle and optional
 	secondary Muscles. A name another Exercise already has blocks saving. When adding,
 	"Already have it?" shows close matches as the name is typed; it warns but never blocks.
+	When editing, the sheet starts from the stored name: an Exercise shown as "Name (2)" starts
+	as "Name", with the clash message, so the Owner must rename it before saving.
 	When editing an Exercise with logged Sets, Logged as is fixed and not shown. Each Muscle
 	row opens a list of Muscles, grouped by Muscle Group, inside the sheet.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import {
+		draftOf,
 		draftProblem,
 		NAME_TAKEN,
 		sameName,
@@ -40,8 +43,9 @@
 	} = $props();
 
 	// The sheet copies its start values once; it is mounted anew each time it opens.
+	// The stored name, not a "(2)" the safety rule shows, so a clash shows its message.
 	// svelte-ignore state_referenced_locally
-	let name = $state(editing?.name ?? draftName);
+	let name = $state(editing ? draftOf(editing).name : draftName);
 	// svelte-ignore state_referenced_locally
 	let timed = $state(editing?.timed ?? false);
 	// svelte-ignore state_referenced_locally

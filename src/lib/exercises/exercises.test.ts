@@ -8,6 +8,7 @@ import {
 	EXERCISE,
 	byFirstLetter,
 	exerciseLibrary,
+	isReferredTo,
 	nameContains,
 	normalizeName,
 	type Exercise,
@@ -18,7 +19,8 @@ import {
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
-async function library() {
+/** A library on a fresh store. `referred` stands in for the records of later slices. */
+async function library(referred: ReadonlySet<string> = new Set()) {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
@@ -26,7 +28,10 @@ async function library() {
 		recordTypes: [{ ...EXERCISE, starting: [] }],
 		fetch: () => Promise.reject(new Error('offline'))
 	});
-	return { store, exercises: exerciseLibrary(store) };
+	return {
+		store,
+		exercises: exerciseLibrary(store, { isReferredTo: (id) => referred.has(id) })
+	};
 }
 
 const draft: ExerciseDraft = {
@@ -154,6 +159,128 @@ describe('adding an Exercise', () => {
 		await exercises.add({ ...draft, name: 'Plank', primaryMuscle: 'abs', timed: true });
 
 		expect((await exercises.list())[0]).toMatchObject({ name: 'Plank', timed: true });
+	});
+});
+
+/** Adds `draft` and gives its id. */
+async function added(exercises: ReturnType<typeof exerciseLibrary>, change = {}) {
+	const result = await exercises.add({ ...draft, ...change });
+	if (!result.ok) throw new Error(result.problem);
+	return result.id;
+}
+
+describe('deleting, archiving and restoring an Exercise', () => {
+	it('nothing refers to an Exercise in this slice', () => {
+		expect(isReferredTo('0193b3a0-0000-7000-8000-0000000000a1')).toBe(false);
+	});
+
+	it('offers Delete when nothing refers to the Exercise, and deletes it', async () => {
+		const { exercises } = await library();
+		const id = await added(exercises);
+		const kept = await added(exercises, { name: 'Hack Squat' });
+
+		expect(exercises.actionFor((await exercises.find(id))!)).toBe('delete');
+		expect(await exercises.remove(id)).toEqual({ ok: true });
+
+		expect((await exercises.list()).map((exercise) => exercise.id)).toEqual([kept]);
+		expect(await exercises.find(id)).toBeUndefined();
+	});
+
+	it('deletes an Exercise that is not on this Device yet without complaint', async () => {
+		const { exercises } = await library();
+
+		expect(await exercises.remove('0193b3a0-0000-7000-8000-0000000000a2')).toEqual({ ok: true });
+		expect(await exercises.list()).toEqual([]);
+	});
+
+	it('frees the name of a deleted Exercise', async () => {
+		const { exercises } = await library();
+		await exercises.remove(await added(exercises));
+
+		expect(await exercises.add(draft)).toMatchObject({ ok: true });
+	});
+
+	it('offers Archive when something refers to the Exercise, and refuses to delete it', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+
+		expect(exercises.actionFor((await exercises.find(id))!)).toBe('archive');
+		expect(await exercises.remove(id)).toEqual({
+			ok: false,
+			problem: 'Something refers to this Exercise, so it can be archived but not deleted.'
+		});
+		expect(await exercises.find(id)).toMatchObject({ archived: false });
+	});
+
+	it('archives an Exercise something refers to: still shown, Archived, with only Restore', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+
+		expect(await exercises.archive(id)).toEqual({ ok: true });
+
+		const exercise = await exercises.find(id);
+		expect(exercise).toMatchObject({ name: 'Belt Squat', archived: true });
+		expect(exercises.actionFor(exercise!)).toBe('restore');
+		expect(await exercises.remove(id)).toMatchObject({ ok: false });
+		expect(await exercises.find(id)).toMatchObject({ archived: true });
+	});
+
+	it('refuses to archive an Exercise nothing refers to', async () => {
+		const { exercises } = await library();
+		const id = await added(exercises);
+
+		expect(await exercises.archive(id)).toEqual({
+			ok: false,
+			problem: 'Nothing refers to this Exercise, so delete it instead.'
+		});
+		expect(await exercises.find(id)).toMatchObject({ archived: false });
+	});
+
+	it('keeps an archived Exercise archived when its references go', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+		await exercises.archive(id);
+
+		referred.delete(id);
+
+		const exercise = await exercises.find(id);
+		expect(exercise).toMatchObject({ archived: true });
+		expect(exercises.actionFor(exercise!)).toBe('restore');
+		expect(await exercises.remove(id)).toEqual({
+			ok: false,
+			problem: 'This Exercise is archived. Restore it first.'
+		});
+		expect(await exercises.find(id)).toMatchObject({ archived: true });
+	});
+
+	it('restores an archived Exercise, writing archived = false and deleted = false', async () => {
+		const referred = new Set<string>();
+		const { exercises } = await library(referred);
+		const id = await added(exercises);
+		referred.add(id);
+		await exercises.archive(id);
+
+		await exercises.restore(id);
+
+		const exercise = await exercises.find(id);
+		expect(exercise).toMatchObject({ name: 'Belt Squat', archived: false });
+		expect(exercises.actionFor(exercise!)).toBe('archive');
+	});
+
+	it('restore also undoes a delete', async () => {
+		const { store, exercises } = await library();
+		const id = await added(exercises);
+		await store.remove(EXERCISE.name, id);
+
+		await exercises.restore(id);
+
+		expect(await exercises.find(id)).toMatchObject({ name: 'Belt Squat', archived: false });
 	});
 });
 

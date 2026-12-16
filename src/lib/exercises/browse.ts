@@ -1,6 +1,6 @@
-// Browsing the Exercise library (#54): the counts on the Exercises index, the Muscle Group
-// pages and the Added by you list. Each takes the shown Exercises, as `list` or `live` give
-// them, and leaves Archived ones out.
+// Browsing the Exercise library (#54, #57): the counts on the Exercises index, the Muscle Group
+// pages and the All Exercises, Added by you and Archived lists. Each takes the shown
+// Exercises, as `list` or `live` give them. All but Archived leave Archived ones out.
 import type { Exercise } from './exercises.js';
 import { MUSCLE_GROUPS, type MuscleGroupName, type MuscleKey } from './muscles.js';
 import { STARTER_EXERCISES } from './starters.js';
@@ -17,6 +17,16 @@ export function isStarterId(id: string): boolean {
 
 const notArchived = (exercises: readonly Exercise[]) =>
 	exercises.filter((exercise) => !exercise.archived);
+
+/** All Exercises: every Exercise that is not Archived, in the order given. */
+export function allExercises(exercises: readonly Exercise[]): Exercise[] {
+	return notArchived(exercises);
+}
+
+/** Archived: the Archived Exercises, in the order given. */
+export function archivedExercises(exercises: readonly Exercise[]): Exercise[] {
+	return exercises.filter((exercise) => exercise.archived);
+}
 
 /** Added by you: the Exercises that are not starter Exercises, in the order given. */
 export function addedByYou(exercises: readonly Exercise[]): Exercise[] {

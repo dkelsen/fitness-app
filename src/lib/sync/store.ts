@@ -50,7 +50,11 @@ export interface StoreOptions {
 export interface Store {
 	/** This Device's id: made when the store first opens, then kept. */
 	readonly deviceId: string;
-	/** Sets `fields` of the record `id`. Makes one change per field. */
+	/**
+	 * Sets `fields` of the record `id`. Makes one change per field. Besides the record type's
+	 * fields, it takes `deleted: false`, which undeletes the record; the log keeps the delete
+	 * and the undelete. Use `remove` to delete.
+	 */
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
 	remove(recordType: string, id: string): Promise<void>;
@@ -103,8 +107,12 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 
 	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
 		const known = knownFields(recordType);
-		for (const field of Object.keys(fields)) {
-			if (!known.has(field)) throw new Error(`Unknown field ${field} of ${recordType}`);
+		for (const [field, value] of Object.entries(fields)) {
+			// `deleted = false` undeletes (Restore). Deleting goes through `remove`.
+			const undelete = field === DELETED && value === false;
+			if (!known.has(field) && !undelete) {
+				throw new Error(`Unknown field ${field} of ${recordType}`);
+			}
 		}
 		await addChanges(recordType, id, fields);
 	}

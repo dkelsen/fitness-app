@@ -1,7 +1,7 @@
 <!--
 	The Exercises page: the count, the six Muscle Groups with their counts, then All
-	Exercises and Added by you (only when it holds something), and one "Search or add…" field docked at the
-	thumb. Typing searches every Exercise by name (abbreviations, prefixes, one typo), best
+	Exercises, Added by you and Archived (these two only when they hold something), and one
+	"Search or add…" field docked at the thumb. Typing searches every Exercise by name (abbreviations, prefixes, one typo), best
 	first, Archived ones last. Unless an Exercise has
 	the typed name, the top row adds it: it opens the add sheet, and after save the new
 	Exercise's page opens.
@@ -13,7 +13,12 @@
 	import type { Readable } from 'svelte/store';
 	import { deviceExercises } from '#lib/device-store.js';
 	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
-	import { addedByYou, countByMuscleGroup } from '#lib/exercises/browse.js';
+	import {
+		addedByYou,
+		allExercises,
+		archivedExercises,
+		countByMuscleGroup
+	} from '#lib/exercises/browse.js';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
 	import {
 		normalizeName,
@@ -34,9 +39,10 @@
 	});
 
 	const exercises = $derived($all ?? []);
-	const shown = $derived(exercises.filter((exercise) => !exercise.archived));
+	const shown = $derived(allExercises(exercises));
 	const groupCounts = $derived(countByMuscleGroup(exercises));
 	const added = $derived(addedByYou(exercises));
+	const archived = $derived(archivedExercises(exercises));
 	const q = $derived(normalizeName(query));
 	const results = $derived(searchExercises(exercises, q));
 	const hits = $derived(results.found);
@@ -95,6 +101,11 @@
 				{#if added.length}
 					<a href={resolve('/exercises/added')}>
 						Added by you<span class="n">{added.length}</span>
+					</a>
+				{/if}
+				{#if archived.length}
+					<a href={resolve('/exercises/archived')}>
+						Archived<span class="n">{archived.length}</span>
 					</a>
 				{/if}
 			</div>

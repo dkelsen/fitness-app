@@ -222,3 +222,24 @@ test('"Already have it?" shows close matches while adding, and saving still work
 	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: name.slice(0, -2) })).toBeVisible();
 });
+
+test('the menu shows how many Exercises the Exercises page lists, and counts a new one', async ({
+	page
+}) => {
+	const menuRow = () =>
+		page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Exercises/ });
+	await openExercises(page);
+	const header = await page.getByText(/^\d+ Exercises?$/).textContent();
+	const shown = Number.parseInt(header ?? '', 10);
+	expect(shown).toBeGreaterThan(0);
+
+	await page.getByRole('button', { name: /^Menu/ }).click();
+	await expect(menuRow()).toHaveText(`Exercises${shown}`);
+	await page.goBack();
+
+	await startAdding(page, uniqueName('Menu Count Row'));
+	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await expect(sheet(page)).toBeHidden();
+	await page.getByRole('button', { name: /^Menu/ }).click();
+	await expect(menuRow()).toHaveText(`Exercises${shown + 1}`);
+});

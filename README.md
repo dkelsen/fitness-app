@@ -45,6 +45,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | End-to-end tests (`pnpm test:e2e`)      | CI                            | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
 | Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
+| Starters frozen (`pnpm test:starters`)  | CI, on each PR                | A change that edits or removes a starter Exercise that has shipped                                    |
 
 "CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
 
@@ -69,6 +70,8 @@ Stryker runs in incremental mode. It keeps its last result in `reports/stryker-i
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 86%, and the `break` value is 85%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
+
+**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions (ADR 0001, "Starting records"). To fix a shipped value, write a real change through the change log.
 
 ### What a human checks
 

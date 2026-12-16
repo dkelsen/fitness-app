@@ -11,7 +11,7 @@
 	import { dragRow } from './drag.js';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import PrescriptionSheet from './PrescriptionSheet.svelte';
-	import ProgramActions from './ProgramActions.svelte';
+	import LockMessage from './LockMessage.svelte';
 	import ProgramHeader from './ProgramHeader.svelte';
 	import SwipeRow from './SwipeRow.svelte';
 	import {
@@ -179,9 +179,9 @@
 			</p>
 		{/if}
 	{/if}
-
-	<ProgramActions {prog} />
 </main>
+
+<LockMessage />
 
 {#if openSheetName() === 'proto-pick' && day}
 	<ExercisePicker {day} />

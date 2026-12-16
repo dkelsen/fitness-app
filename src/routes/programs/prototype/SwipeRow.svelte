@@ -10,18 +10,23 @@
 		id,
 		open = $bindable(),
 		ontap,
-		ondelete,
+		ondelete = () => {},
+		actions,
+		width = 88,
 		children
 	}: {
 		id: string;
 		/** The id of the row swiped open, if any; shared by the rows of one list. */
 		open: string | null;
 		ontap: () => void;
-		ondelete: () => void;
+		ondelete?: () => void;
+		/** Buttons shown behind the row; each gets the `act` class for the look. */
+		actions?: Snippet;
+		width?: number;
 		children: Snippet;
 	} = $props();
 
-	const WIDTH = 88;
+	const WIDTH = $derived(width);
 	let offset = $state(0);
 	let swiping = $state(false);
 	/** Set when a pointer gesture was a swipe or a scroll, so its click is not a tap. */
@@ -72,7 +77,13 @@
 </script>
 
 <div class="swipe" data-row>
-	<button class="del" tabindex={open === id ? 0 : -1} onclick={ondelete}>Delete</button>
+	<div class="behind" style:width="{WIDTH}px">
+		{#if actions}
+			{@render actions()}
+		{:else}
+			<button class="act del" tabindex={open === id ? 0 : -1} onclick={ondelete}>Delete</button>
+		{/if}
+	</div>
 	<div
 		class="front"
 		class:anim={!swiping}
@@ -92,15 +103,21 @@
 		position: relative;
 		overflow: hidden;
 	}
-	.del {
+	.behind {
 		position: absolute;
 		top: 0;
 		right: 0;
 		bottom: 0;
-		width: 88px;
-		background: var(--danger);
+		display: flex;
+	}
+	.behind :global(.act) {
+		flex: 1;
+		background: var(--raised);
 		color: var(--ink);
 		font-weight: 600;
+	}
+	.behind :global(.act.del) {
+		background: var(--danger);
 	}
 	.front {
 		position: relative;

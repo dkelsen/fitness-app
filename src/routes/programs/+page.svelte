@@ -1,16 +1,33 @@
 <!--
 	PROTOTYPE (issue #12), throwaway: the Programs page. In-memory sample data
-	(prototype/data.svelte.ts); a reload resets it. 
+	(prototype/data.svelte.ts); a reload resets it. Swipe a Program left to Duplicate it,
+	or to Delete it (Archive, once a Cycle has run it).
 -->
 <script lang="ts">
+	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { newProgram, store } from './prototype/data.svelte.js';
+	import LockMessage from './prototype/LockMessage.svelte';
+	import SwipeRow from './prototype/SwipeRow.svelte';
+	import {
+		duplicate,
+		newProgram,
+		removeProgram,
+		store,
+		type Program
+	} from './prototype/data.svelte.js';
 
 	const active = $derived(store.programs.filter((p) => !p.archived));
 	const archived = $derived(store.programs.filter((p) => p.archived));
 
 	const href = (id: string) => resolve('/programs') + '/' + id;
+
+	let swiped = $state<string | null>(null);
+
+	function open(prog: Program) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
+		void goto(href(prog.id));
+	}
 
 	async function create() {
 		const prog = newProgram();
@@ -22,16 +39,45 @@
 <main>
 	<h1 class="title">Programs</h1>
 	{#each active as prog (prog.id)}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype -->
-		<a class="row" href={href(prog.id)}>
-			<span class="name">{prog.name}</span>
-			<span class="side">
-				{#if store.cycleProgramId === prog.id}<span class="run">RUNNING</span>{/if}
-				{prog.days.length} days · {prog.perWeek}/wk
-			</span>
-		</a>
+		<div class="item" animate:flip={{ duration: 200 }}>
+			<SwipeRow id={prog.id} bind:open={swiped} width={192} ontap={() => open(prog)}>
+				{#snippet actions()}
+					<button
+						class="act"
+						onclick={() => {
+							swiped = null;
+							duplicate(prog);
+						}}
+					>
+						Duplicate
+					</button>
+					<button
+						class="act del"
+						onclick={() => {
+							swiped = null;
+							removeProgram(prog);
+						}}
+					>
+						{prog.used ? 'Archive' : 'Delete'}
+					</button>
+				{/snippet}
+				<div class="row">
+					<span class="name">{prog.name}</span>
+					<span class="side">
+						{#if store.cycleProgramId === prog.id}<span class="run">RUNNING</span>{/if}
+						{prog.days.length} days · {prog.perWeek}/wk
+					</span>
+				</div>
+			</SwipeRow>
+		</div>
 	{/each}
 	<button class="row new" onclick={create}>+ New Program</button>
+	{#if active.length}
+		<p class="hint">
+			Swipe a Program left to duplicate or delete it. Once a Cycle has run it, Delete becomes
+			Archive, so its history stays.
+		</p>
+	{/if}
 	{#if archived.length}
 		<div class="label arch">Archived</div>
 		{#each archived as prog (prog.id)}
@@ -44,6 +90,8 @@
 	{/if}
 </main>
 
+<LockMessage />
+
 <style>
 	main {
 		padding: 24px 20px 100px;
@@ -55,8 +103,14 @@
 		padding: 16px 0;
 		text-decoration: none;
 	}
-	.row + .row {
+	.item + .item,
+	.row.dim + .row.dim {
 		border-top: 1px solid var(--line);
+	}
+	.hint {
+		font-size: 12px;
+		color: var(--muted);
+		margin: 0;
 	}
 	.name {
 		font-size: 22px;

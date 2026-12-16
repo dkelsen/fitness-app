@@ -168,7 +168,8 @@ export function duplicate(prog: Program): Program {
 		day.id = newId();
 		for (const item of day.items) item.id = newId();
 	}
-	store.programs.push(copy);
+	// The copy goes right under the original in the list.
+	store.programs.splice(store.programs.indexOf(prog) + 1, 0, copy);
 	return copy;
 }
 
@@ -294,17 +295,30 @@ export function removePrescription(day: WorkoutDay, i: number) {
 }
 
 /** A short message sheet's text, for "locked" explanations. */
-export const message = $state({ text: '' });
+export const message = $state({ title: '', text: '' });
 
 import { openSheet } from '#lib/navigation/navigation.js';
 
 /** Runs a shape change, or explains why it is locked while a Cycle runs. */
 export function shapeChange(prog: Program, change: () => void) {
 	if (locked(prog)) {
+		message.title = 'Locked during the Cycle';
 		message.text =
 			'A Cycle is running on this Program, so its Workout Days, their order and Workout Days per week are locked. End the Cycle first, or Duplicate the Program to start a new shape.';
 		void openSheet('proto-msg');
 		return;
 	}
 	change();
+}
+
+/** Archive a Program a Cycle has run, else delete it. Not while its Cycle runs. */
+export function removeProgram(prog: Program) {
+	if (locked(prog)) {
+		message.title = 'A Cycle is running';
+		message.text = `A Cycle is running on ${prog.name}. End the Cycle before you archive it.`;
+		void openSheet('proto-msg');
+		return;
+	}
+	if (prog.used) prog.archived = true;
+	else store.programs.splice(store.programs.indexOf(prog), 1);
 }

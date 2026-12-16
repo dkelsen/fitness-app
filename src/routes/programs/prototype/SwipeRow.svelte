@@ -24,6 +24,8 @@
 	const WIDTH = 88;
 	let offset = $state(0);
 	let swiping = $state(false);
+	/** Set when a pointer gesture was a swipe or a scroll, so its click is not a tap. */
+	let moved = false;
 	const shown = $derived(swiping ? offset : open === id ? -WIDTH : 0);
 
 	function down(e: PointerEvent) {
@@ -32,6 +34,7 @@
 		const y0 = e.clientY;
 		const base = open === id ? -WIDTH : 0;
 		let mode: 'tap' | 'swipe' | 'scroll' = 'tap';
+		moved = false;
 
 		const move = (ev: PointerEvent) => {
 			const dx = ev.clientX - x0;
@@ -48,12 +51,10 @@
 			window.removeEventListener('pointermove', move);
 			window.removeEventListener('pointerup', up);
 			window.removeEventListener('pointercancel', cancel);
+			if (mode !== 'tap' || cancelled) moved = true;
 			if (mode === 'swipe') {
 				open = offset < -WIDTH / 2 ? id : open === id ? null : open;
 				swiping = false;
-			} else if (mode === 'tap' && !cancelled) {
-				if (open) open = null;
-				else ontap();
 			}
 		};
 		const up = () => finish(false);
@@ -61,6 +62,12 @@
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerup', up);
 		window.addEventListener('pointercancel', cancel);
+	}
+
+	function click() {
+		if (moved) return;
+		if (open) open = null;
+		else ontap();
 	}
 </script>
 
@@ -73,6 +80,7 @@
 		role="button"
 		tabindex="0"
 		onpointerdown={down}
+		onclick={click}
 		onkeydown={(e) => e.key === 'Enter' && ontap()}
 	>
 		{@render children()}

@@ -5,6 +5,7 @@
 	a sheet for the Rotation, reordered the same way.
 -->
 <script lang="ts">
+	import { flip } from 'svelte/animate';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { dragRow } from './drag.js';
@@ -109,61 +110,65 @@
 		<div bind:this={list}>
 			{#each day.items as item, i (item.id)}
 				{@const ex = exercise(item.exerciseId)}
-				{#if i > 0}
-					<div class="gap">
-						<button
-							class="link"
-							class:on={linkedToNext(day, i - 1)}
-							aria-label={linkedToNext(day, i - 1)
-								? 'Split the Superset here'
-								: 'Superset these two'}
-							onclick={() => toggleLink(day, i - 1)}
-						>
-							<svg
-								viewBox="0 0 24 24"
-								width="14"
-								height="14"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.2"
-								stroke-linecap="round"
-								aria-hidden="true"
+				<div class="item" animate:flip={{ duration: dragging === item.id ? 0 : 200 }}>
+					{#if i > 0}
+						<div class="gap">
+							<button
+								class="link"
+								class:on={linkedToNext(day, i - 1)}
+								aria-label={linkedToNext(day, i - 1)
+									? 'Split the Superset here'
+									: 'Superset these two'}
+								onclick={() => toggleLink(day, i - 1)}
 							>
-								<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path
-									d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"
-								/>
-							</svg>
-						</button>
-					</div>
-				{/if}
-				<SwipeRow
-					id={item.id}
-					bind:open={swiped}
-					ontap={() => edit(i)}
-					ondelete={() => {
-						swiped = null;
-						removePrescription(day, i);
-					}}
-				>
-					<div class="grid row" class:ss={!!item.superset} class:lifted={dragging === item.id}>
-						<span class="letter">{letters[i]}</span>
-						<span class="exname">
-							{ex.name}
-							{#if item.note}<span class="note">{item.note}</span>{/if}
-						</span>
-						<span class="num">{item.sets}</span>
-						<span class="num">{range(item)}</span>
-						<span
-							class="grip"
-							role="button"
-							tabindex="-1"
-							aria-label="Drag to reorder"
-							onpointerdown={(e) => grab(e, i)}
-						>
-							⠿
-						</span>
-					</div>
-				</SwipeRow>
+								<svg
+									viewBox="0 0 24 24"
+									width="14"
+									height="14"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.2"
+									stroke-linecap="round"
+									aria-hidden="true"
+								>
+									<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path
+										d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"
+									/>
+								</svg>
+							</button>
+						</div>
+					{/if}
+					<SwipeRow
+						id={item.id}
+						bind:open={swiped}
+						ontap={() => edit(i)}
+						ondelete={() => {
+							swiped = null;
+							removePrescription(day, i);
+						}}
+					>
+						<div class="grid row" class:ss={!!item.superset} class:lifted={dragging === item.id}>
+							<span class="letter">{letters[i]}</span>
+							<span class="exname">
+								{ex.name}
+								{#if item.note}<span class="note">{item.note}</span>{/if}
+							</span>
+							<span class="num">{item.sets}</span>
+							<span class="num">{range(item)}</span>
+							<span
+								class="grip"
+								role="button"
+								tabindex="-1"
+								aria-label="Drag to reorder"
+								onpointerdown={(e) => grab(e, i)}
+								onclick={(e) => e.stopPropagation()}
+								onkeydown={(e) => e.stopPropagation()}
+							>
+								⠿
+							</span>
+						</div>
+					</SwipeRow>
+				</div>
 			{/each}
 		</div>
 		<button class="addex" onclick={() => openSheet('proto-pick')}>+ Add Exercise</button>
@@ -190,7 +195,12 @@
 		<div class="label">Rotation of {prog.name}</div>
 		<div bind:this={dayList}>
 			{#each prog.days as d, i (d.id)}
-				<div class="dayrow" data-row class:lifted={draggingDay === d.id}>
+				<div
+					class="dayrow"
+					data-row
+					class:lifted={draggingDay === d.id}
+					animate:flip={{ duration: draggingDay === d.id ? 0 : 200 }}
+				>
 					<span class="tn">{i + 1}</span>
 					<input bind:value={d.name} />
 					<button

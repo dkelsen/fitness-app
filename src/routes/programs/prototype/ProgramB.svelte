@@ -11,7 +11,6 @@
 	import ProgramHeader from './ProgramHeader.svelte';
 	import {
 		addDay,
-		addPrescription,
 		exercise,
 		linkedToNext,
 		move,

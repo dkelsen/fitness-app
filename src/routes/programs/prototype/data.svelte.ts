@@ -266,7 +266,7 @@ export const VARIANTS = ['A', 'B', 'C'] as const;
 export const VARIANT_NAMES: Record<string, string> = {
 	A: 'Drill down + edit sheet',
 	B: 'One page, all inline',
-	C: 'Plan grid + keypad'
+	C: 'Tabs + plan grid + edit sheet'
 };
 
 export function variant(): string {

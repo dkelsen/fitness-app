@@ -9,7 +9,6 @@
 	import PrototypeSwitcher from '#lib/components/PrototypeSwitcher.svelte';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import {
-		addPrescription,
 		exercise,
 		labels,
 		linkedToNext,

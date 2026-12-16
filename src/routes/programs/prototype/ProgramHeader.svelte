@@ -1,9 +1,9 @@
 <!--
 	PROTOTYPE (issue #12), shared by every variant: the Program's name, the running-Cycle
-	note, Workout Days per week, and a preview of the first Cycle Weeks.
+	note and Workout Days per week.
 -->
 <script lang="ts">
-	import { locked, shapeChange, store, weeks, type Program } from './data.svelte.js';
+	import { locked, shapeChange, store, type Program } from './data.svelte.js';
 
 	let { prog }: { prog: Program } = $props();
 	const isLocked = $derived(locked(prog));
@@ -37,11 +37,6 @@
 			+
 		</button>
 	</span>
-</div>
-<div class="weeks">
-	{#each weeks(prog) as week, w (w)}
-		<div><span class="wk">W{w + 1}</span>{week.join(' · ')}</div>
-	{/each}
 </div>
 
 <button class="proto-toggle" onclick={() => (store.cycleProgramId = isLocked ? null : prog.id)}>
@@ -94,17 +89,6 @@
 	}
 	.dim button {
 		color: var(--dim);
-	}
-	.weeks {
-		font: 12px/1.7 var(--font-num);
-		color: var(--muted);
-		padding-bottom: 12px;
-		border-bottom: 1px solid var(--line);
-		margin-bottom: 20px;
-	}
-	.wk {
-		color: var(--dim);
-		margin-right: 8px;
 	}
 	.proto-toggle {
 		position: fixed;

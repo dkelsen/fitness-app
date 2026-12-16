@@ -38,6 +38,7 @@
 			</span>
 		</a>
 	{/each}
+	<button class="row new" onclick={create}>+ New Program</button>
 	{#if archived.length}
 		<div class="label arch">Archived</div>
 		{#each archived as prog (prog.id)}
@@ -49,9 +50,6 @@
 		{/each}
 	{/if}
 </main>
-<div class="dock">
-	<button class="new" onclick={create}>+ New Program</button>
-</div>
 
 <PrototypeSwitcher variants={VARIANTS} names={VARIANT_NAMES} />
 
@@ -88,18 +86,12 @@
 	.arch {
 		margin-top: 28px;
 	}
-	.dock {
-		position: sticky;
-		bottom: 0;
-		padding: 12px 20px;
-		background: var(--bg);
-	}
 	.new {
 		width: 100%;
-		padding: 14px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		text-align: left;
+		border-top: 1px solid var(--line);
+		font-size: 17px;
+		font-weight: 500;
 		color: var(--accent);
+		text-align: left;
 	}
 </style>

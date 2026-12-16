@@ -5,7 +5,8 @@ import fc from 'fast-check';
 import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
-import { openStore, type RecordType, type Store } from './store.js';
+import { formatClock } from './clock.js';
+import { openStore, type ClockOf, type RecordType, type Store } from './store.js';
 import { newId } from './uuid.js';
 
 const BENCH = '0193b3a0-0000-7000-8000-00000000b001';
@@ -152,5 +153,104 @@ describe('registering starting records', () => {
 		await expect(
 			openStore({ indexedDB: new IDBFactory(), IDBKeyRange, recordTypes: [broken] })
 		).rejects.toThrow('Starting record ' + BENCH + ' of lift has an unknown field deleted');
+	});
+});
+
+describe('engine properties of starting records, undelete and the clocks rules get', () => {
+	const ADDED = '0193b3a0-0000-7000-8000-00000000b003';
+	const IDS = [BENCH, PLANK, ADDED];
+	const FIELDS = ['name', 'timed', 'deleted'];
+	const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
+
+	const step = fc.oneof(
+		fc.record({
+			kind: fc.constant('write' as const),
+			id: fc.constantFrom(...IDS),
+			field: fc.constantFrom('name', 'timed'),
+			value: fc.constantFrom('A', 'B', true, false)
+		}),
+		fc.record({ kind: fc.constant('remove' as const), id: fc.constantFrom(...IDS) }),
+		fc.record({ kind: fc.constant('undelete' as const), id: fc.constantFrom(...IDS) }),
+		fc.record({ kind: fc.constant('rebuild' as const) })
+	);
+
+	/** A Device whose safety rule keeps the `clockOf` of its last read. */
+	async function device(indexedDB: IDBFactory, appVersion: string) {
+		const seen: { clockOf?: ClockOf } = {};
+		const store = await openStore({
+			indexedDB,
+			IDBKeyRange,
+			recordTypes: [lift],
+			// Every write has the earliest wall clock: the counter and device id still beat a starting value.
+			now: () => 0,
+			fetch: () => Promise.reject(new Error('offline')),
+			appVersion,
+			safetyRules: {
+				lift: (records, clockOf) => {
+					seen.clockOf = clockOf;
+					return records;
+				}
+			}
+		});
+		return { store, seen };
+	}
+
+	it('show the latest write of each field, starting values for the rest, through rebuilds', async () => {
+		await fc.assert(
+			fc.asyncProperty(fc.array(step, { maxLength: 12 }), async (steps) => {
+				const indexedDB = new IDBFactory();
+				let version = 0;
+				let { store, seen } = await device(indexedDB, 'v0');
+				// What the Device should show, worked out from the steps alone.
+				const fields = new Map<string, Record<string, unknown>>(
+					lift.starting!.map((record) => [record.id, { ...record.fields }])
+				);
+				// For each record and field, the step that last wrote it.
+				const lastWrite = new Map<string, number>();
+				for (const [i, s] of steps.entries()) {
+					if (s.kind === 'rebuild') {
+						store.close();
+						version += 1;
+						({ store, seen } = await device(indexedDB, `v${version}`));
+						continue;
+					}
+					const written =
+						s.kind === 'write' ? { [s.field]: s.value } : { deleted: s.kind === 'remove' };
+					if (s.kind === 'remove') await store.remove('lift', s.id);
+					else await store.write('lift', s.id, written);
+					fields.set(s.id, { ...fields.get(s.id), ...written });
+					for (const field of Object.keys(written)) lastWrite.set(`${s.id} ${field}`, i);
+				}
+
+				const expected = [...fields]
+					.filter(([, values]) => values.deleted !== true)
+					// An undeleted record shows its `deleted = false`.
+					.map(([id, values]) => ({ id, ...values }))
+					.sort((a, b) => a.id.localeCompare(b.id));
+				expect(await store.read('lift')).toEqual(expected);
+
+				// The clocks the rule gets: the starting clock for a starting value, none for a
+				// field nothing set, and for written fields, later clocks for later writes.
+				const clockOf = seen.clockOf!;
+				const written: [number, string][] = [];
+				for (const id of IDS) {
+					for (const field of FIELDS) {
+						const step = lastWrite.get(`${id} ${field}`);
+						const clock = clockOf(id, field);
+						const starting = lift.starting!.find((record) => record.id === id);
+						if (step !== undefined) {
+							expect(clock! > STARTING_CLOCK).toBe(true);
+							written.push([step, clock!]);
+						} else if (starting && field in starting.fields) {
+							expect(clock).toBe(STARTING_CLOCK);
+						} else expect(clock).toBeUndefined();
+					}
+				}
+				const byStep = [...written].sort((a, b) => a[0] - b[0]).map(([, clock]) => clock);
+				expect(byStep).toEqual([...byStep].sort());
+				store.close();
+			}),
+			{ numRuns: 40 }
+		);
 	});
 });

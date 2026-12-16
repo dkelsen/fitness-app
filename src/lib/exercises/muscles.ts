@@ -67,6 +67,11 @@ const NAMES: Record<MuscleKey, string> = {
 	obliques: 'Obliques'
 };
 
+/** The Muscles of the Muscle Group `group`, in order. */
+export function musclesOf(group: MuscleGroupName): readonly MuscleKey[] {
+	return MUSCLE_GROUPS.find((candidate) => candidate.name === group)?.muscles ?? [];
+}
+
 /** Every Muscle, in Muscle Group order. */
 export const MUSCLES: readonly MuscleKey[] = MUSCLE_GROUPS.flatMap((group) => group.muscles);
 

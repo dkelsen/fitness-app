@@ -6,6 +6,7 @@ import {
 	archivedExercises,
 	byPrimaryMuscle,
 	countByMuscleGroup,
+	exerciseCount,
 	isStarterId
 } from './browse.js';
 import type { Exercise } from './exercises.js';
@@ -153,5 +154,16 @@ describe('archivedExercises', () => {
 	it('holds nothing when no Exercise is Archived, so the index leaves it out', () => {
 		expect(archivedExercises([])).toEqual([]);
 		expect(archivedExercises([exercise('Cable Fly', 'chest')])).toEqual([]);
+	});
+});
+
+describe('exerciseCount', () => {
+	it.each([
+		[0, '0 Exercises'],
+		[1, '1 Exercise'],
+		[2, '2 Exercises'],
+		[125, '125 Exercises']
+	])('writes %i as "%s"', (n, text) => {
+		expect(exerciseCount(n)).toBe(text);
 	});
 });

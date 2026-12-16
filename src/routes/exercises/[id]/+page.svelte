@@ -36,13 +36,14 @@
 	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
 
 	async function startEditing(id: string) {
-		loggedAsFixed = await (await deviceExercises()).hasLoggedSets(id);
+		if (!library) return;
+		loggedAsFixed = await library.hasLoggedSets(id);
 		await openSheet('exercise-edit');
 	}
 
 	async function save(id: string, draft: ExerciseDraft) {
-		const result = await (await deviceExercises()).edit(id, draft);
-		if (result.ok) await closeSheet();
+		const result = await library?.edit(id, draft);
+		if (result?.ok) await closeSheet();
 	}
 </script>
 
@@ -55,10 +56,10 @@
 		</div>
 		<h1 class="title">{exercise.name}</h1>
 		<dl>
-			<dt class="label">Primary muscle</dt>
+			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			{#if exercise.secondaryMuscles.length}
-				<dt class="label">Secondary muscle(s)</dt>
+				<dt class="label">Secondary Muscle(s)</dt>
 				<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ')}</dd>
 			{/if}
 			<dt class="label">Logged as</dt>

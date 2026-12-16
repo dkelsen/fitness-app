@@ -2,7 +2,7 @@
 // pages and the All Exercises, Added by you and Archived lists. Each takes the shown
 // Exercises, as `list` or `live` give them. All but Archived leave Archived ones out.
 import type { Exercise } from './exercises.js';
-import { MUSCLE_GROUPS, type MuscleGroupName, type MuscleKey } from './muscles.js';
+import { MUSCLE_GROUPS, musclesOf, type MuscleGroupName, type MuscleKey } from './muscles.js';
 import { STARTER_EXERCISES } from './starters.js';
 
 const starterIds = new Set(STARTER_EXERCISES.map((starter) => starter.id));
@@ -17,6 +17,11 @@ export function isStarterId(id: string): boolean {
 
 const notArchived = (exercises: readonly Exercise[]) =>
 	exercises.filter((exercise) => !exercise.archived);
+
+/** A count of Exercises as pages write it: "1 Exercise", "2 Exercises". */
+export function exerciseCount(n: number): string {
+	return `${n} Exercise${n === 1 ? '' : 's'}`;
+}
 
 /** All Exercises: every Exercise that is not Archived, in the order given. */
 export function allExercises(exercises: readonly Exercise[]): Exercise[] {
@@ -56,8 +61,7 @@ export function byPrimaryMuscle(
 	group: MuscleGroupName
 ): [MuscleKey, Exercise[]][] {
 	const shown = notArchived(exercises);
-	return MUSCLE_GROUPS.filter((candidate) => candidate.name === group)
-		.flatMap((candidate) => candidate.muscles)
+	return musclesOf(group)
 		.map((muscle): [MuscleKey, Exercise[]] => [
 			muscle,
 			shown.filter((exercise) => exercise.primaryMuscle === muscle)

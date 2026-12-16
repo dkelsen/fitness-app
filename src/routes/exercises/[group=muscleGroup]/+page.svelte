@@ -5,7 +5,7 @@
 	import type { Readable } from 'svelte/store';
 	import { deviceExercises } from '#lib/device-store.js';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
-	import { byPrimaryMuscle, countByMuscleGroup } from '#lib/exercises/browse.js';
+	import { byPrimaryMuscle, countByMuscleGroup, exerciseCount } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { muscleGroupOfSlug, muscleName } from '#lib/exercises/muscles.js';
 
@@ -24,7 +24,7 @@
 	<div class="label">Muscle Group</div>
 	<h1 class="title">{group}</h1>
 	{#if $all && group}
-		<p class="lead">{count} Exercise{count === 1 ? '' : 's'}</p>
+		<p class="lead">{exerciseCount(count)}</p>
 		{#each byPrimaryMuscle($all, group) as [muscle, list] (muscle)}
 			<section aria-label={muscleName(muscle)}>
 				<div class="label sec">{muscleName(muscle)} · {list.length}</div>

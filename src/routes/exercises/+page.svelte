@@ -17,7 +17,8 @@
 		addedByYou,
 		allExercises,
 		archivedExercises,
-		countByMuscleGroup
+		countByMuscleGroup,
+		exerciseCount
 	} from '#lib/exercises/browse.js';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
 	import {
@@ -48,7 +49,6 @@
 	const hits = $derived(results.found);
 	const archivedHits = $derived(results.archived);
 	const exists = $derived(!!q && !!sameName(q, exercises));
-	const plural = (n: number) => `${n} Exercise${n === 1 ? '' : 's'}`;
 
 	function startAdding() {
 		draftName = q;
@@ -84,7 +84,7 @@
 				{#each archivedHits as exercise (exercise.id)}<ExerciseRow {exercise} dim />{/each}
 			{/if}
 		{:else if $all}
-			<div class="label">{plural(shown.length)}</div>
+			<div class="label">{exerciseCount(shown.length)}</div>
 			<div class="big">
 				{#each MUSCLE_GROUPS as group (group.name)}
 					<a

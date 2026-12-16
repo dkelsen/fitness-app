@@ -7,7 +7,8 @@ import {
 	muscleGroupOf,
 	muscleGroupOfSlug,
 	muscleGroupSlug,
-	muscleName
+	muscleName,
+	musclesOf
 } from './muscles.js';
 
 describe('the Muscle list', () => {
@@ -78,4 +79,11 @@ describe('Muscle Group slugs', () => {
 			expect(muscleGroupOfSlug(slug)).toBeUndefined();
 		}
 	);
+});
+
+describe('musclesOf', () => {
+	it('gives the Muscles of a Muscle Group, in order', () => {
+		expect(musclesOf('Shoulders')).toEqual(['front-delts', 'side-delts', 'rear-delts']);
+		expect(musclesOf('Core')).toEqual(['abs', 'obliques']);
+	});
 });

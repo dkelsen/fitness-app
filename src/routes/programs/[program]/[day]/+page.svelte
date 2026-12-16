@@ -72,7 +72,7 @@
 	</div>
 
 	{#if openSheetName() === 'proto-pick'}
-		<ExercisePicker dayName={day.name} onpick={(id) => addPrescription(day, id)} />
+		<ExercisePicker {day} />
 	{/if}
 	{#if openSheetName() === 'proto-presc' && day.items[editing]}
 		<PrescriptionSheet {day} index={editing} onmove={(i) => (editing = i)} />

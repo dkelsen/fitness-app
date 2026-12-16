@@ -109,7 +109,7 @@
 
 {#if openSheetName() === 'proto-pick' && pickingFor}
 	{@const day = pickingFor}
-	<ExercisePicker dayName={day.name} onpick={(id) => addPrescription(day, id)} />
+	<ExercisePicker {day} />
 {/if}
 
 <style>

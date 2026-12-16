@@ -189,7 +189,7 @@
 {/if}
 
 {#if openSheetName() === 'proto-pick' && day}
-	<ExercisePicker dayName={day.name} onpick={(id) => addPrescription(day, id)} />
+	<ExercisePicker {day} />
 {/if}
 
 {#if openSheetName() === 'proto-days'}

@@ -1,47 +1,65 @@
 <!--
 	PROTOTYPE (issue #12): pick an Exercise for a new Prescription. Search the real starter
 	list; Archived Exercises are never offered. Picking keeps the sheet open, so you can add
-	several in a row; Done closes it.
+	several in a row; tap a picked Exercise again to take it back out. Done closes it.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { exercises } from './data.svelte.js';
+	import {
+		exercises,
+		addPrescription,
+		removePrescription,
+		type WorkoutDay
+	} from './data.svelte.js';
 
-	let { onpick, dayName }: { onpick: (id: string) => void; dayName: string } = $props();
+	let { day }: { day: WorkoutDay } = $props();
 
 	let query = $state('');
-	let added = $state<string[]>([]);
+	// Exercise id → id of the Prescription this sheet added for it.
+	let added = $state<Record<string, string>>({});
+	const count = $derived(Object.keys(added).length);
 	const found = $derived(
 		query.trim()
 			? exercises.filter((e) => e.name.toLowerCase().includes(query.trim().toLowerCase()))
 			: exercises
 	);
 
-	function pick(id: string) {
-		onpick(id);
-		added.push(id);
+	function toggle(id: string) {
+		const prescriptionId = added[id];
+		if (prescriptionId) {
+			const i = day.items.findIndex((p) => p.id === prescriptionId);
+			if (i >= 0) removePrescription(day, i);
+			delete added[id];
+		} else {
+			added[id] = addPrescription(day, id).id;
+		}
 	}
 </script>
 
 <Sheet label="Add Exercises">
 	<div class="head">
 		<div>
-			<div class="label">Add to {dayName}</div>
+			<div class="label">Add to {day.name}</div>
 			<h2>Exercises</h2>
 		</div>
 		<button class="done" onclick={() => closeSheet()}>
-			Done{added.length ? ` · ${added.length} added` : ''}
+			Done{count ? ` · ${count} added` : ''}
 		</button>
 	</div>
 	<!-- svelte-ignore a11y_autofocus -->
 	<input placeholder="Search…" bind:value={query} autofocus />
 	<div class="list">
 		{#each found.slice(0, 80) as e (e.id)}
-			<button class="row" onclick={() => pick(e.id)}>
+			<button
+				class="row"
+				class:on={added[e.id]}
+				aria-pressed={!!added[e.id]}
+				onclick={() => toggle(e.id)}
+			>
 				<span class="name">{e.name}</span>
 				<span class="side">
-					{#if added.includes(e.id)}<span class="ok">✓ ADDED</span>{/if}
+					{#if added[e.id]}<span class="ok">✓ ADDED</span>{/if}
 					{#if e.timed}<span class="tag">TIMED</span>{/if}
 					{e.muscle}
 				</span>
@@ -98,6 +116,9 @@
 	}
 	.name {
 		font-weight: 500;
+	}
+	.row.on .name {
+		color: var(--accent);
 	}
 	.side {
 		flex: none;

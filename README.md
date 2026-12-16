@@ -58,7 +58,8 @@ Nothing deploys to production unless every CI check passes. A staging deploy doe
 The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
 
 - **The human merges.** The agent can't run `gh pr merge` or push to `main`.
-- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. It must also ask before it edits a migration in `drizzle/`. When it asks, look at the diff closely.
+- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. When it asks, look at the diff closely.
+- **The human makes the migrations.** The agent can't edit `drizzle/` or run Drizzle Kit. While a PR is in progress, the tests build their database straight from `src/lib/server/db/schema.ts`, and only `migrations.test.ts` fails ("every table in the schema has a migration"). After you approve the schema, you generate the migration as the last commit of the PR.
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Decisions and agent instructions need your OK.** Before the agent commits `GLOSSARY.md`, an ADR, `AGENTS.md`, `CLAUDE.md`, a skill or `.claude/settings.json`, Claude Code asks you (`scripts/agent-commit-guard.sh`). Approve only text you have seen.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
@@ -81,7 +82,7 @@ The checks above can't tell if the code does the right thing. They can only tell
 2. **The test names.** In each PR, read the names of the new tests. Together, they must describe the behaviour in the spec. You don't need to read the code if the tests are right and the mutation score is good.
 3. **The risky areas, line by line.** A bug here can lose data:
    - sync and conflict rules,
-   - database migrations (`drizzle/`; the agent must ask before it edits them),
+   - the database schema (`src/lib/server/db/schema.ts`), before you generate its migration,
    - sign-in and the allow-list,
    - backup and restore.
 4. **The app itself.** Use the feature on your phone before you merge.

@@ -42,9 +42,9 @@ _Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/
 
 One exception: the secondary Muscles of an Exercise are one field. A later change replaces the whole set, with no merging, which keeps the logic simple. The cost is small: the set is picked as one choice, so two devices rarely change it offline at the same time, and a lost edit is easy to see and fix.
 
-## Starting records
-
 _Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51):_
+
+## Starting records
 
 Some records come with the app, such as the starter Exercises. They have fixed ids, the same on every device, and they are never written to the log. A device treats each field of a starting record as if a change with the lowest possible clock had set it. So any real change wins over a starting value, and an edit, archive or delete of a starting record is a normal change. A device adds the starting records again each time it rebuilds its data from the log.
 

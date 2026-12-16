@@ -30,7 +30,7 @@ export type Sheet =
 	| 'proto-pick'
 	| 'proto-presc'
 	| 'proto-msg'
-	| 'proto-days';
+	| 'proto-days' | 'proto-confirm';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

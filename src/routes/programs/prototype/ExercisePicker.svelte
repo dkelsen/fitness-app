@@ -1,29 +1,49 @@
 <!--
-	PROTOTYPE (issue #12): pick an Exercise for a new Prescription. Search the real starter
-	list; Archived Exercises are never offered. Picking keeps the sheet open, so you can add
-	several in a row; tap a picked Exercise again to take it back out. Done closes it.
+	PROTOTYPE (issue #12): pick Exercises for a Workout Day. Two ways in:
+	- You know it: type "squat" or "bench". Results are grouped by equipment (Barbell,
+	  Dumbbell, Machine…), and the chips narrow to one, so "Dumbbell Incline" is easy to spot.
+	- You browse: with no search, pick a Muscle Group like on the Exercises page, then the
+	  same equipment groups and chips.
+	Tap to add, tap again to take it back out. Every word of the search must appear, in any
+	order ("incline dumbbell" finds "Dumbbell Incline Bench Press").
+	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
+	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import {
+		EQUIPMENT,
 		exercises,
 		addPrescription,
 		removePrescription,
+		type ProtoExercise,
 		type WorkoutDay
 	} from './data.svelte.js';
 
 	let { day }: { day: WorkoutDay } = $props();
 
 	let query = $state('');
+	let group = $state<MuscleGroupName | null>(null);
+	let only = $state<string | null>(null);
 	// Exercise id → id of the Prescription this sheet added for it.
 	let added = $state<Record<string, string>>({});
 	const count = $derived(Object.keys(added).length);
+
+	const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+	const browsing = $derived(!words.length && !group);
 	const found = $derived(
-		query.trim()
-			? exercises.filter((e) => e.name.toLowerCase().includes(query.trim().toLowerCase()))
-			: exercises
+		exercises.filter(
+			(e) => (!group || e.group === group) && words.every((w) => e.name.toLowerCase().includes(w))
+		)
 	);
+	const byEquipment = $derived(
+		EQUIPMENT.map((name) => ({
+			name,
+			items: found.filter((e) => e.equipment === name).sort((a, b) => a.name.localeCompare(b.name))
+		})).filter((g) => g.items.length)
+	);
+	const shown = $derived(only ? byEquipment.filter((g) => g.name === only) : byEquipment);
 
 	function toggle(id: string) {
 		const prescriptionId = added[id];
@@ -35,38 +55,89 @@
 			added[id] = addPrescription(day, id).id;
 		}
 	}
+
+	/** The name with the searched words in bold. */
+	function marked(e: ProtoExercise): { text: string; hit: boolean }[] {
+		if (!words.length) return [{ text: e.name, hit: false }];
+		const re = new RegExp(
+			`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+			'gi'
+		);
+		return e.name
+			.split(re)
+			.filter(Boolean)
+			.map((text) => ({ text, hit: words.includes(text.toLowerCase()) }));
+	}
 </script>
 
 <Sheet label="Add Exercises">
 	<div class="head">
 		<div>
 			<div class="label">Add to {day.name}</div>
-			<h2>Exercises</h2>
+			<h2>
+				{#if group && !words.length}
+					<button class="back" onclick={() => ((group = null), (only = null))}>‹</button>
+				{/if}
+				{group ?? 'Exercises'}
+			</h2>
 		</div>
 		<button class="done" onclick={() => closeSheet()}>
-			Done{count ? ` · ${count} added` : ''}
+			Done{count ? ` · ${count}` : ''}
 		</button>
 	</div>
-	<!-- svelte-ignore a11y_autofocus -->
-	<input placeholder="Search…" bind:value={query} autofocus />
-	<div class="list">
-		{#each found.slice(0, 80) as e (e.id)}
-			<button
-				class="row"
-				class:on={added[e.id]}
-				aria-pressed={!!added[e.id]}
-				onclick={() => toggle(e.id)}
-			>
-				<span class="name">{e.name}</span>
-				<span class="side">
-					{#if added[e.id]}<span class="ok">✓ ADDED</span>{/if}
-					{#if e.timed}<span class="tag">TIMED</span>{/if}
-					{e.muscle}
-				</span>
-			</button>
-		{/each}
-		{#if !found.length}
-			<p class="none">No match. (Adding a new Exercise from here: same sheet as the library.)</p>
+	<input
+		type="search"
+		placeholder={group ? `Search ${group}…` : 'Search, e.g. squat or incline bench'}
+		bind:value={query}
+		oninput={() => (only = null)}
+	/>
+
+	<div class="list" class:searching={words.length > 0} data-scroll>
+		{#if browsing}
+			{#each MUSCLE_GROUPS as g (g.name)}
+				<button class="grp" onclick={() => (group = g.name)}>
+					{g.name}<span class="n">{exercises.filter((e) => e.group === g.name).length}</span>
+				</button>
+			{/each}
+		{:else}
+			{#if byEquipment.length > 1}
+				<div class="chips">
+					<button class:on={!only} onclick={() => (only = null)}>All {found.length}</button>
+					{#each byEquipment as g (g.name)}
+						<button
+							class:on={only === g.name}
+							onclick={() => (only = only === g.name ? null : g.name)}
+						>
+							{g.name}
+							{g.items.length}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			{#each shown as g (g.name)}
+				<div class="label eq">{g.name}</div>
+				{#each g.items as e (e.id)}
+					<button
+						class="row"
+						class:on={!!added[e.id]}
+						aria-pressed={!!added[e.id]}
+						onclick={() => toggle(e.id)}
+					>
+						<span class="name">
+							{#each marked(e) as part, k (k)}{#if part.hit}<b>
+										{part.text}
+									</b>{:else}{part.text}{/if}{/each}
+						</span>
+						<span class="side">
+							{#if e.timed}<span class="tag">TIMED</span>{/if}
+							{#if added[e.id]}<span class="ok">✓</span>{:else}<span class="plus">+</span>{/if}
+						</span>
+					</button>
+				{/each}
+			{/each}
+			{#if !found.length}
+				<p class="none">No match. (Adding a new Exercise from here: same sheet as the library.)</p>
+			{/if}
 		{/if}
 	</div>
 </Sheet>
@@ -81,13 +152,20 @@
 	h2 {
 		margin: 2px 0 0;
 		font-size: 22px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.back {
+		font-size: 26px;
+		line-height: 1;
+		color: var(--muted);
+		padding: 0 6px 0 0;
 	}
 	.done {
-		background: var(--accent);
-		color: var(--accent-ink);
-		border-radius: var(--radius);
-		padding: 10px 14px;
+		color: var(--accent);
 		font-weight: 600;
+		padding: 8px 0 8px 12px;
 	}
 	input {
 		width: 100%;
@@ -96,41 +174,99 @@
 		border: 1px solid var(--line);
 		background: var(--surface);
 		color: var(--ink);
-		font: inherit;
+		font: 16px var(--font-ui);
 	}
 	.list {
-		max-height: 55dvh;
+		height: 58dvh;
 		overflow-y: auto;
 		margin-top: 8px;
+	}
+	.grp {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		width: 100%;
+		padding: 14px 0;
+		font-size: 22px;
+		font-weight: 600;
+		text-align: left;
+	}
+	.grp + .grp {
+		border-top: 1px solid var(--line);
+	}
+	.n {
+		font: 13px var(--font-num);
+		color: var(--muted);
+	}
+	.chips {
+		display: flex;
+		gap: 6px;
+		overflow-x: auto;
+		padding: 4px 0 8px;
+		position: sticky;
+		top: 0;
+		background: var(--raised);
+		z-index: 1;
+	}
+	.chips button {
+		flex: none;
+		padding: 6px 10px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.chips button.on {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
+	}
+	.eq {
+		margin-top: 12px;
 	}
 	.row {
 		display: flex;
 		justify-content: space-between;
+		align-items: center;
 		gap: 12px;
 		width: 100%;
-		padding: 12px 0;
+		padding: 11px 0;
 		text-align: left;
+		border-bottom: 1px solid var(--line);
 	}
-	.row + .row {
-		border-top: 1px solid var(--line);
+	.searching .name {
+		color: var(--muted);
 	}
-	.name {
-		font-weight: 500;
+	.name b {
+		color: var(--ink);
+		font-weight: 600;
 	}
-	.row.on .name {
+	.row.on .name,
+	.row.on .name b {
 		color: var(--accent);
 	}
 	.side {
 		flex: none;
+		display: flex;
+		gap: 8px;
+		align-items: center;
 		font: 11px var(--font-num);
 		color: var(--muted);
-		text-transform: uppercase;
-		display: flex;
-		gap: 6px;
-		align-items: center;
+	}
+	.plus,
+	.ok {
+		width: 26px;
+		height: 26px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		border: 1px solid var(--line);
+		font-size: 16px;
 	}
 	.ok {
-		color: var(--accent);
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
 	}
 	.tag {
 		border: 1px solid var(--line);

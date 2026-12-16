@@ -7,6 +7,8 @@
 	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import MessageSheet from '#lib/components/MessageSheet.svelte';
+	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import LockMessage from './prototype/LockMessage.svelte';
 	import SwipeRow from './prototype/SwipeRow.svelte';
 	import {
@@ -23,6 +25,15 @@
 	const href = (id: string) => resolve('/programs') + '/' + id;
 
 	let swiped = $state<string | null>(null);
+	let deleting = $state<Program | null>(null);
+
+	/** Archive needs no question (it can be undone); Delete asks first. */
+	function remove(prog: Program) {
+		swiped = null;
+		if (prog.used || store.cycleProgramId === prog.id) return removeProgram(prog);
+		deleting = prog;
+		void openSheet('proto-confirm');
+	}
 
 	function open(prog: Program) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
@@ -51,13 +62,7 @@
 					>
 						Duplicate
 					</button>
-					<button
-						class="act del"
-						onclick={() => {
-							swiped = null;
-							removeProgram(prog);
-						}}
-					>
+					<button class="act del" onclick={() => remove(prog)}>
 						{prog.used ? 'Archive' : 'Delete'}
 					</button>
 				{/snippet}
@@ -91,6 +96,25 @@
 </main>
 
 <LockMessage />
+{#if openSheetName() === 'proto-confirm' && deleting}
+	{@const prog = deleting}
+	<MessageSheet
+		title="Delete {prog.name}?"
+		text="Its {prog.days
+			.length} Workout Days and their Exercises go with it. No Cycle has run it, so no history is lost."
+	>
+		<button class="btn" onclick={() => closeSheet()}>Cancel</button>
+		<button
+			class="btn danger"
+			onclick={() => {
+				removeProgram(prog);
+				void closeSheet();
+			}}
+		>
+			Delete
+		</button>
+	</MessageSheet>
+{/if}
 
 <style>
 	main {
@@ -106,6 +130,17 @@
 	.item + .item,
 	.row.dim + .row.dim {
 		border-top: 1px solid var(--line);
+	}
+	.btn {
+		padding: 12px 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+	}
+	.btn.danger {
+		background: var(--danger);
+		border-color: var(--danger);
+		color: var(--ink);
+		font-weight: 600;
 	}
 	.hint {
 		font-size: 12px;

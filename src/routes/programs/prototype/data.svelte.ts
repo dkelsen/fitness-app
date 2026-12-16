@@ -1,19 +1,57 @@
+import { page } from '$app/state';
 // PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
 // A reload resets everything. Exercises come from the real starter list.
 import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
-import { muscleName, type MuscleKey } from '#lib/exercises/muscles.js';
+import {
+	muscleGroupOf,
+	muscleName,
+	type MuscleGroupName,
+	type MuscleKey
+} from '#lib/exercises/muscles.js';
 
 export interface ProtoExercise {
 	id: string;
 	name: string;
 	muscle: string;
+	group: MuscleGroupName;
+	/** PROTOTYPE: guessed from the name. A real version needs an Equipment field. */
+	equipment: string;
 	timed: boolean;
+}
+
+export const EQUIPMENT = [
+	'Barbell',
+	'Dumbbell',
+	'Machine',
+	'Smith machine',
+	'Cable',
+	'Bodyweight',
+	'Band',
+	'Other'
+] as const;
+
+function equipmentOf(name: string): string {
+	const rules: [RegExp, string][] = [
+		[/Smith/, 'Smith machine'],
+		[/Barbell|EZ-Bar|T-Bar|Trap Bar|Zercher|Landmine/, 'Barbell'],
+		[/Dumbbell|Goblet/, 'Dumbbell'],
+		[/Cable|Pulldown|Face Pull/, 'Cable'],
+		[
+			/Machine|Hack|Leg Press|Pec Deck|Leg Extension|Leg Curl|Hip Abduction|Hip Adduction/,
+			'Machine'
+		],
+		[/Band/, 'Band'],
+		[/Kettlebell|Plate|Stability Ball|Weighted|Ring|Sled|Medicine/, 'Other']
+	];
+	return rules.find(([re]) => re.test(name))?.[1] ?? 'Bodyweight';
 }
 
 export const exercises: ProtoExercise[] = STARTER_EXERCISES.map((record) => ({
 	id: record.id,
 	name: record.fields.name as string,
 	muscle: muscleName(record.fields.primaryMuscle as MuscleKey),
+	group: muscleGroupOf(record.fields.primaryMuscle as MuscleKey),
+	equipment: equipmentOf(record.fields.name as string),
 	timed: record.fields.timed as boolean
 }));
 
@@ -126,6 +164,21 @@ export const store = $state({
 				},
 				{ id: 'lower', name: 'Lower', items: [p('Barbell Squat', 3, 5, 8)] }
 			]
+		},
+		{
+			id: 'seven',
+			name: 'Seven Day Split',
+			perWeek: 7,
+			perWeekSet: true,
+			used: false,
+			archived: false,
+			days: ['Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Upper Body', 'Conditioning'].map(
+				(name, i) => ({
+					id: `d${i}`,
+					name,
+					items: [p('Push-Up', 3, 10, 15), p('Plank', 3, 30, 60)]
+				})
+			)
 		}
 	] as Program[],
 	/** The Program the running Cycle follows, if any. */
@@ -321,4 +374,18 @@ export function removeProgram(prog: Program) {
 	}
 	if (prog.used) prog.archived = true;
 	else store.programs.splice(store.programs.indexOf(prog), 1);
+}
+
+// ---------- variants: three looks for the Program page's top ----------
+
+export const VARIANTS = ['A', 'B', 'C'] as const;
+export const VARIANT_NAMES: Record<string, string> = {
+	A: 'Scrolling tabs',
+	B: 'Numbered strip',
+	C: 'Wrapping chips'
+};
+
+export function variant(): string {
+	const v = page.url.searchParams.get('variant');
+	return v && VARIANTS.includes(v as never) ? v : 'A';
 }

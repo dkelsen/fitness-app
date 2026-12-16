@@ -1,14 +1,16 @@
 <!--
-	PROTOTYPE (issue #12), the Program builder: Workout Day tabs over a compact grid like a
-	printed plan (A, B1, B2…). Tap a row to edit it in a sheet. Drag ⠿ to reorder, swipe a
-	row left to delete it, tap the link icon between two rows to join or split a Superset. "Days…" opens
-	a sheet for the Rotation, reordered the same way.
+	PROTOTYPE (issue #12), the Program builder: the Workout Days on top (DayBar, three looks),
+	then the picked day as a compact grid like a printed plan (A, B1, B2…). Tap a row to edit
+	it in a sheet. Drag ⠿ to reorder, swipe a row left to delete it, tap the link icon between
+	two rows to join or split a Superset. "Edit" opens a sheet to rename, reorder and delete
+	Workout Days; deleting one asks first.
 -->
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import Sheet from '#lib/components/Sheet.svelte';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { dragRow } from './drag.js';
+	import DayBar from './DayBar.svelte';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import PrescriptionSheet from './PrescriptionSheet.svelte';
 	import LockMessage from './LockMessage.svelte';
@@ -33,6 +35,7 @@
 	let { prog }: { prog: Program } = $props();
 
 	let tab = $state(0);
+	let confirming = $state<string | null>(null);
 	const day = $derived(prog.days[Math.min(tab, prog.days.length - 1)]);
 	const letters = $derived(day ? labels(day) : []);
 
@@ -93,14 +96,7 @@
 <main>
 	<ProgramHeader {prog} />
 
-	<div class="tabs">
-		{#each prog.days as d, i (d.id)}
-			<button class:on={i === tab} onclick={() => (tab = i)}>
-				<span class="tn">{i + 1}</span>{d.name}
-			</button>
-		{/each}
-		<button class="more" onclick={() => openSheet('proto-days')}>Days…</button>
-	</div>
+	<DayBar {prog} bind:tab onedit={() => openSheet('proto-days')} />
 
 	{#if day}
 		<div class="grid head">
@@ -192,7 +188,7 @@
 
 {#if openSheetName() === 'proto-days'}
 	<Sheet label="Workout Days">
-		<div class="label">Rotation of {prog.name}</div>
+		<div class="label">Workout Days of {prog.name}</div>
 		<div bind:this={dayList}>
 			{#each prog.days as d, i (d.id)}
 				<div
@@ -201,31 +197,45 @@
 					class:lifted={draggingDay === d.id}
 					animate:flip={{ duration: draggingDay === d.id ? 0 : 200 }}
 				>
-					<span class="tn">{i + 1}</span>
-					<input bind:value={d.name} />
-					<button
-						class="x"
-						aria-label="Delete {d.name}"
-						onclick={() => shapeChange(prog, () => removeDay(prog, i))}
-					>
-						✕
-					</button>
-					<span
-						class="grip"
-						role="button"
-						tabindex="-1"
-						aria-label="Drag to reorder"
-						onpointerdown={(e) => grabDay(e, i)}
-					>
-						⠿
-					</span>
+					{#if confirming === d.id}
+						<span class="ask">Delete {d.name} and its {d.items.length} Exercises?</span>
+						<button class="no" onclick={() => (confirming = null)}>Cancel</button>
+						<button
+							class="yes"
+							onclick={() => {
+								confirming = null;
+								removeDay(prog, i);
+								tab = Math.min(tab, prog.days.length - 1);
+							}}
+						>
+							Delete
+						</button>
+					{:else}
+						<span class="tn">{i + 1}</span>
+						<input bind:value={d.name} />
+						<button
+							class="x"
+							aria-label="Delete {d.name}"
+							onclick={() => shapeChange(prog, () => (confirming = d.id))}
+						>
+							✕
+						</button>
+						<span
+							class="grip"
+							role="button"
+							tabindex="-1"
+							aria-label="Drag to reorder"
+							onpointerdown={(e) => grabDay(e, i)}
+						>
+							⠿
+						</span>
+					{/if}
 				</div>
 			{/each}
 		</div>
 		<button class="addday" onclick={() => shapeChange(prog, () => addDay(prog))}>
 			+ Add Workout Day
 		</button>
-		<button class="donebtn" onclick={() => closeSheet()}>Done</button>
 	</Sheet>
 {/if}
 
@@ -233,32 +243,10 @@
 	main {
 		padding: 24px 16px 120px;
 	}
-	.tabs {
-		display: flex;
-		gap: 6px;
-		overflow-x: auto;
-		margin-bottom: 12px;
-	}
-	.tabs button {
-		flex: none;
-		padding: 8px 12px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		font-weight: 600;
-	}
-	.tabs button.on {
-		background: var(--accent);
-		color: var(--accent-ink);
-		border-color: var(--accent);
-	}
 	.tn {
 		font: 11px var(--font-num);
 		opacity: 0.6;
 		margin-right: 6px;
-	}
-	.more {
-		color: var(--muted);
-		font-weight: 400 !important;
 	}
 	.grid {
 		display: grid;
@@ -384,16 +372,27 @@
 		width: 36px;
 		height: 36px;
 	}
+	.ask {
+		flex: 1;
+		font-size: 14px;
+		min-height: 36px;
+		display: flex;
+		align-items: center;
+	}
+	.no,
+	.yes {
+		padding: 8px 10px;
+		border-radius: var(--radius);
+		border: 1px solid var(--line);
+		font-size: 14px;
+	}
+	.yes {
+		background: var(--danger);
+		border-color: var(--danger);
+		font-weight: 600;
+	}
 	.addday {
 		color: var(--accent);
 		padding: 12px 0;
-	}
-	.donebtn {
-		width: 100%;
-		padding: 14px;
-		background: var(--accent);
-		color: var(--accent-ink);
-		border-radius: var(--radius);
-		font-weight: 600;
 	}
 </style>

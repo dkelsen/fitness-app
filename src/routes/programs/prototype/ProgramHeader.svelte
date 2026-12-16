@@ -1,9 +1,8 @@
 <!--
-	PROTOTYPE (issue #12), the Program's name, the running-Cycle
-	note and Workout Days per week.
+	PROTOTYPE (issue #12): the Program's name and the running-Cycle note.
 -->
 <script lang="ts">
-	import { locked, setPerWeek, shapeChange, store, type Program } from './data.svelte.js';
+	import { locked, store, type Program } from './data.svelte.js';
 
 	let { prog }: { prog: Program } = $props();
 	const isLocked = $derived(locked(prog));
@@ -19,25 +18,6 @@
 		Its shape is locked while the Cycle runs. You can still edit inside each Workout Day.
 	</p>
 {/if}
-
-<div class="perweek">
-	<span>Workout Days per week</span>
-	<span class="stepper" class:dim={isLocked}>
-		<button
-			aria-label="Fewer"
-			onclick={() => shapeChange(prog, () => setPerWeek(prog, prog.perWeek - 1))}
-		>
-			−
-		</button>
-		<b>{prog.perWeek}</b>
-		<button
-			aria-label="More"
-			onclick={() => shapeChange(prog, () => setPerWeek(prog, prog.perWeek + 1))}
-		>
-			+
-		</button>
-	</span>
-</div>
 
 <button class="proto-toggle" onclick={() => (store.cycleProgramId = isLocked ? null : prog.id)}>
 	PROTOTYPE: {isLocked ? 'end the Cycle' : 'start a Cycle on this Program'}
@@ -66,29 +46,6 @@
 		color: var(--muted);
 		font-size: 14px;
 		margin: 0 0 12px;
-	}
-	.perweek {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: 10px 0;
-		border-top: 1px solid var(--line);
-	}
-	.stepper {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		font-family: var(--font-num);
-	}
-	.stepper button {
-		width: 36px;
-		height: 36px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		font-size: 18px;
-	}
-	.dim button {
-		color: var(--dim);
 	}
 	.proto-toggle {
 		position: fixed;

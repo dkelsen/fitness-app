@@ -1,17 +1,75 @@
 <!--
 	A sheet that slides up from the bottom over a dimmed page.
 	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
-	openSheetName() === name. Back, or a tap on the dimmed page, closes it.
+	openSheetName() === name. Back, a tap on the dimmed page, or dragging the sheet down
+	closes it.
+
+	PROTOTYPE (issue #12): drag to close. The sheet takes every touch gesture itself
+	(touch-action: none), so a downward drag no longer reaches the page and triggers the
+	browser's pull-to-refresh. A list inside that should scroll sets data-scroll.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
+
+	let dy = $state(0);
+	let settling = $state(false);
+	let moved = false;
+
+	function down(e: PointerEvent) {
+		if (e.button !== 0) return;
+		if ((e.target as HTMLElement).closest('[data-scroll]')) return;
+		const y0 = e.clientY;
+		const t0 = performance.now();
+		moved = false;
+		settling = false;
+
+		const move = (ev: PointerEvent) => {
+			const d = Math.max(0, ev.clientY - y0);
+			if (d > 6) moved = true;
+			if (moved) dy = d;
+		};
+		const up = (ev: PointerEvent) => {
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			window.removeEventListener('pointercancel', up);
+			if (!moved) return;
+			const speed = (ev.clientY - y0) / Math.max(1, performance.now() - t0);
+			settling = true;
+			if (dy > 100 || speed > 0.6) {
+				dy = window.innerHeight;
+				setTimeout(() => void closeSheet(), 160);
+			} else dy = 0;
+		};
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up);
+		window.addEventListener('pointercancel', up);
+	}
+
+	/** A drag ends with a click on whatever was under the finger: ignore that one. */
+	function click(e: MouseEvent) {
+		if (moved) {
+			e.stopPropagation();
+			e.preventDefault();
+			moved = false;
+		}
+	}
 </script>
 
 <button class="scrim" aria-label="Close" tabindex="-1" onclick={() => closeSheet()}></button>
-<div class="sheet" role="dialog" aria-modal="true" aria-label={label}>
+<div
+	class="sheet"
+	class:settling
+	role="dialog"
+	aria-modal="true"
+	aria-label={label}
+	tabindex="-1"
+	style:transform={dy ? `translateY(${dy}px)` : undefined}
+	onpointerdown={down}
+	onclickcapture={click}
+>
 	<div class="grab"></div>
 	{@render children()}
 </div>
@@ -23,6 +81,7 @@
 		background: #000a;
 		animation: fade 0.15s;
 		z-index: 10;
+		touch-action: none;
 	}
 	.sheet {
 		position: fixed;
@@ -35,6 +94,15 @@
 		border-radius: 12px 12px 0 0;
 		padding: 10px 20px 24px;
 		animation: up 0.18s ease-out;
+		touch-action: none;
+		overscroll-behavior: contain;
+	}
+	.sheet.settling {
+		transition: transform 0.16s ease-out;
+	}
+	.sheet :global([data-scroll]) {
+		touch-action: pan-y;
+		overscroll-behavior: contain;
 	}
 	.grab {
 		width: 40px;

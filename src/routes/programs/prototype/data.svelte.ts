@@ -1,0 +1,309 @@
+// PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
+// A reload resets everything. Exercises come from the real starter list.
+import { page } from '$app/state';
+import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
+import { muscleName, type MuscleKey } from '#lib/exercises/muscles.js';
+
+export interface ProtoExercise {
+	id: string;
+	name: string;
+	muscle: string;
+	timed: boolean;
+}
+
+export const exercises: ProtoExercise[] = STARTER_EXERCISES.map((record) => ({
+	id: record.id,
+	name: record.fields.name as string,
+	muscle: muscleName(record.fields.primaryMuscle as MuscleKey),
+	timed: record.fields.timed as boolean
+}));
+
+export function exercise(id: string): ProtoExercise {
+	return exercises.find((e) => e.id === id) ?? exercises[0];
+}
+
+function byName(name: string): string {
+	return (exercises.find((e) => e.name === name) ?? exercises[0]).id;
+}
+
+export interface Prescription {
+	id: string;
+	exerciseId: string;
+	sets: number;
+	low: number;
+	high: number;
+	note: string;
+	/** Prescriptions next to each other with the same id form one Superset. */
+	superset: string | null;
+}
+
+export interface WorkoutDay {
+	id: string;
+	name: string;
+	items: Prescription[];
+}
+
+export interface Program {
+	id: string;
+	name: string;
+	perWeek: number;
+	days: WorkoutDay[];
+	/** Has a Cycle ever run it? Then it can only be archived, not deleted. */
+	used: boolean;
+	archived: boolean;
+}
+
+let next = 100;
+export const newId = () => String(next++);
+
+function p(
+	name: string,
+	sets: number,
+	low: number,
+	high: number,
+	note = '',
+	superset: string | null = null
+): Prescription {
+	return { id: newId(), exerciseId: byName(name), sets, low, high, note, superset };
+}
+
+export const store = $state({
+	programs: [
+		{
+			id: 'ppl',
+			name: 'Push Pull Legs',
+			perWeek: 4,
+			used: true,
+			archived: false,
+			days: [
+				{
+					id: 'push',
+					name: 'Push',
+					items: [
+						p('Barbell Bench Press', 3, 6, 8, 'Pause on the chest'),
+						p('Barbell Incline Bench Press', 3, 8, 10),
+						p('Cable Lateral Raise', 3, 12, 15, '', 's1'),
+						p('Cable Rope Triceps Pushdown', 3, 10, 12, '', 's1'),
+						p('Plank', 2, 30, 45)
+					]
+				},
+				{
+					id: 'pull',
+					name: 'Pull',
+					items: [
+						p('Pull-Up', 3, 6, 10),
+						p('Barbell Bent-Over Row', 3, 8, 10),
+						p('Cable Face Pull', 3, 12, 15, '', 's2'),
+						p('Barbell Curl', 3, 8, 12, '', 's2')
+					]
+				},
+				{
+					id: 'legs',
+					name: 'Legs',
+					items: [
+						p('Barbell Squat', 3, 5, 5, 'Belt on top set'),
+						p('Barbell Romanian Deadlift', 3, 8, 10),
+						p('Leg Extension', 2, 12, 15),
+						p('Standing Calf Raise', 3, 10, 15)
+					]
+				}
+			]
+		},
+		{
+			id: 'ul',
+			name: 'Upper Lower',
+			perWeek: 4,
+			used: false,
+			archived: false,
+			days: [
+				{
+					id: 'upper',
+					name: 'Upper',
+					items: [p('Barbell Bench Press', 3, 5, 8), p('Barbell Bent-Over Row', 3, 6, 10)]
+				},
+				{ id: 'lower', name: 'Lower', items: [p('Barbell Squat', 3, 5, 8)] }
+			]
+		}
+	] as Program[],
+	/** The Program the running Cycle follows, if any. */
+	cycleProgramId: 'ppl' as string | null
+});
+
+export function program(id: string | undefined): Program | undefined {
+	return store.programs.find((x) => x.id === id);
+}
+
+export function locked(prog: Program): boolean {
+	return store.cycleProgramId === prog.id;
+}
+
+export function range(item: Prescription): string {
+	const unit = exercise(item.exerciseId).timed ? ' s' : '';
+	return (item.low === item.high ? `${item.low}` : `${item.low}–${item.high}`) + unit;
+}
+
+export function newProgram(): Program {
+	const prog: Program = {
+		id: newId(),
+		name: 'New Program',
+		perWeek: 3,
+		used: false,
+		archived: false,
+		days: [{ id: newId(), name: 'Day 1', items: [] }]
+	};
+	store.programs.push(prog);
+	return prog;
+}
+
+export function duplicate(prog: Program): Program {
+	const copy: Program = JSON.parse(JSON.stringify(prog));
+	copy.id = newId();
+	copy.name = `${prog.name} (copy)`;
+	copy.used = false;
+	copy.archived = false;
+	for (const day of copy.days) {
+		day.id = newId();
+		for (const item of day.items) item.id = newId();
+	}
+	store.programs.push(copy);
+	return copy;
+}
+
+export function addDay(prog: Program): WorkoutDay {
+	const day = { id: newId(), name: `Day ${prog.days.length + 1}`, items: [] };
+	prog.days.push(day);
+	return prog.days[prog.days.length - 1];
+}
+
+export function move<T>(list: T[], from: number, to: number) {
+	if (to < 0 || to >= list.length) return;
+	const [x] = list.splice(from, 1);
+	list.splice(to, 0, x);
+}
+
+export function addPrescription(day: WorkoutDay, exerciseId: string): Prescription {
+	const timed = exercise(exerciseId).timed;
+	const item: Prescription = {
+		id: newId(),
+		exerciseId,
+		sets: 3,
+		low: timed ? 30 : 8,
+		high: timed ? 45 : 12,
+		note: '',
+		superset: null
+	};
+	day.items.push(item);
+	return day.items[day.items.length - 1];
+}
+
+/** Is item i in a Superset with the one after it? */
+export function linkedToNext(day: WorkoutDay, i: number): boolean {
+	const a = day.items[i];
+	const b = day.items[i + 1];
+	return !!a?.superset && a.superset === b?.superset;
+}
+
+/** Joins item i and the one after it into one Superset (or splits them). */
+export function toggleLink(day: WorkoutDay, i: number) {
+	const a = day.items[i];
+	const b = day.items[i + 1];
+	if (!a || !b) return;
+	if (linkedToNext(day, i)) {
+		// Split: everything after i gets a new id (or none if alone).
+		const old = a.superset;
+		const fresh = newId();
+		for (let j = i + 1; j < day.items.length && day.items[j].superset === old; j++)
+			day.items[j].superset = fresh;
+		tidy(day);
+	} else {
+		const id = a.superset ?? newId();
+		const oldB = b.superset;
+		a.superset = id;
+		b.superset = id;
+		// b's whole old Superset joins too.
+		for (let j = i + 2; j < day.items.length && oldB && day.items[j].superset === oldB; j++)
+			day.items[j].superset = id;
+	}
+}
+
+/** A Superset of one is no Superset. */
+export function tidy(day: WorkoutDay) {
+	day.items.forEach((item, i) => {
+		if (!item.superset) return;
+		const prev = day.items[i - 1]?.superset === item.superset;
+		const nxt = day.items[i + 1]?.superset === item.superset;
+		if (!prev && !nxt) item.superset = null;
+	});
+}
+
+/** Letters per Superset or single, like a printed plan: A, B1, B2, C. */
+export function labels(day: WorkoutDay): string[] {
+	const out: string[] = [];
+	let letter = -1;
+	let n = 0;
+	day.items.forEach((item, i) => {
+		const inGroup = !!item.superset;
+		const continues = inGroup && day.items[i - 1]?.superset === item.superset;
+		if (!continues) {
+			letter++;
+			n = 0;
+		}
+		n++;
+		const L = String.fromCharCode(65 + letter);
+		out.push(inGroup ? `${L}${n}` : L);
+	});
+	return out;
+}
+
+export function removePrescription(day: WorkoutDay, i: number) {
+	day.items.splice(i, 1);
+	tidy(day);
+}
+
+// ---------- variants ----------
+
+export const VARIANTS = ['A', 'B', 'C'] as const;
+export const VARIANT_NAMES: Record<string, string> = {
+	A: 'Drill down + edit sheet',
+	B: 'One page, all inline',
+	C: 'Plan grid + keypad'
+};
+
+export function variant(): string {
+	const v = page.url.searchParams.get('variant');
+	return v && VARIANTS.includes(v as never) ? v : 'A';
+}
+
+/** Keeps ?variant= on links between prototype pages. */
+export function withVariant(path: string): string {
+	return `${path}?variant=${variant()}`;
+}
+
+/** A short message sheet's text, for "locked" explanations. */
+export const message = $state({ text: '' });
+
+import { openSheet } from '#lib/navigation/navigation.js';
+
+/** Runs a shape change, or explains why it is locked while a Cycle runs. */
+export function shapeChange(prog: Program, change: () => void) {
+	if (locked(prog)) {
+		message.text =
+			'A Cycle is running on this Program, so its Workout Days, their order and Workout Days per week are locked. End the Cycle first, or Duplicate the Program to start a new shape.';
+		void openSheet('proto-msg');
+		return;
+	}
+	change();
+}
+
+/** The first Cycle Weeks, to show what "per week" does with the Rotation. */
+export function weeks(prog: Program, count = 3): string[][] {
+	const out: string[][] = [];
+	if (!prog.days.length) return out;
+	let k = 0;
+	for (let w = 0; w < count; w++) {
+		const week: string[] = [];
+		for (let d = 0; d < prog.perWeek; d++) week.push(prog.days[k++ % prog.days.length].name);
+		out.push(week);
+	}
+	return out;
+}

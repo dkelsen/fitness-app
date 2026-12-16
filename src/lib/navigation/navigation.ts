@@ -26,7 +26,11 @@ export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
  * sheet on Exercises, and the edit sheet and the Delete confirm on an Exercise's page.
  */
 export type Sheet =
-	'menu' | 'signout' | 'denied' | 'exercise-add' | 'exercise-edit' | 'exercise-delete';
+	'menu' | 'signout' | 'denied' | 'exercise-add' | 'exercise-edit' | 'exercise-delete'
+	| 'proto-pick'
+	| 'proto-presc'
+	| 'proto-msg'
+	| 'proto-days';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

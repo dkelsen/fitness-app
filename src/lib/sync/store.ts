@@ -24,8 +24,15 @@ export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
  * changes only what is shown: its result is never stored or written to the log. It gets the
  * deleted records too (`deleted: true`), so it can keep one, for example as Archived when
  * something refers to it. A record it returns with `deleted: true` is not shown.
+ *
+ * `clockOf(id, field)` is the clock of the change that set that field of record `id` (the
+ * lowest clock for a starting value), or undefined when no change set it. So a rule can tell
+ * which of two values was set later. Pages never see clocks.
  */
-export type SafetyRule = (records: Shown[]) => Shown[];
+export type SafetyRule = (records: Shown[], clockOf: ClockOf) => Shown[];
+
+/** The clock of the change that set `field` of the record `id`, for a safety rule. */
+export type ClockOf = (id: string, field: string) => string | undefined;
 
 export interface StoreOptions {
 	/** The IndexedDB database name. Default `fitally`. */
@@ -151,6 +158,11 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	async function read(recordType: string): Promise<Shown[]> {
 		assertKnownType(recordType);
 		const rows = await db.records(recordType).toArray();
+		const byId = new Map(rows.map((row) => [row.id, row.fields]));
+		const clockOf: ClockOf = (id, field) => {
+			const fields = byId.get(id);
+			return fields && own(fields, field)?.clock;
+		};
 		const shown = rows.map(({ id, fields }) => {
 			const record: Shown = { id };
 			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
@@ -158,7 +170,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 		const rule = own(options.safetyRules ?? {}, recordType);
 		// The rule gets the deleted records too, and may keep one. The rest stay hidden.
-		return (rule ? rule(shown) : shown).filter((record) => own(record, DELETED) !== true);
+		return (rule ? rule(shown, clockOf) : shown).filter((record) => own(record, DELETED) !== true);
 	}
 
 	const pulling = writable<number | undefined>(undefined);

@@ -56,9 +56,15 @@ describe('a safety rule', () => {
 		]);
 
 		await store.sync();
-		expect(
-			sent[0].changes.map(({ recordId, field, value }) => ({ recordId, field, value }))
-		).toEqual([
+		// The outbox goes in change id order, which is random for two writes in the same ms.
+		// So the sent changes are compared in record id order: `first` sorts before `second`.
+		const sentChanges = sent[0].changes.map(({ recordId, field, value }) => ({
+			recordId,
+			field,
+			value
+		}));
+		sentChanges.sort((a, b) => a.recordId.localeCompare(b.recordId));
+		expect(sentChanges).toEqual([
 			{ recordId: first, field: 'text', value: 'Bench Press' },
 			{ recordId: second, field: 'text', value: 'Bench Press' }
 		]);
@@ -111,6 +117,53 @@ describe('a safety rule and deleted records', () => {
 			{ id: kept, text: 'Kept', deleted: true },
 			{ id: gone, text: 'Gone', deleted: true },
 			{ id: shown, text: 'Shown' }
+		]);
+		store.close();
+	});
+});
+
+describe('a safety rule and clocks', () => {
+	const offline = () => Promise.reject(new Error('offline'));
+
+	it('can read the clock of each field, and pages still get plain values', async () => {
+		const seen: Record<string, string | undefined>[] = [];
+		// A test rule like the "(2)" rule: it notes the clock of each field it is asked about.
+		const noteClocks: SafetyRule = (records, clockOf) => {
+			for (const record of records) {
+				seen.push({
+					text: clockOf(record.id, 'text'),
+					pinned: clockOf(record.id, 'pinned'),
+					deleted: clockOf(record.id, 'deleted'),
+					missing: clockOf(record.id, 'missing'),
+					otherRecord: clockOf(newId(1_700_000_000_000), 'text')
+				});
+			}
+			return records;
+		};
+		const times = [1_800_000_000_000, 1_800_000_000_000, 1_800_000_000_005];
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [{ name: 'note', fields: ['text', 'pinned'] }],
+			fetch: offline,
+			now: () => times.shift() ?? 1_800_000_000_009,
+			safetyRules: { note: noteClocks }
+		});
+		const id = newId(1_800_000_000_000);
+		await store.write('note', id, { text: 'Bench Press', pinned: false });
+		await store.write('note', id, { text: 'Squat' });
+		const clock = (wall: number, counter: number) =>
+			`${String(wall).padStart(15, '0')}:${counter.toString(16).padStart(4, '0')}:${store.deviceId}`;
+
+		expect(await store.read('note')).toEqual([{ id, text: 'Squat', pinned: false }]);
+		expect(seen).toEqual([
+			{
+				text: clock(1_800_000_000_005, 0),
+				pinned: clock(1_800_000_000_000, 1),
+				deleted: undefined,
+				missing: undefined,
+				otherRecord: undefined
+			}
 		]);
 		store.close();
 	});

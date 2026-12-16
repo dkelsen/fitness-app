@@ -50,6 +50,21 @@ a {
 	margin: 6px 0 4px;
 }
 
+/* A page's heading: room below it, less when a lead line follows. */
+h1.title {
+	margin: 4px 0 28px;
+}
+h1.title:has(+ .lead) {
+	margin-bottom: 6px;
+}
+
+/* The line under a page's heading. */
+.lead {
+	color: var(--muted);
+	line-height: 1.5;
+	margin: 0 0 28px;
+}
+
 /* Hidden on screen, read by screen readers. */
 .visually-hidden {
 	position: absolute;

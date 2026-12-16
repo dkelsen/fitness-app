@@ -1,0 +1,33 @@
+<!--
+	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Open one
+	to restore it. The field searches every Exercise, these first, and adds none
+	(ExerciseSearch).
+-->
+<script lang="ts">
+	import { archivedExercises, exerciseCount } from '#lib/exercises/browse.js';
+	import type { Exercise } from '#lib/exercises/exercises.js';
+	import LetteredList from '#lib/exercises/LetteredList.svelte';
+	import { onMount } from 'svelte';
+	import type { Readable } from 'svelte/store';
+	import { deviceExercises } from '#lib/device-store.js';
+	import ExerciseSearch from '#lib/exercises/ExerciseSearch.svelte';
+
+	let all = $state<Readable<Exercise[] | undefined>>();
+
+	onMount(async () => {
+		all = (await deviceExercises()).live();
+	});
+
+	const archived = $derived(archivedExercises($all ?? []));
+	/** The Exercises this page lists. */
+	const onPage = (exercise: Exercise) => exercise.archived;
+</script>
+
+<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false}>
+	<div class="label">Exercises</div>
+	<h1 class="title">Archived</h1>
+	<p class="lead">
+		{exerciseCount(archived.length)}. Hidden when picking Exercises; open one to restore it.
+	</p>
+	<LetteredList exercises={archived} dim />
+</ExerciseSearch>

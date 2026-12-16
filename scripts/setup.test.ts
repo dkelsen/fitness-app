@@ -273,11 +273,13 @@ describe('setup script', () => {
 				'ALLOWED_EMAIL=me@example.com',
 				'GOOGLE_CLIENT_ID=google-id',
 				'GOOGLE_CLIENT_SECRET=google-secret-value',
-				'SYNC_CHECK=1',
 				'SYNC_FRESH_START=1'
 			])
 		);
-		expect(productionEnv.filter((v) => v.startsWith('SYNC_CHECK='))).toEqual([]);
+		// The Sync check page is gone, and so is its setting, on staging too.
+		expect([...stagingEnv, ...productionEnv].filter((v) => v.startsWith('SYNC_CHECK='))).toEqual(
+			[]
+		);
 		expect(productionEnv.filter((v) => v.startsWith('SYNC_FRESH_START='))).toEqual([]);
 		const authSecret = (vars: string[]) => vars.find((v) => v.startsWith('BETTER_AUTH_SECRET='));
 		expect(authSecret(stagingEnv)).toBeDefined();
@@ -334,7 +336,7 @@ describe('setup script', () => {
 		};
 		const testOnly = ['GOOGLE_FAKE_URL'];
 		// Set on staging, never on production (STAGING_ONLY_VARS in setup.sh).
-		const stagingOnly = ['SYNC_CHECK', 'SYNC_FRESH_START'];
+		const stagingOnly = ['SYNC_FRESH_START'];
 		const appVars = Object.keys(variables).filter((name) => !testOnly.includes(name));
 		const productionVars = appVars.filter((name) => !stagingOnly.includes(name));
 		const backupScript = await readFile(join(root, 'scripts/backup.sh'), 'utf8');
@@ -352,7 +354,7 @@ describe('setup script', () => {
 
 	it('changes nothing when everything exists', async () => {
 		await everythingExists(
-			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_CHECK=x\nSYNC_FRESH_START=x'
+			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_FRESH_START=x'
 		);
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
@@ -368,7 +370,7 @@ describe('setup script', () => {
 		expect(await calls()).not.toContain('age-keygen');
 	});
 
-	// A setting that turns on a test feature, such as the Sync check page (SYNC_CHECK), is
+	// A setting that turns on a test feature, such as a fresh start (SYNC_FRESH_START), is
 	// for staging only. Production must never get it, on a new server or on a rerun.
 	it('adds the staging-only settings to an existing staging app, and never to production', async () => {
 		await everythingExists(
@@ -385,7 +387,8 @@ describe('setup script', () => {
 			env: string;
 		};
 		expect(applicationId).toBe('app3');
-		expect(env.split('\n')).toEqual(expect.arrayContaining(['SYNC_CHECK=1', 'SYNC_FRESH_START=1']));
+		expect(env.split('\n')).toEqual(expect.arrayContaining(['SYNC_FRESH_START=1']));
+		expect(env.split('\n').filter((v) => v.startsWith('SYNC_CHECK='))).toEqual([]);
 		expect(log).toContainEqual(
 			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
 		);

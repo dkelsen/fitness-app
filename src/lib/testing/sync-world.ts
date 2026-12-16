@@ -42,6 +42,8 @@ export interface DeviceOptions {
 	appVersion?: StoreOptions['appVersion'];
 	/** The Dexie schema version. Defaults to the store's. */
 	schemaVersion?: StoreOptions['schemaVersion'];
+	/** The safety rules of the Device. Defaults to the world's. */
+	safetyRules?: StoreOptions['safetyRules'];
 }
 
 export interface SyncWorld {
@@ -119,6 +121,8 @@ export async function createSyncWorld(
 		recordTypes?: RecordType[];
 		/** Whether the server allows a fresh start after a new change log ID (SYNC_FRESH_START). */
 		freshStart?: boolean;
+		/** The safety rules every Device has, unless `device()` gives its own. */
+		safetyRules?: StoreOptions['safetyRules'];
 	} = {}
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
@@ -144,7 +148,8 @@ export async function createSyncWorld(
 			fetch: deviceOptions.fetch ?? ownerFetch,
 			now: deviceOptions.now,
 			appVersion: deviceOptions.appVersion,
-			schemaVersion: deviceOptions.schemaVersion
+			schemaVersion: deviceOptions.schemaVersion,
+			safetyRules: deviceOptions.safetyRules ?? options.safetyRules
 		});
 		stores.push(store);
 		databases.set(store, indexedDB);

@@ -27,6 +27,7 @@
 		"test:e2e:install": "playwright install chromium firefox",
 		"test:mutation": "stryker run",
 		"test:kept": "scripts/check-tests-kept.sh",
+		"test:starters": "scripts/check-starters-frozen.sh",
 		"db:generate": "drizzle-kit generate"
 	},
 	"devDependencies": {

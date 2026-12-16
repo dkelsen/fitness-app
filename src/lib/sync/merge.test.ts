@@ -216,3 +216,76 @@ describe('saved example logs', () => {
 		expect(values(merge({}, [...log].reverse()))).toEqual({ note: { [NOTE]: shows } });
 	});
 });
+
+// Starting records (ADR 0001): each field acts as if a change with the lowest clock set it.
+const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
+const OTHER = '0193b3a0-0000-7000-9000-000000000002';
+
+/** Starting values for both records of both types, on every field the changes use. */
+function startingState(): State {
+	const fields = () =>
+		Object.fromEntries(
+			['text', 'pinned', 'deleted'].map((field) => [
+				field,
+				{ value: `starting ${field}`, clock: STARTING_CLOCK }
+			])
+		);
+	return {
+		note: { [NOTE]: fields(), [OTHER]: fields() },
+		exercise: { [NOTE]: fields(), [OTHER]: fields() }
+	};
+}
+
+describe('merge properties of starting values and undelete', () => {
+	it('lets any real change win over a starting value, and keeps the fields no change set', () => {
+		fc.assert(
+			fc.property(changesTwoOrders, ([changes, shuffled]) => {
+				const start = startingState();
+				const real = merge({}, changes);
+
+				const merged = merge(start, shuffled);
+
+				for (const [type, records] of Object.entries(start)) {
+					for (const [id, fields] of Object.entries(records)) {
+						for (const field of Object.keys(fields)) {
+							const changed = real[type]?.[id]?.[field];
+							expect(merged[type][id][field]).toEqual(changed ?? fields[field]);
+						}
+					}
+				}
+			})
+		);
+	});
+
+	it('undeletes a record with a later `deleted = false`, keeping its other fields', () => {
+		fc.assert(
+			fc.property(anyChanges, (changes) => {
+				const deleted = merge(startingState(), [
+					...changes,
+					{
+						recordType: 'note',
+						recordId: NOTE,
+						field: 'deleted',
+						value: true,
+						clock: formatClock(2000, 0, PHONE)
+					}
+				]);
+
+				const restored = merge(deleted, [
+					{
+						recordType: 'note',
+						recordId: NOTE,
+						field: 'deleted',
+						value: false,
+						clock: formatClock(3000, 0, LAPTOP)
+					}
+				]);
+
+				expect(restored.note[NOTE].deleted.value).toBe(false);
+				expect(restored.note[NOTE].text).toEqual(deleted.note[NOTE].text);
+				expect(restored.note[NOTE].pinned).toEqual(deleted.note[NOTE].pinned);
+				expect(restored.exercise).toEqual(deleted.exercise);
+			})
+		);
+	});
+});

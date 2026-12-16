@@ -9,14 +9,27 @@
 	import { syncStatus } from '#lib/device-store.js';
 	import { showsDot } from '#lib/sync/status.js';
 	import Dot from './Dot.svelte';
+	import { onMount } from 'svelte';
+	import type { Readable } from 'svelte/store';
+	import { deviceExercises } from '#lib/device-store.js';
+	import { allExercises } from '#lib/exercises/browse.js';
+	import type { Exercise } from '#lib/exercises/exercises.js';
 
-	// The right-hand text is placeholder state until the data exists.
-	const big: { page: Page; label: string; note: string }[] = [
+	let exercises = $state<Readable<Exercise[] | undefined>>();
+	onMount(async () => {
+		exercises = (await deviceExercises()).live();
+	});
+	// As many as the Exercises page lists: every Exercise that is not Archived.
+	// Empty until the Device store has read them, so the menu never shows a wrong 0.
+	const exerciseNote = $derived($exercises ? String(allExercises($exercises).length) : '');
+
+	// The other right-hand text is placeholder state until the data exists.
+	const big: { page: Page; label: string; note: string }[] = $derived([
 		{ page: 'home', label: 'Home', note: 'no Program' },
 		{ page: 'programs', label: 'Programs', note: '0' },
-		{ page: 'exercises', label: 'Exercises', note: '0' },
+		{ page: 'exercises', label: 'Exercises', note: exerciseNote },
 		{ page: 'history', label: 'History', note: '—' }
-	];
+	]);
 	const current = $derived(currentPage());
 	const dot = $derived(showsDot($syncStatus, authSession.signedIn));
 </script>

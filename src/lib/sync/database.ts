@@ -7,9 +7,9 @@
 //   a new change merges without a replay. Deleted records stay, with `deleted = true`.
 // - `meta`: one row per setting (see `Meta`).
 //
-// The record tables can always be built again from `changes`.
+// The record tables can always be built again from `changes` and the starting records.
 import { Dexie, type Collection, type Table } from 'dexie';
-import { CLOCK_PATTERN, laterClock } from './clock.js';
+import { CLOCK_PATTERN, formatClock, laterClock } from './clock.js';
 import { merge, own, put, type FieldChange, type RecordFields, type State } from './merge.js';
 import type { Change } from './protocol.js';
 import { newId } from './uuid.js';
@@ -55,7 +55,21 @@ export const DELETED = 'deleted';
 export interface RecordType {
 	name: string;
 	fields: string[];
+	/** The records that come with the app (ADR 0001, "Starting records"). Frozen once shipped. */
+	starting?: StartingRecord[];
 }
+
+/**
+ * A record that comes with the app: the same fixed id on every Device, never in the log.
+ * Each field acts as if a change with `STARTING_CLOCK` set it, so any real change wins.
+ */
+export interface StartingRecord {
+	id: string;
+	fields: Record<string, unknown>;
+}
+
+/** The clock of every starting value: lower than the clock of any real change. */
+const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
 
 export interface DatabaseOptions {
 	/** The IndexedDB database name. */
@@ -75,7 +89,8 @@ export function inOutbox(change: Change): StoredChange {
 
 /**
  * The fields a page may write, by record type name. Throws on a record type registered
- * twice, or with a field named `id` or `deleted`.
+ * twice, with a field named `id` or `deleted`, or with a starting record that sets a field
+ * the type doesn't have.
  */
 function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
 	const types = new Map<string, ReadonlySet<string>>();
@@ -85,9 +100,27 @@ function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
 			if (field === 'id' || field === DELETED)
 				throw new Error(`Record type ${type.name} can't have a field named ${field}`);
 		}
-		types.set(type.name, new Set(type.fields));
+		const fields = new Set(type.fields);
+		for (const record of type.starting ?? []) {
+			for (const field of Object.keys(record.fields)) {
+				if (!fields.has(field))
+					throw new Error(
+						`Starting record ${record.id} of ${type.name} has an unknown field ${field}`
+					);
+			}
+		}
+		types.set(type.name, fields);
 	}
 	return types;
+}
+
+/** A starting record as a row of its record table: each field with `STARTING_CLOCK`. */
+function startingRow({ id, fields }: StartingRecord): StoredRecord {
+	const row: StoredRecord = { id, fields: {} };
+	for (const [field, value] of Object.entries(fields)) {
+		put(row.fields, field, { value, clock: STARTING_CLOCK });
+	}
+	return row;
 }
 
 export class DeviceDb extends Dexie {
@@ -95,11 +128,13 @@ export class DeviceDb extends Dexie {
 	meta!: Table<{ key: keyof Meta; value: unknown }, string>;
 	/** The fields a page may write, of each registered record type. */
 	private readonly types: Map<string, ReadonlySet<string>>;
+	private readonly recordTypes: RecordType[];
 
 	/** Throws on a record type that can't be registered (see `registry`). */
 	constructor({ name, recordTypes, schemaVersion, indexedDB, IDBKeyRange }: DatabaseOptions) {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
 		this.types = registry(recordTypes);
+		this.recordTypes = recordTypes;
 		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
 		this.version(schemaVersion).stores(tables);
@@ -155,13 +190,18 @@ export class DeviceDb extends Dexie {
 	}
 
 	/**
-	 * Makes `changes` the whole log of this Device, and builds the record tables from it:
-	 * every other change and record is deleted. Call it inside a transaction on all tables.
+	 * Makes `changes` the whole log of this Device, and builds the record tables from the
+	 * starting records and `changes`: every other change and record is deleted. Call it
+	 * inside a transaction on all tables. A new Device rebuilds when it first opens.
 	 */
 	async rebuildFrom(changes: StoredChange[]): Promise<void> {
 		await this.changes.clear();
 		await this.changes.bulkAdd(changes);
-		for (const type of this.types.keys()) await this.records(type).clear();
+		for (const type of this.recordTypes) {
+			await this.records(type.name).clear();
+			// Not through `applyChanges`: starting values are not changes, and don't move the clock.
+			await this.records(type.name).bulkAdd((type.starting ?? []).map(startingRow));
+		}
 		await this.applyChanges(changes);
 	}
 

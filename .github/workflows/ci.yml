@@ -53,6 +53,20 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
 
+  # Starting records are frozen once shipped (ADR 0001): Devices on different app
+  # versions would show different data. Fail a PR that edits or removes one.
+  starters:
+    name: Shipped starters unchanged
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
+
   e2e:
     name: Playwright (Chromium and Firefox)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft

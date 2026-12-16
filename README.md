@@ -45,6 +45,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | End-to-end tests (`pnpm test:e2e`)      | CI                            | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
 | Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
+| Starters frozen (`pnpm test:starters`)  | CI, on each PR                | A change that edits or removes a starter Exercise that has shipped                                    |
 
 "CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
 
@@ -70,6 +71,8 @@ The `break` value is a ratchet. It starts just below the score we have, and goes
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
+**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions (ADR 0001, "Starting records"). To fix a shipped value, write a real change through the change log.
+
 ### What a human checks
 
 The checks above can't tell if the code does the right thing. They can only tell if it does what the tests say. So the human checks these:
@@ -85,7 +88,7 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 ### What no check covers yet
 
-- The mutation score covers only `src/lib/server/` and `src/lib/sync/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
+- The mutation score covers only `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
 - **GitHub doesn't block a merge when a check fails.** The repo is private on the free GitHub plan, so it can't require checks before a merge. A red PR can still be merged by hand. Merge only when every check is green. GitHub Pro can make the checks required.
 - **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.

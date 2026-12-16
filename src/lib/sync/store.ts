@@ -13,17 +13,26 @@ import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
 import { version } from '../version.js';
 
-export type { RecordType } from './database.js';
+export type { RecordType, StartingRecord } from './database.js';
 export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 /** A record as pages see it: its id and the current value of each field. */
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
 /**
- * A safety rule (ADR 0001): it gets the current records of one type and returns what pages
- * see. It changes only what is shown: its result is never stored or written to the log.
+ * A safety rule (ADR 0001): it gets the records of one type and returns what pages see. It
+ * changes only what is shown: its result is never stored or written to the log. It gets the
+ * deleted records too (`deleted: true`), so it can keep one, for example as Archived when
+ * something refers to it. A record it returns with `deleted: true` is not shown.
+ *
+ * `clockOf(id, field)` is the clock of the change that set that field of record `id` (the
+ * lowest clock for a starting value), or undefined when no change set it. So a rule can tell
+ * which of two values was set later. Pages never see clocks.
  */
-export type SafetyRule = (records: Shown[]) => Shown[];
+export type SafetyRule = (records: Shown[], clockOf: ClockOf) => Shown[];
+
+/** The clock of the change that set `field` of the record `id`, for a safety rule. */
+export type ClockOf = (id: string, field: string) => string | undefined;
 
 export interface StoreOptions {
 	/** The IndexedDB database name. Default `fitally`. */
@@ -50,11 +59,18 @@ export interface StoreOptions {
 export interface Store {
 	/** This Device's id: made when the store first opens, then kept. */
 	readonly deviceId: string;
-	/** Sets `fields` of the record `id`. Makes one change per field. */
+	/**
+	 * Sets `fields` of the record `id`. Makes one change per field. Besides the record type's
+	 * fields, it takes `deleted: false`, which undeletes the record; the log keeps the delete
+	 * and the undelete. Use `remove` to delete.
+	 */
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	/** Deletes the record `id`: the change `deleted = true`. */
 	remove(recordType: string, id: string): Promise<void>;
-	/** The records of `recordType` that are not deleted, in id order, with its safety rule applied. */
+	/**
+	 * The records of `recordType` that are not deleted, in id order, with its safety rule
+	 * applied. The rule also gets the deleted ones, and the deleted ones it keeps are shown.
+	 */
 	read(recordType: string): Promise<Shown[]>;
 	/** `read(recordType)` as a Svelte store that updates when the records change. */
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -103,8 +119,12 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 
 	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
 		const known = knownFields(recordType);
-		for (const field of Object.keys(fields)) {
-			if (!known.has(field)) throw new Error(`Unknown field ${field} of ${recordType}`);
+		for (const [field, value] of Object.entries(fields)) {
+			// `deleted = false` undeletes (Restore). Deleting goes through `remove`.
+			const undelete = field === DELETED && value === false;
+			if (!known.has(field) && !undelete) {
+				throw new Error(`Unknown field ${field} of ${recordType}`);
+			}
 		}
 		await addChanges(recordType, id, fields);
 	}
@@ -138,14 +158,19 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	async function read(recordType: string): Promise<Shown[]> {
 		assertKnownType(recordType);
 		const rows = await db.records(recordType).toArray();
+		const byId = new Map(rows.map((row) => [row.id, row.fields]));
+		const clockOf: ClockOf = (id, field) => {
+			const fields = byId.get(id);
+			return fields && own(fields, field)?.clock;
+		};
 		const shown = rows.map(({ id, fields }) => {
 			const record: Shown = { id };
 			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
 			return record;
 		});
-		const current = shown.filter((record) => own(record, DELETED) !== true);
 		const rule = own(options.safetyRules ?? {}, recordType);
-		return rule ? rule(current) : current;
+		// The rule gets the deleted records too, and may keep one. The rest stay hidden.
+		return (rule ? rule(shown, clockOf) : shown).filter((record) => own(record, DELETED) !== true);
 	}
 
 	const pulling = writable<number | undefined>(undefined);

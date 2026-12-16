@@ -57,7 +57,8 @@ One week of a **Cycle**. It holds a set number of **Workout Days**, taken in tur
 _Avoid_: Week, calendar week, microcycle
 
 **Archived**:
-The state of an **Exercise** or **Program** that is kept because something refers to it, but is hidden from picking.
+An **Exercise** or **Program** hidden from picking but kept, because something refers to it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
+An **Exercise** or **Program** that is deleted on one **Device** while still being used on another also becomes Archived.
 _Avoid_: Deleted, hidden, retired
 
 ## Logging
@@ -103,3 +104,6 @@ _Avoid_: Phone, client, browser
 **Auth Session**:
 The time the **Owner** stays signed in on one **Device**. It is not a **Workout Session**.
 _Avoid_: Session, login, log in
+
+**Sync Engine**:
+The code that stores records on a **Device**, logs every change to a record, sends and receives those changes through the server, and resolves conflicts when two **Devices** change the same record.

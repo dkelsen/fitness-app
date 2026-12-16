@@ -3,14 +3,16 @@
 // Exercises, as `list` or `live` give them. All but Archived leave Archived ones out.
 import type { Exercise } from './exercises.js';
 import { MUSCLE_GROUPS, type MuscleGroupName, type MuscleKey } from './muscles.js';
+import { STARTER_EXERCISES } from './starters.js';
+
+const starterIds = new Set(STARTER_EXERCISES.map((starter) => starter.id));
 
 /**
  * Whether `id` is the id of a starter Exercise. The one place that decides it: every
- * Exercise whose id is not a starter id is added by you. There are no starter Exercises yet.
+ * Exercise whose id is not a starter id is added by you.
  */
 export function isStarterId(id: string): boolean {
-	void id;
-	return false;
+	return starterIds.has(id);
 }
 
 const notArchived = (exercises: readonly Exercise[]) =>

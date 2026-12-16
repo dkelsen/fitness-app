@@ -38,6 +38,20 @@ The log keeps every change forever. Also, a device can run an older version of t
 
 A list, such as the Prescriptions of a Workout Day, is not one field. Each item is its own record, with the id of its parent and a sort key. Then two devices can add and move items at the same time, and both changes are kept.
 
+_Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51):_
+
+One exception: the secondary Muscles of an Exercise are one field. A later change replaces the whole set, with no merging, which keeps the logic simple. The cost is small: the set is picked as one choice, so two devices rarely change it offline at the same time, and a lost edit is easy to see and fix.
+
+## Starting records
+
+_Added on 2026-12-15, from [Build Slice 2: Exercise library](https://github.com/dkelsen/fitness-app/issues/51):_
+
+Some records come with the app, such as the starter Exercises. They have fixed ids, the same on every device, and they are never written to the log. A device treats each field of a starting record as if a change with the lowest possible clock had set it. So any real change wins over a starting value, and an edit, archive or delete of a starting record is a normal change. A device adds the starting records again each time it rebuilds its data from the log.
+
+Starting records have fixed ids. Otherwise each device would create its own copy of every starter Exercise, and sync would show the copies as duplicates with "(2)". They stay out of the log because each new device would write them again with a newer clock, which would overwrite edits the Owner already made on another device.
+
+The list of starting records is frozen once it ships. If a starting value changed in a new version, devices on different versions would show different data.
+
 ## Why
 
 Only one person uses the app, so a conflict needs that person on two devices with changes that did not sync yet. This is rare. We chose the simplest rules that never lose data.
@@ -45,3 +59,9 @@ Only one person uses the app, so a conflict needs that person on two devices wit
 We did not use a ready-made sync product. In December 2026, each one we checked either needed extra services to run, replaced our database with its own, or left the conflict rules to us anyway.
 
 The server keeps only a log because it never reads your data: every screen gets its data from the device. So the server does not need to understand the data. If the server had its own tables for Exercises, Sets and the rest, every kind of record would be defined twice, and every new feature would need changes on the server too. The log also lets us repair the data if our sync code has a bug: fix the code and replay the log.
+
+## History
+
+- 2026-12-07: First version.
+- 2026-12-15: Secondary Muscles of an Exercise are one field, an exception to the list rule ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
+- 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).

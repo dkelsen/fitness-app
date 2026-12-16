@@ -1,7 +1,7 @@
 <!--
-	One Exercise's page: its Muscles and how a Set of it is logged. Then Delete (with a
-	confirm) when nothing refers to it, or Archive with a note why when something does. An
-	Archived Exercise has only Restore, docked at the thumb.
+	One Exercise's page: its Muscles and how a Set of it is logged. Then Edit, and Delete (with
+	a confirm) when nothing refers to it, or Archive with a note why when something does. An
+	Archived Exercise has only Restore, docked at the thumb; edit it after restoring.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -9,12 +9,14 @@
 	import type { Readable } from 'svelte/store';
 	import MessageSheet from '#lib/components/MessageSheet.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
-	import type { Exercise, ExerciseLibrary } from '#lib/exercises/exercises.js';
+	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
+	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
+	let loggedAsFixed = $state(false);
 
 	onMount(async () => {
 		library = await deviceExercises();
@@ -29,6 +31,18 @@
 		const result = await library?.remove(id);
 		await closeSheet();
 		if (result?.ok) history.back();
+	}
+
+	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
+
+	async function startEditing(id: string) {
+		loggedAsFixed = await (await deviceExercises()).hasLoggedSets(id);
+		await openSheet('exercise-edit');
+	}
+
+	async function save(id: string, draft: ExerciseDraft) {
+		const result = await (await deviceExercises()).edit(id, draft);
+		if (result.ok) await closeSheet();
 	}
 </script>
 
@@ -59,6 +73,7 @@
 			</div>
 		{:else if action}
 			<div class="actions">
+				<button class="edit" onclick={() => startEditing(exercise.id)}>Edit</button>
 				{#if action === 'delete'}
 					<button onclick={() => void openSheet('exercise-delete')}>Delete</button>
 				{:else}
@@ -82,6 +97,15 @@
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn danger" onclick={() => void confirmDelete(exercise.id)}>Delete</button>
 	</MessageSheet>
+{/if}
+
+{#if exercise && openSheetName() === 'exercise-edit'}
+	<AddExerciseSheet
+		editing={exercise}
+		{loggedAsFixed}
+		exercises={others}
+		onadd={(draft: ExerciseDraft) => save(exercise.id, draft)}
+	/>
 {/if}
 
 <style>
@@ -142,5 +166,9 @@
 		background: var(--accent);
 		color: var(--bg);
 		font-weight: 600;
+	}
+	.edit {
+		background: var(--surface);
+		color: var(--ink);
 	}
 </style>

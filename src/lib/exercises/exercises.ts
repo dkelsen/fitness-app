@@ -4,11 +4,13 @@ import { derived, type Readable } from 'svelte/store';
 import type { RecordType, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
+import { STARTER_EXERCISES } from './starters.js';
 
-/** The Exercise record type, as registered with the Sync Engine. */
+/** The Exercise record type, as registered with the Sync Engine, with the starter Exercises. */
 export const EXERCISE: RecordType = {
 	name: 'exercise',
-	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived']
+	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
+	starting: STARTER_EXERCISES
 };
 
 export interface Exercise {
@@ -33,6 +35,7 @@ export interface ExerciseDraft {
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CommandResult = { ok: true } | { ok: false; problem: string };
+export type EditResult = CommandResult;
 
 /** The parts of the Device store the module uses. */
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
@@ -48,11 +51,6 @@ export function isReferredTo(id: string): boolean {
 
 /** The one action an Exercise page offers besides Edit, or instead of it when Archived. */
 export type ExerciseAction = 'delete' | 'archive' | 'restore';
-
-export interface LibraryOptions {
-	/** For tests: made-up references, in place of `isReferredTo`. */
-	isReferredTo?: (id: string) => boolean;
-}
 
 const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
@@ -108,6 +106,11 @@ export function draftProblem(
 	return undefined;
 }
 
+/** Whether two lists hold the same Muscles, in any order. */
+function sameSet(a: readonly MuscleKey[], b: readonly MuscleKey[]): boolean {
+	return a.length === b.length && a.every((muscle) => b.includes(muscle));
+}
+
 /** A–Z by name, ignoring case. */
 function byName(a: Exercise, b: Exercise): number {
 	return a.name.localeCompare(b.name, 'en');
@@ -139,9 +142,31 @@ export function nameContains(list: readonly Exercise[], query: string): Exercise
 	return list.filter((exercise) => nameKey(exercise.name).includes(key));
 }
 
-export function exerciseLibrary(store: ExerciseStore, options: LibraryOptions = {}) {
-	const referred = options.isReferredTo ?? isReferredTo;
+/** A logged Set, as far as the Exercise module needs it. */
+export interface LoggedSet {
+	exerciseId: string;
+}
 
+/** Where the Exercise module finds the logged Sets on the Device. */
+export interface ExerciseSources {
+	/**
+	 * Every logged Set. Sets come in Slice 4, so for now there are none; unit tests pass
+	 * made-up ones.
+	 */
+	loggedSets?: () => Promise<readonly LoggedSet[]>;
+	/** Whether something refers to an Exercise. Default `isReferredTo`; unit tests pass made-up references. */
+	isReferredTo?: (id: string) => boolean;
+}
+
+const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
+
+/** Logged as is fixed once an Exercise has logged Sets, so old Sets always fit. */
+export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
+
+export function exerciseLibrary(
+	store: ExerciseStore,
+	{ loggedSets = noSets, isReferredTo: referred = isReferredTo }: ExerciseSources = {}
+) {
 	/** Every shown Exercise, Archived ones too, A–Z. */
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
@@ -152,8 +177,14 @@ export function exerciseLibrary(store: ExerciseStore, options: LibraryOptions = 
 		return (await list()).find((exercise) => exercise.id === id);
 	}
 
+	/** Whether the Exercise `id` has logged Sets. */
+	async function hasLoggedSets(id: string): Promise<boolean> {
+		return (await loggedSets()).some((set) => set.exerciseId === id);
+	}
+
 	return {
 		list,
+		hasLoggedSets,
 
 		/** `list()` as a Svelte store that updates when an Exercise changes. */
 		live(): Readable<Exercise[] | undefined> {
@@ -175,6 +206,37 @@ export function exerciseLibrary(store: ExerciseStore, options: LibraryOptions = 
 				archived: false
 			});
 			return { ok: true, id };
+		},
+
+		/** Edits the Exercise `id`. */
+		async edit(id: string, draft: ExerciseDraft): Promise<EditResult> {
+			const all = await list();
+			const before = all.find((exercise) => exercise.id === id);
+			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
+			// Its own name, in another case, is no clash.
+			const others = all.filter((exercise) => exercise.id !== id);
+			const problem = draftProblem(draft, others);
+			if (problem) return { ok: false, problem };
+			if (draft.timed !== before.timed && (await hasLoggedSets(id))) {
+				return { ok: false, problem: LOGGED_AS_FIXED };
+			}
+			// Only the fields that changed, so an edit of other fields on another Device stays.
+			const after = {
+				name: normalizeName(draft.name),
+				primaryMuscle: draft.primaryMuscle,
+				secondaryMuscles: [...new Set(draft.secondaryMuscles)],
+				timed: draft.timed
+			};
+			const changed: Record<string, unknown> = {};
+			if (after.name !== before.name) changed.name = after.name;
+			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
+			if (!sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
+				// One field: the whole list, so a later change replaces it whole.
+				changed.secondaryMuscles = after.secondaryMuscles;
+			}
+			if (after.timed !== before.timed) changed.timed = after.timed;
+			if (Object.keys(changed).length) await store.write(EXERCISE.name, id, changed);
+			return { ok: true };
 		},
 
 		/**

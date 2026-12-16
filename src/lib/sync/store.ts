@@ -13,7 +13,7 @@ import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
 import { version } from '../version.js';
 
-export type { RecordType } from './database.js';
+export type { RecordType, StartingRecord } from './database.js';
 export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 /** A record as pages see it: its id and the current value of each field. */

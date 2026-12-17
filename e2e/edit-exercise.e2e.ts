@@ -7,6 +7,9 @@ import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit Exercise' });
+/** The sheet of Muscles that opens on top of the dialog. */
+const muscleSheet = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
+const discard = (page: Page) => page.getByRole('dialog', { name: 'Discard changes?' });
 const title = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
 
@@ -20,8 +23,8 @@ async function addExercise(page: Page, name: string, primary: string) {
 	await addSheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await addSheet(page).getByRole('button', { name: primary, exact: true }).click();
-	await addSheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await muscleSheet(page).getByRole('button', { name: primary, exact: true }).click();
+	await addSheet(page).getByRole('button', { name: 'Save' }).click();
 	await expect(title(page, name)).toBeVisible();
 }
 
@@ -30,15 +33,16 @@ async function openEdit(page: Page) {
 	await expect(editSheet(page)).toBeVisible();
 }
 
-/** Picks secondary Muscles in the open edit sheet, as taps on each. */
+/** Picks secondary Muscles in the open edit dialog, as taps on each, then taps the scrim. */
 async function tapSecondary(page: Page, ...muscles: string[]) {
 	await editSheet(page)
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
 	for (const muscle of muscles) {
-		await editSheet(page).getByRole('button', { name: muscle, exact: true }).click();
+		await muscleSheet(page).getByRole('button', { name: muscle, exact: true }).click();
 	}
-	await editSheet(page).getByRole('button', { name: 'Done' }).click();
+	await page.mouse.click(200, 40);
+	await expect(muscleSheet(page)).toBeHidden();
 }
 
 test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) => {
@@ -52,7 +56,7 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(sheet.getByRole('button', { name: /^Primary muscle/ })).toContainText('Glutes');
 	await sheet.getByRole('textbox', { name: 'Name' }).fill(renamed);
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await sheet.getByRole('button', { name: 'Hamstrings', exact: true }).click();
+	await muscleSheet(page).getByRole('button', { name: 'Hamstrings', exact: true }).click();
 	await tapSecondary(page, 'Glutes', 'Adductors');
 	await sheet.getByRole('button', { name: 'Seconds held' }).click();
 	await sheet.getByRole('button', { name: 'Save' }).click();
@@ -70,7 +74,7 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(page).toHaveURL(/\/exercises$/);
 });
 
-test('the edit sheet blocks a name another Exercise has, but not its own in another case', async ({
+test('the edit dialog blocks a name another Exercise has, but not its own in another case', async ({
 	page
 }) => {
 	const other = uniqueName('Pec Deck');
@@ -85,12 +89,74 @@ test('the edit sheet blocks a name another Exercise has, but not its own in anot
 
 	await sheet.getByRole('textbox', { name: 'Name' }).fill(` ${other.toLowerCase()}  `);
 	await expect(clash).toBeVisible();
-	await expect(save).toBeDisabled();
+	await expect(save).toBeEnabled();
+	await save.click();
+	await expect(clash).toBeVisible();
+	await expect(sheet).toBeVisible();
 
 	await sheet.getByRole('textbox', { name: 'Name' }).fill(name.toUpperCase());
 	await expect(clash).toBeHidden();
 	await save.click();
 	await expect(title(page, name.toUpperCase())).toBeVisible();
+});
+
+test('✕ with no changes closes the edit dialog at once', async ({ page }) => {
+	await addExercise(page, uniqueName('Leg Curl'), 'Hamstrings');
+	await openEdit(page);
+
+	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+
+	await expect(editSheet(page)).toBeHidden();
+	await expect(discard(page)).toHaveCount(0);
+});
+
+test('✕ with changes asks "Discard changes?": Keep editing keeps them, Discard drops them', async ({
+	page
+}) => {
+	const name = uniqueName('Leg Press');
+	await addExercise(page, name, 'Quads');
+	await openEdit(page);
+	const nameField = editSheet(page).getByRole('textbox', { name: 'Name' });
+	await nameField.fill(`${name} Wide`);
+
+	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(discard(page)).toBeVisible();
+	await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+	await expect(discard(page)).toBeHidden();
+	await expect(nameField).toHaveValue(`${name} Wide`);
+
+	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+	await discard(page).getByRole('button', { name: 'Discard' }).click();
+	await expect(editSheet(page)).toBeHidden();
+	await expect(title(page, name)).toBeVisible();
+});
+
+test('Back with changes asks "Discard changes?" and keeps them; Back again keeps editing', async ({
+	page
+}) => {
+	const name = uniqueName('Hack Squat');
+	await addExercise(page, name, 'Quads');
+	await openEdit(page);
+	await editSheet(page).getByRole('button', { name: 'Seconds held' }).click();
+	await editSheet(page).getByRole('textbox', { name: 'Name' }).fill(`${name} Slow`);
+
+	await page.goBack();
+	await expect(discard(page)).toBeVisible();
+	await page.goBack();
+
+	await expect(discard(page)).toBeHidden();
+	await expect(editSheet(page).getByRole('textbox', { name: 'Name' })).toHaveValue(`${name} Slow`);
+	await expect(editSheet(page).getByRole('button', { name: 'Seconds held' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	// Discard after Back leaves the Exercise as it was, and the page stays.
+	await page.goBack();
+	await discard(page).getByRole('button', { name: 'Discard' }).click();
+	await expect(editSheet(page)).toBeHidden();
+	await expect(title(page, name)).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/exercises$/);
 });
 
 /** The next sync of `page` that the server accepts and that sends `text`. */

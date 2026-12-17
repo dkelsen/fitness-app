@@ -26,8 +26,11 @@ async function addExercise(page: Page, name: string) {
 	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
 	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await sheet.getByRole('button', { name: 'Side delts', exact: true }).click();
-	await sheet.getByRole('button', { name: 'Add Exercise' }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('button', { name: 'Side delts', exact: true })
+		.click();
+	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 

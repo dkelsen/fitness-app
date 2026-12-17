@@ -3,15 +3,15 @@
 	typed it shows the page's own content. Typing searches every Exercise by name
 	(abbreviations, prefixes, one typo), best first: the page's own matches, then the others
 	not Archived ("Elsewhere"), then Archived ones. Unless an Exercise has the typed name, the
-	top row adds it: it opens the add sheet, and after save the new Exercise's page opens.
+	top row adds it: it opens the add dialog, and after save the new Exercise's page opens.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
 	import { deviceExercises } from '#lib/device-store.js';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
-	import AddExerciseSheet from './AddExerciseSheet.svelte';
+	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
 	import { searchInList } from './search.js';
@@ -46,13 +46,13 @@
 
 	async function add(draft: ExerciseDraft) {
 		const result = await (await deviceExercises()).add(draft);
-		if (!result.ok) return;
+		if (!result.ok) return result.problem;
 		await closeSheet();
 		query = '';
 		await goto(resolve('/exercises/[id]', { id: result.id }));
 	}
 
-	/** "Already have it?": leaves the add sheet for that Exercise's page. */
+	/** "Already have it?": leaves the add dialog for that Exercise's page. */
 	async function open(exercise: Exercise) {
 		await closeSheet();
 		await goto(resolve('/exercises/[id]', { id: exercise.id }));
@@ -90,7 +90,7 @@
 		{/if}
 	</main>
 
-	<div class="dock">
+	<div class="dock" data-dock>
 		<input
 			type="search"
 			aria-label={canAdd ? 'Search or add' : 'Search'}
@@ -100,8 +100,8 @@
 	</div>
 </div>
 
-{#if openSheetName() === 'exercise-add'}
-	<AddExerciseSheet {draftName} {exercises} onadd={add} onopen={open} />
+{#if isSheetOpen('exercise-add')}
+	<ExerciseDialog {draftName} {exercises} onsave={add} onopen={open} />
 {/if}
 
 <style>

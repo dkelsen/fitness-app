@@ -1,0 +1,137 @@
+<!--
+	A full-screen dialog for a create or edit form: ✕ at the top left, the title, and the
+	save verb at the top right. Save is never disabled: the form shows its errors on Save.
+	Open it with openSheet(name) and render it while isSheetOpen(name), so a sheet can open
+	on top of it. With unsaved changes, ✕ and Back ask "Discard changes?" first. Back
+	removes the dialog before it can ask, so the dialog calls `keep` to keep the form's
+	values, then opens again with the question on top.
+-->
+<script lang="ts">
+	import { onMount, type Snippet } from 'svelte';
+	import MessageSheet from './MessageSheet.svelte';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		isSheetOpen,
+		openSheet,
+		openSheetName,
+		reopenWithConfirm,
+		type Sheet
+	} from '#lib/navigation/navigation.js';
+
+	let {
+		name,
+		title,
+		save = 'Save',
+		dirty,
+		keep,
+		onsave,
+		children
+	}: {
+		/** The sheet name it opens with. */
+		name: Sheet;
+		title: string;
+		/** The verb at the top right. */
+		save?: string;
+		/** Whether the form has changes that are not saved. */
+		dirty: () => boolean;
+		/** Keeps the form's values for when the dialog opens again after Back. */
+		keep: () => void;
+		onsave: () => void;
+		children: Snippet;
+	} = $props();
+
+	/** Set once the Owner chose Discard, so closing asks nothing more. */
+	let discarded = false;
+
+	onMount(() => {
+		const path = location.pathname;
+		return () => {
+			if (discarded || !dirty()) return;
+			// Once the page has its new state: only Back on this page asks.
+			setTimeout(() => {
+				if (location.pathname !== path || isSheetOpen(name)) return;
+				keep();
+				void reopenWithConfirm(name, 'discard');
+			});
+		};
+	});
+
+	function close() {
+		if (dirty()) void openSheet('discard');
+		else void closeSheetsFrom(name);
+	}
+
+	function discard() {
+		discarded = true;
+		void closeSheetsFrom(name);
+	}
+</script>
+
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="{name}-title">
+	<header>
+		<button class="icon" aria-label="Close" onclick={close}>✕</button>
+		<h2 id="{name}-title">{title}</h2>
+		<button class="save" onclick={onsave}>{save}</button>
+	</header>
+	<div class="body">
+		{@render children()}
+	</div>
+</div>
+
+{#if openSheetName() === 'discard'}
+	<MessageSheet title="Discard changes?" text="What you changed here will not be saved.">
+		<button class="btn" onclick={() => void closeSheet()}>Keep editing</button>
+		<button class="btn danger" onclick={discard}>Discard</button>
+	</MessageSheet>
+{/if}
+
+<style>
+	.dialog {
+		position: fixed;
+		inset: 0;
+		z-index: 8;
+		display: flex;
+		flex-direction: column;
+		background: var(--bg);
+		animation: up 0.18s ease-out;
+	}
+	header {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 64px;
+		padding: 8px 8px 8px 4px;
+		border-bottom: 1px solid var(--line);
+	}
+	h2 {
+		flex: 1;
+		margin: 0;
+		font-size: 20px;
+		font-weight: 700;
+	}
+	button {
+		min-width: 48px;
+		min-height: 48px;
+	}
+	.icon {
+		font-size: 20px;
+	}
+	.save {
+		padding: 0 16px;
+		border-radius: var(--radius);
+		color: var(--accent);
+		font-weight: 700;
+	}
+	.body {
+		flex: 1;
+		overflow-y: auto;
+		padding: 20px 20px 32px;
+	}
+	@keyframes up {
+		from {
+			transform: translateY(100%);
+		}
+	}
+</style>

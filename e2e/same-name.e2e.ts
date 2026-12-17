@@ -25,8 +25,11 @@ async function addFromField(page: Page, name: string) {
 	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
 	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await sheet.getByRole('button', { name: 'Abs', exact: true }).click();
-	await sheet.getByRole('button', { name: 'Add Exercise' }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('button', { name: 'Abs', exact: true })
+		.click();
+	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(title(page, name)).toBeVisible();
 }
 
@@ -78,7 +81,7 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 		await expect(a.getByRole('main').getByRole('link', { name: `${name} (2)` })).toBeVisible();
 		await expect(a.getByRole('button', { name: /^\+ Add/ })).toHaveCount(0);
 
-		// The edit sheet of the "(2)" one starts from the stored name, with the clash message,
+		// The edit dialog of the "(2)" one starts from the stored name, with the clash message,
 		// and blocks saving until the name is unique.
 		await a.goto(bUrl);
 		await a.getByRole('main').getByRole('button', { name: 'Edit' }).click();
@@ -87,7 +90,7 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 		const clash = sheet.getByText('Another Exercise already has this name. Names must be unique.');
 		await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue(name);
 		await expect(clash).toBeVisible();
-		await expect(save).toBeDisabled();
+		await expect(save).toBeEnabled();
 
 		await sheet.getByRole('textbox', { name: 'Name' }).fill(renamed);
 		await expect(clash).toBeHidden();

@@ -43,8 +43,11 @@ test('All Exercises adds a new Exercise from its field and opens its page', asyn
 	await sheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await sheet(page).getByRole('button', { name: 'Biceps', exact: true }).click();
-	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('button', { name: 'Biceps', exact: true })
+		.click();
+	await sheet(page).getByRole('button', { name: 'Save' }).click();
 
 	await expect(sheet(page)).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
@@ -60,8 +63,11 @@ test('Added by you searches too, and finds the starters elsewhere', async ({ pag
 	await sheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await sheet(page).getByRole('button', { name: 'Biceps', exact: true }).click();
-	await sheet(page).getByRole('button', { name: 'Add Exercise' }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('button', { name: 'Biceps', exact: true })
+		.click();
+	await sheet(page).getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
 	await page.goto('/exercises/added');

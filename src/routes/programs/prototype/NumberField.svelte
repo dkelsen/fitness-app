@@ -2,7 +2,8 @@
 	PROTOTYPE (issue #12): a number field. A text field with the numeric keypad, a visible
 	label and a unit suffix; tap it to type. − and + beside it are a shortcut only: hold one
 	to repeat, faster the longer you hold. "stack" puts + above and − below the field (for
-	numbers side by side); "row" puts − left and + right.
+	numbers side by side); "row" puts − left and + right; "inline" is one compact line, the
+	label on the left and − field + on the right (for a setting on a page).
 -->
 <script lang="ts">
 	let {
@@ -22,7 +23,7 @@
 		step?: number;
 		min?: number;
 		max?: number;
-		layout?: 'stack' | 'row';
+		layout?: 'stack' | 'row' | 'inline';
 	} = $props();
 
 	const id = $props.id();
@@ -103,6 +104,30 @@
 	.row .label {
 		grid-column: 1 / -1;
 		justify-self: start;
+	}
+	/* One line: label, then − [4 days] +. 48px tall, so every part is easy to tap. */
+	.inline {
+		grid-template-columns: 1fr 40px 76px 40px;
+		gap: 0;
+	}
+	.inline .label {
+		justify-self: start;
+		font: 15px var(--font-ui);
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--ink);
+	}
+	.inline .step {
+		height: 48px;
+		background: none;
+		font-size: 20px;
+	}
+	.inline .box {
+		height: 40px;
+		padding: 0 8px;
+	}
+	.inline input {
+		font-size: 17px;
 	}
 	.step {
 		width: 100%;

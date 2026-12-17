@@ -116,7 +116,7 @@
 
 <style>
 	main {
-		padding: 24px 20px 100px;
+		padding: 24px 20px 20px;
 	}
 	.row {
 		display: flex;

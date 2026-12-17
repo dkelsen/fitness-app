@@ -34,7 +34,7 @@
 		gap: 8px;
 		align-items: stretch;
 		min-height: 76px;
-		padding: 10px 12px 16px;
+		padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid var(--line);
 		background: var(--bg);
 	}

@@ -83,19 +83,28 @@
 		z-index: 10;
 		touch-action: none;
 	}
+	/* Sits on top of the keyboard or a bottom toolbar (--vv-bottom, from #lib/viewport) and is
+	   never taller than the part of the screen you can see: if the content is taller (a
+	   keyboard is open), the sheet scrolls. */
 	.sheet {
 		position: fixed;
 		left: 0;
 		right: 0;
-		bottom: 0;
+		bottom: var(--vv-bottom, 0px);
+		max-height: calc(var(--vv-height, 100dvh) - 24px);
+		overflow-y: auto;
 		z-index: 11;
 		background: var(--raised);
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
-		padding: 10px 20px 24px;
+		padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
 		animation: up 0.18s ease-out;
 		touch-action: none;
 		overscroll-behavior: contain;
+	}
+	/* While a field has focus the keyboard is open and the sheet may need to scroll. */
+	.sheet:focus-within {
+		touch-action: pan-y;
 	}
 	.sheet.settling {
 		transition: transform 0.16s ease-out;

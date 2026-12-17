@@ -6,6 +6,7 @@
 	import MenuSheet from '#lib/components/MenuSheet.svelte';
 	import { climbToOpenedPage, openSheetName } from '#lib/navigation/navigation.js';
 	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
+	import { trackVisualViewport } from '#lib/viewport.js';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
@@ -16,6 +17,7 @@
 		void keepDeviceData();
 		void refreshAuthSessionAndSync();
 		void climbToOpenedPage();
+		return trackVisualViewport();
 	});
 </script>
 
@@ -38,13 +40,16 @@
 {/if}
 
 <style>
+	/* Fixed to the part of the screen you can see: above the keyboard and a bottom toolbar. */
 	.app {
+		position: fixed;
+		inset: 0 0 var(--vv-bottom, 0px);
 		display: flex;
 		flex-direction: column;
-		height: 100dvh;
 	}
 	.scroll {
 		flex: 1;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 </style>

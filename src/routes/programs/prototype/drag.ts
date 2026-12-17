@@ -61,9 +61,10 @@ export function dragRow(
 			at = to;
 		}
 		follow(ev.clientY);
-		// Scroll the page when the finger nears the top or bottom edge.
-		if (ev.clientY < 90) window.scrollBy(0, -8);
-		else if (ev.clientY > window.innerHeight - 110) window.scrollBy(0, 8);
+		// Scroll the list's scroll area when the finger nears the top or bottom edge.
+		const scroller = list.closest('.scroll, [data-scroll]') ?? document.scrollingElement;
+		if (ev.clientY < 90) scroller?.scrollBy(0, -8);
+		else if (ev.clientY > window.innerHeight - 110) scroller?.scrollBy(0, 8);
 	};
 	const end = () => {
 		window.removeEventListener('pointermove', move);

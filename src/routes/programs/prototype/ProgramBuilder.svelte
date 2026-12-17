@@ -302,7 +302,7 @@
 
 <style>
 	main {
-		padding: 24px 16px 120px;
+		padding: 24px 16px;
 	}
 	.tn {
 		font: 11px var(--font-num);
@@ -451,7 +451,7 @@
 	}
 	.proto-toggle {
 		display: block;
-		margin: 40px auto 0;
+		margin: 24px auto 0;
 		font: 11px var(--font-num);
 		border: 1px dashed var(--dim);
 		color: var(--muted);

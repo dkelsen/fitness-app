@@ -61,7 +61,7 @@
 		position: fixed;
 		left: 12px;
 		right: 12px;
-		bottom: 88px;
+		bottom: calc(88px + var(--vv-bottom, 0px));
 		z-index: 30;
 		pointer-events: none;
 	}

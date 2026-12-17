@@ -29,7 +29,7 @@
 
 <div class="summary" class:dim={isLocked}>
 	<NumberField
-		layout="row"
+		layout="inline"
 		label="Workout Days per week"
 		suffix="days"
 		value={prog.perWeek}
@@ -54,8 +54,10 @@
 
 <style>
 	.summary {
-		display: flex;
-		padding: 4px 0 16px;
+		margin: 0 -8px 8px 0;
+		padding: 4px 0;
+		border-top: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
 	}
 	.dim {
 		opacity: 0.5;

@@ -4,8 +4,6 @@ import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
-const menuSettings = (page: Page) =>
-	page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings' });
 
 /** Reloads Settings with no network, as when the device has no signal. */
 async function reloadOffline(page: Page) {
@@ -26,9 +24,8 @@ test('signed in, offline and reload → still shown as signed in', async ({ page
 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 	await expect(account(page).getByText('ON', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Menu', exact: true }).click();
-	await expect(menuSettings(page)).toContainText('SIGNED IN');
-	await expect(menuSettings(page)).not.toContainText('NOT SIGNED IN');
+	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Not signed in', { exact: true })).toHaveCount(0);
 });
 
 test('signed out, offline and reload → shown as signed out', async ({ page }) => {
@@ -44,8 +41,7 @@ test('signed out, offline and reload → shown as signed out', async ({ page }) 
 
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Menu', exact: true }).click();
-	await expect(menuSettings(page)).toContainText('NOT SIGNED IN');
+	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toHaveCount(0);
 });
 
 test('the server says signed out → the device forgets the auth session', async ({ page }) => {

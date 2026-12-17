@@ -1,6 +1,6 @@
 <!--
-	The red dot: changes are waiting and can't sync until the Owner acts. It shows on ≡, on
-	Settings in the menu, and on the Settings line that says why (status.ts, showsDot).
+	The red dot: changes are waiting and can't sync until the Owner acts. It shows on Settings
+	in the navigation bar, and on the Settings line that says why (status.ts, showsDot).
 	Inside a control that already says it in its label, pass `decorative`.
 -->
 <script lang="ts">

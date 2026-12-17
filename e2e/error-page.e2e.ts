@@ -4,7 +4,7 @@ import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 const goToHome = (page: Page) => page.getByRole('button', { name: 'Go to Home' });
 const home = (page: Page) => page.getByRole('heading', { level: 1, name: 'Home' });
 
-/** Where a page's title sits and how it looks, to compare with the menu pages. */
+/** Where a page's title sits and how it looks, to compare with the top-level pages. */
 async function titleLook(page: Page, name: string) {
 	const title = page.getByRole('heading', { level: 1, name });
 	await expect(title).toBeVisible();
@@ -16,7 +16,7 @@ async function titleLook(page: Page, name: string) {
 	return { x: box.x, y: box.y, font };
 }
 
-test('an unknown URL says nothing is here, laid out like the menu pages', async ({ page }) => {
+test('an unknown URL says nothing is here, laid out like the top-level pages', async ({ page }) => {
 	await page.goto('/programs');
 	const programs = await titleLook(page, 'Programs');
 
@@ -25,7 +25,7 @@ test('an unknown URL says nothing is here, laid out like the menu pages', async 
 	expect(await titleLook(page, 'Nothing here')).toEqual(programs);
 	await expect(page.getByRole('main')).toContainText("This page doesn't exist.");
 	await expect(goToHome(page)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 });
 
 test('opened at an unknown URL → Go to Home → back leaves the app', async ({ page }) => {

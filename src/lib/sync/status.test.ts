@@ -1,4 +1,4 @@
-// What Settings and the ≡ dot show for a sync status.
+// What Settings and the navigation bar dot show for a sync status.
 import { describe, expect, it } from 'vitest';
 import type { SyncStatus } from './auto-sync.js';
 import { alertLine, showsDot, syncedLine, syncedNote, waitingLine } from './status.js';
@@ -15,7 +15,7 @@ const status = (changes: Partial<SyncStatus> = {}): SyncStatus => ({
 	...changes
 });
 
-describe('the ≡ dot', () => {
+describe('the navigation bar dot', () => {
 	it('shows when changes are waiting and the Owner is signed out', () => {
 		expect(showsDot(status({ waiting: 1 }), false)).toBe(true);
 	});

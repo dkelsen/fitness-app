@@ -1,7 +1,7 @@
 <!--
 	One Settings row: a label with an optional small line under it on the left, and
 	whatever the row passes as children (a pill, a value) on the right. `dot` marks the
-	line that says why ≡ shows the dot.
+	line that says why Settings in the navigation bar shows the dot.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -17,7 +17,7 @@
 		label: string;
 		note?: string;
 		muted?: boolean;
-		/** Marks the line that says why ≡ shows the dot. */
+		/** Marks the line that says why Settings in the navigation bar shows the dot. */
 		dot?: boolean;
 		children?: Snippet;
 	} = $props();

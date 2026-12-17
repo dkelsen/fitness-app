@@ -1,5 +1,5 @@
 // Sync runs by itself (spec #34, "Sync loop"): the triggers, one sync at a time, and the
-// sync state that the status in Settings and the ≡ dot read.
+// sync state that the status in Settings and the navigation bar dot read.
 import { derived, writable, type Readable } from 'svelte/store';
 import { ServerUnreachable, SyncError, type Store, type SyncProgress } from './store.js';
 
@@ -17,7 +17,7 @@ import { ServerUnreachable, SyncError, type Store, type SyncProgress } from './s
  */
 export type SyncState = 'idle' | 'syncing' | 'sign-in' | 'offline' | 'error';
 
-/** The sync status: what Settings and the ≡ dot show. */
+/** The sync status: what Settings and the navigation bar dot show. */
 export interface SyncStatus extends SyncProgress {
 	state: SyncState;
 	/** While `syncing`, how many changes this sync has pulled so far, to show a catch-up. */

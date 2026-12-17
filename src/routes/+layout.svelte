@@ -2,9 +2,9 @@
 	import '#lib/styles/global.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { version } from '#lib/version.js';
-	import BottomBar from '#lib/components/BottomBar.svelte';
-	import MenuSheet from '#lib/components/MenuSheet.svelte';
-	import { climbToOpenedPage, openSheetName } from '#lib/navigation/navigation.js';
+	import NavBar from '#lib/components/NavBar.svelte';
+	import Snackbar from '#lib/components/Snackbar.svelte';
+	import { climbToOpenedPage } from '#lib/navigation/navigation.js';
 	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -27,18 +27,16 @@
 </svelte:head>
 
 <div class="app">
-	<div class="scroll">
+	<div class="scroll" id="page-scroll">
 		{@render children()}
 	</div>
-	<BottomBar />
+	<Snackbar />
+	<NavBar />
 </div>
-
-{#if openSheetName() === 'menu'}
-	<MenuSheet />
-{/if}
 
 <style>
 	.app {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;

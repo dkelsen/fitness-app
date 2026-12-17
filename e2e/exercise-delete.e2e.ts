@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
-const more = (page: Page) => page.getByRole('button', { name: 'More actions' });
+const more = (page: Page) => page.getByRole('button', { name: 'More actions', exact: true });
 const menu = (page: Page) => page.getByRole('menu');
 const snackbar = (page: Page) => page.getByRole('status');
 
@@ -28,10 +28,11 @@ test('deletes an Exercise at once from ⋮: it shows nowhere and its name is fre
 }) => {
 	const name = `Pendulum Squat ${crypto.randomUUID().slice(0, 6)}`;
 	await addExercise(page, name);
-	// Delete and Archive are in the ⋮ menu, not on the page; Archive can't be used here.
+	// Delete is in the ⋮ menu, not on the page. Nothing refers to it, so the menu has Delete
+	// only: no Archive, not even disabled.
 	await expect(page.getByRole('main').getByRole('button', { name: 'Delete' })).toHaveCount(0);
 	await more(page).click();
-	await expect(menu(page).getByRole('menuitem', { name: 'Archive' })).toBeDisabled();
+	await expect(menu(page).getByRole('menuitem')).toHaveText(['Delete']);
 
 	await menu(page).getByRole('menuitem', { name: 'Delete' }).click();
 
@@ -92,4 +93,23 @@ test('Back closes the ⋮ menu and the page stays; Esc closes it too', async ({ 
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toBeHidden();
 	await expect(more(page)).toBeFocused();
+});
+
+test('Edit is an icon in the bar at the top, beside ⋮, and opens the edit dialog', async ({
+	page
+}) => {
+	const name = `Hack Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, name);
+	const edit = page.getByRole('button', { name: 'Edit', exact: true });
+	const editBox = (await edit.boundingBox())!;
+	const moreBox = (await more(page).boundingBox())!;
+	expect(editBox.width).toBeGreaterThanOrEqual(48);
+	expect(Math.abs(editBox.y - moreBox.y)).toBeLessThan(2);
+	expect(editBox.x).toBeLessThan(moreBox.x);
+	const title = (await page.getByRole('heading', { level: 1, name }).boundingBox())!;
+	expect(editBox.y).toBeLessThan(title.y);
+
+	await edit.click();
+
+	await expect(page.getByRole('dialog', { name: 'Edit Exercise' })).toBeVisible();
 });

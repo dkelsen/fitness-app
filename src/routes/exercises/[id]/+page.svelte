@@ -1,9 +1,8 @@
 <!--
-	One Exercise's page: its Muscles and how a Set of it is logged, then Edit. The ⋮ menu
-	has Delete and Archive: Delete when nothing refers to the Exercise, Archive (with a note
-	why) when something does; the other one shows disabled. Both happen at once, with Undo in
-	a snackbar. An Archived Exercise has only Restore, docked at the thumb; edit it after
-	restoring.
+	One Exercise's page: its Muscles and how a Set of it is logged. The bar at the top has
+	Edit (opens the full-screen edit dialog) and ⋮ with the Exercise's one item action
+	(item-action.ts): Delete, Archive or Restore, at once with Undo. After a Delete the page
+	goes back. An Archived Exercise has no Edit; restore it first.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -15,7 +14,7 @@
 	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { itemAction } from '#lib/exercises/item-action.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -27,24 +26,12 @@
 	});
 
 	const exercise = $derived($all?.find((candidate) => candidate.id === page.params.id));
-	const action = $derived(exercise && library?.actionFor(exercise));
+	const action = $derived(exercise && library && itemAction(library, exercise));
 
-	/** Undo brings back a deleted or archived Exercise as it was. */
-	function undo(id: string, text: string) {
-		showSnackbar({ text, action: { label: 'Undo', run: () => library?.restore(id) } });
-	}
-
-	/** Deletes at once, then leaves the page, which shows nothing any more. */
-	async function remove(target: Exercise) {
-		const result = await library?.remove(target.id);
-		if (!result?.ok) return;
-		undo(target.id, `${target.name} deleted`);
-		history.back();
-	}
-
-	async function archive(target: Exercise) {
-		const result = await library?.archive(target.id);
-		if (result?.ok) undo(target.id, `${target.name} archived`);
+	/** Does the item action; after a Delete, leaves the page, which shows nothing any more. */
+	async function act() {
+		if (!action) return;
+		if ((await action.run()) && action.kind === 'delete') history.back();
 	}
 
 	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
@@ -72,19 +59,24 @@
 					? ' · timed'
 					: ''}
 			</div>
-			{#if action && action !== 'restore'}
-				<OverflowMenu
-					name="exercise-menu"
-					items={[
-						{ label: 'Archive', disabled: action !== 'archive', run: () => archive(exercise) },
-						{
-							label: 'Delete',
-							danger: true,
-							disabled: action !== 'delete',
-							run: () => remove(exercise)
-						}
-					]}
-				/>
+			{#if action}
+				<div class="bar-actions">
+					{#if action.kind !== 'restore'}
+						<button
+							class="icon"
+							aria-label="Edit"
+							onclick={() => exercise && startEditing(exercise.id)}
+						>
+							<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+								<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+							</svg>
+						</button>
+					{/if}
+					<OverflowMenu
+						name="exercise-menu"
+						items={[{ label: action.label, danger: action.danger, run: act }]}
+					/>
+				</div>
 			{/if}
 		</div>
 		<h1 class="title">{exercise.name}</h1>
@@ -99,21 +91,8 @@
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 		</dl>
 
-		{#if action === 'restore'}
-			<!-- Archived: the page looks the same; the one action, Restore, docks at the thumb. -->
-			<div class="dock" data-dock>
-				<span>Archived<small>Hidden when picking Exercises</small></span>
-				<button onclick={() => void library?.restore(exercise.id)}>Restore</button>
-			</div>
-		{:else if action}
-			<div class="actions">
-				<button class="edit" onclick={() => startEditing(exercise.id)}>Edit</button>
-			</div>
-			{#if action === 'archive'}
-				<p class="note">
-					Used in a Program or a past Session, so it can be archived but not deleted.
-				</p>
-			{/if}
+		{#if action?.kind === 'restore'}
+			<p class="note">Archived: hidden when picking Exercises.</p>
 		{/if}
 	{:else if $all}
 		<h1 class="title">Nothing here</h1>
@@ -151,53 +130,26 @@
 		margin: 4px 0 0;
 		font-size: 17px;
 	}
-	.actions {
+	.bar-actions {
 		display: flex;
-		gap: 8px;
-		margin-top: 28px;
 	}
-	.actions button {
-		flex: 1;
-		padding: 12px;
-		border-radius: var(--radius);
-		border: 1px solid var(--line);
-		color: var(--muted);
+	.icon {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		color: var(--ink);
+	}
+	.icon svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.note {
+		margin-top: 28px;
 		color: var(--muted);
 		font-size: 13px;
-	}
-	.dock {
-		position: fixed;
-		left: 0;
-		right: 0;
-		bottom: 76px;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 12px;
-		padding: 10px 12px 10px 20px;
-		background: var(--bg);
-	}
-	.dock span {
-		display: flex;
-		flex-direction: column;
-		font-weight: 600;
-	}
-	.dock small {
-		font-size: 13px;
-		font-weight: 400;
-		color: var(--muted);
-	}
-	.dock button {
-		padding: 12px 28px;
-		border-radius: var(--radius);
-		background: var(--accent);
-		color: var(--bg);
-		font-weight: 600;
-	}
-	.edit {
-		background: var(--surface);
-		color: var(--ink);
 	}
 </style>

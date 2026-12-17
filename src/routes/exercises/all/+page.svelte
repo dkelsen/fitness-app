@@ -25,6 +25,8 @@
 <ExerciseSearch exercises={$all ?? []} {onPage}>
 	<div class="label">Exercises</div>
 	<h1 class="title">All Exercises</h1>
-	<p class="lead">{exerciseCount(shown.length)}</p>
-	<LetteredList exercises={shown} />
+	{#if $all}
+		<p class="lead">{exerciseCount(shown.length)}</p>
+		<LetteredList exercises={shown} />
+	{/if}
 </ExerciseSearch>

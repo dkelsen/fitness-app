@@ -83,7 +83,7 @@ test('Archived has the field but no add row', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Archived' })).toBeVisible();
 
 	await page
-		.getByRole('searchbox', { name: 'Search', exact: true })
+		.getByRole('searchbox', { name: 'Search Exercises', exact: true })
 		.fill(`Nothing Like This ${crypto.randomUUID().slice(0, 6)}`);
 
 	await expect(page.getByText('0 found')).toBeVisible();

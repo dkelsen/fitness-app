@@ -108,7 +108,7 @@
 		letter-spacing: 0.06em;
 	}
 	.tag {
-		color: var(--dim);
+		color: var(--muted);
 		margin-right: 6px;
 	}
 	.dim .name {

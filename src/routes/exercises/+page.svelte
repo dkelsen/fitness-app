@@ -95,6 +95,8 @@
 		border-top: 1px solid var(--line);
 	}
 	.small a {
+		align-items: center;
+		min-height: 48px;
 		font-size: 20px;
 		font-weight: 500;
 		padding: 6px 0;

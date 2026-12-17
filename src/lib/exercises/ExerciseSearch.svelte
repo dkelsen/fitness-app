@@ -1,5 +1,5 @@
 <!--
-	A page of Exercises with the "Search or add…" field docked at the thumb. With nothing
+	A page of Exercises with the "Search or add Exercises…" field docked at the thumb. With nothing
 	typed it shows the page's own content. Typing searches every Exercise by name
 	(abbreviations, prefixes, one typo), best first: the page's own matches, then the others
 	not Archived ("Elsewhere"), then Archived ones. Unless an Exercise has the typed name, the
@@ -93,8 +93,8 @@
 	<div class="dock" data-dock>
 		<input
 			type="search"
-			aria-label={canAdd ? 'Search or add' : 'Search'}
-			placeholder={canAdd ? 'Search or add…' : 'Search…'}
+			aria-label={canAdd ? 'Search or add Exercises' : 'Search Exercises'}
+			placeholder={canAdd ? 'Search or add Exercises…' : 'Search Exercises…'}
 			bind:value={query}
 		/>
 	</div>

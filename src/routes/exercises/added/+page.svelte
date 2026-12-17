@@ -4,6 +4,7 @@
 	Exercise, these first (ExerciseSearch).
 -->
 <script lang="ts">
+	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import { addedByYou, exerciseCount, isStarterId } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import LetteredList from '#lib/exercises/LetteredList.svelte';
@@ -26,6 +27,13 @@
 <ExerciseSearch exercises={$all ?? []} {onPage}>
 	<div class="label">Exercises</div>
 	<h1 class="title">Added by you</h1>
-	<p class="lead">{exerciseCount(added.length)}</p>
-	<LetteredList exercises={added} />
+	{#if $all && added.length}
+		<p class="lead">{exerciseCount(added.length)}</p>
+		<LetteredList exercises={added} />
+	{:else if $all}
+		<EmptyCard
+			title="No Exercises added by you"
+			text="Type a name in the field below, then tap + Add to make your own Exercise."
+		/>
+	{/if}
 </ExerciseSearch>

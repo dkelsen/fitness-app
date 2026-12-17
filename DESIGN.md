@@ -104,10 +104,28 @@ components:
   sheet-scrim:
     backgroundColor: '{colors.scrim}'
   sheet-grab:
-    backgroundColor: '{colors.dim}'
+    backgroundColor: '{colors.muted}'
     rounded: 2px
     width: 40px
     height: 4px
+  nav-bar:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.muted}'
+    height: 76px
+  nav-bar-active:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.accent}'
+    rounded: 16px
+  snackbar:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+  menu:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+  menu-item-disabled:
+    textColor: '{colors.dim}'
   empty-card:
     textColor: '{colors.muted}'
     rounded: '{rounded.md}'
@@ -126,20 +144,20 @@ A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey 
 
 Use the custom properties (`var(--accent)`). Hard-code no color.
 
-| Token        | Use                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------ |
-| `primary`    | Brand key color for design tools; same lime as `accent`. Code: `--accent`.           |
-| `bg`         | Page background.                                                                     |
-| `surface`    | Cards and rows on the page.                                                          |
-| `raised`     | Sheets and other layers above the page.                                              |
-| `ink`        | Main text.                                                                           |
-| `muted`      | Secondary text, labels, lead lines.                                                  |
-| `dim`        | Disabled or Archived items, the sheet grab handle. Never for text that must be read. |
-| `line`       | Borders and dividers (the `divider` component: a 1px line).                          |
-| `accent`     | The one main action on a screen.                                                     |
-| `accent-ink` | Text on an `accent` background.                                                      |
-| `danger`     | Destructive actions and the red `Dot`.                                               |
-| `scrim`      | The dimmed page behind a sheet.                                                      |
+| Token        | Use                                                                            |
+| ------------ | ------------------------------------------------------------------------------ |
+| `primary`    | Brand key color for design tools; same lime as `accent`. Code: `--accent`.     |
+| `bg`         | Page background.                                                               |
+| `surface`    | Cards and rows on the page.                                                    |
+| `raised`     | Sheets and other layers above the page.                                        |
+| `ink`        | Main text.                                                                     |
+| `muted`      | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`). |
+| `dim`        | Disabled or Archived items. Never for text or a control that must be seen.     |
+| `line`       | Borders and dividers (the `divider` component: a 1px line).                    |
+| `accent`     | The one main action on a screen.                                               |
+| `accent-ink` | Text on an `accent` background.                                                |
+| `danger`     | Destructive actions and the red `Dot`.                                         |
+| `scrim`      | The dimmed page behind a sheet.                                                |
 
 ## Typography
 
@@ -151,7 +169,7 @@ Use the custom properties (`var(--accent)`). Hard-code no color.
 
 - Mobile first: one hand, phone upright.
 - Page sides 20px (`md`). Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
-- `BottomBar` is on every page, with the ≡ menu button at its left.
+- `NavBar` is at the bottom of every page, with the five top-level destinations.
 - Main actions go near the bottom, where the thumb is.
 
 ## Elevation & Depth
@@ -166,7 +184,8 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 
 ## Motion
 
-- A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets.
+- A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets. A full-screen dialog slides up the same way.
+- A menu expands down and a snackbar expands up, in 200ms (`cubic-bezier(0.34, 0.8, 0.34, 1)`).
 - For new motion with no token, pick the kind and curve in `.agents/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
 
 ## Voice & Content
@@ -179,15 +198,17 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
 
-| Component      | What it is                                                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sheet`        | Bottom sheet over a `scrim`. Open with `openSheet(name)`.                                                                                                                 |
-| `MessageSheet` | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button. |
-| `MenuSheet`    | The ≡ menu: Home, Programs, Exercises, History, then Settings.                                                                                                            |
-| `BottomBar`    | The bar at the bottom of every page: ≡ and the page title.                                                                                                                |
-| `EmptyCard`    | The dashed card a page shows when its list is empty.                                                                                                                      |
-| `Dot`          | The red dot: changes cannot sync until the Owner acts.                                                                                                                    |
-| `settings/*`   | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                         |
+| Component          | What it is                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, scrim, swipe down and its drag handle.                                                          |
+| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕ or Back with changes.                                                                               |
+| `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                |
+| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                            |
+| `MessageSheet`     | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button. |
+| `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                             |
+| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                      |
+| `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                    |
+| `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                         |
 
 ## Interaction rules
 

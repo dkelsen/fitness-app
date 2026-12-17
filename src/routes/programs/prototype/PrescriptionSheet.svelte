@@ -2,14 +2,16 @@
 	PROTOTYPE (issue #12): edit one Prescription in a sheet. Changes apply as you make them,
 	so there is no Save or Done: drag the sheet down, tap outside, or go back to close it.
 	The numbers read like the plan, "3 × 8–12": Sets, then the two ends of the Rep Range
-	(or the Time Range in seconds, in steps of 5). Order, Supersets and delete live on the grid.
+	(or the Time Range in seconds, in steps of 5). Each is a number field you can type into.
+	Delete here is the tap alternative to the swipe on the grid. Order and Supersets live on
+	the grid.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import NumberField from './NumberField.svelte';
 	import { exercise, type WorkoutDay } from './data.svelte.js';
 
-	let { day, index }: { day: WorkoutDay; index: number } = $props();
+	let { day, index, ondelete }: { day: WorkoutDay; index: number; ondelete: () => void } = $props();
 
 	const item = $derived(day.items[index]);
 	const ex = $derived(exercise(item.exerciseId));
@@ -33,10 +35,17 @@
 	<h2>{ex.name}</h2>
 
 	<div class="dose">
-		<NumberField label="Sets" value={item.sets} set={(n) => (item.sets = n)} max={10} />
+		<NumberField
+			label="Sets"
+			suffix="sets"
+			value={item.sets}
+			set={(n: number) => (item.sets = n)}
+			max={10}
+		/>
 		<span class="sep">×</span>
 		<NumberField
-			label={ex.timed ? 'Seconds from' : 'Reps from'}
+			label={ex.timed ? 'Time from' : 'Reps from'}
+			suffix={ex.timed ? 's' : 'reps'}
 			value={item.low}
 			set={setLow}
 			{step}
@@ -44,27 +53,26 @@
 		/>
 		<span class="sep">–</span>
 		<NumberField
-			label={ex.timed ? 'Seconds to' : 'Reps to'}
+			label={ex.timed ? 'Time to' : 'Reps to'}
+			suffix={ex.timed ? 's' : 'reps'}
 			value={item.high}
 			set={setHigh}
 			{step}
 			{max}
 		/>
-		<span class="cap">Sets</span>
-		<span></span>
-		<span class="cap wide">
-			{#if ex.timed}
-				Seconds{#if item.high >= 60}&nbsp;· {clock(item.low)}–{clock(item.high)}{/if}
-			{:else}
-				Reps
-			{/if}
-		</span>
 	</div>
+	{#if ex.timed && item.high >= 60}
+		<p class="clock">{clock(item.low)}–{clock(item.high)} min</p>
+	{/if}
 
 	<label class="note">
 		<span class="label">Prescription Note</span>
 		<input placeholder="e.g. pause at the bottom" bind:value={item.note} />
 	</label>
+
+	<div class="actions">
+		<button class="del" onclick={ondelete}>Delete from {day.name}</button>
+	</div>
 </Sheet>
 
 <style>
@@ -75,25 +83,33 @@
 	.dose {
 		display: grid;
 		grid-template-columns: auto auto auto auto auto;
+		column-gap: 8px;
 		justify-content: center;
 		align-items: center;
-		column-gap: 10px;
-		row-gap: 6px;
 		padding: 8px 0 16px;
 	}
 	.sep {
 		font: 22px var(--font-num);
 		color: var(--muted);
+		padding-top: 18px;
 	}
-	.cap {
-		font: 11px var(--font-num);
-		color: var(--muted);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+	.clock {
+		margin: -8px 0 12px;
 		text-align: center;
+		font: 12px var(--font-num);
+		color: var(--muted);
 	}
-	.cap.wide {
-		grid-column: 3 / 6;
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		padding-top: 8px;
+	}
+	.del {
+		min-height: 48px;
+		padding: 0 12px;
+		margin-right: -12px;
+		color: var(--danger);
+		font-weight: 500;
 	}
 	input {
 		background: var(--surface);

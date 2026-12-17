@@ -4,14 +4,14 @@
 	  Dumbbell, Machine…), and the chips narrow to one, so "Dumbbell Incline" is easy to spot.
 	- You browse: with no search, pick a Muscle Group like on the Exercises page, then the
 	  same equipment groups and chips.
-	Tap to add, tap again to take it back out. Every word of the search must appear, in any
+	Tap to add, tap again to take it back out. There is no Done: like any sheet that is not
+	full height, it closes with a tap outside, a swipe down, or Back. Every word of the search must appear, in any
 	order ("incline dumbbell" finds "Dumbbell Incline Bench Press").
 	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
-	import { closeSheet } from '#lib/navigation/navigation.js';
 	import {
 		EQUIPMENT,
 		exercises,
@@ -73,21 +73,29 @@
 <Sheet label="Add Exercises">
 	<div class="head">
 		<div>
-			<div class="label">Add to {day.name}</div>
+			<div class="label">
+				Add to {day.name}<span class="count" aria-live="polite">
+					{count ? ` · ${count} added` : ''}
+				</span>
+			</div>
 			<h2>
 				{#if group && !words.length}
-					<button class="back" onclick={() => ((group = null), (only = null))}>‹</button>
+					<button
+						class="back"
+						aria-label="Back to Muscle Groups"
+						onclick={() => ((group = null), (only = null))}
+					>
+						‹
+					</button>
 				{/if}
 				{group ?? 'Exercises'}
 			</h2>
 		</div>
-		<button class="done" onclick={() => closeSheet()}>
-			Done{count ? ` · ${count}` : ''}
-		</button>
 	</div>
 	<input
 		type="search"
-		placeholder={group ? `Search ${group}…` : 'Search, e.g. squat or incline bench'}
+		aria-label="Search Exercises"
+		placeholder={group ? `Search ${group} Exercises` : 'Search Exercises'}
 		bind:value={query}
 		oninput={() => (only = null)}
 	/>
@@ -157,15 +165,15 @@
 		gap: 6px;
 	}
 	.back {
+		width: 48px;
+		height: 48px;
+		margin: -8px 0 -8px -14px;
 		font-size: 26px;
 		line-height: 1;
 		color: var(--muted);
-		padding: 0 6px 0 0;
 	}
-	.done {
+	.count {
 		color: var(--accent);
-		font-weight: 600;
-		padding: 8px 0 8px 12px;
 	}
 	input {
 		width: 100%;

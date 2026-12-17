@@ -1,6 +1,7 @@
 // PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
 // A reload resets everything. Exercises come from the real starter list.
 import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
+import { showSnack } from './snackbar.svelte.js';
 import {
 	muscleGroupOf,
 	muscleName,
@@ -232,9 +233,14 @@ export function addDay(prog: Program): WorkoutDay {
 	return prog.days[prog.days.length - 1];
 }
 
+/** Deletes Workout Day i at once, with Undo in a snackbar. */
 export function removeDay(prog: Program, i: number) {
-	prog.days.splice(i, 1);
+	const [day] = prog.days.splice(i, 1);
 	followDays(prog);
+	showSnack(`Deleted ${day.name} Workout Day`, () => {
+		prog.days.splice(Math.min(i, prog.days.length), 0, day);
+		followDays(prog);
+	});
 }
 
 /** Until the user sets per week, it is the number of Workout Days (at most 7). */
@@ -341,36 +347,51 @@ export function labels(day: WorkoutDay): string[] {
 	return out;
 }
 
-export function removePrescription(day: WorkoutDay, i: number) {
-	day.items.splice(i, 1);
+/** Deletes item i at once and returns how to undo it (Supersets come back too). */
+export function removePrescription(day: WorkoutDay, i: number): () => void {
+	const before: Record<string, string | null> = {};
+	for (const x of day.items) before[x.id] = x.superset;
+	const [item] = day.items.splice(i, 1);
 	tidy(day);
+	return () => {
+		day.items.splice(Math.min(i, day.items.length), 0, item);
+		for (const x of day.items) if (x.id in before) x.superset = before[x.id];
+		tidy(day);
+	};
 }
 
-/** A short message sheet's text, for "locked" explanations. */
-export const message = $state({ title: '', text: '' });
-
-import { openSheet } from '#lib/navigation/navigation.js';
-
-/** Runs a shape change, or explains why it is locked while a Cycle runs. */
+/** Runs a shape change, or says in a snackbar why it is locked while a Cycle runs. */
 export function shapeChange(prog: Program, change: () => void) {
 	if (locked(prog)) {
-		message.title = 'Locked during the Cycle';
-		message.text =
-			'A Cycle is running on this Program, so its Workout Days, their order and Workout Days per week are locked. End the Cycle first, or Duplicate the Program to start a new shape.';
-		void openSheet('proto-msg');
+		showSnack(
+			'Workout Days are locked while the Cycle runs. End the Cycle, or Duplicate the Program to change them.'
+		);
 		return;
 	}
 	change();
 }
 
-/** Archive a Program a Cycle has run, else delete it. Not while its Cycle runs. */
-export function removeProgram(prog: Program) {
+/**
+ * Archives a Program a Cycle has run, else deletes it, at once, with Undo in a snackbar.
+ * Not while its Cycle runs. Returns false when it did nothing.
+ */
+export function removeProgram(prog: Program): boolean {
 	if (locked(prog)) {
-		message.title = 'A Cycle is running';
-		message.text = `A Cycle is running on ${prog.name}. End the Cycle before you archive it.`;
-		void openSheet('proto-msg');
-		return;
+		showSnack(`End the Cycle before you archive ${prog.name}.`);
+		return false;
 	}
-	if (prog.used) prog.archived = true;
-	else store.programs.splice(store.programs.indexOf(prog), 1);
+	if (prog.used) {
+		prog.archived = true;
+		showSnack(`Archived ${prog.name}`, () => (prog.archived = false));
+	} else {
+		const at = store.programs.indexOf(prog);
+		const [gone] = store.programs.splice(at, 1);
+		showSnack(`Deleted ${prog.name}`, () => store.programs.splice(at, 0, gone));
+	}
+	return true;
+}
+
+export function restoreProgram(prog: Program) {
+	prog.archived = false;
+	showSnack(`Restored ${prog.name}`, () => (prog.archived = true));
 }

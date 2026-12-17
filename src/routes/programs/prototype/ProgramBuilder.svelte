@@ -3,18 +3,24 @@
 	then the picked day as a compact grid like a printed plan (A, B1, B2…). Tap a row to edit
 	it in a sheet. Drag ⠿ to reorder, swipe a row left to delete it, tap the link icon between
 	two rows to join or split a Superset. "Edit" opens a sheet to rename, reorder and delete
-	Workout Days; deleting one asks first.
+	Workout Days. Deletes happen at once, with Undo in a snackbar. ⋮ by the name has the
+	Program's actions.
 -->
 <script lang="ts">
 	import { flip } from 'svelte/animate';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import Sheet from '#lib/components/Sheet.svelte';
-	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { dragRow } from './drag.js';
 	import DayBar from './DayBar.svelte';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import PrescriptionSheet from './PrescriptionSheet.svelte';
-	import LockMessage from './LockMessage.svelte';
 	import ProgramHeader from './ProgramHeader.svelte';
+	import ProgramMenu from './ProgramMenu.svelte';
+	import RenameForm from './RenameForm.svelte';
+	import Snackbar from './Snackbar.svelte';
+	import { showSnack } from './snackbar.svelte.js';
 	import SwipeRow from './SwipeRow.svelte';
 	import {
 		addDay,
@@ -28,14 +34,17 @@
 		removePrescription,
 		settle,
 		shapeChange,
+		store,
 		toggleLink,
-		type Program
+		type Program,
+		type WorkoutDay
 	} from './data.svelte.js';
 
 	let { prog }: { prog: Program } = $props();
 
 	let tab = $state(0);
-	let confirming = $state<string | null>(null);
+	/** The Workout Day being renamed in the Workout Days sheet, if any. */
+	let renaming = $state<WorkoutDay | null>(null);
 	const day = $derived(prog.days[Math.min(tab, prog.days.length - 1)]);
 	const letters = $derived(day ? labels(day) : []);
 
@@ -44,6 +53,30 @@
 	let dragging = $state<string | null>(null);
 	let list = $state<HTMLElement>();
 	let dayList = $state<HTMLElement>();
+
+	/** Deletes Exercise row i at once; Undo in the snackbar puts it back. */
+	function deleteItem(i: number) {
+		if (!day) return;
+		swiped = null;
+		const name = exercise(day.items[i].exerciseId).name;
+		showSnack(`Deleted ${name}`, removePrescription(day, i));
+	}
+
+	function deleteDay(i: number) {
+		shapeChange(prog, () => {
+			removeDay(prog, i);
+			tab = Math.min(tab, prog.days.length - 1);
+		});
+	}
+
+	function openDays() {
+		renaming = null;
+		void openSheet('proto-days');
+	}
+
+	const programsHref = resolve('/programs');
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
+	const open = (path: string) => goto(path);
 
 	function edit(i: number) {
 		editing = i;
@@ -94,9 +127,9 @@
 </script>
 
 <main>
-	<ProgramHeader {prog} />
+	<ProgramHeader {prog} onmenu={() => openSheet('proto-item')} />
 
-	<DayBar {prog} bind:tab onedit={() => openSheet('proto-days')} />
+	<DayBar {prog} bind:tab onedit={openDays} />
 
 	{#if day}
 		<div class="grid head">
@@ -138,10 +171,7 @@
 						id={item.id}
 						bind:open={swiped}
 						ontap={() => edit(i)}
-						ondelete={() => {
-							swiped = null;
-							removePrescription(day, i);
-						}}
+						ondelete={() => deleteItem(i)}
 					>
 						<div class="grid row" class:ss={!!item.superset} class:lifted={dragging === item.id}>
 							<span class="letter">{letters[i]}</span>
@@ -170,55 +200,86 @@
 		<button class="addex" onclick={() => openSheet('proto-pick')}>+ Add Exercise</button>
 		{#if day.items.length > 1}
 			<p class="hint">
-				Drag ⠿ to reorder. Swipe a row left to delete it. Tap the link between two Exercises to make
-				them a Superset.
+				Drag ⠿ to reorder. Swipe a row left, or tap it, to delete it. Tap the link between two
+				Exercises to make them a Superset.
 			</p>
 		{/if}
 	{/if}
+
+	<button
+		class="proto-toggle"
+		onclick={() => (store.cycleProgramId = locked(prog) ? null : prog.id)}
+	>
+		PROTOTYPE: {locked(prog) ? 'end the Cycle' : 'start a Cycle on this Program'}
+	</button>
 </main>
 
-<LockMessage />
+<Snackbar />
+{#if openSheetName() === 'proto-item'}
+	<ProgramMenu
+		{prog}
+		onduplicated={(copy: Program) => open(`${programsHref}/${copy.id}`)}
+		onremoved={() => open(programsHref)}
+	/>
+{/if}
 
 {#if openSheetName() === 'proto-pick' && day}
 	<ExercisePicker {day} />
 {/if}
 {#if openSheetName() === 'proto-presc' && day?.items[editing]}
-	<PrescriptionSheet {day} index={editing} />
+	<PrescriptionSheet
+		{day}
+		index={editing}
+		ondelete={async () => {
+			await closeSheet();
+			deleteItem(editing);
+		}}
+	/>
 {/if}
 
 {#if openSheetName() === 'proto-days'}
 	<Sheet label="Workout Days">
-		<div class="label">Workout Days of {prog.name}</div>
-		<div bind:this={dayList}>
-			{#each prog.days as d, i (d.id)}
-				<div
-					class="dayrow"
-					data-row
-					class:lifted={draggingDay === d.id}
-					animate:flip={{ duration: draggingDay === d.id ? 0 : 200 }}
-				>
-					{#if confirming === d.id}
-						<span class="ask">Delete {d.name} and its {d.items.length} Exercises?</span>
-						<button class="no" onclick={() => (confirming = null)}>Cancel</button>
-						<button
-							class="yes"
-							onclick={() => {
-								confirming = null;
-								removeDay(prog, i);
-								tab = Math.min(tab, prog.days.length - 1);
-							}}
-						>
-							Delete
+		{#if renaming}
+			{@const d = renaming}
+			<RenameForm
+				title="Rename Workout Day"
+				label="Workout Day name"
+				value={d.name}
+				onback={() => (renaming = null)}
+				oncancel={() => closeSheet()}
+				onrename={(name: string) => {
+					d.name = name;
+					renaming = null;
+				}}
+			/>
+		{:else}
+			<div class="label">Workout Days of {prog.name}</div>
+			<div bind:this={dayList}>
+				{#each prog.days as d, i (d.id)}
+					<div
+						class="dayrow"
+						data-row
+						class:lifted={draggingDay === d.id}
+						animate:flip={{ duration: draggingDay === d.id ? 0 : 200 }}
+					>
+						<button class="dname" onclick={() => (renaming = d)}>
+							<span class="tn">{i + 1}</span>{d.name}
+							<span class="sub">{d.items.length} Exercises · tap to rename</span>
 						</button>
-					{:else}
-						<span class="tn">{i + 1}</span>
-						<input bind:value={d.name} />
-						<button
-							class="x"
-							aria-label="Delete {d.name}"
-							onclick={() => shapeChange(prog, () => (confirming = d.id))}
-						>
-							✕
+						<button class="x" aria-label="Delete {d.name}" onclick={() => deleteDay(i)}>
+							<svg
+								viewBox="0 0 24 24"
+								width="20"
+								height="20"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+							</svg>
 						</button>
 						<span
 							class="grip"
@@ -229,13 +290,13 @@
 						>
 							⠿
 						</span>
-					{/if}
-				</div>
-			{/each}
-		</div>
-		<button class="addday" onclick={() => shapeChange(prog, () => addDay(prog))}>
-			+ Add Workout Day
-		</button>
+					</div>
+				{/each}
+			</div>
+			<button class="addday" onclick={() => shapeChange(prog, () => addDay(prog))}>
+				+ Add Workout Day
+			</button>
+		{/if}
 	</Sheet>
 {/if}
 
@@ -253,6 +314,9 @@
 		grid-template-columns: 30px 1fr 36px 74px 36px;
 		align-items: center;
 		gap: 4px;
+	}
+	.head .num {
+		font: 11px var(--font-num);
 	}
 	.head {
 		font: 11px var(--font-num);
@@ -272,7 +336,6 @@
 	.row.lifted,
 	.dayrow.lifted {
 		background: var(--raised);
-		box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
 	}
 	.letter {
 		font: 13px var(--font-num);
@@ -327,6 +390,12 @@
 		display: grid;
 		place-items: center;
 	}
+	/* 28px to see, 48px to tap. */
+	.link::before {
+		content: '';
+		position: absolute;
+		inset: -10px;
+	}
 	.link.on {
 		border-color: var(--accent);
 		color: var(--accent);
@@ -334,7 +403,8 @@
 	.addex {
 		width: 100%;
 		text-align: left;
-		padding: 12px 4px;
+		min-height: 48px;
+		padding: 0 4px;
 		color: var(--accent);
 		border-top: 1px solid var(--line);
 	}
@@ -343,56 +413,58 @@
 		color: var(--muted);
 		margin: 0 4px;
 	}
-	input {
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		color: var(--ink);
-		padding: 10px;
-		font: inherit;
-	}
 	.dayrow {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		padding: 6px 0;
+		gap: 4px;
+		padding: 4px 0;
 		background: var(--raised);
 	}
-	.dayrow input {
+	.dname {
 		flex: 1;
+		min-width: 0;
+		min-height: 48px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 0;
+		text-align: left;
+		font-size: 17px;
+		font-weight: 500;
+	}
+	.sub {
+		flex-basis: 100%;
+		font-size: 12px;
+		color: var(--muted);
+		font-weight: 400;
 	}
 	.dayrow .x {
-		width: 36px;
-		height: 36px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
 		color: var(--danger);
 	}
 	.dayrow .grip {
-		width: 36px;
-		height: 36px;
+		width: 48px;
+		height: 48px;
 	}
-	.ask {
-		flex: 1;
-		font-size: 14px;
-		min-height: 36px;
-		display: flex;
-		align-items: center;
-	}
-	.no,
-	.yes {
-		padding: 8px 10px;
+	.proto-toggle {
+		display: block;
+		margin: 40px auto 0;
+		font: 11px var(--font-num);
+		border: 1px dashed var(--dim);
+		color: var(--muted);
+		min-height: 48px;
+		padding: 0 12px;
 		border-radius: var(--radius);
-		border: 1px solid var(--line);
-		font-size: 14px;
 	}
-	.yes {
-		background: var(--danger);
-		border-color: var(--danger);
-		font-weight: 600;
+	button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.addday {
 		color: var(--accent);
-		padding: 12px 0;
+		min-height: 48px;
 	}
 </style>

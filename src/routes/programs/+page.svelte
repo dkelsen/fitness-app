@@ -1,15 +1,17 @@
 <!--
 	PROTOTYPE (issue #12), throwaway: the Programs page. In-memory sample data
 	(prototype/data.svelte.ts); a reload resets it. Swipe a Program left to Duplicate it,
-	or to Delete it (Archive, once a Cycle has run it).
+	or to Delete it (Archive, once a Cycle has run it). The ⋮ on each row has the same actions
+	and Rename. Delete and Archive happen at once, with Undo in a snackbar.
 -->
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import MessageSheet from '#lib/components/MessageSheet.svelte';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
-	import LockMessage from './prototype/LockMessage.svelte';
+	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import MoreButton from './prototype/MoreButton.svelte';
+	import ProgramMenu from './prototype/ProgramMenu.svelte';
+	import Snackbar from './prototype/Snackbar.svelte';
 	import SwipeRow from './prototype/SwipeRow.svelte';
 	import {
 		duplicate,
@@ -25,14 +27,12 @@
 	const href = (id: string) => resolve('/programs') + '/' + id;
 
 	let swiped = $state<string | null>(null);
-	let deleting = $state<Program | null>(null);
+	let menuFor = $state<Program | null>(null);
 
-	/** Archive needs no question (it can be undone); Delete asks first. */
-	function remove(prog: Program) {
+	function menu(prog: Program) {
 		swiped = null;
-		if (prog.used || store.cycleProgramId === prog.id) return removeProgram(prog);
-		deleting = prog;
-		void openSheet('proto-confirm');
+		menuFor = prog;
+		void openSheet('proto-item');
 	}
 
 	function open(prog: Program) {
@@ -62,59 +62,57 @@
 					>
 						Duplicate
 					</button>
-					<button class="act del" onclick={() => remove(prog)}>
+					<button
+						class="act del"
+						onclick={() => {
+							swiped = null;
+							removeProgram(prog);
+						}}
+					>
 						{prog.used ? 'Archive' : 'Delete'}
 					</button>
 				{/snippet}
 				<div class="row">
-					<span class="name">{prog.name}</span>
-					<span class="side">
-						{#if store.cycleProgramId === prog.id}<span class="run">RUNNING</span>{/if}
-						{prog.days.length} days · {prog.perWeek}/wk
+					<span class="main">
+						<span class="name">{prog.name}</span>
+						<span class="side">
+							{#if store.cycleProgramId === prog.id}<span class="run">Running</span>{/if}
+							{prog.days.length} Workout Days · {prog.perWeek}/week
+						</span>
 					</span>
 				</div>
+				{#snippet trailing()}
+					<MoreButton label="More actions for {prog.name}" onclick={() => menu(prog)} />
+				{/snippet}
 			</SwipeRow>
 		</div>
 	{/each}
-	<button class="row new" onclick={create}>+ New Program</button>
+	<button class="new" onclick={create}>+ New Program</button>
 	{#if active.length}
 		<p class="hint">
-			Swipe a Program left to duplicate or delete it. Once a Cycle has run it, Delete becomes
-			Archive, so its history stays.
+			Swipe a Program left, or tap ⋮, to duplicate or delete it. Once a Cycle has run it, Delete
+			becomes Archive, so its history stays.
 		</p>
 	{/if}
 	{#if archived.length}
 		<div class="label arch">Archived</div>
 		{#each archived as prog (prog.id)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype -->
-			<a class="row dim" href={href(prog.id)}>
-				<span class="name">{prog.name}</span>
-				<span class="side">{prog.days.length} days</span>
-			</a>
+			<div class="row dim">
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype -->
+				<a class="main" href={href(prog.id)}>
+					<span class="name">{prog.name}</span>
+					<span class="side">{prog.days.length} Workout Days</span>
+				</a>
+				<MoreButton label="More actions for {prog.name}" onclick={() => menu(prog)} />
+			</div>
 		{/each}
 	{/if}
 </main>
 
-<LockMessage />
-{#if openSheetName() === 'proto-confirm' && deleting}
-	{@const prog = deleting}
-	<MessageSheet
-		title="Delete {prog.name}?"
-		text="Its {prog.days
-			.length} Workout Days and their Exercises go with it. No Cycle has run it, so no history is lost."
-	>
-		<button class="btn" onclick={() => closeSheet()}>Cancel</button>
-		<button
-			class="btn danger"
-			onclick={() => {
-				removeProgram(prog);
-				void closeSheet();
-			}}
-		>
-			Delete
-		</button>
-	</MessageSheet>
+{#if openSheetName() === 'proto-item' && menuFor}
+	<ProgramMenu prog={menuFor} />
 {/if}
+<Snackbar />
 
 <style>
 	main {
@@ -122,25 +120,22 @@
 	}
 	.row {
 		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		padding: 16px 0;
+		align-items: center;
+		gap: 8px;
+		min-height: 72px;
+	}
+	.main {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 12px 0;
 		text-decoration: none;
 	}
 	.item + .item,
 	.row.dim + .row.dim {
 		border-top: 1px solid var(--line);
-	}
-	.btn {
-		padding: 12px 20px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-	}
-	.btn.danger {
-		background: var(--danger);
-		border-color: var(--danger);
-		color: var(--ink);
-		font-weight: 600;
 	}
 	.hint {
 		font-size: 12px;
@@ -168,6 +163,7 @@
 	}
 	.new {
 		width: 100%;
+		min-height: 56px;
 		border-top: 1px solid var(--line);
 		font-size: 17px;
 		font-weight: 500;

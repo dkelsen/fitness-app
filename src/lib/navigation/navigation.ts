@@ -29,8 +29,7 @@ export type Sheet =
 	'menu' | 'signout' | 'denied' | 'exercise-add' | 'exercise-edit' | 'exercise-delete'
 	| 'proto-pick'
 	| 'proto-presc'
-	| 'proto-msg'
-	| 'proto-days' | 'proto-confirm';
+	| 'proto-days' | 'proto-item' | 'proto-rename';
 
 export const pages: Record<Page, { title: string; path: string }> = {
 	home: { title: 'Home', path: resolve('/') },

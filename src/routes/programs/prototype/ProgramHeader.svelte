@@ -1,17 +1,25 @@
 <!--
-	PROTOTYPE (issue #12): the Program's name and the running-Cycle note.
+	PROTOTYPE (issue #12): the Program's name, its ⋮ menu (Rename, Duplicate, Archive,
+	Delete: the same as on the Programs list) and the running-Cycle note.
 -->
 <script lang="ts">
-	import { locked, store, type Program } from './data.svelte.js';
+	import MoreButton from './MoreButton.svelte';
+	import { locked, type Program } from './data.svelte.js';
 
-	let { prog }: { prog: Program } = $props();
+	let { prog, onmenu }: { prog: Program; onmenu: () => void } = $props();
 	const isLocked = $derived(locked(prog));
 </script>
 
-<div class="label">
-	Program{#if isLocked}&nbsp;· <span class="run">Cycle running</span>{/if}
+<div class="top">
+	<div class="names">
+		<div class="label">
+			Program{#if prog.archived}&nbsp;· Archived{/if}{#if isLocked}&nbsp;·
+				<span class="run">Cycle running</span>{/if}
+		</div>
+		<h1 class="title name">{prog.name}</h1>
+	</div>
+	<MoreButton label="More actions for {prog.name}" onclick={onmenu} />
 </div>
-<input class="title name" bind:value={prog.name} aria-label="Program name" />
 
 {#if isLocked}
 	<p class="lock">
@@ -19,44 +27,27 @@
 	</p>
 {/if}
 
-<button class="proto-toggle" onclick={() => (store.cycleProgramId = isLocked ? null : prog.id)}>
-	PROTOTYPE: {isLocked ? 'end the Cycle' : 'start a Cycle on this Program'}
-</button>
-
 <style>
+	.top {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin-right: -12px;
+	}
+	.names {
+		flex: 1;
+		min-width: 0;
+	}
 	.run {
 		color: var(--accent);
 	}
 	.name {
-		display: block;
-		width: 100%;
-		background: none;
-		border: 0;
-		border-bottom: 1px dashed transparent;
-		color: var(--ink);
-		padding: 0;
 		margin: 4px 0 12px;
-		font-family: var(--font-ui);
-	}
-	.name:focus {
-		outline: none;
-		border-bottom-color: var(--dim);
+		overflow-wrap: anywhere;
 	}
 	.lock {
 		color: var(--muted);
 		font-size: 14px;
 		margin: 0 0 12px;
-	}
-	.proto-toggle {
-		position: fixed;
-		right: 8px;
-		top: 48px;
-		z-index: 40;
-		font: 10px var(--font-num);
-		border: 1px dashed #fff8;
-		color: #fffa;
-		padding: 4px 6px;
-		border-radius: 4px;
-		background: #000c;
 	}
 </style>

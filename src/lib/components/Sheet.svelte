@@ -70,7 +70,7 @@
 	onpointerdown={down}
 	onclickcapture={click}
 >
-	<div class="grab"></div>
+	<button class="grab" aria-label="Close {label}" onclick={() => closeSheet()}></button>
 	{@render children()}
 </div>
 
@@ -104,12 +104,32 @@
 		touch-action: pan-y;
 		overscroll-behavior: contain;
 	}
+	/* The drag handle: 40 × 4px to see, 48px tall to tap. A tap closes the sheet. */
 	.grab {
-		width: 40px;
+		display: block;
+		width: 64px;
+		height: 24px;
+		margin: -10px auto 2px;
+		position: relative;
+	}
+	.grab::after {
+		content: '';
+		position: absolute;
+		left: 12px;
+		right: 12px;
+		top: 10px;
 		height: 4px;
 		border-radius: 2px;
 		background: var(--dim);
-		margin: 0 auto 16px;
+	}
+	.grab::before {
+		content: '';
+		position: absolute;
+		inset: -12px 0;
+	}
+	.grab:focus-visible {
+		outline: 2px solid var(--accent);
+		border-radius: var(--radius);
 	}
 	@keyframes up {
 		from {

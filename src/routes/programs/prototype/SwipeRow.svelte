@@ -13,6 +13,7 @@
 		ondelete = () => {},
 		actions,
 		width = 88,
+		trailing,
 		children
 	}: {
 		id: string;
@@ -23,6 +24,8 @@
 		/** Buttons shown behind the row; each gets the `act` class for the look. */
 		actions?: Snippet;
 		width?: number;
+		/** Buttons at the end of the row, such as ⋮. They move with it but are not the tap. */
+		trailing?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -84,17 +87,23 @@
 			<button class="act del" tabindex={open === id ? 0 : -1} onclick={ondelete}>Delete</button>
 		{/if}
 	</div>
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="front"
 		class:anim={!swiping}
 		style:transform="translateX({shown}px)"
-		role="button"
-		tabindex="0"
 		onpointerdown={down}
-		onclick={click}
-		onkeydown={(e) => e.key === 'Enter' && ontap()}
 	>
-		{@render children()}
+		<div
+			class="tap"
+			role="button"
+			tabindex="0"
+			onclick={click}
+			onkeydown={(e) => e.key === 'Enter' && ontap()}
+		>
+			{@render children()}
+		</div>
+		{#if trailing}{@render trailing()}{/if}
 	</div>
 </div>
 
@@ -120,11 +129,17 @@
 		background: var(--danger);
 	}
 	.front {
+		display: flex;
+		align-items: center;
 		position: relative;
 		background: var(--bg);
 		touch-action: pan-y;
 		user-select: none;
 		cursor: pointer;
+	}
+	.tap {
+		flex: 1;
+		min-width: 0;
 	}
 	.front.anim {
 		transition: transform 0.18s ease-out;

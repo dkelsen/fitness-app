@@ -68,6 +68,14 @@ motion:
     duration: 150ms
     delay: 0ms
     timingFunction: ease
+  search-enter:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  container-transform:
+    duration: 300ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
 components:
   page:
     backgroundColor: '{colors.bg}'
@@ -135,6 +143,20 @@ components:
     rounded: '{rounded.md}'
   menu-item-disabled:
     textColor: '{colors.dim}'
+  search-bar:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.muted}'
+    rounded: 28px
+    height: 56px
+    padding: 0 16px
+  search-view:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+  fab:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+    rounded: 16px
+    size: 56px
   empty-card:
     textColor: '{colors.muted}'
     rounded: '{rounded.md}'
@@ -178,8 +200,9 @@ Use the custom properties (`var(--accent)`). Hard-code no color.
 
 - Mobile first: one hand, phone upright.
 - Page sides 20px (`md`). Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
-- `NavBar` is at the bottom of every page, with the five top-level destinations.
-- Main actions go near the bottom, where the thumb is.
+- `NavBar` is at the bottom of every page, with the five top-level destinations. Its height is the CSS variable `--nav-height` (`global.css`); place anything above the bar from it, never from a fixed number.
+- A page's search bar sits at the top of its content, right under the page heading.
+- A page's one create action is a FAB at the lower right, 16px above the `NavBar`. Other main actions go near the bottom, where the thumb is.
 
 ## Elevation & Depth
 
@@ -194,6 +217,8 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 ## Motion
 
 - A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets. A full-screen dialog slides up the same way.
+- Focused search fades in over 200ms (`search-enter`).
+- A form that a FAB opens grows out of the FAB in 300ms (`container-transform`, a clip from the FAB's box to the full screen). With reduced motion it opens at once.
 - A menu expands down and a snackbar expands up, in 200ms (`cubic-bezier(0.34, 0.8, 0.34, 1)`).
 - For new motion with no token, pick the kind and curve in `.agents/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
 
@@ -213,7 +238,10 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 | `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕, Esc or Back with changes; Tab stays inside.                                                                                                                                                         |
 | `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                                                                                                                 |
 | `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too.                                                                                                 |
-| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                                                                                                                             |
+| `SearchBar`        | The search bar at the top of a page's content: a search icon and the hint ("Search Exercises"). A tap opens `SearchView`.                                                                                                                                                  |
+| `SearchView`       | Focused search, full screen: ← (Back), the text field, ✕ to clear, results in a list below. Open with `openSheet(name)`. Closes on ←, Esc and Back; Tab stays inside.                                                                                                      |
+| `Fab`              | The FAB: "+" at the lower right above the `NavBar`, for the page's one create action. Stays on scroll. Pass its box to `FullScreenDialog` `from` so the form grows out of it.                                                                                              |
+| `Snackbar`         | One message above the `NavBar` and above a FAB, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                                                                                                             |
 | `BasicDialog`      | Every confirm and acknowledgement: a centred box over a `scrim` with a headline, a short text and one or two text buttons, the confirm last. Add the class `danger` to a destructive button. Open with `openSheet(name)`. Closes on Back, Esc and scrim; Tab stays inside. |
 | `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                                                                                                                              |
 | `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                                                                                                                       |
@@ -229,13 +257,14 @@ Behaviour follows Material 3: read the `material-behaviour` skill (`.agents/skil
 3. A delete that the app can undo happens at once, with an "Undo" snackbar that stays until the Owner acts. Confirm first only when it cannot be undone. (`delete-and-undo.md`, `snackbar.md`)
 4. A sheet that is not full height has no "Done" and no close button. Never open a sheet on a sheet: show the second step in the same sheet with a back control at the top left. (`bottom-sheet.md`)
 5. Item actions (Delete, Archive, Duplicate) go in a ⋮ menu; every swipe action is also there. The app bar has one page action, two at most. (`list-swipe-and-item-menu.md`, `app-bar-and-actions.md`)
-6. "+ Add …" as the last row adds items to a list. A FAB is only for the screen's single main create action. (`fab-and-add.md`)
+6. "+ Add …" as the last row adds items to a list inside a page (Exercises in a Workout Day). A page's single main create action is a `Fab`, such as "Add Exercise" on the Exercises pages; no FAB where the page cannot create (Archived). (`fab-and-add.md`)
 7. Back closes the topmost temporary surface (menu, sheet, dialog, search, selection) before it leaves the page. A snackbar does not take Back. (`back-navigation.md`)
 8. A number field is a text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it, never as the only way. (`text-and-number-fields.md`)
 9. Every tap target is at least 48 × 48px; every icon-only button has an `aria-label`; keyboard focus shows a 2px `accent` outline. (`touch-targets-and-accessibility.md`)
 10. An item that other records can refer to (an Exercise) has one remove action, never two and never one disabled: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. It acts at once with Undo, the same in the swipe and every ⋮ menu (`src/lib/exercises/item-action.ts`). (`delete-and-undo.md`)
 11. An item page puts Edit as an icon button in the bar at the top, beside ⋮; it opens the full-screen edit dialog. No Edit button on the page. (`app-bar-and-actions.md`)
 12. Every confirm ("Sign out?", "Discard changes?") and every acknowledgement is a `BasicDialog`, a centred box, never a sheet. Its buttons are "Cancel" and a verb, the verb at the right. (`dialog-and-full-screen-form.md`)
+13. Search is separate from create. A page's `SearchBar` opens `SearchView`, which searches that page's items first. A result opens its page; Back from that page opens search again with the same text. With no exact match, search offers a text button "Add “…”" that opens the add form with the name filled in. (`chips-and-search.md`, `back-navigation.md`)
 
 ## Do's and Don'ts
 

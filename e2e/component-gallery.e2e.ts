@@ -59,3 +59,20 @@ test('an Exercise marked as used on the gallery shows Archive, then Restore', as
 	await page.getByRole('button', { name: 'More actions for Barbell Bench Press' }).click();
 	await expect(page.getByRole('menuitem')).toHaveText(['Restore']);
 });
+
+test('the gallery shows search and the FAB: search opens full screen, the FAB opens the form', async ({
+	page
+}) => {
+	await page.goto('/dev/components');
+	await page.getByRole('button', { name: 'Search squats', exact: true }).click();
+	const view = page.getByRole('dialog', { name: 'Search squats' });
+	await view.getByRole('searchbox', { name: 'Search squats' }).fill('front');
+	await expect(view.getByText('Front Squat')).toBeVisible();
+	await view.getByRole('searchbox', { name: 'Search squats' }).fill('zercher');
+	await expect(view.getByRole('button', { name: 'Add “zercher”' })).toBeVisible();
+	await page.goBack();
+	await expect(view).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Add example' }).click();
+	await expect(page.getByRole('dialog', { name: 'New Exercise' })).toBeVisible();
+});

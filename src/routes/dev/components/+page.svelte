@@ -8,6 +8,9 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import Fab from '#lib/components/Fab.svelte';
+	import SearchBar from '#lib/components/SearchBar.svelte';
+	import SearchView from '#lib/components/SearchView.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -16,6 +19,17 @@
 	import { devReferredIds, setDevReferred } from '#lib/dev/dev-tools.js';
 	import { closeSheet, isSheetOpen, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+
+	/** The fake list that the search example searches. */
+	const searchable = ['Belt Squat', 'Box Squat', 'Front Squat', 'Hack Squat', 'Pendulum Squat'];
+	let searchText = $state('');
+	const searchHits = $derived(
+		searchText.trim()
+			? searchable.filter((name) => name.toLowerCase().includes(searchText.trim().toLowerCase()))
+			: []
+	);
+	/** The FAB's box while the form it opened is open, so the form grows out of it. */
+	let growFrom = $state<DOMRect>();
 
 	/** The real confirms of the app, shown both ways. */
 	const confirms = [
@@ -157,12 +171,36 @@
 				class="ctl"
 				onclick={() => {
 					draft = kept;
+					growFrom = undefined;
 					void openSheet('gallery:form');
 				}}
 			>
 				Open form
 			</button>
 		</div>
+	</section>
+
+	<section>
+		<h2>Search</h2>
+		<p class="rule">
+			A search bar at the top of the content; a tap opens search full screen. ← , Esc or Back closes
+			it; ✕ clears the text. With no match it offers "Add “…”" (DESIGN.md rule 13).
+		</p>
+		<SearchBar
+			hint="Search squats"
+			onclick={() => {
+				searchText = '';
+				void openSheet('gallery:search');
+			}}
+		/>
+	</section>
+
+	<section>
+		<h2>FAB</h2>
+		<p class="rule">
+			The + at the lower right, above the navigation bar, is the page's one create action. It stays
+			put on scroll; the form grows out of it (DESIGN.md rule 6).
+		</p>
 	</section>
 
 	<section>
@@ -349,8 +387,45 @@
 	</Sheet>
 {/if}
 
+<Fab
+	label="Add example"
+	onclick={(button: HTMLButtonElement) => {
+		draft = '';
+		growFrom = button.getBoundingClientRect();
+		void openSheet('gallery:form');
+	}}
+/>
+
+{#if isSheetOpen('gallery:search')}
+	<SearchView hint="Search squats" bind:query={searchText} onclose={() => void closeSheet()}>
+		{#if searchText.trim()}
+			<div class="label" role="status">
+				{searchHits.length ? `${searchHits.length} found` : 'Nothing found'}
+			</div>
+			<ul class="list">
+				{#each searchHits as name (name)}<li class="row">
+						<span class="name">{name}</span>
+					</li>{/each}
+			</ul>
+			{#if !searchHits.length}
+				<button
+					class="ctl"
+					onclick={() => {
+						draft = searchText.trim();
+						growFrom = undefined;
+						void openSheet('gallery:form');
+					}}
+				>
+					Add “{searchText.trim()}”
+				</button>
+			{/if}
+		{/if}
+	</SearchView>
+{/if}
+
 {#if isSheetOpen('gallery:form')}
 	<FullScreenDialog
+		from={growFrom}
 		name="gallery:form"
 		title="New Exercise"
 		dirty={() => draft !== ''}
@@ -369,7 +444,7 @@
 
 <style>
 	main {
-		padding: 24px 20px 40px;
+		padding: 24px 20px 96px;
 	}
 	section {
 		padding: 20px 0;

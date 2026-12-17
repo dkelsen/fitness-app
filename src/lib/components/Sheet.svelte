@@ -2,12 +2,13 @@
 	A sheet that slides up from the bottom over a dimmed page.
 	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
 	openSheetName() === name. It closes on Back, a tap on the dimmed page, a swipe down, and
-	the drag handle. Focus moves into it while it is open. A sheet taller than half the screen opens at half height; the handle,
+	the drag handle, and on Esc. Focus moves into it while it is open, and Tab stays inside. A sheet taller than half the screen opens at half height; the handle,
 	or a swipe up, then expands it. The handle is a button, so a keyboard can use it too.
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { keepTabInside, takeFocus } from './focus.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
 
@@ -37,13 +38,15 @@
 
 	// Focus moves into the sheet when it opens, and back to what had it when it closes
 	// (touch-targets-and-accessibility.md rule 9).
-	onMount(() => {
-		const opener = document.activeElement;
-		sheet?.focus();
-		return () => {
-			if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-		};
-	});
+	onMount(() => takeFocus(sheet));
+
+	/** Esc closes the sheet; Tab stays inside it. */
+	function keydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			void close();
+		} else if (sheet) keepTabInside(event, sheet);
+	}
 
 	/** Slides the sheet out, then closes it as Back would. */
 	async function close() {
@@ -141,6 +144,7 @@
 	style:transform={offset ? `translateY(${offset}px)` : undefined}
 	onpointerdown={down}
 	onclickcapture={click}
+	onkeydown={keydown}
 >
 	<button
 		class="grab"

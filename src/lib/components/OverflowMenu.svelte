@@ -1,7 +1,7 @@
 <!--
 	The ⋮ button and its menu of item actions (Delete, Archive, …). Open with a tap; the menu
 	drops down below the button at the right, or opens
-	above it near the bottom of the screen. A tap outside, Esc or Back closes it. An
+	above it near the bottom of the screen. A tap outside, Esc, Tab or Back closes it; focus then goes back to ⋮. An
 	action that cannot be used now stays in the menu, disabled. Uses openSheet(name), so Back
 	closes it like a sheet.
 -->
@@ -39,6 +39,15 @@
 		right = innerWidth - rect.right;
 	});
 
+	// Once the menu closes (a choice, a tap outside, Esc or Back), focus goes back to ⋮
+	// unless it moved on (Tab). touch-targets-and-accessibility.md rule 9.
+	let wasOpen = false;
+	$effect(() => {
+		const lost = !document.activeElement || document.activeElement === document.body;
+		if (wasOpen && !open && lost && button?.isConnected) button.focus();
+		wasOpen = open;
+	});
+
 	function toggle() {
 		if (open) void closeSheet();
 		else void openSheet(name);
@@ -57,7 +66,12 @@
 			)
 		];
 		const at = list.indexOf(document.activeElement as HTMLElement);
-		if (event.key === 'Escape') void closeSheet().then(() => button?.focus());
+		if (event.key === 'Tab') {
+			// Focus moves on as usual, and the menu closes behind it.
+			void closeSheet();
+			return;
+		}
+		if (event.key === 'Escape') void closeSheet();
 		else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
 		else if (event.key === 'ArrowUp') list[(at - 1 + list.length) % list.length]?.focus();
 		else return;

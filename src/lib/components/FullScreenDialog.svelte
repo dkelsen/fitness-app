@@ -1,6 +1,7 @@
 <!--
 	A full-screen dialog for a create or edit form: ✕ at the top left, the title, and the
-	save verb at the top right. Save is never disabled: the form shows its errors on Save.
+	save verb at the top right. Focus moves into it and Tab stays inside; Esc acts as ✕.
+	Save is never disabled: the form shows its errors on Save.
 	Open it with openSheet(name) and render it while isSheetOpen(name), so a sheet can open
 	on top of it. With unsaved changes, ✕ and Back ask "Discard changes?" first. Back
 	removes the dialog before it can ask, so the dialog calls `keep` to keep the form's
@@ -9,6 +10,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import MessageSheet from './MessageSheet.svelte';
+	import { keepTabInside, takeFocus } from './focus.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -44,9 +46,13 @@
 	/** Set once the Owner chose Discard, so closing asks nothing more. */
 	let discarded = false;
 
+	let box = $state<HTMLDivElement>();
+
 	onMount(() => {
 		const path = location.pathname;
+		const giveBack = takeFocus(box);
 		return () => {
+			giveBack();
 			if (discarded || !dirty()) return;
 			// Once the page has its new state: only Back on this page asks.
 			setTimeout(() => {
@@ -62,13 +68,29 @@
 		else void closeSheetsFrom(name);
 	}
 
+	/** Esc acts as ✕; Tab stays inside the dialog. */
+	function keydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			close();
+		} else if (box) keepTabInside(event, box);
+	}
+
 	function discard() {
 		discarded = true;
 		void closeSheetsFrom(name);
 	}
 </script>
 
-<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="{name}-title">
+<div
+	class="dialog"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="{name}-title"
+	tabindex="-1"
+	bind:this={box}
+	onkeydown={keydown}
+>
 	<header>
 		<button class="icon" aria-label="Close" onclick={close}>✕</button>
 		<h2 id="{name}-title">{title}</h2>

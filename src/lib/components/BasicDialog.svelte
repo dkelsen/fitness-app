@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { keepTabInside, takeFocus } from './focus.js';
 
 	let {
 		headline,
@@ -26,34 +27,14 @@
 	let box = $state<HTMLDivElement>();
 
 	// touch-targets-and-accessibility.md rule 9.
-	onMount(() => {
-		const opener = document.activeElement;
-		box?.focus();
-		return () => {
-			if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-		};
-	});
+	onMount(() => takeFocus(box));
 
 	/** Esc closes; Tab and Shift+Tab go round the buttons and never leave the dialog. */
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			void closeSheet();
-			return;
-		}
-		if (event.key !== 'Tab' || !box) return;
-		const buttons = [...box.querySelectorAll<HTMLElement>('button:not([disabled])')];
-		if (!buttons.length) return;
-		const first = buttons[0];
-		const last = buttons[buttons.length - 1];
-		const at = document.activeElement;
-		if (event.shiftKey && (at === first || at === box)) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && at === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		} else if (box) keepTabInside(event, box);
 	}
 </script>
 

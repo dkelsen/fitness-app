@@ -24,11 +24,7 @@
 	const onPage = (exercise: Exercise) => exercise.archived;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false}>
-	{#snippet header()}
-		<div class="label">Exercises</div>
-		<h1 class="title">Archived</h1>
-	{/snippet}
+<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false} title="Archived" back>
 	{#if $all && archived.length}
 		<p class="lead">
 			{exerciseCount(archived.length)}. Hidden when picking Exercises. Swipe one, or use its ⋮, to

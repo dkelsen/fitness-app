@@ -4,24 +4,21 @@
 -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { goToPage } from '#lib/navigation/navigation.js';
 
 	const notFound = $derived(page.status === 404);
 </script>
 
-<main>
-	<h1 class="title">{notFound ? 'Nothing here' : 'Something went wrong'}</h1>
+<Scaffold title={notFound ? 'Nothing here' : 'Something went wrong'}>
 	<p>{notFound ? "This page doesn't exist." : 'Try again in a moment.'}</p>
 	<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
-</main>
+</Scaffold>
 
 <style>
-	main {
-		padding: 24px 20px 20px;
-	}
 	p {
 		color: var(--muted);
-		margin: 8px 0 12px;
+		margin: 0 0 12px;
 	}
 </style>

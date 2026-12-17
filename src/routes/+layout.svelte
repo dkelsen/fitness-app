@@ -2,8 +2,7 @@
 	import '#lib/styles/global.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { version } from '#lib/version.js';
-	import NavBar from '#lib/components/NavBar.svelte';
-	import Snackbar from '#lib/components/Snackbar.svelte';
+	import AppShell from '#lib/components/AppShell.svelte';
 	import { climbToOpenedPage } from '#lib/navigation/navigation.js';
 	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
 	import { onMount } from 'svelte';
@@ -26,23 +25,6 @@
 	<meta name="version" content={version} />
 </svelte:head>
 
-<div class="app">
-	<div class="scroll" id="page-scroll">
-		{@render children()}
-	</div>
-	<Snackbar />
-	<NavBar />
-</div>
-
-<style>
-	.app {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		height: 100dvh;
-	}
-	.scroll {
-		flex: 1;
-		overflow-y: auto;
-	}
-</style>
+<AppShell>
+	{@render children()}
+</AppShell>

@@ -9,6 +9,7 @@
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import Fab from '#lib/components/Fab.svelte';
+	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
@@ -39,14 +40,14 @@
 			text: 'Your data stays on this device. It stops syncing until you sign in again.',
 			dismiss: 'Cancel',
 			confirm: 'Sign out',
-			danger: true
+			danger: false
 		},
 		{
 			key: 'denied',
 			headline: "Can't sign in with this account",
 			text: "This Google account isn't allowed. Your data stays on this device.",
-			dismiss: undefined,
-			confirm: 'OK',
+			dismiss: 'Cancel',
+			confirm: 'Use another account',
 			danger: false
 		},
 		{
@@ -125,12 +126,27 @@
 	}
 </script>
 
-<main>
-	<h1 class="title">Components</h1>
+<Scaffold title="Components" subtitle="Dev only" back fab={galleryFab}>
 	<p class="lead">
 		Dev only. Live examples of the app's behaviour components. The lists here are fake; nothing is
 		saved.
 	</p>
+
+	<section>
+		<h2>Top app bar and page shell</h2>
+		<p class="rule">
+			Every page is a Scaffold in the AppShell. Its top app bar is the one at the top of this page:
+			← on a sub-page (it does what Back does), the title as a large headline, and one or two
+			actions then ⋮ at the right. Scroll down: the headline goes under the bar, which fills and
+			shows the title small (app-bar-and-actions.md; DESIGN.md, "Shell").
+		</p>
+		<div class="buttons">
+			<a class="ctl" href={resolve('/exercises/all')}>A sub-page: All Exercises</a>
+			<button class="ctl" onclick={() => document.getElementById('page-scroll')?.scrollTo(0, 400)}>
+				Scroll so the bar collapses
+			</button>
+		</div>
+	</section>
 
 	<section>
 		<h2>Confirm: basic dialog</h2>
@@ -352,7 +368,7 @@
 			<a class="ctl" href={resolve('/exercises/all')}>Open Exercises</a>
 		</div>
 	</section>
-</main>
+</Scaffold>
 
 {#if confirmShown && openSheetName() === `gallery:dialog-${confirmShown.key}`}
 	<BasicDialog headline={confirmShown.headline} text={confirmShown.text}>
@@ -387,14 +403,16 @@
 	</Sheet>
 {/if}
 
-<Fab
-	label="Add example"
-	onclick={(button: HTMLButtonElement) => {
-		draft = '';
-		growFrom = button.getBoundingClientRect();
-		void openSheet('gallery:form');
-	}}
-/>
+{#snippet galleryFab()}
+	<Fab
+		label="Add example"
+		onclick={(button: HTMLButtonElement) => {
+			draft = '';
+			growFrom = button.getBoundingClientRect();
+			void openSheet('gallery:form');
+		}}
+	/>
+{/snippet}
 
 {#if isSheetOpen('gallery:search')}
 	<SearchView hint="Search squats" bind:query={searchText} onclose={() => void closeSheet()}>
@@ -443,9 +461,6 @@
 {/if}
 
 <style>
-	main {
-		padding: 24px 20px 96px;
-	}
 	section {
 		padding: 20px 0;
 		border-top: 1px solid var(--line);

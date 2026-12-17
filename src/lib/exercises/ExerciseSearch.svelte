@@ -1,6 +1,7 @@
 <!--
 	A page of Exercises with Material 3 search and, where adding makes sense, a FAB.
-	- The search bar ("Search Exercises") sits under the page's heading (`header`). A tap opens
+	- The page is a Scaffold: the top app bar with `title` (and ← on a sub-page), then the
+	  search bar ("Search Exercises") at the top of the content. A tap opens
 	  search full screen. Typing searches every Exercise by name (abbreviations, prefixes, one
 	  typo), best first: the page's own matches, then the others not Archived ("Elsewhere"),
 	  then Archived ones. Back, ← and Esc close search.
@@ -17,6 +18,7 @@
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import Fab from '#lib/components/Fab.svelte';
+	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
@@ -36,7 +38,9 @@
 		exercises,
 		onPage,
 		canAdd = true,
-		header,
+		title,
+		subtitle,
+		back = false,
 		children
 	}: {
 		/** Every Exercise on the Device. */
@@ -45,8 +49,12 @@
 		onPage: (exercise: Exercise) => boolean;
 		/** Whether the page may add an Exercise: the FAB and "Add “…”" in search. */
 		canAdd?: boolean;
-		/** The page's heading, above the search bar. */
-		header?: Snippet;
+		/** The page title, in the top app bar. */
+		title: string;
+		/** The line under the title (TopAppBar). */
+		subtitle?: string;
+		/** A sub-page: the top app bar shows ←. */
+		back?: boolean;
 		/** The page's own content, under the search bar. */
 		children: Snippet;
 	} = $props();
@@ -137,15 +145,16 @@
 </script>
 
 <!-- Under focused search, the page is out of reach and out of the screen reader's view. -->
-<main class:fab={canAdd} inert={isSheetOpen('search')} aria-hidden={isSheetOpen('search')}>
-	{@render header?.()}
+<Scaffold {title} {subtitle} {back} inert={isSheetOpen('search')} fab={canAdd ? fab : undefined}>
 	<div class="bar"><SearchBar hint={HINT} onclick={openSearch} /></div>
 	{@render children()}
-</main>
+</Scaffold>
 
-{#if canAdd && !isSheetOpen('search')}
-	<Fab label="Add Exercise" onclick={(button: HTMLButtonElement) => startAdding('', button)} />
-{/if}
+{#snippet fab()}
+	{#if !isSheetOpen('search')}
+		<Fab label="Add Exercise" onclick={(button: HTMLButtonElement) => startAdding('', button)} />
+	{/if}
+{/snippet}
 
 {#if isSheetOpen('search')}
 	<SearchView hint={HINT} bind:query focus={focusField} onclose={() => void closeSheet()}>
@@ -193,13 +202,6 @@
 {/if}
 
 <style>
-	main {
-		padding: 24px 20px 20px;
-	}
-	/* Room under the list, so the FAB covers no row at the end. */
-	main.fab {
-		padding-bottom: 96px;
-	}
 	.bar {
 		margin-bottom: 24px;
 	}

@@ -1,9 +1,9 @@
 <!--
 	The ⋮ button and its menu of item actions (Delete, Archive, …). Open with a tap; the menu
-	drops down below the button at the right, or opens
-	above it near the bottom of the screen. A tap outside, Esc, Tab or Back closes it; focus then goes back to ⋮. An
-	action that cannot be used now stays in the menu, disabled. Uses openSheet(name), so Back
-	closes it like a sheet.
+	drops down below the button at the right, or opens above it near the bottom of the
+	screen, clear of the navigation bar. A tap outside, Esc, Tab or Back closes it; focus
+	then goes back to ⋮. An action that cannot be used now stays in the menu, disabled. Uses
+	openSheet(name), so Back closes it like a sheet. In a top app bar, it is the last action.
 -->
 <script lang="ts" module>
 	export interface MenuItem {
@@ -34,7 +34,9 @@
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
 		const height = items.length * 48 + 16;
-		const below = rect.bottom + 4 + height <= innerHeight - 76;
+		const navTop =
+			document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect().top ?? innerHeight;
+		const below = rect.bottom + 4 + height <= navTop;
 		top = below ? rect.bottom + 4 : rect.top - 4 - height;
 		right = innerWidth - rect.right;
 	});

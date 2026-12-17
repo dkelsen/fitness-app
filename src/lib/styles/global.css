@@ -1,9 +1,24 @@
 @import './fonts.css';
 @import './tokens.css';
 
-/* The navigation bar's height. A FAB, a snackbar and a full-height page sit above it. */
+/*
+ * The shell's shared sizes (AppShell, Scaffold, TopAppBar, NavBar). Components place
+ * themselves from these, never from numbers of their own.
+ * - The safe areas: the parts of the screen a notch or the home indicator covers. They are
+ *   0 until the viewport meta tag asks for viewport-fit=cover.
+ * - --nav-height: the navigation bar, with the bottom safe area. A FAB, a snackbar and a
+ *   menu near the bottom sit above it.
+ * - --top-bar-height: the top app bar's row, without the top safe area.
+ * - --page-margin: the space at the left and right of a page's content.
+ * - --fab-room: the space at the end of a page with a FAB, so the FAB covers no last row.
+ */
 :root {
-	--nav-height: 76px;
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--nav-height: calc(76px + var(--safe-bottom));
+	--top-bar-height: 64px;
+	--page-margin: 20px;
+	--fab-room: 96px;
 }
 
 *,

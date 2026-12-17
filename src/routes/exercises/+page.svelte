@@ -34,10 +34,7 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<ExerciseSearch {exercises} {onPage}>
-	{#snippet header()}
-		<h1 class="visually-hidden">Exercises</h1>
-	{/snippet}
+<ExerciseSearch {exercises} {onPage} title="Exercises">
 	{#if $all}
 		<div class="label">{exerciseCount(shown.length)}</div>
 		<div class="big">

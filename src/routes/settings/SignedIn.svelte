@@ -26,4 +26,4 @@
 {#if alert}
 	<Row label={alert} note="YOUR CHANGES WAIT ON THIS DEVICE" dot={showsDot($syncStatus, true)} />
 {/if}
-<WideButton variant="danger" onclick={onsignout}>Sign out</WideButton>
+<WideButton variant="outlined" onclick={onsignout}>Sign out</WideButton>

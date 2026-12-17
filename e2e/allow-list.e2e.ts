@@ -27,7 +27,7 @@ test('sign in with another email → back on Settings, signed out, with the deni
 	await expect(deniedSheet(page)).toContainText(
 		"This Google account isn't allowed. Your data stays on this device."
 	);
-	await expect(deniedSheet(page).getByRole('button', { name: 'OK' })).toBeVisible();
+	await expect(deniedSheet(page).getByRole('button')).toHaveText(['Cancel', 'Use another account']);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(page.getByText('someone.else@example.com')).toHaveCount(0);

@@ -23,11 +23,13 @@
 	// Empty until the Device store has read them, so the menu never shows a wrong 0.
 	const exerciseNote = $derived($exercises ? String(allExercises($exercises).length) : '');
 
-	// The other right-hand text is placeholder state until the data exists.
 	const big: { page: Page; label: string; note: string }[] = $derived([
+		// PLACEHOLDER(Program): shows "no Program" until Programs exist.
 		{ page: 'home', label: 'Home', note: 'no Program' },
+		// PLACEHOLDER(Program): shows 0 until Programs exist.
 		{ page: 'programs', label: 'Programs', note: '0' },
 		{ page: 'exercises', label: 'Exercises', note: exerciseNote },
+		// PLACEHOLDER(Workout Session): shows a dash until Workout Sessions exist.
 		{ page: 'history', label: 'History', note: '—' }
 	]);
 	const current = $derived(currentPage());

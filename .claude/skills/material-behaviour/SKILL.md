@@ -1,6 +1,6 @@
 ---
 name: material-behaviour
-description: How FitAlly UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, menus, app bar, tabs, FAB, forms, search, back.
+description: How FitAlly UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, reorder, menus, selects, app bar, navigation, tabs, FAB, forms, pickers, selection controls, sliders, loading, motion, empty states, tooltips, badges, accessibility, back.
 ---
 
 # Material behaviour
@@ -26,4 +26,18 @@ FitAlly **behaves** like Android with Material 3 (M3), but it has its **own look
 - [fab-and-add.md](fab-and-add.md): FAB vs "+ Add …" row.
 - [text-and-number-fields.md](text-and-number-fields.md): labels, suffixes, errors, numbers, +/− buttons.
 - [chips-and-search.md](chips-and-search.md): filter chips and the search bar.
+- [selection-controls.md](selection-controls.md): switch vs checkbox vs radio vs connected button group.
+- [menus-and-selects.md](menus-and-selects.md): menus, selects, disabled items, placement, closing.
+- [reorder-and-selection-mode.md](reorder-and-selection-mode.md): drag to reorder, long-press selection mode.
+- [progress-and-loading.md](progress-and-loading.md): which indicator for which wait, placement.
+- [touch-targets-and-accessibility.md](touch-targets-and-accessibility.md): 48 px targets, labels, focus, contrast.
+- [motion-and-transitions.md](motion-and-transitions.md): which transition, curves, reduced motion.
+- [empty-states.md](empty-states.md): what an empty list shows.
+- [date-and-time-pickers.md](date-and-time-pickers.md): date, range and time entry.
+- [sliders.md](sliders.md): slider vs number field, steps, keyboard.
+- [carousel.md](carousel.md): sideways-scrolling visual items (unlikely here).
+- [navigation-drawer-and-rail.md](navigation-drawer-and-rail.md): navigation bar on phones, rail on wide screens.
+- [side-sheets.md](side-sheets.md): side panels on wide screens (unlikely here).
+- [tooltips.md](tooltips.md): labels for icon buttons on long press or hover.
+- [badges.md](badges.md): dots and counts on icons; our `Dot`.
 - [refresh.md](refresh.md): how to re-read the M3 text. Snapshot: 2026-12-17.

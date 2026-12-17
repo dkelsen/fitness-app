@@ -29,6 +29,7 @@
 		"test:mutation": "stryker run",
 		"test:kept": "scripts/check-tests-kept.sh",
 		"test:starters": "scripts/check-starters-frozen.sh",
+		"lint:design": "node scripts/lint-design.ts DESIGN.md",
 		"db:generate": "drizzle-kit generate"
 	},
 	"devDependencies": {
@@ -37,6 +38,7 @@
 		"@eslint/js": "^10.0.1",
 		"@fontsource/jetbrains-mono": "^5.3.1",
 		"@fontsource/space-grotesk": "^5.3.1",
+		"@google/design.md": "0.5.0",
 		"@playwright/test": "^1.65.1",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",

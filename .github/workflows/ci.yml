@@ -35,6 +35,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm lint
+      - run: pnpm lint:design
       - run: pnpm test:unit
       # Fails while the schema has a change that no migration covers yet. The human
       # makes the migration as the last commit of the PR (drizzle/README.md).

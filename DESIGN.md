@@ -1,0 +1,210 @@
+---
+version: alpha
+name: FitAlly
+description: A dark, mobile-first, local-first workout tracker (a PWA built with SvelteKit and Svelte 5).
+colors:
+  primary: '#c6f432'
+  bg: '#0e0f11'
+  surface: '#17191d'
+  raised: '#1f2227'
+  ink: '#ededed'
+  muted: '#8b8f98'
+  dim: '#4a4e57'
+  line: '#2a2d33'
+  accent: '#c6f432'
+  accent-ink: '#0e0f11'
+  danger: '#ff5d5d'
+  scrim: '#000000aa'
+typography:
+  title:
+    fontFamily: Space Grotesk
+    fontSize: 34px
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: -0.02em
+  sheet-title:
+    fontFamily: Space Grotesk
+    fontSize: 22px
+    fontWeight: 700
+  card-title:
+    fontFamily: Space Grotesk
+    fontSize: 20px
+    fontWeight: 700
+  bar-title:
+    fontFamily: Space Grotesk
+    fontSize: 17px
+    fontWeight: 700
+  body:
+    fontFamily: Space Grotesk
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.4
+  button:
+    fontFamily: Space Grotesk
+    fontSize: 16px
+    fontWeight: 500
+  button-small:
+    fontFamily: Space Grotesk
+    fontSize: 14px
+    fontWeight: 500
+  label:
+    fontFamily: JetBrains Mono
+    fontSize: 12px
+    letterSpacing: 0.1em
+rounded:
+  md: 6px
+  sheet: 12px
+spacing:
+  xs: 8px
+  sm: 12px
+  md: 20px
+  lg: 28px
+motion:
+  sheet-enter:
+    duration: 180ms
+    delay: 0ms
+    timingFunction: ease-out
+  scrim-enter:
+    duration: 150ms
+    delay: 0ms
+    timingFunction: ease
+components:
+  page:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+  divider:
+    backgroundColor: '{colors.line}'
+    height: 1px
+  button-primary:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 14px
+  button-secondary:
+    textColor: '{colors.ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 14px
+  button-danger:
+    textColor: '{colors.danger}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 14px
+  message-button:
+    textColor: '{colors.ink}'
+    typography: '{typography.button-small}'
+    rounded: '{rounded.md}'
+    padding: 10px 14px
+  sheet:
+    backgroundColor: '{colors.raised}'
+    rounded: '{rounded.sheet}'
+    padding: 10px 20px 24px
+  sheet-scrim:
+    backgroundColor: '{colors.scrim}'
+  sheet-grab:
+    backgroundColor: '{colors.dim}'
+    rounded: 2px
+    width: 40px
+    height: 4px
+  empty-card:
+    textColor: '{colors.muted}'
+    rounded: '{rounded.md}'
+    padding: 28px 20px
+---
+
+# FitAlly design
+
+The look of FitAlly and the app's own interaction choices. The front matter tokens copy `src/lib/styles/tokens.css` and the shared components; if they differ, the code is correct and this file must change. Domain terms (Program, Workout Day, Exercise, Prescription, Superset, Cycle, Archived) mean what `GLOSSARY.md` says.
+
+## Overview
+
+A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
+
+## Colors
+
+Use the custom properties (`var(--accent)`). Hard-code no color.
+
+| Token        | Use                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `primary`    | Brand key color for design tools; same lime as `accent`. Code: `--accent`.           |
+| `bg`         | Page background.                                                                     |
+| `surface`    | Cards and rows on the page.                                                          |
+| `raised`     | Sheets and other layers above the page.                                              |
+| `ink`        | Main text.                                                                           |
+| `muted`      | Secondary text, labels, lead lines.                                                  |
+| `dim`        | Disabled or Archived items, the sheet grab handle. Never for text that must be read. |
+| `line`       | Borders and dividers (the `divider` component: a 1px line).                          |
+| `accent`     | The one main action on a screen.                                                     |
+| `accent-ink` | Text on an `accent` background.                                                      |
+| `danger`     | Destructive actions and the red `Dot`.                                               |
+| `scrim`      | The dimmed page behind a sheet.                                                      |
+
+## Typography
+
+- Space Grotesk (`--font-ui`) for all text.
+- JetBrains Mono (`--font-num`) for numbers and small uppercase labels (the `.label` class).
+- One `title` per page. A `.lead` line in `muted` can follow it.
+
+## Layout
+
+- Mobile first: one hand, phone upright.
+- Page sides 20px (`md`). Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
+- `BottomBar` is on every page, with the ≡ menu button at its left.
+- Main actions go near the bottom, where the thumb is.
+
+## Elevation & Depth
+
+No shadows. Depth comes from background color: `bg`, then `surface`, then `raised`. A sheet also dims the page with `scrim`.
+
+## Shapes
+
+- Buttons, cards and inputs: `--radius` (6px).
+- A sheet: 12px corners at the top, square at the bottom.
+- An empty state: a card with a dashed `line` border (`EmptyCard`).
+
+## Motion
+
+- A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets.
+- For new motion with no token, pick the kind and curve in `.agents/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
+
+## Voice & Content
+
+- Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
+- A button label is a verb that says what happens ("Save", "Delete", "Rename"). "Cancel" leaves with no change. A confirm button is never "Done", "OK" or "Yes".
+- A confirm title is a question that names the item: "Delete Bench Press?". The text under it says what is lost.
+
+## Components
+
+Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
+
+| Component      | What it is                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`        | Bottom sheet over a `scrim`. Open with `openSheet(name)`.                                                                                                                 |
+| `MessageSheet` | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button. |
+| `MenuSheet`    | The ≡ menu: Home, Programs, Exercises, History, then Settings.                                                                                                            |
+| `BottomBar`    | The bar at the bottom of every page: ≡ and the page title.                                                                                                                |
+| `EmptyCard`    | The dashed card a page shows when its list is empty.                                                                                                                      |
+| `Dot`          | The red dot: changes cannot sync until the Owner acts.                                                                                                                    |
+| `settings/*`   | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                         |
+
+## Interaction rules
+
+Behaviour follows Material 3: read the `material-behaviour` skill (`.agents/skills/material-behaviour/`; file names below are in that folder). Our own components, no component library. The app's choices:
+
+1. Create and edit forms use a full-screen dialog: ✕ top left, "Save" top right, "Discard changes?" on close with changes. Save is never disabled. (`dialog-and-full-screen-form.md`)
+2. Rename of one value uses a basic dialog with one text field, "Cancel" and "Rename". (`rename-single-field.md`)
+3. A delete that the app can undo happens at once, with an "Undo" snackbar that stays until the Owner acts. Confirm first only when it cannot be undone. (`delete-and-undo.md`, `snackbar.md`)
+4. A sheet that is not full height has no "Done" and no close button. Never open a sheet on a sheet: show the second step in the same sheet with a back control at the top left. (`bottom-sheet.md`)
+5. Item actions (Delete, Archive, Duplicate) go in a ⋮ menu; every swipe action is also there. The app bar has one page action, two at most. (`list-swipe-and-item-menu.md`, `app-bar-and-actions.md`)
+6. "+ Add …" as the last row adds items to a list. A FAB is only for the screen's single main create action. (`fab-and-add.md`)
+7. Back closes the topmost temporary surface (menu, sheet, dialog, search, selection) before it leaves the page. A snackbar does not take Back. (`back-navigation.md`)
+8. A number field is a text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it, never as the only way. (`text-and-number-fields.md`)
+9. Every tap target is at least 48 × 48px; every icon-only button has an `aria-label`; keyboard focus shows a 2px `accent` outline. (`touch-targets-and-accessibility.md`)
+
+## Do's and Don'ts
+
+- Do use one `accent` button per screen, for the main action.
+- Do use `danger` for destructive buttons.
+- Do use the tokens for every color, font and radius.

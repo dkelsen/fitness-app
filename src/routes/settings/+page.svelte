@@ -10,6 +10,7 @@
 	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { keepDeviceData } from '#lib/device-store.js';
+	import { devToolsOn } from '#lib/dev/dev-tools.js';
 	import { builtOn, version } from '#lib/version.js';
 	import SignedIn from './SignedIn.svelte';
 	import SignedOut from './SignedOut.svelte';
@@ -53,6 +54,10 @@
 			<Row label="Storage: this browser may clear data" muted />
 		{/if}
 	</Group>
+
+	{#if devToolsOn}
+		<a class="dev" href={resolve('/dev/components')}>Dev: component gallery</a>
+	{/if}
 </main>
 
 {#if openSheetName() === 'signout'}
@@ -77,6 +82,14 @@
 <style>
 	main {
 		padding: 24px 20px 20px;
+	}
+	.dev {
+		display: inline-flex;
+		align-items: center;
+		min-height: 48px;
+		margin-top: 12px;
+		font-size: 13px;
+		color: var(--muted);
 	}
 	.version {
 		font: 14px var(--font-num);

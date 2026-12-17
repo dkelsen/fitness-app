@@ -23,7 +23,7 @@ async function addExercise(page: Page, name: string, primary: string) {
 	await addSheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await muscleSheet(page).getByRole('button', { name: primary, exact: true }).click();
+	await muscleSheet(page).getByRole('radio', { name: primary, exact: true }).click();
 	await addSheet(page).getByRole('button', { name: 'Save' }).click();
 	await expect(title(page, name)).toBeVisible();
 }
@@ -39,7 +39,7 @@ async function tapSecondary(page: Page, ...muscles: string[]) {
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
 	for (const muscle of muscles) {
-		await muscleSheet(page).getByRole('button', { name: muscle, exact: true }).click();
+		await muscleSheet(page).getByRole('checkbox', { name: muscle, exact: true }).click();
 	}
 	await page.mouse.click(200, 40);
 	await expect(muscleSheet(page)).toBeHidden();
@@ -56,7 +56,7 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(sheet.getByRole('button', { name: /^Primary muscle/ })).toContainText('Glutes');
 	await sheet.getByRole('textbox', { name: 'Name' }).fill(renamed);
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await muscleSheet(page).getByRole('button', { name: 'Hamstrings', exact: true }).click();
+	await muscleSheet(page).getByRole('radio', { name: 'Hamstrings', exact: true }).click();
 	await tapSecondary(page, 'Glutes', 'Adductors');
 	await sheet.getByRole('button', { name: 'Seconds held' }).click();
 	await sheet.getByRole('button', { name: 'Save' }).click();

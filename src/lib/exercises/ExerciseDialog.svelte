@@ -6,7 +6,10 @@
 	never blocks. When editing, the dialog starts from the stored name: an Exercise shown as
 	"Name (2)" starts as "Name", with the clash message, so the Owner must rename it before
 	saving. When editing an Exercise with logged Sets, Logged as is fixed and not shown. Each
-	Muscle row opens a sheet of Muscles, grouped by Muscle Group, on top of the dialog.
+	Muscle row opens a sheet of Muscles, grouped by Muscle Group, on top of the dialog: radio
+	buttons for the one primary Muscle (a pick closes the sheet), checkboxes for the
+	secondary ones. A Save that fails for a reason no field shows (the Device store refused
+	it) says why in a basic dialog, and the form stays as it was.
 -->
 <script lang="ts" module>
 	/** The values kept when Back closed the dialog with changes, for when it opens again. */
@@ -22,6 +25,7 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
@@ -87,7 +91,7 @@
 	let tried = $state(back?.tried ?? false);
 	/** Set while saving and after, so closing the dialog asks nothing. */
 	let saved = false;
-	/** Why the last Save failed, when no field says it. */
+	/** Why the last Save failed, when no field says it: the save-failed dialog shows it. */
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
@@ -124,17 +128,32 @@
 		void openSheet('exercise-muscles');
 	}
 
-	function tap(muscle: MuscleKey) {
-		if (picking === 'primary') {
-			primaryMuscle = primaryMuscle === muscle ? undefined : muscle;
-			secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
-			// One pick is the whole choice.
-			void closeSheet();
-		} else if (muscle !== primaryMuscle) {
-			secondaryMuscles = secondaryMuscles.includes(muscle)
-				? secondaryMuscles.filter((other) => other !== muscle)
-				: [...secondaryMuscles, muscle];
-		}
+	/** The primary Muscle: a radio, so one is always the choice once picked. */
+	function choosePrimary(muscle: MuscleKey) {
+		primaryMuscle = muscle;
+		secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
+	}
+
+	/**
+	 * A tap on a primary Muscle's radio: one pick is the whole choice, so the sheet closes.
+	 * The arrow keys only move the choice (their click has no pointer, `detail` 0), so the
+	 * keyboard can look through the list first, then confirm with Space or Enter.
+	 */
+	function confirmPrimary(event: MouseEvent) {
+		if (event.detail > 0) void closeSheet();
+	}
+
+	function radioKey(event: KeyboardEvent, muscle: MuscleKey) {
+		if (event.key !== ' ' && event.key !== 'Enter') return;
+		event.preventDefault();
+		choosePrimary(muscle);
+		void closeSheet();
+	}
+
+	function toggleSecondary(muscle: MuscleKey) {
+		secondaryMuscles = secondaryMuscles.includes(muscle)
+			? secondaryMuscles.filter((other) => other !== muscle)
+			: [...secondaryMuscles, muscle];
 	}
 
 	let form = $state<HTMLFormElement>();
@@ -154,6 +173,7 @@
 		if (problem) {
 			saved = false;
 			failed = problem;
+			await openSheet('save-failed');
 		}
 	}
 
@@ -180,9 +200,6 @@
 			void submit();
 		}}
 	>
-		{#if failed}
-			<p class="warn" role="alert">{failed}</p>
-		{/if}
 		<div class="field">
 			<label class="label" for="exercise-name">Name <span aria-hidden="true">*</span></label>
 			<input
@@ -260,28 +277,58 @@
 	</form>
 </FullScreenDialog>
 
+{#if openSheetName() === 'save-failed' && failed}
+	<!-- dialog-and-full-screen-form.md rule 9: a failed Save shows in a basic dialog. -->
+	<BasicDialog
+		headline={editing ? "Couldn't save changes" : "Couldn't add the Exercise"}
+		text={failed}
+	>
+		<button class="btn" onclick={() => void closeSheet()}>Keep editing</button>
+	</BasicDialog>
+{/if}
+
 {#if openSheetName() === 'exercise-muscles' && picking}
+	<!-- The primary Muscle is one choice: radio buttons. The secondary ones are any number:
+	     checkboxes (selection-controls.md). -->
 	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
 		<div class="label">
 			{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
 		</div>
-		<div class="list">
+		<div
+			class="list"
+			role={picking === 'primary' ? 'radiogroup' : 'group'}
+			aria-label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}
+		>
 			{#each MUSCLE_GROUPS as group (group.name)}
-				<div class="label grp">{group.name}</div>
+				<div class="label grp" aria-hidden="true">{group.name}</div>
 				{#each group.muscles as muscle (muscle)}
-					{@const on =
-						picking === 'primary' ? primaryMuscle === muscle : secondaryMuscles.includes(muscle)}
-					{@const off = picking === 'secondary' && primaryMuscle === muscle}
-					<button
-						type="button"
-						class="m"
-						class:on
-						aria-pressed={on}
-						disabled={off}
-						onclick={() => tap(muscle)}
-					>
-						{muscleName(muscle)}<span aria-hidden="true">{off ? 'PRIMARY' : on ? '✓' : ''}</span>
-					</button>
+					{#if picking === 'primary'}
+						<label class="m" class:on={primaryMuscle === muscle}>
+							<span>{muscleName(muscle)}</span>
+							<input
+								type="radio"
+								name="primary-muscle"
+								value={muscle}
+								checked={primaryMuscle === muscle}
+								onchange={() => choosePrimary(muscle)}
+								onclick={confirmPrimary}
+								onkeydown={(event) => radioKey(event, muscle)}
+							/>
+						</label>
+					{:else}
+						{@const off = primaryMuscle === muscle}
+						{@const on = secondaryMuscles.includes(muscle)}
+						<label class="m" class:on class:off>
+							<span>{muscleName(muscle)}</span>
+							{#if off}<span class="tag" aria-hidden="true">PRIMARY</span>{/if}
+							<input
+								type="checkbox"
+								checked={on}
+								disabled={off}
+								onchange={() => toggleSecondary(muscle)}
+							/>
+						</label>
+					{/if}
 				{/each}
 			{/each}
 		</div>
@@ -368,21 +415,68 @@
 	}
 	.m {
 		display: flex;
-		justify-content: space-between;
-		width: 100%;
-		padding: 11px 0;
+		align-items: center;
+		gap: 12px;
+		min-height: 48px;
 		border-bottom: 1px solid var(--line);
 		font-size: 17px;
-		text-align: left;
+		cursor: pointer;
+	}
+	.m > span:first-child {
+		flex: 1;
 	}
 	.m.on {
 		color: var(--accent);
 	}
-	.m:disabled {
+	.m.off {
 		color: var(--dim);
+		cursor: default;
 	}
-	.m span {
+	.tag {
 		font: 12px var(--font-num);
+	}
+	/* Our look for the controls: a ring for a radio, a rounded box for a checkbox. */
+	.m input {
+		appearance: none;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		margin: 0 2px;
+		border: 2px solid var(--muted);
+		cursor: inherit;
+	}
+	.m input[type='radio'] {
+		border-radius: 50%;
+	}
+	.m input[type='checkbox'] {
+		border-radius: 4px;
+	}
+	.m input:checked {
+		border-color: var(--accent);
+	}
+	.m input[type='radio']:checked::after {
+		content: '';
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+	.m input[type='checkbox']:checked {
+		background: var(--accent);
+	}
+	.m input[type='checkbox']:checked::after {
+		content: '';
+		width: 5px;
+		height: 10px;
+		margin-top: -2px;
+		border: solid var(--accent-ink);
+		border-width: 0 2px 2px 0;
+		transform: rotate(45deg);
+	}
+	.m input:disabled {
+		border-color: var(--dim);
 	}
 	.field {
 		display: flex;

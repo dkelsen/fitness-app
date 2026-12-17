@@ -45,7 +45,7 @@ test('All Exercises adds a new Exercise from its field and opens its page', asyn
 		.click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('button', { name: 'Biceps', exact: true })
+		.getByRole('radio', { name: 'Biceps', exact: true })
 		.click();
 	await sheet(page).getByRole('button', { name: 'Save' }).click();
 
@@ -65,7 +65,7 @@ test('Added by you searches too, and finds the starters elsewhere', async ({ pag
 		.click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('button', { name: 'Biceps', exact: true })
+		.getByRole('radio', { name: 'Biceps', exact: true })
 		.click();
 	await sheet(page).getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();

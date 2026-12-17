@@ -23,7 +23,7 @@ async function startAdding(page: Page, name: string, primary = 'Side delts') {
 	await sheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await muscles(page).getByRole('button', { name: primary, exact: true }).click();
+	await muscles(page).getByRole('radio', { name: primary, exact: true }).click();
 	// One pick closes the sheet.
 	await expect(muscles(page)).toBeHidden();
 }
@@ -38,7 +38,7 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await sheet(page)
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
-	await muscles(page).getByRole('button', { name: 'Traps', exact: true }).click();
+	await muscles(page).getByRole('checkbox', { name: 'Traps', exact: true }).click();
 	// The Muscle sheet has no Done: Back closes it and keeps the picks.
 	await expect(muscles(page).getByRole('button', { name: 'Done' })).toHaveCount(0);
 	await page.goBack();
@@ -101,13 +101,13 @@ test('the add dialog needs a primary Muscle: Save stays enabled and says what is
 	await sheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
-	await muscles(page).getByRole('button', { name: 'Quads', exact: true }).click();
+	await muscles(page).getByRole('radio', { name: 'Quads', exact: true }).click();
 	await expect(sheet(page).getByRole('alert')).toHaveCount(0);
 	// The primary Muscle can't also be secondary.
 	await sheet(page)
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
-	await expect(muscles(page).getByRole('button', { name: 'Quads', exact: true })).toBeDisabled();
+	await expect(muscles(page).getByRole('checkbox', { name: 'Quads', exact: true })).toBeDisabled();
 });
 
 test('Save with an empty name shows every error at once, by its field', async ({ page }) => {

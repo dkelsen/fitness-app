@@ -17,7 +17,7 @@ async function addExercise(page: Page, name: string) {
 	await dialog.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('button', { name: 'Quads', exact: true })
+		.getByRole('radio', { name: 'Quads', exact: true })
 		.click();
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();

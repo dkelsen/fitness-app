@@ -27,7 +27,7 @@ async function addFromField(page: Page, name: string) {
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('button', { name: 'Abs', exact: true })
+		.getByRole('radio', { name: 'Abs', exact: true })
 		.click();
 	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(title(page, name)).toBeVisible();

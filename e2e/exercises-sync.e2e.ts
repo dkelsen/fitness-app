@@ -29,7 +29,7 @@ async function addExercise(page: Page, name: string) {
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('button', { name: 'Side delts', exact: true })
+		.getByRole('radio', { name: 'Side delts', exact: true })
 		.click();
 	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();

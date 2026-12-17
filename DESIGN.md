@@ -174,7 +174,7 @@ There are no shadows. Depth comes from the background color: `bg`, then `surface
 ## Voice & Content
 
 - Use the terms in `GLOSSARY.md`, with a capital letter: "Workout Day", not "day" or "workout".
-- Button labels are verbs or the fixed labels in the interaction rules below ("Done", "Save", "Cancel").
+- Button labels are verbs that say what happens ("Save", "Delete", "Rename"). "Cancel" leaves with no change.
 - A confirm title is a question that names the item: "Delete Bench Press?". The text under it says what is lost.
 
 ## Components
@@ -195,71 +195,43 @@ Do not make a new sheet, button or confirm style. Use these components, or add t
 
 ## Interaction rules
 
-Each rule is "When X, do Y". If a screen needs a different rule, change this file first.
+Behaviour follows Material 3 (M3); see `.claude/skills/material-behaviour/`. FitAlly behaves like Android with M3 but keeps its own look (this file). Where M3 conflicts with an earlier app choice, M3 wins. Build our own components; use no component library.
 
-### Sheets
+These are the app's own choices where M3 is silent, and the rules that changed from earlier app choices:
 
-1. Every sheet closes in three ways: Back, a tap on the scrim, and a drag down. ([HIG Sheets][hig-sheets], [M3 Bottom sheets][m3-sheets], [NN/g Bottom sheets][nng-sheets])
-2. When a sheet is live (each change applies at once), it shows one "Done" at the top right and no Cancel. ([NN/g Bottom sheets][nng-sheets], [HIG Sheets][hig-sheets])
-3. When a sheet is a draft (changes apply on Save), it shows Cancel and Save. If the Owner closes it with unsaved changes, ask "Discard changes?". ([HIG Sheets][hig-sheets], [M3 Dialogs][m3-dialogs])
-4. Never open a sheet on top of a sheet. When a sheet needs a second step, show the step in the same sheet with a back "‹" at the top left. ([HIG Sheets][hig-sheets])
-
-### Labels
-
-5. One label has one meaning. ([HIG Alerts][hig-alerts])
-   - "Done" closes a live sheet.
-   - "Save" commits a draft.
-   - "Cancel" leaves with no change.
-   - "OK" is only for a message that asks nothing.
-
-### Delete, Archive and confirms
-
-6. When a delete is small and common, such as a Prescription (an Exercise row in a Workout Day), delete at once and show an Undo toast. See open decision C. ([HIG Alerts][hig-alerts], [M3 Snackbar][m3-snackbar], [NN/g Confirmation dialogs][nng-confirm])
-7. When a delete also removes children or history (a Program, a Workout Day with Prescriptions, a library Exercise), ask first in a `MessageSheet` that names what is lost. ([NN/g Confirmation dialogs][nng-confirm], [HIG Action sheets][hig-action-sheets])
-8. Reversible actions (Archive, Restore) never ask. ([HIG Alerts][hig-alerts])
-9. A confirm has "Cancel" and a verb in the danger color, such as "Delete". Never use "Yes" or "OK" in a confirm. No button is the default. ([HIG Alerts][hig-alerts], [NN/g Confirmation dialogs][nng-confirm])
-10. Destructive buttons use the `danger` color everywhere. ([HIG Action sheets][hig-action-sheets])
-
-### Lists and item pages
-
-11. A swipe left on a list row is only a shortcut. Each swipe action also exists as a visible control on the item's page or sheet. Put only secondary or destructive actions on a swipe. Do not put ✕ icons on rows. ([NN/g Contextual swipe][nng-swipe], [HIG Gestures][hig-gestures])
-12. An item page has one main action in a fixed place near the thumb. Delete, Archive and Duplicate go in a "⋯" menu, the same on every page. ([HIG Toolbars][hig-toolbars], [HIG Pull-down buttons][hig-pull-down])
-13. "+ Add …" is always the last row of its list.
-
-### Edits
-
-14. When the Owner edits a single plain value (a name, a number), edit it in place and apply it at once. When an edit needs validation or many fields, use a draft sheet (rule 3).
+1. Create and edit forms with unsaved changes use a full-screen dialog: ✕ at the top left, a verb such as "Save" at the top right, and a "Discard changes?" confirm when the Owner closes it with changes. ([M3 Dialogs][m3-dialogs])
+2. Rename of one value uses a basic dialog with one text field, "Cancel" and "Rename". An edit with many fields uses a full-screen dialog. ([M3 Dialogs][m3-dialogs])
+3. When a delete can be undone in the app, delete at once and show a snackbar with "Undo". The snackbar stays until the Owner acts on it or closes it. Ask first in a confirm only when the delete cannot be undone. ([M3 Snackbar][m3-snackbar], [M3 Dialogs][m3-dialogs])
+4. A bottom sheet closes on an action in it, a tap on the scrim, a swipe down and Back. A sheet that is not full height has no "Done" and no close button. Never open a sheet on top of a sheet; a second step shows in the same sheet with a back control at the top left. ([M3 Bottom sheets][m3-sheets])
+5. A confirm button is a verb that says what happens ("Save", "Delete"), never "Done", "OK" or "Yes", and is never disabled. A headline is a clear question that names the item: "Delete Bench Press?", never "Are you sure?". ([M3 Dialogs][m3-dialogs])
+6. Item actions (Delete, Archive, Duplicate) go in a ⋮ menu. The app bar has one page action, two at most. Every swipe action also exists in that menu. ([M3 App bars][m3-app-bars], [M3 Lists][m3-lists], [M3 Menus][m3-menus])
+7. "+ Add …" is the last row of a list for adding items within it. A FAB is only for the screen's single main create action. ([M3 FAB][m3-fab])
+8. Back closes the topmost temporary surface (menu, sheet, dialog, search) before it leaves the page. A snackbar does not take Back.
+9. A number field is a tappable text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it as a shortcut, never as the only way. ([M3 Text fields][m3-text-fields])
+10. Destructive buttons use the `danger` color.
 
 ## Do's and Don'ts
 
 - Do use one `accent` button per screen, for the main action.
-- Do use `MessageSheet` for every confirm.
+- Do use `MessageSheet` for every confirm until a dialog component exists.
 - Do not hard-code a color, a font or a radius. Use the tokens.
 - Do not open a sheet from a sheet.
-- Do not use "Yes", "No" or "OK" in a confirm.
-
-## Open decisions
-
-The Owner has not decided these yet. Do not treat them as rules. Ask before you build a screen that depends on one.
-
-- A. In a draft sheet, does Save go at the top right (as in the HIG) or at the bottom near the thumb (as the app does today)?
-- B. Is rename in place for every item, or only for Program and Workout Day names?
-- C. Do small deletes use Undo? The app has no Undo today.
+- Do not use "Yes", "No", "OK" or "Done" on a confirm button.
 
 ## Where the app differs today
 
-- `Sheet` closes on Back and on a tap on the scrim. It does not close on a drag down yet (rule 1).
-- The Exercise page shows Delete and Archive as buttons, not in a "⋯" menu (rule 12).
+These gaps break the M3 behaviour above. Fix them when you work on the screen.
 
-[hig-sheets]: https://developer.apple.com/design/human-interface-guidelines/sheets
-[hig-alerts]: https://developer.apple.com/design/human-interface-guidelines/alerts
-[hig-action-sheets]: https://developer.apple.com/design/human-interface-guidelines/action-sheets
-[hig-gestures]: https://developer.apple.com/design/human-interface-guidelines/gestures
-[hig-toolbars]: https://developer.apple.com/design/human-interface-guidelines/toolbars
-[hig-pull-down]: https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons
+- `Sheet` closes on Back and on a tap on the scrim. It does not close on a swipe down, and it has no focusable drag handle (rule 4).
+- `AddExerciseSheet` is a create and edit form in a sheet, with Save at the bottom. Save is disabled until the form is valid. It should be a full-screen dialog with Save always enabled (rules 1 and 5). Its muscle step closes with "Done" (rule 4), and its name field has a placeholder but no visible label.
+- The Exercise page shows Delete and Archive as buttons on the page, not in a ⋮ menu (rule 6).
+- There is no snackbar and no Undo (rule 3).
+
 [m3-sheets]: https://m3.material.io/components/bottom-sheets/guidelines
 [m3-dialogs]: https://m3.material.io/components/dialogs/guidelines
 [m3-snackbar]: https://m3.material.io/components/snackbar/guidelines
-[nng-sheets]: https://www.nngroup.com/articles/bottom-sheet/
-[nng-confirm]: https://www.nngroup.com/articles/confirmation-dialog/
-[nng-swipe]: https://www.nngroup.com/articles/contextual-swipe/
+[m3-app-bars]: https://m3.material.io/components/app-bars/guidelines
+[m3-lists]: https://m3.material.io/components/lists/guidelines
+[m3-menus]: https://m3.material.io/components/menus/guidelines
+[m3-fab]: https://m3.material.io/components/floating-action-button/guidelines
+[m3-text-fields]: https://m3.material.io/components/text-fields/guidelines

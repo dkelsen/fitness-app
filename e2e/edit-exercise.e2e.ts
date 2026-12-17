@@ -9,7 +9,7 @@ const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise'
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit Exercise' });
 /** The sheet of Muscles that opens on top of the dialog. */
 const muscleSheet = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
-const discard = (page: Page) => page.getByRole('dialog', { name: 'Discard changes?' });
+const discard = (page: Page) => page.getByRole('alertdialog', { name: 'Discard changes?' });
 const title = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
 

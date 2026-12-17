@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import MessageSheet from './MessageSheet.svelte';
+	import BasicDialog from './BasicDialog.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import {
 		closeSheet,
@@ -102,10 +102,10 @@
 </div>
 
 {#if openSheetName() === 'discard'}
-	<MessageSheet title="Discard changes?" text="What you changed here will not be saved.">
+	<BasicDialog headline="Discard changes?" text="What you changed here will not be saved.">
 		<button class="btn" onclick={() => void closeSheet()}>Keep editing</button>
 		<button class="btn danger" onclick={discard}>Discard</button>
-	</MessageSheet>
+	</BasicDialog>
 {/if}
 
 <style>

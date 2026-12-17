@@ -80,7 +80,8 @@
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		padding: 24px 24px 16px;
-		animation: grow 0.15s ease-out;
+		/* Expands down along one axis, no scale (motion-and-transitions.md rule 5). */
+		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
 	}
 	.dialog:focus {
 		outline: none;
@@ -118,10 +119,17 @@
 	.actions :global(.danger) {
 		color: var(--danger);
 	}
-	@keyframes grow {
+	@keyframes expand {
 		from {
-			opacity: 0;
-			transform: translate(-50%, -50%) scale(0.92);
+			clip-path: inset(0 0 100% 0);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dialog {
+			animation: fade 0.15s;
 		}
 	}
 	@keyframes fade {

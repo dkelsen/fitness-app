@@ -4,7 +4,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
-const discard = (page: Page) => page.getByRole('dialog', { name: 'Discard changes?' });
 const muscles = (page: Page) => page.getByRole('dialog', { name: 'Primary muscle' });
 
 /** Opens the add dialog with a name typed, so it has changes. */
@@ -28,34 +27,41 @@ async function drag(page: Page, from: Locator, dy: number) {
 
 test('a swipe down closes a sheet; a short drag lets it spring back', async ({ page }) => {
 	await openAdd(page);
-	await dialog(page).getByRole('button', { name: 'Close', exact: true }).click();
-	await expect(discard(page)).toBeVisible();
+	await dialog(page)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	await expect(muscles(page)).toBeVisible();
+	await page.waitForTimeout(300);
 
 	// A short drag on the sheet's text is no swipe.
-	await drag(page, discard(page).getByRole('heading', { name: 'Discard changes?' }), 30);
+	await drag(page, muscles(page).getByText('Primary muscle · pick one'), 30);
 	await page.waitForTimeout(300);
-	await expect(discard(page)).toBeVisible();
+	await expect(muscles(page)).toBeVisible();
 
-	await drag(page, discard(page).getByRole('button', { name: 'Close sheet' }), 150);
+	await drag(page, muscles(page).getByRole('button', { name: 'Expand sheet' }), 250);
 
-	await expect(discard(page)).toBeHidden();
+	await expect(muscles(page)).toBeHidden();
 	// The sheet closed as Back would: the dialog under it stays, with its changes.
 	await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Sheet Test Row');
 });
 
-test('the drag handle is a button with clear contrast: Enter on it closes a short sheet', async ({
+test('the drag handle is a button with clear contrast: Enter on it expands, then closes a sheet', async ({
 	page
 }) => {
 	await openAdd(page);
-	await dialog(page).getByRole('button', { name: 'Close', exact: true }).click();
-	const handle = discard(page).getByRole('button', { name: 'Close sheet' });
+	await dialog(page)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	const handle = muscles(page).getByRole('button', { name: /sheet$/ });
 	// The `muted` color: 4.9:1 on the sheet, above the 3:1 a control needs.
 	await expect(handle.locator('span')).toHaveCSS('background-color', 'rgb(139, 143, 152)');
 
 	await handle.focus();
 	await page.keyboard.press('Enter');
+	await expect(handle).toHaveAccessibleName('Close sheet');
+	await page.keyboard.press('Enter');
 
-	await expect(discard(page)).toBeHidden();
+	await expect(muscles(page)).toBeHidden();
 	await expect(dialog(page)).toBeVisible();
 });
 

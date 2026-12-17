@@ -9,7 +9,6 @@
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
-	import MessageSheet from '#lib/components/MessageSheet.svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
@@ -120,15 +119,14 @@
 	</p>
 
 	<section>
-		<h2>Confirm: sheet or dialog</h2>
+		<h2>Confirm: basic dialog</h2>
 		<p class="rule">
-			Today a confirm is a MessageSheet. Material 3 uses a basic dialog
-			(dialog-and-full-screen-form.md, rule 6). Try each.
+			Every confirm and acknowledgement is a basic dialog (dialog-and-full-screen-form.md, rule 6).
+			Try each.
 		</p>
 		{#each confirms as c (c.key)}
 			<div class="pair">
 				<span class="name">{c.headline}</span>
-				<button class="ctl" onclick={() => void openSheet(`gallery:sheet-${c.key}`)}>Sheet</button>
 				<button class="ctl" onclick={() => void openSheet(`gallery:dialog-${c.key}`)}>
 					Dialog
 				</button>
@@ -317,21 +315,6 @@
 		</div>
 	</section>
 </main>
-
-{#if confirmShown && openSheetName() === `gallery:sheet-${confirmShown.key}`}
-	<MessageSheet title={confirmShown.headline} text={confirmShown.text}>
-		{#if confirmShown.dismiss}
-			<button class="btn" onclick={() => void closeSheet()}>{confirmShown.dismiss}</button>
-		{/if}
-		<button
-			class="btn"
-			class:danger={confirmShown.danger}
-			onclick={() => confirmed(confirmShown.confirm)}
-		>
-			{confirmShown.confirm}
-		</button>
-	</MessageSheet>
-{/if}
 
 {#if confirmShown && openSheetName() === `gallery:dialog-${confirmShown.key}`}
 	<BasicDialog headline={confirmShown.headline} text={confirmShown.text}>

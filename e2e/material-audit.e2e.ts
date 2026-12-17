@@ -68,7 +68,7 @@ test('Esc on a full-screen dialog with changes asks "Discard changes?"', async (
 	await page.getByRole('button', { name: 'Edit' }).click();
 	await page.getByLabel(/^Name/).fill('Audit Lunge 2');
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
+	await expect(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible();
 });
 
 test('a sheet keeps Tab inside and closes on Esc', async ({ page }) => {

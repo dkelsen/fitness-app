@@ -32,7 +32,7 @@ test('signed out, offline and reload → shown as signed out', async ({ page }) 
 	await signIn(page);
 	await account(page).getByRole('button', { name: 'Sign out' }).click();
 	await page
-		.getByRole('dialog', { name: 'Sign out?' })
+		.getByRole('alertdialog', { name: 'Sign out?' })
 		.getByRole('button', { name: 'Sign out' })
 		.click();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();

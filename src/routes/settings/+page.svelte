@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import Group from '#lib/components/settings/Group.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
-	import MessageSheet from '#lib/components/MessageSheet.svelte';
+	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { keepDeviceData } from '#lib/device-store.js';
@@ -16,7 +16,7 @@
 	import SignedOut from './SignedOut.svelte';
 
 	// A refused sign-in comes back as /settings?error=ACCOUNT_NOT_ALLOWED. Drop the marker
-	// first, so back from the sheet and a reload land on plain Settings, then explain.
+	// first, so back from the dialog and a reload land on plain Settings, then explain.
 	onMount(async () => {
 		if (page.url.searchParams.get('error') !== 'ACCOUNT_NOT_ALLOWED') return;
 		await goto(resolve('/settings'), { replace: true });
@@ -61,22 +61,22 @@
 </main>
 
 {#if openSheetName() === 'signout'}
-	<MessageSheet
-		title="Sign out?"
+	<BasicDialog
+		headline="Sign out?"
 		text="Your data stays on this device. It stops syncing until you sign in again."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
-	</MessageSheet>
+	</BasicDialog>
 {/if}
 
 {#if openSheetName() === 'denied'}
-	<MessageSheet
-		title="Can't sign in with this account"
+	<BasicDialog
+		headline="Can't sign in with this account"
 		text="This Google account isn't allowed. Your data stays on this device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>OK</button>
-	</MessageSheet>
+	</BasicDialog>
 {/if}
 
 <style>

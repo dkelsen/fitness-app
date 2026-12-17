@@ -103,6 +103,15 @@ components:
     padding: 10px 20px 24px
   sheet-scrim:
     backgroundColor: '{colors.scrim}'
+  dialog:
+    backgroundColor: '{colors.raised}'
+    rounded: '{rounded.sheet}'
+    padding: 24px 24px 16px
+  dialog-button:
+    textColor: '{colors.accent}'
+    typography: '{typography.button-small}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
   sheet-grab:
     backgroundColor: '{colors.muted}'
     rounded: 2px
@@ -198,18 +207,19 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
 
-| Component          | What it is                                                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, scrim, swipe down and its drag handle.                                                           |
-| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕ or Back with changes.                                                                                |
-| `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                 |
-| `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too. |
-| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                             |
-| `MessageSheet`     | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button.  |
-| `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                              |
-| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                       |
-| `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                     |
-| `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                          |
+| Component          | What it is                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, scrim, swipe down and its drag handle.                                                                                                                                                                                                              |
+| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕ or Back with changes.                                                                                                                                                                                                                                   |
+| `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                                                                                                                                                                    |
+| `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too.                                                                                                                                                    |
+| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                                                                                                                                                                                |
+| `MessageSheet`     | A `Sheet` with a title, a short text and right-aligned buttons. Every confirm uses it for now. Add the class `danger` to a destructive button.                                                                                                                                                                                |
+| `BasicDialog`      | The Material 3 basic dialog: a centred box over a `scrim` with an optional headline, a short text and one or two text buttons, the confirm last. Open with `openSheet(name)`. Closes on Back, Esc and scrim; Tab stays inside. Not used on a page yet: compare it with `MessageSheet` on `/dev/components` (dev builds only). |
+| `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                                                                                                                                                                                 |
+| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                                                                                                                                                                          |
+| `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                                                                                                                                                                        |
+| `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                                                                                                                                                                             |
 
 ## Interaction rules
 

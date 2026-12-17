@@ -198,17 +198,18 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
 
-| Component          | What it is                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, scrim, swipe down and its drag handle.                                                          |
-| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕ or Back with changes.                                                                               |
-| `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                |
-| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                            |
-| `MessageSheet`     | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button. |
-| `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                             |
-| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                      |
-| `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                    |
-| `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                         |
+| Component          | What it is                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, scrim, swipe down and its drag handle.                                                           |
+| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕ or Back with changes.                                                                                |
+| `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                 |
+| `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too. |
+| `Snackbar`         | One message above the `NavBar`, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                             |
+| `MessageSheet`     | A `Sheet` with a title, a short text and right-aligned buttons. Use it for every confirm until a dialog component exists. Add the class `danger` to a destructive button.  |
+| `NavBar`           | The navigation bar at the bottom of every page: Home, Programs, Exercises, History, Settings.                                                                              |
+| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                       |
+| `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                     |
+| `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` for the Settings page and the error page.                                                                                          |
 
 ## Interaction rules
 
@@ -223,6 +224,8 @@ Behaviour follows Material 3: read the `material-behaviour` skill (`.agents/skil
 7. Back closes the topmost temporary surface (menu, sheet, dialog, search, selection) before it leaves the page. A snackbar does not take Back. (`back-navigation.md`)
 8. A number field is a text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it, never as the only way. (`text-and-number-fields.md`)
 9. Every tap target is at least 48 × 48px; every icon-only button has an `aria-label`; keyboard focus shows a 2px `accent` outline. (`touch-targets-and-accessibility.md`)
+10. An item that other records can refer to (an Exercise) has one remove action, never two and never one disabled: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. It acts at once with Undo, the same in the swipe and every ⋮ menu (`src/lib/exercises/item-action.ts`). (`delete-and-undo.md`)
+11. An item page puts Edit as an icon button in the bar at the top, beside ⋮; it opens the full-screen edit dialog. No Edit button on the page. (`app-bar-and-actions.md`)
 
 ## Do's and Don'ts
 

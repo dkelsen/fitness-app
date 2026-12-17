@@ -22,10 +22,10 @@ App component: `MenuSheet` (the ≡ menu: Home, Programs, Exercises, History, Se
    > "Avoid using more than four tabs at once"
    > "When a set of tabs can't fit on screen, use scrollable tabs."
 
-6. **When tab content can be swiped to change tabs, take care with swipeable rows in it.** M3 confirmed.
+6. **When a page has tabs and its rows can be swiped, a sideways swipe acts only on the row. To change tabs, the Owner taps a tab.** M3 warns about the clash but does not pick a winner:
    > "Use caution when placing other swipeable content (such as… list items) in the content area."
 
-   **Our choice:** a page with swipeable rows does not use swipe to change tabs.
+   **Our choice:** the row wins, because a wrong delete is worse than an extra tap. Example: on the Program page, swiping an Exercise row left deletes that Exercise; it never moves from the "Push" tab to the "Pull" tab.
 
 7. **When the tab changes and a FAB is shown, hide the FAB for a moment, then show it again.** M3 confirmed.
    > "When tabs are present, the FAB should briefly disappear, then reappear."

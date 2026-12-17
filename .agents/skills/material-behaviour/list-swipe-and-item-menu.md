@@ -26,6 +26,6 @@ App component: list rows are page markup today. Item menu: not built yet (use a 
 
 6. **When you draw the overflow button, use the vertical ⋮ icon.** Unconfirmed in M3 text. Android Compose M3 samples use `Icons.Default.MoreVert`. **Our choice:** ⋮.
 
-7. **When you pick a swipe direction and a leave-behind (the color and icon under a swiped row), reveal actions with a swipe from end to start (right to left), and use the `danger` color for a delete.** Unconfirmed in M3. **Our choice.**
+7. **When a row has swipe actions, the Owner swipes it from right to left to show them. Behind the row, show the action's icon on a colored background; for Delete, use the `danger` color.** Unconfirmed in M3. **Our choice.** Example: swipe an Exercise row left, a red area with a trash icon appears on the right, and a full swipe deletes the row with an Undo snackbar.
 
-8. **When a page has tabs, take care with swipeable rows.** See `tabs-and-navigation-bar.md`.
+8. **When a page has tabs and swipeable rows, a sideways swipe acts only on the row, never changes the tab.** See `tabs-and-navigation-bar.md` rule 6.

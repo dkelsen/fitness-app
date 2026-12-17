@@ -2,6 +2,9 @@
 	PROTOTYPE (issue #12): a list row you swipe left to show Delete, like iOS and Android
 	lists. A tap opens it (ontap); a tap while any row is swiped open only closes that one.
 	Vertical moves scroll the page as usual.
+	Full swipe (M3 lists: "A full swipe triggers this action"): drag past FULL of the row's
+	width and the last (end-most) action fills the area behind the row; let go there and
+	the row slides off and `onfull` runs (Delete by default). Back under it, it only opens.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -11,6 +14,7 @@
 		open = $bindable(),
 		ontap,
 		ondelete = () => {},
+		onfull,
 		actions,
 		width = 88,
 		trailing,
@@ -21,6 +25,8 @@
 		open: string | null;
 		ontap: () => void;
 		ondelete?: () => void;
+		/** The primary action, done on a full swipe. Defaults to ondelete. */
+		onfull?: () => void;
 		/** Buttons shown behind the row; each gets the `act` class for the look. */
 		actions?: Snippet;
 		width?: number;
@@ -29,18 +35,28 @@
 		children: Snippet;
 	} = $props();
 
+	/** Share of the row's width past which a swipe is a full swipe. */
+	const FULL = 0.6;
 	const WIDTH = $derived(width);
 	let offset = $state(0);
 	let swiping = $state(false);
+	/** Past the full-swipe point: letting go now does the primary action. */
+	let armed = $state(false);
+	/** The row slid off after a full swipe; holds it there until the action has run. */
+	let gone = $state(0);
+	let row = $state<HTMLElement>();
 	/** Set when a pointer gesture was a swipe or a scroll, so its click is not a tap. */
 	let moved = false;
-	const shown = $derived(swiping ? offset : open === id ? -WIDTH : 0);
+	const shown = $derived(gone || (swiping ? offset : open === id ? -WIDTH : 0));
 
 	function down(e: PointerEvent) {
 		if (e.button !== 0) return;
 		const x0 = e.clientX;
 		const y0 = e.clientY;
 		const base = open === id ? -WIDTH : 0;
+		const rowWidth = row?.clientWidth ?? 360;
+		// Never closer than 48px past the open position, so opening is never a full swipe.
+		const full = Math.max(rowWidth * FULL, WIDTH + 48);
 		let mode: 'tap' | 'swipe' | 'scroll' = 'tap';
 		moved = false;
 
@@ -53,7 +69,12 @@
 					swiping = true;
 				} else if (Math.abs(dy) > 8) mode = 'scroll';
 			}
-			if (mode === 'swipe') offset = Math.max(-WIDTH - 20, Math.min(0, base + dx));
+			if (mode === 'swipe') {
+				offset = Math.max(-rowWidth, Math.min(0, base + dx));
+				const now = -offset > full;
+				if (now !== armed) navigator.vibrate?.(10);
+				armed = now;
+			}
 		};
 		const finish = (cancelled: boolean) => {
 			window.removeEventListener('pointermove', move);
@@ -61,7 +82,19 @@
 			window.removeEventListener('pointercancel', cancel);
 			if (mode !== 'tap' || cancelled) moved = true;
 			if (mode === 'swipe') {
-				open = offset < -WIDTH / 2 ? id : open === id ? null : open;
+				if (armed && !cancelled) {
+					// Slide off, then act. The list removes or keeps the row; either way reset.
+					gone = -rowWidth;
+					if (open === id) open = null;
+					setTimeout(() => {
+						(onfull ?? ondelete)();
+						gone = 0;
+						armed = false;
+					}, 180);
+				} else {
+					armed = false;
+					open = offset < -WIDTH / 2 ? id : open === id ? null : open;
+				}
 				swiping = false;
 			}
 		};
@@ -79,8 +112,8 @@
 	}
 </script>
 
-<div class="swipe" data-row>
-	<div class="behind" style:width="{WIDTH}px">
+<div class="swipe" data-row bind:this={row}>
+	<div class="behind" class:armed={armed || !!gone} style:width="{Math.max(WIDTH, -shown)}px">
 		{#if actions}
 			{@render actions()}
 		{:else}
@@ -127,6 +160,24 @@
 	}
 	.behind :global(.act.del) {
 		background: var(--danger);
+	}
+	/* Past the full-swipe point the end-most action takes the whole area, its label at the
+	   row's edge, so you see what letting go will do. */
+	.behind :global(.act) {
+		transition:
+			flex-grow 0.15s ease-out,
+			font-size 0.15s ease-out;
+	}
+	.behind.armed :global(.act:not(:last-child)) {
+		flex: 0 0 0;
+		padding: 0;
+		overflow: hidden;
+		font-size: 0;
+	}
+	.behind.armed :global(.act:last-child) {
+		text-align: left;
+		padding-left: 24px;
+		font-size: 17px;
 	}
 	.front {
 		display: flex;

@@ -51,7 +51,13 @@
 	<h1 class="title">Programs</h1>
 	{#each active as prog (prog.id)}
 		<div class="item" animate:flip={{ duration: 200 }}>
-			<SwipeRow id={prog.id} bind:open={swiped} width={192} ontap={() => open(prog)}>
+			<SwipeRow
+				id={prog.id}
+				bind:open={swiped}
+				width={192}
+				ontap={() => open(prog)}
+				onfull={() => removeProgram(prog)}
+			>
 				{#snippet actions()}
 					<button
 						class="act"

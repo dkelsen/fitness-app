@@ -15,7 +15,7 @@
 	import { dragRow } from './drag.js';
 	import DayBar from './DayBar.svelte';
 	import ExercisePicker from './ExercisePicker.svelte';
-	import PrescriptionSheet from './PrescriptionSheet.svelte';
+	import PrescriptionDialog from './PrescriptionDialog.svelte';
 	import ProgramHeader from './ProgramHeader.svelte';
 	import ProgramMenu from './ProgramMenu.svelte';
 	import RenameForm from './RenameForm.svelte';
@@ -37,6 +37,7 @@
 		store,
 		toggleLink,
 		type Program,
+		type Draft,
 		type WorkoutDay
 	} from './data.svelte.js';
 
@@ -78,9 +79,67 @@
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- prototype
 	const open = (path: string) => goto(path);
 
+	/**
+	 * The Prescription dialog edits a draft; it is shown while `drafting`. Back
+	 * removes the dialog's history entry before anything can ask, so when Back leaves it
+	 * with unsaved changes, it opens again with "Discard changes?" on top (Back from there,
+	 * or "Keep editing", returns to the form).
+	 */
+	let draft = $state<Draft>({ sets: 0, low: 0, high: 0, note: '' });
+	/** The dialog is open (or about to ask "Discard changes?" after Back). */
+	let drafting = $state(false);
+	let dialogShown = false;
+
 	function edit(i: number) {
 		editing = i;
+		const p = day.items[i];
+		draft = { sets: p.sets, low: p.low, high: p.high, note: p.note };
+		drafting = true;
 		void openSheet('proto-presc');
+	}
+
+	function dirty(): boolean {
+		const p = day?.items[editing];
+		if (!drafting || !p) return false;
+		return (
+			draft.sets !== p.sets || draft.low !== p.low || draft.high !== p.high || draft.note !== p.note
+		);
+	}
+
+	$effect(() => {
+		const s = openSheetName();
+		if (s === 'proto-presc' || s === 'proto-discard') {
+			dialogShown = true;
+			return;
+		}
+		if (!dialogShown) return;
+		dialogShown = false;
+		if (!drafting) return;
+		if (dirty()) void openSheet('proto-presc').then(() => openSheet('proto-discard'));
+		else drafting = false;
+	});
+
+	function closeDialog() {
+		if (dirty()) void openSheet('proto-discard');
+		else void closeSheet();
+	}
+
+	async function discard() {
+		drafting = false;
+		await closeSheet();
+		await closeSheet();
+	}
+
+	function saveDialog() {
+		const p = day?.items[editing];
+		if (p) {
+			p.sets = draft.sets;
+			p.low = draft.low;
+			p.high = draft.high;
+			p.note = draft.note;
+		}
+		drafting = false;
+		void closeSheet();
 	}
 
 	function grab(e: PointerEvent, i: number) {
@@ -200,8 +259,8 @@
 		<button class="addex" onclick={() => openSheet('proto-pick')}>+ Add Exercise</button>
 		{#if day.items.length > 1}
 			<p class="hint">
-				Drag ⠿ to reorder. Swipe a row left, or tap it, to delete it. Tap the link between two
-				Exercises to make them a Superset.
+				Drag ⠿ to reorder. Swipe a row left to show Delete, or all the way left to delete it. Tap
+				the link between two Exercises to make them a Superset.
 			</p>
 		{/if}
 	{/if}
@@ -226,11 +285,18 @@
 {#if openSheetName() === 'proto-pick' && day}
 	<ExercisePicker {day} />
 {/if}
-{#if openSheetName() === 'proto-presc' && day?.items[editing]}
-	<PrescriptionSheet
+{#if drafting && day?.items[editing]}
+	<PrescriptionDialog
 		{day}
 		index={editing}
+		bind:draft
+		confirming={openSheetName() === 'proto-discard'}
+		onclose={closeDialog}
+		onsave={saveDialog}
+		onkeep={() => closeSheet()}
+		ondiscard={discard}
 		ondelete={async () => {
+			drafting = false;
 			await closeSheet();
 			deleteItem(editing);
 		}}

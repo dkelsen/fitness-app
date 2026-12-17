@@ -74,6 +74,9 @@ export interface Prescription {
 	superset: string | null;
 }
 
+/** The fields of a Prescription that its edit dialog changes, before Save. */
+export type Draft = Pick<Prescription, 'sets' | 'low' | 'high' | 'note'>;
+
 export interface WorkoutDay {
 	id: string;
 	name: string;

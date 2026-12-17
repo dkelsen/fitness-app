@@ -5,7 +5,8 @@
 	- You browse: with no search, pick a Muscle Group like on the Exercises page, then the
 	  same equipment groups and chips.
 	Tap to add, tap again to take it back out. There is no Done: like any sheet that is not
-	full height, it closes with a tap outside, a swipe down, or Back. Every word of the search must appear, in any
+	full height, it closes with a tap outside, a swipe down, or Back. It opens at half
+	height; drag it up, tap the handle or tap the search to see more. Every word of the search must appear, in any
 	order ("incline dumbbell" finds "Dumbbell Incline Bench Press").
 	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
@@ -70,7 +71,7 @@
 	}
 </script>
 
-<Sheet label="Add Exercises">
+<Sheet label="Add Exercises" expandable>
 	<div class="head">
 		<div>
 			<div class="label">
@@ -185,7 +186,6 @@
 		font: 16px var(--font-ui);
 	}
 	.list {
-		height: 58dvh;
 		overflow-y: auto;
 		margin-top: 8px;
 	}
@@ -206,11 +206,13 @@
 		font: 13px var(--font-num);
 		color: var(--muted);
 	}
+	/* M3 filter chips: a 32px chip to see, a 48px target to tap. The button is the 48px
+	   target; the pill is drawn behind its label. 8px between targets. */
 	.chips {
 		display: flex;
-		gap: 6px;
+		gap: 8px;
 		overflow-x: auto;
-		padding: 4px 0 8px;
+		padding: 0 0 4px;
 		position: sticky;
 		top: 0;
 		background: var(--raised);
@@ -218,16 +220,34 @@
 	}
 	.chips button {
 		flex: none;
-		padding: 6px 10px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
+		position: relative;
+		isolation: isolate;
+		height: 48px;
+		padding: 0 12px;
 		font-size: 13px;
 		color: var(--muted);
 	}
+	.chips button::before {
+		content: '';
+		position: absolute;
+		inset: 8px 0;
+		z-index: -1;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+	}
 	.chips button.on {
+		color: var(--accent-ink);
+	}
+	.chips button.on::before {
 		background: var(--accent);
 		border-color: var(--accent);
-		color: var(--accent-ink);
+	}
+	.chips button:focus-visible {
+		outline: none;
+	}
+	.chips button:focus-visible::before {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.eq {
 		margin-top: 12px;

@@ -1,19 +1,147 @@
 <!--
 	A sheet that slides up from the bottom over a dimmed page.
 	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
-	openSheetName() === name. Back, or a tap on the dimmed page, closes it.
+	openSheetName() === name. It closes on Back, a tap on the dimmed page, a swipe down, and
+	the drag handle. A sheet taller than half the screen opens at half height; the handle,
+	or a swipe up, then expands it. The handle is a button, so a keyboard can use it too.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
+
+	/** How far (px) a press must move before it is a drag and not a tap. */
+	const SLOP = 8;
+	/** A swipe faster than this (px/ms) closes or expands, however short. */
+	const FLING = 0.5;
+
+	let sheet = $state<HTMLDivElement>();
+	let body = $state<HTMLDivElement>();
+	/** Whether the content is taller than half the screen, so the sheet can expand. */
+	let tall = $state(false);
+	let expanded = $state(false);
+	/** How far the sheet is dragged down (px); negative when dragged up. */
+	let offset = $state(0);
+	let dragging = $state(false);
+	let closing = $state(false);
+
+	$effect(() => {
+		if (!body) return;
+		const measure = () => (tall = !!body && body.scrollHeight > innerHeight * 0.5);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(body);
+		return () => observer.disconnect();
+	});
+
+	/** Slides the sheet out, then closes it as Back would. */
+	async function close() {
+		if (closing) return;
+		closing = true;
+		offset = sheet?.offsetHeight ?? 0;
+		await new Promise((resolve) => setTimeout(resolve, 180));
+		await closeSheet();
+	}
+
+	/** The handle: expands a half-height sheet, else closes it. */
+	function handle() {
+		if (tall && !expanded) expanded = true;
+		else void close();
+	}
+
+	let press: { id: number; y: number; time: number } | undefined;
+	/** Set after a drag, so the click that follows it does not press a button. */
+	let swallowClick = false;
+
+	function down(event: PointerEvent) {
+		if (event.button !== 0 || closing) return;
+		// Inside a list that scrolls, the finger scrolls the list (touch-action: pan-y).
+		const scroller = (event.target as Element).closest('.content');
+		if (scroller && scroller.scrollTop > 0) return;
+		press = { id: event.pointerId, y: event.clientY, time: event.timeStamp };
+		// On the window, so the drag goes on wherever the pointer goes.
+		addEventListener('pointermove', move);
+		addEventListener('pointerup', up);
+		addEventListener('pointercancel', cancel);
+	}
+
+	function stopListening() {
+		removeEventListener('pointermove', move);
+		removeEventListener('pointerup', up);
+		removeEventListener('pointercancel', cancel);
+	}
+
+	function move(event: PointerEvent) {
+		if (!press || event.pointerId !== press.id) return;
+		const dy = event.clientY - press.y;
+		if (!dragging) {
+			if (Math.abs(dy) < SLOP) return;
+			dragging = true;
+			// Keeps the drag going when the pointer leaves the window.
+			sheet?.setPointerCapture(event.pointerId);
+		}
+		// Up only as far as the sheet can grow.
+		offset = tall && !expanded ? Math.max(dy, -innerHeight * 0.4) : Math.max(dy, 0);
+	}
+
+	function up(event: PointerEvent) {
+		if (!press || event.pointerId !== press.id) return;
+		const speed = (event.clientY - press.y) / Math.max(1, event.timeStamp - press.time);
+		press = undefined;
+		stopListening();
+		if (!dragging) return;
+		dragging = false;
+		swallowClick = true;
+		setTimeout(() => (swallowClick = false));
+		const height = sheet?.offsetHeight ?? 1;
+		if (offset > height / 3 || speed > FLING) {
+			void close();
+			return;
+		}
+		if (tall && !expanded && (offset < -48 || speed < -FLING)) expanded = true;
+		offset = 0;
+	}
+
+	function cancel() {
+		stopListening();
+		press = undefined;
+		dragging = false;
+		offset = 0;
+	}
+
+	function click(event: MouseEvent) {
+		if (!swallowClick) return;
+		event.stopPropagation();
+		event.preventDefault();
+	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => closeSheet()}></button>
-<div class="sheet" role="dialog" aria-modal="true" aria-label={label}>
-	<div class="grab"></div>
-	{@render children()}
+<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => void close()}></button>
+<div
+	class="sheet"
+	class:expanded
+	class:tall
+	class:dragging
+	role="dialog"
+	aria-modal="true"
+	aria-label={label}
+	tabindex="-1"
+	bind:this={sheet}
+	style:transform={offset ? `translateY(${offset}px)` : undefined}
+	onpointerdown={down}
+	onclickcapture={click}
+>
+	<button
+		class="grab"
+		aria-label={tall && !expanded ? 'Expand sheet' : 'Close sheet'}
+		onclick={handle}
+	>
+		<span></span>
+	</button>
+	<div class="content" bind:this={body}>
+		{@render children()}
+	</div>
 </div>
 
 <style>
@@ -30,18 +158,49 @@
 		right: 0;
 		bottom: 0;
 		z-index: 11;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - 48px);
 		background: var(--raised);
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
-		padding: 10px 20px 24px;
+		padding: 0 20px 24px;
 		animation: up 0.18s ease-out;
+		transition:
+			transform 0.18s ease-out,
+			max-height 0.18s ease-out;
+		/* The sheet follows the finger; a tall sheet's content still scrolls (see .content). */
+		touch-action: none;
+	}
+	.sheet.tall:not(.expanded) {
+		max-height: 50dvh;
+	}
+	.sheet.dragging {
+		transition: none;
 	}
 	.grab {
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		align-self: center;
+		width: 48px;
+		height: 48px;
+		margin-bottom: -10px;
+	}
+	.grab span {
 		width: 40px;
 		height: 4px;
 		border-radius: 2px;
-		background: var(--dim);
-		margin: 0 auto 16px;
+		background: var(--muted);
+	}
+	.content {
+		min-height: 0;
+		overflow-y: auto;
+	}
+	/* A tall sheet's content scrolls; drag it by the handle. */
+	.tall .content {
+		touch-action: pan-y;
 	}
 	@keyframes up {
 		from {

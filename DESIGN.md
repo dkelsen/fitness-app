@@ -3,6 +3,7 @@ version: alpha
 name: FitAlly
 description: A dark, mobile-first, local-first workout tracker (a PWA built with SvelteKit and Svelte 5).
 colors:
+  primary: '#c6f432'
   bg: '#0e0f11'
   surface: '#17191d'
   raised: '#1f2227'
@@ -68,6 +69,13 @@ motion:
     delay: 0ms
     timingFunction: ease
 components:
+  page:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+  divider:
+    backgroundColor: '{colors.line}'
+    height: 1px
   button-primary:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.accent-ink}'
@@ -93,6 +101,13 @@ components:
     backgroundColor: '{colors.raised}'
     rounded: '{rounded.sheet}'
     padding: 10px 20px 24px
+  sheet-scrim:
+    backgroundColor: '{colors.scrim}'
+  sheet-grab:
+    backgroundColor: '{colors.dim}'
+    rounded: 2px
+    width: 40px
+    height: 4px
   empty-card:
     textColor: '{colors.muted}'
     rounded: '{rounded.md}'
@@ -111,19 +126,20 @@ FitAlly is a workout tracker for one Owner, used on a phone, often mid-workout. 
 
 Use the custom properties (`var(--accent)`), never a hard-coded color.
 
-| Token        | Use                                                         |
-| ------------ | ----------------------------------------------------------- |
-| `bg`         | The page background.                                        |
-| `surface`    | Cards and rows that sit on the page.                        |
-| `raised`     | Sheets and other layers above the page.                     |
-| `ink`        | Main text.                                                  |
-| `muted`      | Secondary text, labels, lead lines.                         |
-| `dim`        | Disabled or Archived items, the sheet grab handle.          |
-| `line`       | Borders and dividers.                                       |
-| `accent`     | The one main action on a screen. Lime.                      |
-| `accent-ink` | Text on an `accent` background.                             |
-| `danger`     | Destructive actions and the red "cannot sync" dot.          |
-| `scrim`      | The dimmed page behind a sheet (`#000a` in `Sheet.svelte`). |
+| Token        | Use                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `primary`    | The brand key color for design tools. The same lime as `accent`. Code uses `--accent`. |
+| `bg`         | The page background.                                                                   |
+| `surface`    | Cards and rows that sit on the page.                                                   |
+| `raised`     | Sheets and other layers above the page.                                                |
+| `ink`        | Main text.                                                                             |
+| `muted`      | Secondary text, labels, lead lines.                                                    |
+| `dim`        | Disabled or Archived items, the sheet grab handle.                                     |
+| `line`       | Borders and dividers (the `divider` component: a 1px line).                            |
+| `accent`     | The one main action on a screen. Lime.                                                 |
+| `accent-ink` | Text on an `accent` background.                                                        |
+| `danger`     | Destructive actions and the red "cannot sync" dot.                                     |
+| `scrim`      | The dimmed page behind a sheet (`#000a` in `Sheet.svelte`).                            |
 
 ## Typography
 

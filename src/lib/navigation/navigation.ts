@@ -27,7 +27,8 @@ export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 /**
  * The temporary surfaces: the sign-out and sign-in denied messages on Settings, the add
  * and edit dialogs for an Exercise with their Muscle sheet and their "Discard changes?"
- * confirm, and the ⋮ menu on an Exercise's page.
+ * confirm, the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
+ * (`row-menu:` and the row's id).
  */
 export type Sheet =
 	| 'signout'
@@ -36,6 +37,7 @@ export type Sheet =
 	| 'exercise-edit'
 	| 'exercise-muscles'
 	| 'exercise-menu'
+	| `row-menu:${string}`
 	| 'discard';
 
 export const pages: Record<Page, { title: string; path: string }> = {

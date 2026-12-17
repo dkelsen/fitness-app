@@ -1,6 +1,6 @@
 <!--
-	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Open one
-	to restore it. The field searches every Exercise, these first, and adds none
+	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Restore one
+	with a swipe or its ⋮ menu. The field searches every Exercise, these first, and adds none
 	(ExerciseSearch).
 -->
 <script lang="ts">
@@ -27,7 +27,8 @@
 	<div class="label">Exercises</div>
 	<h1 class="title">Archived</h1>
 	<p class="lead">
-		{exerciseCount(archived.length)}. Hidden when picking Exercises; open one to restore it.
+		{exerciseCount(archived.length)}. Hidden when picking Exercises. Swipe one, or use its ⋮, to
+		restore it.
 	</p>
 	<LetteredList exercises={archived} dim />
 </ExerciseSearch>

@@ -1,6 +1,7 @@
 <!--
 	The ⋮ button and its menu of item actions (Delete, Archive, …). Open with a tap; the menu
-	drops down below the button at the right. A tap outside, Esc or Back closes it. An
+	drops down below the button at the right, or opens
+	above it near the bottom of the screen. A tap outside, Esc or Back closes it. An
 	action that cannot be used now stays in the menu, disabled. Uses openSheet(name), so Back
 	closes it like a sheet.
 -->
@@ -16,18 +17,25 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 
-	let { name, items }: { name: Sheet; items: MenuItem[] } = $props();
+	let {
+		name,
+		items,
+		label = 'More actions'
+	}: { name: Sheet; items: MenuItem[]; label?: string } = $props();
 
 	let button = $state<HTMLButtonElement>();
 	const open = $derived(openSheetName() === name);
 	let top = $state(0);
 	let right = $state(0);
 
-	// Below the button, its right edge on the button's.
+	// Below the button, its right edge on the button's; above it when there is no room
+	// below, clear of the navigation bar.
 	$effect(() => {
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
-		top = rect.bottom + 4;
+		const height = items.length * 48 + 16;
+		const below = rect.bottom + 4 + height <= innerHeight - 76;
+		top = below ? rect.bottom + 4 : rect.top - 4 - height;
 		right = innerWidth - rect.right;
 	});
 
@@ -59,7 +67,7 @@
 
 <button
 	class="more"
-	aria-label="More actions"
+	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={open}
 	bind:this={button}

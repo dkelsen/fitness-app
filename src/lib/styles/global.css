@@ -72,24 +72,7 @@ a {
 	text-transform: uppercase;
 }
 
-/* A page title. */
-.title {
-	font-size: 34px;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-	line-height: 1.05;
-	margin: 6px 0 4px;
-}
-
-/* A page's heading: room below it, less when a lead line follows. */
-h1.title {
-	margin: 4px 0 28px;
-}
-h1.title:has(+ .lead) {
-	margin-bottom: 6px;
-}
-
-/* The line under a page's heading. */
+/* The line at the top of a page's content, under the top app bar's headline. */
 .lead {
 	color: var(--muted);
 	line-height: 1.5;

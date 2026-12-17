@@ -23,6 +23,8 @@
 		color: var(--ink);
 		font-size: 20px;
 		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.05;
 		margin-bottom: 4px;
 	}
 </style>

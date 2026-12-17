@@ -25,7 +25,8 @@ import { page } from '$app/state';
 export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 
 /**
- * The temporary surfaces: the sign-out and sign-in denied messages on Settings, the add
+ * The temporary surfaces: the sign-out and sign-in denied messages on Settings, focused
+ * search on the Exercises pages, the add
  * and edit dialogs for an Exercise with their Muscle sheet and their "Discard changes?"
  * confirm, the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
  * (`row-menu:` and the row's id). The dev-only component gallery names its examples
@@ -34,6 +35,7 @@ export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
 export type Sheet =
 	| 'signout'
 	| 'denied'
+	| 'search'
 	| 'exercise-add'
 	| 'exercise-edit'
 	| 'exercise-muscles'
@@ -167,6 +169,20 @@ export async function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<vo
 	await pushSheets([...below, name, confirm]);
 }
 
+/** The menu page goToPage went back to, until that page asks (cameByMenuTo). */
+let cameByMenu: string | undefined;
+
+/**
+ * Whether the app landed on `pathname` by going back to it from the menu, not by Back. Asks
+ * once: the answer is cleared. A page that reopens a surface on Back (search after a result)
+ * uses it to show its first state instead, as a menu pick should.
+ */
+export function cameByMenuTo(pathname: string): boolean {
+	const came = cameByMenu === pathname;
+	cameByMenu = undefined;
+	return came;
+}
+
 /**
  * Goes to a menu page. Any open sheet closes and any deeper pages are left. Picking the
  * page you are already on adds no history entry.
@@ -178,7 +194,10 @@ export async function goToPage(name: Page): Promise<void> {
 	// Always leave the sheets' entries by going back: replacing it confuses SvelteKit, which
 	// then treats a later back onto the page below as a shallow (state-only) change.
 	const steps = openSheets().length + Math.max(0, pageLevel - level);
-	if (steps > 0) await traverse(-steps);
+	if (steps > 0) {
+		cameByMenu = target;
+		await traverse(-steps);
+	}
 	if (location.pathname === target) return;
 	// On Home, push the page. At level 1, replace it.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `pages` holds resolved paths

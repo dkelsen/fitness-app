@@ -1,7 +1,7 @@
 <!--
 	The snackbar (#lib/snackbar/snackbar.svelte.js): a message just above the navigation bar
-	and above the page's dock (an element with `data-dock`, such as the search field), so it
-	covers neither. It has its action and a ✕; a swipe sideways or Esc also closes it.
+	and above the page's FAB (an element with `data-fab`), so it covers neither.
+	It has its action and a ✕; a swipe sideways or Esc also closes it.
 	Screen readers hear it politely; focus stays where it is.
 -->
 <script lang="ts">
@@ -13,16 +13,17 @@
 	} from '#lib/snackbar/snackbar.svelte.js';
 
 	const message = $derived(currentSnackbar());
-	let dock = $state(0);
+	/** The FAB's height and its 16px gap, when the page has one. */
+	let fab = $state(0);
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
 
-	// The page's dock can change with the page.
+	// The page's FAB can change with the page.
 	$effect(() => {
 		void page.url.pathname;
 		void message;
-		const element = document.querySelector('[data-dock]');
-		dock = element ? element.getBoundingClientRect().height : 0;
+		const element = document.querySelector('[data-fab]');
+		fab = element ? element.getBoundingClientRect().height + 16 : 0;
 	});
 
 	function down(event: PointerEvent) {
@@ -42,7 +43,7 @@
 	}
 </script>
 
-<div class="host" aria-live="polite" style:bottom="{76 + dock + 8}px">
+<div class="host" aria-live="polite" style:bottom="calc(var(--nav-height) + {fab + 8}px)">
 	{#if message}
 		{#key message.id}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

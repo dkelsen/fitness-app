@@ -2,8 +2,8 @@
 // Exercise page offers Delete. Delete happens at once, with Undo in a snackbar. Signed out,
 // so each test has only the Exercises of its own browser context.
 import { expect, test, type Page } from '@playwright/test';
+import { addFab, addFromSearch, closeSearch, searchFor } from './search.js';
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const more = (page: Page) => page.getByRole('button', { name: 'More actions', exact: true });
 const menu = (page: Page) => page.getByRole('menu');
 const snackbar = (page: Page) => page.getByRole('status');
@@ -12,8 +12,8 @@ const snackbar = (page: Page) => page.getByRole('status');
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	await dialog.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
@@ -41,12 +41,10 @@ test('deletes an Exercise at once from ⋮: it shows nowhere and its name is fre
 	await expect(snackbar(page)).toContainText(`${name} deleted`);
 	await expect(page.getByRole('link', { name: /^Added by you/ })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: /^Archived/ })).toHaveCount(0);
-	await field(page).fill(name);
-	await expect(page.getByText('0 found', { exact: true })).toBeVisible();
-	await expect(
-		page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` })
-	).toBeVisible();
-	await field(page).fill('');
+	await searchFor(page, name);
+	await expect(page.getByText('Nothing found', { exact: true })).toBeVisible();
+	await expect(addFromSearch(page, name)).toBeVisible();
+	await closeSearch(page);
 	await page.getByRole('link', { name: /^All Exercises/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
 	await expect(page.getByRole('link', { name })).toHaveCount(0);
@@ -61,11 +59,11 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	await menu(page).getByRole('menuitem', { name: 'Delete' }).click();
 	await expect(page).toHaveURL(/\/exercises$/);
 
-	// The snackbar stays until the Owner acts, above the search field, clear of the bar.
+	// The snackbar stays until the Owner acts, above the FAB, clear of the bar.
 	await page.waitForTimeout(4500);
 	await expect(snackbar(page)).toBeVisible();
 	const bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
-	const dock = await field(page).boundingBox();
+	const dock = await addFab(page).boundingBox();
 	const box = await snackbar(page).boundingBox();
 	expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
 	expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);

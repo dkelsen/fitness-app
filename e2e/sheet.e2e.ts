@@ -2,6 +2,7 @@
 // or a key can use. A sheet taller than half the screen opens at half height, and the
 // handle expands it first. Uses the sheets of the add dialog. Signed out.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addFromSearch, searchFor } from './search.js';
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const muscles = (page: Page) => page.getByRole('dialog', { name: 'Primary muscle' });
@@ -9,8 +10,8 @@ const muscles = (page: Page) => page.getByRole('dialog', { name: 'Primary muscle
 /** Opens the add dialog with a name typed, so it has changes. */
 async function openAdd(page: Page) {
 	await page.goto('/exercises');
-	await page.getByRole('searchbox', { name: 'Search or add' }).fill('Sheet Test');
-	await page.getByRole('button', { name: /as a new Exercise$/ }).click();
+	await searchFor(page, 'Sheet Test');
+	await addFromSearch(page).click();
 	await dialog(page).getByRole('textbox', { name: 'Name' }).fill('Sheet Test Row');
 }
 

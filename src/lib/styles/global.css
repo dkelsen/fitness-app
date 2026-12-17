@@ -1,6 +1,11 @@
 @import './fonts.css';
 @import './tokens.css';
 
+/* The navigation bar's height. A FAB, a snackbar and a full-height page sit above it. */
+:root {
+	--nav-height: 76px;
+}
+
 *,
 *::before,
 *::after {

@@ -1,6 +1,6 @@
 <!--
 	A Muscle Group's page: its Exercises under their primary Muscle. Archived ones are left
-	out. The field searches every Exercise, this group's first (ExerciseSearch).
+	out. Search finds every Exercise, this group's first; the FAB adds one (ExerciseSearch).
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -30,8 +30,10 @@
 </script>
 
 <ExerciseSearch exercises={$all ?? []} {onPage}>
-	<div class="label">Muscle Group</div>
-	<h1 class="title">{group}</h1>
+	{#snippet header()}
+		<div class="label">Muscle Group</div>
+		<h1 class="title">{group}</h1>
+	{/snippet}
 	{#if $all && group}
 		<p class="lead">{exerciseCount(count)}</p>
 		{#each byPrimaryMuscle($all, group) as [muscle, list] (muscle)}

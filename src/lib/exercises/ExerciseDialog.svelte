@@ -43,7 +43,8 @@
 		editing,
 		loggedAsFixed = false,
 		onsave,
-		onopen
+		onopen,
+		growFrom
 	}: {
 		/** The name typed in the field that opened the dialog. */
 		draftName?: string;
@@ -60,6 +61,8 @@
 		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
 		/** Opens a close match's page. Needed when adding. */
 		onopen?: (exercise: Exercise) => void;
+		/** The FAB's box, when the FAB opened the dialog: it grows out of the FAB. */
+		growFrom?: DOMRect;
 	} = $props();
 
 	// The dialog copies its start values once; it is mounted anew each time it opens.
@@ -165,6 +168,7 @@
 	{title}
 	{dirty}
 	{keep}
+	from={growFrom}
 	onsave={() => void submit()}
 >
 	<form

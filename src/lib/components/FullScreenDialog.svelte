@@ -6,6 +6,8 @@
 	on top of it. With unsaved changes, ✕ and Back ask "Discard changes?" first. Back
 	removes the dialog before it can ask, so the dialog calls `keep` to keep the form's
 	values, then opens again with the question on top.
+	Opened from a FAB, pass the FAB's box as `from`: the dialog grows out of it (a container
+	transform) instead of sliding up.
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
@@ -28,6 +30,7 @@
 		dirty,
 		keep,
 		onsave,
+		from,
 		children
 	}: {
 		/** The sheet name it opens with. */
@@ -40,8 +43,14 @@
 		/** Keeps the form's values for when the dialog opens again after Back. */
 		keep: () => void;
 		onsave: () => void;
+		/** The box of the element it grows out of, such as a FAB. */
+		from?: DOMRect;
 		children: Snippet;
 	} = $props();
+
+	// Fixed at mount: a later change must not start the slide.
+	// svelte-ignore state_referenced_locally
+	const grows = !!from;
 
 	/** Set once the Owner chose Discard, so closing asks nothing more. */
 	let discarded = false;
@@ -51,6 +60,7 @@
 	onMount(() => {
 		const path = location.pathname;
 		const giveBack = takeFocus(box);
+		if (from && box) grow(box, from);
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
@@ -62,6 +72,23 @@
 			});
 		};
 	});
+
+	/** The container transform: the dialog's shape grows from `from` to the full screen. */
+	function grow(element: HTMLElement, origin: DOMRect) {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const size = element.getBoundingClientRect();
+		const top = origin.top - size.top;
+		const left = origin.left - size.left;
+		const bottom = size.bottom - origin.bottom;
+		const right = size.right - origin.right;
+		element.animate(
+			[
+				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
+				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
+			],
+			{ duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+		);
+	}
 
 	function close() {
 		if (dirty()) void openSheet('discard');
@@ -84,6 +111,7 @@
 
 <div
 	class="dialog"
+	class:grows
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"
@@ -117,6 +145,9 @@
 		flex-direction: column;
 		background: var(--bg);
 		animation: up 0.18s ease-out;
+	}
+	.grows {
+		animation: none;
 	}
 	header {
 		flex: none;

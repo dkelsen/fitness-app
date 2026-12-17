@@ -2,8 +2,8 @@
 // Exercise yet) is behind a right-to-left swipe and in the row's ⋮ menu. A full swipe
 // deletes at once, with Undo. Signed out, so each test has only its own Exercises.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addFromSearch, searchFor } from './search.js';
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const snackbar = (page: Page) => page.getByRole('status');
 const link = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
 /** The swipeable row around the link to `name`. */
@@ -15,8 +15,8 @@ const front = (page: Page, name: string) => row(page, name).locator('.front');
 async function addAndList(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	await dialog.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })

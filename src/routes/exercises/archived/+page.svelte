@@ -1,7 +1,7 @@
 <!--
 	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Restore one
-	with a swipe or its ⋮ menu. The field searches every Exercise, these first, and adds none
-	(ExerciseSearch).
+	with a swipe or its ⋮ menu. Search finds every Exercise, these first. No FAB: this page
+	adds none (ExerciseSearch).
 -->
 <script lang="ts">
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
@@ -25,8 +25,10 @@
 </script>
 
 <ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false}>
-	<div class="label">Exercises</div>
-	<h1 class="title">Archived</h1>
+	{#snippet header()}
+		<div class="label">Exercises</div>
+		<h1 class="title">Archived</h1>
+	{/snippet}
 	{#if $all && archived.length}
 		<p class="lead">
 			{exerciseCount(archived.length)}. Hidden when picking Exercises. Swipe one, or use its ⋮, to

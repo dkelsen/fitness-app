@@ -1,9 +1,9 @@
-// The Exercises page: add an Exercise from the "Search or add…" field, the add dialog's
+// The Exercises page: add an Exercise from search and the FAB, the add dialog's
 // checks, the All Exercises list and the Exercise page. Signed out, so each test has only
 // the Exercises of its own browser context; names are unique per test anyway.
 import { expect, test, type Page } from '@playwright/test';
+import { addFromSearch, searchFor } from './search.js';
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 /** The sheet of Muscles that opens on top of the dialog. */
 const muscles = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
@@ -16,8 +16,8 @@ async function openExercises(page: Page) {
 
 /** Types `name` in the field, taps the add row and picks `primary` in the Muscle sheet. */
 async function startAdding(page: Page, name: string, primary = 'Side delts') {
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	await expect(sheet(page)).toBeVisible();
 	await expect(sheet(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
 	await sheet(page)
@@ -88,8 +88,8 @@ test('the add dialog needs a primary Muscle: Save stays enabled and says what is
 }) => {
 	const name = uniqueName('Belt Squat');
 	await openExercises(page);
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 
 	const add = sheet(page).getByRole('button', { name: 'Save' });
 	await expect(sheet(page).getByText('Pick one ›')).toBeVisible();
@@ -112,8 +112,8 @@ test('the add dialog needs a primary Muscle: Save stays enabled and says what is
 
 test('Save with an empty name shows every error at once, by its field', async ({ page }) => {
 	await openExercises(page);
-	await field(page).fill(uniqueName('Empty'));
-	await page.getByRole('button', { name: /as a new Exercise$/ }).click();
+	await searchFor(page, uniqueName('Empty'));
+	await addFromSearch(page).click();
 	await sheet(page).getByRole('textbox', { name: 'Name' }).fill('');
 
 	await sheet(page).getByRole('button', { name: 'Save' }).click();
@@ -136,9 +136,9 @@ test('a name another Exercise has blocks the add sheet, ignoring case and spaces
 	await page.goBack();
 
 	// The same name offers no add row.
-	await field(page).fill(name.toUpperCase());
+	await searchFor(page, name.toUpperCase());
 	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: /as a new Exercise$/ })).toHaveCount(0);
+	await expect(addFromSearch(page)).toHaveCount(0);
 
 	// A longer name offers it; renaming it in the sheet to the same name blocks saving.
 	await startAdding(page, `${name} Fly`, 'Chest');
@@ -212,7 +212,7 @@ test('search finds an Exercise from an abbreviation and a typo', async ({ page }
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goBack();
 
-	await field(page).fill(`db inclnie ${tag}`);
+	await searchFor(page, `db inclnie ${tag}`);
 
 	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name }).click();
@@ -231,8 +231,8 @@ test('"Already have it?" shows close matches while adding, and saving still work
 	await page.goBack();
 
 	// A close match opens its page.
-	await field(page).fill(name.slice(0, -2));
-	await page.getByRole('button', { name: /as a new Exercise$/ }).click();
+	await searchFor(page, name.slice(0, -2));
+	await addFromSearch(page).click();
 	const already = sheet(page).getByRole('region', { name: 'Already have it?' });
 	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
 	await already.getByRole('button', { name: new RegExp(`^${name}`) }).click();

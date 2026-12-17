@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
+import { addFab } from './search.js';
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const destination = (page: Page, name: string) =>
@@ -77,8 +78,7 @@ test('back with a dialog open closes it and the page stays', async ({ page }) =>
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/');
 	await pick(page, 'Exercises');
-	await page.getByRole('searchbox', { name: 'Search or add' }).fill('Back Test Row');
-	await page.getByRole('button', { name: /as a new Exercise$/ }).click();
+	await addFab(page).click();
 	await expect(dialog).toBeVisible();
 
 	await page.goBack();

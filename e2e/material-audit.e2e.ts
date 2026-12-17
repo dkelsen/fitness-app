@@ -3,8 +3,8 @@
 // 48px targets on the Exercises page; and the search hint that names what it searches.
 // Signed out, so each test has only its own Exercises.
 import { expect, test, type Page } from '@playwright/test';
+import { addFab, addFromSearch, searchBar, searchFor } from './search.js';
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const focusedName = (page: Page) =>
 	page.evaluate(() => {
 		const at = document.activeElement as HTMLElement | null;
@@ -17,8 +17,8 @@ const focusIsIn = (page: Page, selector: string) =>
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	await dialog.getByRole('button', { name: /^Primary muscle/ }).click();
 	await page
 		.getByRole('dialog', { name: 'Primary muscle' })
@@ -98,9 +98,10 @@ test('the links on the Exercises page are 48px tall, and the search hint names E
 	await page.goto('/exercises');
 	const all = page.getByRole('link', { name: /^All Exercises/ });
 	expect((await all.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-	await expect(field(page)).toHaveAttribute('placeholder', 'Search or add Exercises…');
+	await expect(searchBar(page)).toHaveText('Search Exercises');
 	await page.goto('/exercises/archived');
-	await expect(page.getByRole('searchbox', { name: 'Search Exercises' })).toBeVisible();
+	await expect(searchBar(page)).toBeVisible();
+	await expect(addFab(page)).toHaveCount(0);
 });
 
 test('a row whose name wraps keeps its Muscle and ⋮ centred on the row', async ({ page }) => {

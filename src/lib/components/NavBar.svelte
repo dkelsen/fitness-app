@@ -67,7 +67,7 @@
 <style>
 	.bar {
 		display: flex;
-		height: 76px;
+		height: var(--nav-height);
 		padding: 8px 4px 12px;
 		border-top: 1px solid var(--line);
 		background: var(--bg);

@@ -14,6 +14,8 @@ declare global {
 		interface PageState {
 			/** The open sheets, the topmost last, set by #lib/navigation/navigation.js. */
 			sheets?: import('#lib/navigation/navigation.js').Sheet[];
+			/** The search text to open search with again, set when a search result was opened. */
+			search?: string;
 		}
 		// interface Platform {}
 	}

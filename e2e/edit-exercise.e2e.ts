@@ -3,8 +3,8 @@
 // same time, so each test uses names that only it writes.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
+import { addFromSearch, searchFor } from './search.js';
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Search or add' });
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit Exercise' });
 /** The sheet of Muscles that opens on top of the dialog. */
@@ -18,8 +18,8 @@ const uniqueName = (base: string) => `${base} ${crypto.randomUUID().slice(0, 6)}
 /** Adds an Exercise from the Exercises page and lands on its page. */
 async function addExercise(page: Page, name: string, primary: string) {
 	await page.goto('/exercises');
-	await field(page).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	await addSheet(page)
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();

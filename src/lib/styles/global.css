@@ -39,6 +39,11 @@ a {
 	outline-offset: 2px;
 }
 
+/* A dialog or sheet takes focus when it opens; it is no control, so it shows no outline. */
+[role='dialog'][tabindex='-1']:focus-visible {
+	outline: none;
+}
+
 /* A small uppercase label in the number font. */
 .label {
 	font: 12px var(--font-num);

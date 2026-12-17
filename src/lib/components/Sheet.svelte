@@ -2,11 +2,11 @@
 	A sheet that slides up from the bottom over a dimmed page.
 	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
 	openSheetName() === name. It closes on Back, a tap on the dimmed page, a swipe down, and
-	the drag handle. A sheet taller than half the screen opens at half height; the handle,
+	the drag handle. Focus moves into it while it is open. A sheet taller than half the screen opens at half height; the handle,
 	or a swipe up, then expands it. The handle is a button, so a keyboard can use it too.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
@@ -33,6 +33,16 @@
 		const observer = new ResizeObserver(measure);
 		observer.observe(body);
 		return () => observer.disconnect();
+	});
+
+	// Focus moves into the sheet when it opens, and back to what had it when it closes
+	// (touch-targets-and-accessibility.md rule 9).
+	onMount(() => {
+		const opener = document.activeElement;
+		sheet?.focus();
+		return () => {
+			if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+		};
 	});
 
 	/** Slides the sheet out, then closes it as Back would. */

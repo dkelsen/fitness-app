@@ -32,11 +32,13 @@
 		display: flex;
 		gap: 8px;
 		justify-content: flex-end;
+		flex-wrap: wrap;
 	}
 	.actions :global(.btn) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		min-height: 48px;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		padding: 10px 14px;

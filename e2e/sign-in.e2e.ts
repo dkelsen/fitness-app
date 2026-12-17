@@ -108,3 +108,18 @@ test('every page works signed out, with no redirect to sign in', async ({ page }
 	}
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 });
+
+test('the sign-out sheet takes focus, its buttons are 48px tall, and Cancel gives focus back', async ({
+	page
+}) => {
+	await openSignOutSheet(page);
+	await expect(signOutSheet(page)).toBeFocused();
+	for (const name of ['Cancel', 'Sign out']) {
+		const box = await signOutSheet(page).getByRole('button', { name, exact: true }).boundingBox();
+		expect(box!.height).toBeGreaterThanOrEqual(48);
+	}
+
+	await signOutSheet(page).getByRole('button', { name: 'Cancel' }).click();
+
+	await expect(account(page).getByRole('button', { name: 'Sign out' })).toBeFocused();
+});

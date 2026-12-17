@@ -167,7 +167,7 @@ No shadows. Depth comes from background color: `bg`, then `surface`, then `raise
 ## Motion
 
 - A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets.
-- For new motion with no token, pick the kind and curve in `.claude/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
+- For new motion with no token, pick the kind and curve in `.agents/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
 
 ## Voice & Content
 
@@ -191,7 +191,7 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 
 ## Interaction rules
 
-Behaviour follows Material 3: read the `material-behaviour` skill (`.claude/skills/material-behaviour/`; file names below are in that folder). Our own components, no component library. The app's choices:
+Behaviour follows Material 3: read the `material-behaviour` skill (`.agents/skills/material-behaviour/`; file names below are in that folder). Our own components, no component library. The app's choices:
 
 1. Create and edit forms use a full-screen dialog: ✕ top left, "Save" top right, "Discard changes?" on close with changes. Save is never disabled. (`dialog-and-full-screen-form.md`)
 2. Rename of one value uses a basic dialog with one text field, "Cancel" and "Rename". (`rename-single-field.md`)

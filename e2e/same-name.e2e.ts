@@ -19,7 +19,7 @@ const syncSending = (page: Page, text: string) =>
 			!!response.request().postData()?.includes(text)
 	);
 
-/** Adds the Exercise `name` from the field of the open Exercises page, and lands on its page. */
+/** Adds the Exercise `name` from search on the open Exercises page, and lands on its page. */
 async function addFromField(page: Page, name: string) {
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();

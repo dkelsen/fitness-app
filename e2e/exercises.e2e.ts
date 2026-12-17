@@ -14,7 +14,7 @@ async function openExercises(page: Page) {
 	await expect(page.getByText(/^\d+ Exercises?$/)).toBeVisible();
 }
 
-/** Types `name` in the field, taps the add row and picks `primary` in the Muscle sheet. */
+/** Types `name` in search, taps "Add “…”" and picks `primary` in the Muscle sheet. */
 async function startAdding(page: Page, name: string, primary = 'Side delts') {
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();
@@ -30,7 +30,7 @@ async function startAdding(page: Page, name: string, primary = 'Side delts') {
 
 const uniqueName = (base: string) => `${base} ${crypto.randomUUID().slice(0, 6)}`;
 
-test('adds an Exercise from the bottom field and opens its page', async ({ page }) => {
+test('adds an Exercise from search and opens its page', async ({ page }) => {
 	const name = uniqueName('Cable Lateral Raise');
 	await openExercises(page);
 

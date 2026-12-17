@@ -96,6 +96,7 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	page
 }) => {
 	await page.goto('/exercises/all');
+	await expect(addFab(page)).toBeVisible();
 	const fab = await addFab(page).boundingBox();
 	const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
 	const size = page.viewportSize()!;

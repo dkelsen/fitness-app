@@ -83,7 +83,8 @@
 		font-size: 34px;
 		font-weight: 700;
 		letter-spacing: -0.03em;
-		line-height: 1.15;
+		/* Whole pixels, so the rows below land on whole pixels too. */
+		line-height: 39px;
 		padding: 7px 0;
 		color: var(--ink);
 	}

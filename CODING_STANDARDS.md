@@ -18,3 +18,5 @@ The reviewer checks two things:
 - If the spec adds a Glossary term to the app (for example, Programs), search the code for its placeholders: `grep -rn "PLACEHOLDER(Program)" src`. Any placeholder that is still there after the diff is a hard finding, because the real data should replace it.
 
 This happened in PR #63: the spec added Exercises, but the menu still showed the placeholder `0` for Exercises.
+
+Delete this section when `grep -rn PLACEHOLDER src` finds nothing.

@@ -84,7 +84,7 @@
 		min-width: 0;
 		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
+		align-items: center;
 		gap: 12px;
 		width: 100%;
 		padding: 13px 0;

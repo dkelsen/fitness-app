@@ -102,3 +102,20 @@ test('the links on the Exercises page are 48px tall, and the search hint names E
 	await page.goto('/exercises/archived');
 	await expect(page.getByRole('searchbox', { name: 'Search Exercises' })).toBeVisible();
 });
+
+test('a row whose name wraps keeps its Muscle and ⋮ centred on the row', async ({ page }) => {
+	const name = 'Barbell Close-Grip Bench Press Wrap';
+	await addExercise(page, name);
+	await page.goto('/exercises/added');
+	const row = page.locator('.exrow', { has: page.getByRole('link', { name: /^Barbell Close/ }) });
+	const more = row.getByRole('button', { name: /^More actions/ });
+	await expect(more).toBeVisible();
+	const link = (await row.getByRole('link').boundingBox())!;
+	const side = (await row.locator('.side').boundingBox())!;
+	const menu = (await more.boundingBox())!;
+	// The name wraps to two lines.
+	expect((await row.locator('.name').boundingBox())!.height).toBeGreaterThan(30);
+	const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+	expect(Math.abs(middle(side) - middle(link))).toBeLessThanOrEqual(2);
+	expect(Math.abs(middle(side) - middle(menu))).toBeLessThanOrEqual(2);
+});

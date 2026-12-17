@@ -35,6 +35,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm lint
+      - run: pnpm lint:design
       - run: pnpm test:unit
 
   # The conventional-git skill forbids AI attribution in commits. A squash merge

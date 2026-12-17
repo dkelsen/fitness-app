@@ -37,15 +37,16 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 
 ### Checks that run by themselves
 
-| Check                                   | When it runs                  | What it catches                                                                                       |
-| --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Type check (`pnpm check`)               | Each time the agent stops; CI | Type errors, wrong Svelte usage                                                                       |
-| Lint (`pnpm lint`)                      | CI                            | Formatting, common code mistakes, shell script mistakes                                               |
-| Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI | Server, database, auth and script bugs (Vitest)                                                       |
-| End-to-end tests (`pnpm test:e2e`)      | CI                            | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
-| Mutation testing (`pnpm test:mutation`) | CI                            | Unit tests that run code but don't really check it (see below)                                        |
-| Tests kept (`pnpm test:kept`)           | CI, on each PR                | A change that deletes tests, removes assertions or skips tests                                        |
-| Starters frozen (`pnpm test:starters`)  | CI, on each PR                | A change that edits or removes a starter Exercise that has shipped                                    |
+| Check                                   | When it runs                              | What it catches                                                                                       |
+| --------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Type check (`pnpm check`)               | Each time the agent stops; CI             | Type errors, wrong Svelte usage                                                                       |
+| Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes                                               |
+| DESIGN.md lint (`pnpm lint:design`)     | Each time the agent edits `DESIGN.md`; CI | Design tokens or components in `DESIGN.md` that break Google's DESIGN.md format, and unused tokens    |
+| Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI             | Server, database, auth and script bugs (Vitest)                                                       |
+| End-to-end tests (`pnpm test:e2e`)      | CI                                        | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
+| Mutation testing (`pnpm test:mutation`) | CI                                        | Unit tests that run code but don't really check it (see below)                                        |
+| Tests kept (`pnpm test:kept`)           | CI, on each PR                            | A change that deletes tests, removes assertions or skips tests                                        |
+| Starters frozen (`pnpm test:starters`)  | CI, on each PR                            | A change that edits or removes a starter Exercise that has shipped                                    |
 
 "CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
 

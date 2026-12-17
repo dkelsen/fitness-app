@@ -1,18 +1,21 @@
 <!--
-	One Exercise's page: its Muscles and how a Set of it is logged. Then Edit, and Delete (with
-	a confirm) when nothing refers to it, or Archive with a note why when something does. An
-	Archived Exercise has only Restore, docked at the thumb; edit it after restoring.
+	One Exercise's page: its Muscles and how a Set of it is logged, then Edit. The ⋮ menu
+	has Delete and Archive: Delete when nothing refers to the Exercise, Archive (with a note
+	why) when something does; the other one shows disabled. Both happen at once, with Undo in
+	a snackbar. An Archived Exercise has only Restore, docked at the thumb; edit it after
+	restoring.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import MessageSheet from '#lib/components/MessageSheet.svelte';
+	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
-	import AddExerciseSheet from '#lib/exercises/AddExerciseSheet.svelte';
+	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
 	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -26,11 +29,22 @@
 	const exercise = $derived($all?.find((candidate) => candidate.id === page.params.id));
 	const action = $derived(exercise && library?.actionFor(exercise));
 
-	/** Deletes after the confirm, then leaves the page, which shows nothing any more. */
-	async function confirmDelete(id: string) {
-		const result = await library?.remove(id);
-		await closeSheet();
-		if (result?.ok) history.back();
+	/** Undo brings back a deleted or archived Exercise as it was. */
+	function undo(id: string, text: string) {
+		showSnackbar({ text, action: { label: 'Undo', run: () => library?.restore(id) } });
+	}
+
+	/** Deletes at once, then leaves the page, which shows nothing any more. */
+	async function remove(target: Exercise) {
+		const result = await library?.remove(target.id);
+		if (!result?.ok) return;
+		undo(target.id, `${target.name} deleted`);
+		history.back();
+	}
+
+	async function archive(target: Exercise) {
+		const result = await library?.archive(target.id);
+		if (result?.ok) undo(target.id, `${target.name} archived`);
 	}
 
 	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
@@ -41,18 +55,37 @@
 		await openSheet('exercise-edit');
 	}
 
-	async function save(id: string, draft: ExerciseDraft) {
+	async function save(id: string, draft: ExerciseDraft): Promise<string | undefined> {
 		const result = await library?.edit(id, draft);
-		if (result?.ok) await closeSheet();
+		if (!result) return 'The Exercises are not ready yet.';
+		if (!result.ok) return result.problem;
+		await closeSheet();
+		return undefined;
 	}
 </script>
 
 <main>
 	{#if exercise}
-		<div class="label">
-			{exercise.primaryMuscle ? muscleGroupOf(exercise.primaryMuscle) : 'Exercise'}{exercise.timed
-				? ' · timed'
-				: ''}
+		<div class="top">
+			<div class="label">
+				{exercise.primaryMuscle ? muscleGroupOf(exercise.primaryMuscle) : 'Exercise'}{exercise.timed
+					? ' · timed'
+					: ''}
+			</div>
+			{#if action && action !== 'restore'}
+				<OverflowMenu
+					name="exercise-menu"
+					items={[
+						{ label: 'Archive', disabled: action !== 'archive', run: () => archive(exercise) },
+						{
+							label: 'Delete',
+							danger: true,
+							disabled: action !== 'delete',
+							run: () => remove(exercise)
+						}
+					]}
+				/>
+			{/if}
 		</div>
 		<h1 class="title">{exercise.name}</h1>
 		<dl>
@@ -68,18 +101,13 @@
 
 		{#if action === 'restore'}
 			<!-- Archived: the page looks the same; the one action, Restore, docks at the thumb. -->
-			<div class="dock">
+			<div class="dock" data-dock>
 				<span>Archived<small>Hidden when picking Exercises</small></span>
 				<button onclick={() => void library?.restore(exercise.id)}>Restore</button>
 			</div>
 		{:else if action}
 			<div class="actions">
 				<button class="edit" onclick={() => startEditing(exercise.id)}>Edit</button>
-				{#if action === 'delete'}
-					<button onclick={() => void openSheet('exercise-delete')}>Delete</button>
-				{:else}
-					<button onclick={() => void library?.archive(exercise.id)}>Archive</button>
-				{/if}
 			</div>
 			{#if action === 'archive'}
 				<p class="note">
@@ -93,25 +121,25 @@
 	{/if}
 </main>
 
-{#if openSheetName() === 'exercise-delete' && exercise}
-	<MessageSheet title="Delete {exercise.name}?" text="It is not used anywhere.">
-		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
-		<button class="btn danger" onclick={() => void confirmDelete(exercise.id)}>Delete</button>
-	</MessageSheet>
-{/if}
-
-{#if exercise && openSheetName() === 'exercise-edit'}
-	<AddExerciseSheet
+{#if exercise && isSheetOpen('exercise-edit')}
+	<ExerciseDialog
 		editing={exercise}
 		{loggedAsFixed}
 		exercises={others}
-		onadd={(draft: ExerciseDraft) => save(exercise.id, draft)}
+		onsave={(draft: ExerciseDraft) => save(exercise.id, draft)}
 	/>
 {/if}
 
 <style>
 	main {
-		padding: 24px 20px 20px;
+		padding: 12px 20px 20px;
+	}
+	.top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-right: -12px;
+		min-height: 48px;
 	}
 	dl {
 		margin: 20px 0 0;

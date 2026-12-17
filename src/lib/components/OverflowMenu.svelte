@@ -1,0 +1,137 @@
+<!--
+	The ⋮ button and its menu of item actions (Delete, Archive, …). Open with a tap; the menu
+	drops down below the button at the right. A tap outside, Esc or Back closes it. An
+	action that cannot be used now stays in the menu, disabled. Uses openSheet(name), so Back
+	closes it like a sheet.
+-->
+<script lang="ts" module>
+	export interface MenuItem {
+		label: string;
+		run: () => unknown;
+		disabled?: boolean;
+		danger?: boolean;
+	}
+</script>
+
+<script lang="ts">
+	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
+
+	let { name, items }: { name: Sheet; items: MenuItem[] } = $props();
+
+	let button = $state<HTMLButtonElement>();
+	const open = $derived(openSheetName() === name);
+	let top = $state(0);
+	let right = $state(0);
+
+	// Below the button, its right edge on the button's.
+	$effect(() => {
+		if (!open || !button) return;
+		const rect = button.getBoundingClientRect();
+		top = rect.bottom + 4;
+		right = innerWidth - rect.right;
+	});
+
+	function toggle() {
+		if (open) void closeSheet();
+		else void openSheet(name);
+	}
+
+	async function pick(item: MenuItem) {
+		await closeSheet();
+		await item.run();
+	}
+
+	/** Up and down move between the actions that can be used; Esc closes. */
+	function keys(event: KeyboardEvent) {
+		const list = [
+			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+				'[role=menuitem]:not(:disabled)'
+			)
+		];
+		const at = list.indexOf(document.activeElement as HTMLElement);
+		if (event.key === 'Escape') void closeSheet().then(() => button?.focus());
+		else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
+		else if (event.key === 'ArrowUp') list[(at - 1 + list.length) % list.length]?.focus();
+		else return;
+		event.preventDefault();
+	}
+</script>
+
+<button
+	class="more"
+	aria-label="More actions"
+	aria-haspopup="menu"
+	aria-expanded={open}
+	bind:this={button}
+	onclick={toggle}
+>
+	⋮
+</button>
+
+{#if open}
+	<button class="outside" aria-label="Close menu" tabindex="-1" onclick={() => void closeSheet()}
+	></button>
+	<!-- svelte-ignore a11y_interactive_supports_focus -->
+	<div class="menu" role="menu" style:top="{top}px" style:right="{right}px" onkeydown={keys}>
+		{#each items as item, index (item.label)}
+			<button
+				role="menuitem"
+				class:danger={item.danger}
+				disabled={item.disabled}
+				onclick={() => void pick(item)}
+				{@attach (element: HTMLButtonElement) => {
+					if (index === items.findIndex((first) => !first.disabled)) element.focus();
+				}}
+			>
+				{item.label}
+			</button>
+		{/each}
+	</div>
+{/if}
+
+<style>
+	.more {
+		width: 48px;
+		height: 48px;
+		font-size: 22px;
+		color: var(--ink);
+	}
+	.outside {
+		position: fixed;
+		inset: 0;
+		z-index: 6;
+	}
+	.menu {
+		position: fixed;
+		z-index: 7;
+		min-width: 176px;
+		padding: 8px 0;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		transform-origin: top;
+		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
+	}
+	[role='menuitem'] {
+		display: block;
+		width: 100%;
+		min-height: 48px;
+		padding: 0 16px;
+		text-align: left;
+		font-size: 16px;
+	}
+	.danger {
+		color: var(--danger);
+	}
+	[role='menuitem']:disabled {
+		color: var(--dim);
+	}
+	@keyframes expand {
+		from {
+			clip-path: inset(0 0 100% 0);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+		}
+	}
+</style>

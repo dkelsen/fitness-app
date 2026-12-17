@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { destinationOf, destinations } from './destinations.js';
+
+describe('the navigation destinations', () => {
+	it('are the five top-level pages, in the order the navigation bar shows them', () => {
+		expect(destinations.map((d) => d.label)).toEqual([
+			'Home',
+			'Programs',
+			'Exercises',
+			'History',
+			'Settings'
+		]);
+	});
+
+	it('each go to its own page', () => {
+		expect(destinations.map((d) => d.href)).toEqual([
+			'/',
+			'/programs',
+			'/exercises',
+			'/history',
+			'/settings'
+		]);
+	});
+
+	it('give the sync problem badge only to Settings', () => {
+		expect(destinations.filter((d) => d.badge).map((d) => [d.id, d.badge])).toEqual([
+			['settings', 'sync-problem']
+		]);
+	});
+
+	it('find the destination a path is on or under, and Home for any other path', () => {
+		expect(destinationOf('/exercises/all').id).toBe('exercises');
+		expect(destinationOf('/settings').id).toBe('settings');
+		expect(destinationOf('/').id).toBe('home');
+		expect(destinationOf('/no-such-page/deeper').id).toBe('home');
+	});
+});

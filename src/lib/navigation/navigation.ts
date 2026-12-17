@@ -2,8 +2,8 @@
  * The app's history model. Every move between pages and every sheet goes through here,
  * so the browser's back (the Android back gesture) always follows the same rules:
  *
- * - Home is the root (level 0). The other menu pages (Programs, Exercises, History,
- *   Settings) sit one level above it (level 1).
+ * - Home is the root (level 0). The other top-level destinations (destinations.ts) sit
+ *   one level above it (level 1).
  * - Picking a page in the menu replaces level 1, so back from any of them lands on Home.
  * - Deeper pages push one entry per level: /programs/a/b is level 3. Reach them with
  *   ordinary links (SvelteKit pushes an entry for each).
@@ -22,13 +22,15 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
+import { destination, destinationOf, type Page } from './destinations.js';
+
+export type { Page };
 
 /**
  * The temporary surfaces: the sign-out and sign-in denied messages on Settings, focused
  * search on the Exercises pages, the add
- * and edit dialogs for an Exercise with their Muscle sheet and their "Discard changes?"
- * confirm, the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
+ * and edit dialogs for an Exercise with their Muscle sheet, their "Discard changes?"
+ * confirm and their failed-Save dialog (`save-failed`), the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
  * (`row-menu:` and the row's id). The dev-only component gallery names its examples
  * `gallery:` and the example.
  */
@@ -40,17 +42,10 @@ export type Sheet =
 	| 'exercise-edit'
 	| 'exercise-muscles'
 	| 'exercise-menu'
+	| 'save-failed'
 	| `row-menu:${string}`
 	| `gallery:${string}`
 	| 'discard';
-
-export const pages: Record<Page, { title: string; path: string }> = {
-	home: { title: 'Home', path: resolve('/') },
-	programs: { title: 'Programs', path: resolve('/programs') },
-	exercises: { title: 'Exercises', path: resolve('/exercises') },
-	history: { title: 'History', path: resolve('/history') },
-	settings: { title: 'Settings', path: resolve('/settings') }
-};
 
 function levelOf(pathname: string): number {
 	return pathname.split('/').filter(Boolean).length;
@@ -116,8 +111,7 @@ export async function leaveAppFor(url: string): Promise<void> {
 
 /** The menu page the current page is, or is under. */
 export function currentPage(): Page {
-	const first = page.url.pathname.split('/').filter(Boolean)[0] ?? 'home';
-	return first in pages ? (first as Page) : 'home';
+	return destinationOf(page.url.pathname).id;
 }
 
 /** The open surfaces, the topmost last. */
@@ -188,7 +182,7 @@ export function cameByMenuTo(pathname: string): boolean {
  * page you are already on adds no history entry.
  */
 export async function goToPage(name: Page): Promise<void> {
-	const target = pages[name].path;
+	const target = destination(name).href;
 	const level = levelOf(target);
 	const pageLevel = levelOf(page.url.pathname);
 	// Always leave the sheets' entries by going back: replacing it confuses SvelteKit, which
@@ -200,6 +194,6 @@ export async function goToPage(name: Page): Promise<void> {
 	}
 	if (location.pathname === target) return;
 	// On Home, push the page. At level 1, replace it.
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `pages` holds resolved paths
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

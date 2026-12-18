@@ -11,11 +11,12 @@
 	}: {
 		/** The hint text, also the bar's name for screen readers. */
 		hint: string;
-		onclick: () => void;
+		/** Gets the bar, so focused search can grow out of it. */
+		onclick: (bar: HTMLButtonElement) => void;
 	} = $props();
 </script>
 
-<button class="searchbar" aria-haspopup="dialog" {onclick}>
+<button class="searchbar" aria-haspopup="dialog" onclick={(event) => onclick(event.currentTarget)}>
 	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 		<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
 	</svg>

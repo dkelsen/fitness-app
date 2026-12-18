@@ -85,9 +85,9 @@ motion:
     delay: 0ms
     timingFunction: cubic-bezier(0.34, 0.8, 0.34, 1)
   search-enter:
-    duration: 200ms
+    duration: 350ms
     delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
   reduced:
     duration: 150ms
     delay: 0ms
@@ -273,7 +273,7 @@ The tokens are in `src/lib/styles/tokens.css` as M3's standard springs turned in
 - A sheet slides up in 500ms on the spatial spring (`sheet-enter`, `--motion-spatial-default`) and leaves in 200ms, speeding up (`exit`). Its scrim fades in over 200ms (`fade`).
 - A full-screen dialog slides up in 750ms (`full-screen-enter`, `--motion-spatial-slow`). A form that the FAB opens grows out of the FAB in a container transform of the same 750ms. Both leave in 200ms (`exit`).
 - A menu expands down and a snackbar expands up, in 200ms (`fade`, the effects curve).
-- Focused search fades in over 200ms (`search-enter`).
+- Focused search grows out of the tapped search bar in a container transform of 350ms on the spatial spring (`search-enter`, `--motion-spatial-fast`). When it opens again with results, with no tap, it fades in over 200ms (`fade`).
 - Page changes run as a view transition on `#page-scroll`; the `NavBar` stays (`src/lib/navigation/transition.ts`):
   - Fade through between top-level destinations, and between pages at the same level: the old page fades out in 90ms, the new one fades in over 210ms.
   - Slide forward or back within one destination: 500ms on the spatial spring, with a 200ms fade.
@@ -298,7 +298,7 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 | `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                                                                                                                                                                |
 | `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too.                                                                                                                                                |
 | `SearchBar`        | The search bar: a search icon and the hint ("Search Exercises"). A tap opens `SearchView`. The search app bar holds it; on a sub-page it sits at the top of the content.                                                                                                                                                  |
-| `SearchView`       | Focused search, full screen: ← (Back), the text field, ✕ to clear, results in a list below. Open with `openSheet(name)`. Closes on ←, Esc and Back; Tab stays inside.                                                                                                                                                     |
+| `SearchView`       | Focused search, full screen: a flat header with ← (Back), the text field and ✕ to clear, a divider under it, and results in a list below. Open with `openSheet(name)`. Closes on ←, Esc and Back; Tab stays inside.                                                                                                       |
 | `Fab`              | "+" at the lower right above the `NavBar`, for the page's one create action. Stays on scroll and does not move for the snackbar. Its `label` is the accessible name and a tooltip on hover and keyboard focus. **App rule:** the FAB is the 56px FAB. M3 recommends the 80px medium FAB; the Owner chose the smaller one. |
 | `Snackbar`         | One message above the `NavBar` and above a FAB, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                                                                                                                                                            |
 | `BasicDialog`      | Every confirm and acknowledgement: a centred box over a `scrim` with a headline, a short text and one or two text buttons, the confirm last. Add the class `danger` to a destructive button. Open with `openSheet(name)`. Closes on Back, Esc and scrim; Tab stays inside.                                                |

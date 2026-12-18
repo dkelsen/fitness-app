@@ -29,7 +29,7 @@
 		/** The bar's trailing actions (TopAppBar). */
 		actions?: Snippet;
 		/** A search app bar: the bar is the search bar (TopAppBar). */
-		search?: { hint: string; onclick: () => void };
+		search?: { hint: string; onclick: (bar: HTMLButtonElement) => void };
 		/** The kind of top app bar; TopAppBar picks one when it is not set. */
 		variant?: 'small' | 'medium' | 'search';
 		/** The page's FAB (Fab), if it has one. */

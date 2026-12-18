@@ -39,7 +39,7 @@
 		/** The trailing actions: one or two IconButtons, then an optional OverflowMenu. */
 		actions?: Snippet;
 		/** Makes it a search app bar: the search bar's hint, and what a tap on it does. */
-		search?: { hint: string; onclick: () => void };
+		search?: { hint: string; onclick: (bar: HTMLButtonElement) => void };
 		/** The kind of bar. By default: `search` with `search`, else `medium` with `back`, else `small`. */
 		variant?: 'small' | 'medium' | 'search';
 	} = $props();
@@ -89,7 +89,10 @@
 	{:else}
 		<h1 class="visually-hidden">{title}</h1>
 		<div class="search-slot">
-			<SearchBar hint={search?.hint ?? `Search ${title}`} onclick={() => search?.onclick()} />
+			<SearchBar
+				hint={search?.hint ?? `Search ${title}`}
+				onclick={(bar: HTMLButtonElement) => search?.onclick(bar)}
+			/>
 		</div>
 	{/if}
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}

@@ -71,6 +71,8 @@
 	let draftName = $state('');
 	/** The FAB's box while the add dialog it opened is open. */
 	let fabBox = $state<DOMRect>();
+	/** The search bar's box when a tap opened search: search grows out of it. */
+	let barBox = $state<DOMRect>();
 	/** Set while leaving for a result's page, so search does not open again here. */
 	let leaving = false;
 
@@ -92,6 +94,7 @@
 		}
 		query = text;
 		focusField = false;
+		barBox = undefined;
 		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
 	});
 
@@ -100,7 +103,8 @@
 		if (!isSheetOpen('exercise-add')) fabBox = undefined;
 	});
 
-	function openSearch() {
+	function openSearch(bar: HTMLElement) {
+		barBox = bar.getBoundingClientRect();
 		query = '';
 		focusField = true;
 		void openSheet('search');
@@ -168,7 +172,13 @@
 {/snippet}
 
 {#if isSheetOpen('search')}
-	<SearchView hint={HINT} bind:query focus={focusField} onclose={() => void closeSheet()}>
+	<SearchView
+		hint={HINT}
+		bind:query
+		focus={focusField}
+		from={barBox}
+		onclose={() => void closeSheet()}
+	>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div onclick={openResult}>
 			{#if q}

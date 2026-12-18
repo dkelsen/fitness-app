@@ -4,7 +4,7 @@
 // search hint that names what it searches; the search app bar on /exercises.
 // Signed out, so each test has only its own Exercises.
 import { expect, test, type Page } from '@playwright/test';
-import { addFab, addFromSearch, searchBar, searchFor } from './search.js';
+import { addFab, addFromSearch, closeSearch, searchBar, searchField, searchFor } from './search.js';
 
 const focusedName = (page: Page) =>
 	page.evaluate(() => {
@@ -124,6 +124,17 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	expect(pill.y).toBe(8);
 	expect(pill.x).toBe(20);
 	expect(width - (pill.x + pill.width)).toBe(20);
+	// Focused search opens as M3's full-screen view: a flat header, the text where the hint
+	// was, and no outline on the field after a tap.
+	const hint = (await searchBar(page).locator('span').boundingBox())!;
+	await searchBar(page).click();
+	const field = searchField(page);
+	await expect(field).toBeFocused();
+	const box = (await field.boundingBox())!;
+	expect(Math.abs(box.x - hint.x)).toBeLessThanOrEqual(1);
+	expect(Math.abs(box.y + box.height / 2 - (hint.y + hint.height / 2))).toBeLessThanOrEqual(1);
+	expect(await field.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+	await closeSearch(page);
 
 	await page.goto('/exercises/all');
 	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();

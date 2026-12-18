@@ -19,14 +19,17 @@
 	let { children }: LayoutProps = $props();
 
 	// Each page change moves as M3 says: a fade through between destinations, a slide
-	// deeper or back (transition.ts).
-	onNavigate(transitionPage);
+	// deeper or back (transition.ts). Opening the app at a sub-page climbs to it from Home
+	// (navigation.ts): the owner did not move, so that climb plays no motion and the page
+	// takes taps at once.
+	let climbing = true;
+	onNavigate((navigation) => (climbing ? undefined : transitionPage(navigation)));
 
 	onMount(() => {
 		void deviceStore();
 		void keepDeviceData();
 		void refreshAuthSessionAndSync();
-		void climbToOpenedPage();
+		void climbToOpenedPage().finally(() => (climbing = false));
 		// `vite dev` only (not the end-to-end build): add the dev sample data once per browser.
 		// `dev` is fixed at build time, so a production build drops this import.
 		if (dev) {

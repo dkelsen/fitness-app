@@ -180,3 +180,35 @@ test('Home → Programs → History → back lands on Home', async ({ page }) =>
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
 });
+
+test('opened at a sub-page, the climb from Home plays no page motion, so the page takes taps at once', async ({
+	page
+}) => {
+	await page.goto('/exercises/all');
+	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
+	// The climb (Home → Exercises → All Exercises) ran no view transition.
+	const seen = await page.evaluate(
+		() =>
+			new Promise<string[]>((resolve) => {
+				const kinds = new Set<string>();
+				const look = () => {
+					const kind = document.documentElement.dataset.transition;
+					if (kind) kinds.add(kind);
+				};
+				const timer = setInterval(look, 10);
+				setTimeout(() => {
+					clearInterval(timer);
+					resolve([...kinds]);
+				}, 600);
+				look();
+			})
+	);
+	expect(seen).toEqual([]);
+	const link = page.getByRole('link').filter({ hasText: /\w/ }).first();
+	const box = (await link.boundingBox())!;
+	const hit = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.tagName,
+		[box.x + 10, box.y + box.height / 2]
+	);
+	expect(hit).not.toBe('HTML');
+});

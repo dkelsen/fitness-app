@@ -305,7 +305,7 @@
 				<div class="label grp" aria-hidden="true">{group.name}</div>
 				{#each group.muscles as muscle (muscle)}
 					{#if picking === 'primary'}
-						<label class="m" class:on={primaryMuscle === muscle}>
+						<label class="m">
 							<span>{muscleName(muscle)}</span>
 							<input
 								type="radio"
@@ -320,7 +320,7 @@
 					{:else}
 						{@const off = primaryMuscle === muscle}
 						{@const on = secondaryMuscles.includes(muscle)}
-						<label class="m" class:on class:off>
+						<label class="m" class:off>
 							<span class="text">
 								<span>{muscleName(muscle)}</span>
 								{#if off}<span class="support" aria-hidden="true">Primary</span>{/if}
@@ -440,9 +440,6 @@
 	.m > span:first-child {
 		flex: 1;
 	}
-	.m.on {
-		color: var(--accent);
-	}
 	/* M3 disabled: the text and the control in on-surface at 38%. */
 	.m.off {
 		cursor: default;
@@ -457,7 +454,9 @@
 	.text .support {
 		font-size: 14px;
 	}
-	/* Our look for the controls: a ring for a radio, a rounded box for a checkbox. */
+	/* Our look for the controls: a ring for a radio, a rounded box for a checkbox. The
+	   control alone shows the choice, in the accent colour; the label keeps the text colour,
+	   so a chosen Muscle never looks like a Muscle Group subheader. */
 	.m input {
 		appearance: none;
 		flex: none;

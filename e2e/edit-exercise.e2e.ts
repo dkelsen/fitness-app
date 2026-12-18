@@ -227,3 +227,35 @@ test('two Devices show the same Exercise after one was offline and both edited i
 		await Promise.all(contexts.map((context) => context.close()));
 	}
 });
+
+/** The text colour of the label of a radio or checkbox in the Muscle sheet. */
+const labelColour = (control: ReturnType<Page['getByRole']>) =>
+	control.locator('xpath=..').evaluate((label) => getComputedStyle(label).color);
+
+test('a chosen Muscle keeps the text colour; only its control shows the choice', async ({
+	page
+}) => {
+	await page.goto('/exercises');
+	await searchFor(page, uniqueName('Muscle Colour'));
+	await addFromSearch(page).click();
+	const primary = addSheet(page).getByRole('button', { name: /^Primary muscle/ });
+	await primary.click();
+	await muscleSheet(page).getByRole('radio', { name: 'Lats', exact: true }).click();
+	await expect(muscleSheet(page)).toBeHidden();
+	await primary.click();
+	const chosen = muscleSheet(page).getByRole('radio', { name: 'Lats', exact: true });
+	await expect(chosen).toBeChecked();
+	const other = muscleSheet(page).getByRole('radio', { name: 'Chest', exact: true });
+	expect(await labelColour(chosen)).toBe(await labelColour(other));
+	await page.keyboard.press('Escape');
+	await expect(muscleSheet(page)).toBeHidden();
+
+	await addSheet(page)
+		.getByRole('button', { name: /^Secondary muscle/ })
+		.click();
+	const ticked = muscleSheet(page).getByRole('checkbox', { name: 'Traps', exact: true });
+	await ticked.click();
+	await expect(ticked).toBeChecked();
+	const unticked = muscleSheet(page).getByRole('checkbox', { name: 'Chest', exact: true });
+	expect(await labelColour(ticked)).toBe(await labelColour(unticked));
+});

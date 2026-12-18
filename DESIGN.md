@@ -334,6 +334,7 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 17. **App rule:** a swipeable row opens from right to left, as `SwipeRow` does. Where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`list-swipe-and-item-menu.md` rule 13, `tabs-and-navigation-bar.md` rule 12)
 18. The error page offers "Go to Home". For an error other than a missing page (404), it also offers "Try again", which loads the page again. (`src/routes/+error.svelte`)
 19. Dividers go between list items only; the last item of a list or group has none. Draw the line above each item but the first (`.item + .item { border-top: … }`). M3: "Limit dividers". (`src/lib/exercises/ExerciseRow.svelte`)
+20. A selected list item shows its selection through its control (and an optional selected container), never by recolouring its label. The radio or checkbox fills in `accent`; the label stays `ink`, so it never looks like an `accent` group subheader. (`selection-controls.md`, `src/lib/exercises/ExerciseDialog.svelte`)
 
 ## Do's and Don'ts
 

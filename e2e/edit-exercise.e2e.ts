@@ -1,13 +1,9 @@
-// Editing an Exercise from its page, and edits made on two Devices (two browser contexts),
-// one of them offline. All tests share one database, and the other browser runs at the
-// same time, so each test uses names that only it writes.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { addFromSearch, searchFor } from './search.js';
 
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit Exercise' });
-/** The sheet of Muscles that opens on top of the dialog. */
 const muscleSheet = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
 const discard = (page: Page) => page.getByRole('alertdialog', { name: 'Discard changes?' });
 const title = (page: Page, name: string) =>
@@ -15,7 +11,6 @@ const title = (page: Page, name: string) =>
 
 const uniqueName = (base: string) => `${base} ${crypto.randomUUID().slice(0, 6)}`;
 
-/** Adds an Exercise from the Exercises page and lands on its page. */
 async function addExercise(page: Page, name: string, primary: string) {
 	await page.goto('/exercises');
 	await searchFor(page, name);
@@ -33,7 +28,6 @@ async function openEdit(page: Page) {
 	await expect(editSheet(page)).toBeVisible();
 }
 
-/** Picks secondary Muscles in the open edit dialog, as taps on each, then taps the scrim. */
 async function tapSecondary(page: Page, ...muscles: string[]) {
 	await editSheet(page)
 		.getByRole('button', { name: /^Secondary muscle/ })
@@ -69,7 +63,6 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(main.getByText('Glutes · Adductors', { exact: true })).toBeVisible();
 	await expect(main.getByText('Seconds held', { exact: true })).toBeVisible();
 
-	// Back from the Exercise page goes to the Exercises page, not to the closed sheet.
 	await page.goBack();
 	await expect(page).toHaveURL(/\/exercises$/);
 });
@@ -150,7 +143,6 @@ test('Back with changes asks "Discard changes?" and keeps them; Back again keeps
 		'aria-pressed',
 		'true'
 	);
-	// Discard after Back leaves the Exercise as it was, and the page stays.
 	await page.goBack();
 	await discard(page).getByRole('button', { name: 'Discard' }).click();
 	await expect(editSheet(page)).toBeHidden();
@@ -159,7 +151,6 @@ test('Back with changes asks "Discard changes?" and keeps them; Back again keeps
 	await expect(page).toHaveURL(/\/exercises$/);
 });
 
-/** The next sync of `page` that the server accepts and that sends `text`. */
 const syncSending = (page: Page, text: string) =>
 	page.waitForResponse(
 		(response) =>
@@ -182,18 +173,15 @@ test('two Devices show the same Exercise after one was offline and both edited i
 			await expect(page.getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 		}
 
-		// A adds the Exercise; B opens its page after A has sent it.
 		let sent = syncSending(a, name);
 		await addExercise(a, name, 'Glutes');
 		await sent;
 		await b.goto(a.url());
 		await expect(title(b, name)).toBeVisible();
 
-		// B goes offline. Its page stays open. (Firefox: routes bypass the service worker.)
 		await contexts[1].unrouteAll();
 		await contexts[1].setOffline(true);
 
-		// A renames it and makes it timed. Then B, offline, renames it and adds a Muscle.
 		sent = syncSending(a, renamedOnA);
 		await openEdit(a);
 		await editSheet(a).getByRole('textbox', { name: 'Name' }).fill(renamedOnA);
@@ -208,14 +196,12 @@ test('two Devices show the same Exercise after one was offline and both edited i
 		await editSheet(b).getByRole('button', { name: 'Save' }).click();
 		await expect(title(b, renamedOnB)).toBeVisible();
 
-		// B comes back: it sends its changes and gets A's.
 		sent = syncSending(b, renamedOnB);
 		await contexts[1].setOffline(false);
 		await b.evaluate(() => window.dispatchEvent(new Event('online')));
 		await sent;
 		await a.reload();
 
-		// The later name (B's) wins on both, and the edits of other fields both arrive.
 		for (const page of [a, b]) {
 			const main = page.getByRole('main');
 			await expect(title(page, renamedOnB)).toBeVisible();
@@ -228,7 +214,6 @@ test('two Devices show the same Exercise after one was offline and both edited i
 	}
 });
 
-/** The text colour of the label of a radio or checkbox in the Muscle sheet. */
 const labelColour = (control: ReturnType<Page['getByRole']>) =>
 	control.locator('xpath=..').evaluate((label) => getComputedStyle(label).color);
 

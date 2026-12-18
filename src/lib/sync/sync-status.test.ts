@@ -1,5 +1,3 @@
-// The sync status on two Devices and one server: the counts and states that Settings and
-// the navigation bar dot show, after writes, a sync, a 401 and a network error.
 import type { Readable } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing/fake-timers.js';
@@ -19,7 +17,6 @@ afterAll(async () => {
 	await world?.close();
 });
 
-/** Keeps a subscription open, so a test can wait for the live status to change. */
 function watch<T>(readable: Readable<T>): { readonly current: T } {
 	let current!: T;
 	readable.subscribe((value) => (current = value));
@@ -30,10 +27,6 @@ function watch<T>(readable: Readable<T>): { readonly current: T } {
 	};
 }
 
-/**
- * A Device whose sync runs by itself, reaches the server through `reach()`, and whose wall
- * clock reads `clock.now`.
- */
 async function phone(reach: () => Fetch, clock = { now: 1_000_000 }): Promise<SyncingStore> {
 	const store = await world.device({
 		fetch: (input, init) => reach()(input, init),
@@ -108,7 +101,6 @@ describe('the sync status', () => {
 		await device.sync();
 		const status = watch(device.status);
 
-		// Over the 64 KB the server takes for one value: it refuses the whole batch.
 		await device.write('note', newId(), { text: 'x'.repeat(65 * 1024) });
 		await device.write('note', newId(), { text: 'a good change in the same batch' });
 		await device.sync();

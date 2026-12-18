@@ -72,7 +72,6 @@ done
 
 [ -n "$SSH_HOST" ] || die "--ssh is required (see --help)"
 
-# need NAME "question" [secret]: ask for NAME if it is not set.
 need() {
 	local name=$1 question=$2 secret=${3:-} value=""
 	if [ -n "${!name:-}" ]; then return; fi
@@ -98,7 +97,6 @@ require_tools() {
 	done
 }
 
-# remote ARG...: run a command on the server. Each argument is quoted for the remote shell.
 remote() {
 	local cmd
 	cmd=$(printf '%q ' "$@")
@@ -106,7 +104,6 @@ remote() {
 	ssh "$SSH_HOST" "$cmd"
 }
 
-# rclone with the R2 credentials in the environment, not in the arguments.
 r2() {
 	RCLONE_S3_PROVIDER=Cloudflare \
 		RCLONE_S3_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID \
@@ -123,13 +120,11 @@ else
 	[ -n "$LOCAL_FILE" ] || require_tools rclone
 fi
 
-# 1. The private key.
 need KEY_FILE "Path to the age private key (fitally-backup.key)"
 if [ "$DRY_RUN" = 0 ]; then
 	[ -r "$KEY_FILE" ] || die "cannot read the key file $KEY_FILE"
 fi
 
-# 2. The database container, and a check that it is empty.
 if [ -z "$CONTAINER" ]; then
 	if [ "$DRY_RUN" = 1 ]; then
 		act "find the container of $SERVICE: ssh $SSH_HOST docker ps --filter name=$SERVICE"
@@ -152,7 +147,6 @@ else
 	log "The database is empty."
 fi
 
-# 3. Get the backup.
 work=""
 cleanup() { [ -z "$work" ] || rm -rf "$work"; }
 trap cleanup EXIT
@@ -175,7 +169,6 @@ else
 			act "find the newest backup in $R2_BUCKET/postgres/"
 			BACKUP="<newest backup>"
 		else
-			# The names hold the UTC time, so the last name in order is the newest.
 			BACKUP=$(r2 lsf --files-only ":s3:$R2_BUCKET/postgres/" | grep '\.dump\.age$' | sort | tail -n 1 || true)
 			[ -n "$BACKUP" ] || die "there are no backups in $R2_BUCKET/postgres/"
 		fi
@@ -185,14 +178,12 @@ else
 	[ "$DRY_RUN" = 1 ] || r2 copyto ":s3:$R2_BUCKET/postgres/$BACKUP" "$encrypted"
 fi
 
-# 4. Decrypt it into the private folder.
 act "decrypt the backup with $KEY_FILE"
 dump="$work/fitally.dump"
 if [ "$DRY_RUN" = 0 ]; then
 	age --decrypt --identity "$KEY_FILE" --output "$dump" "$encrypted"
 fi
 
-# 5. Check the dump, then load it.
 act "check the dump with pg_restore --list in $CONTAINER"
 if [ "$DRY_RUN" = 0 ]; then
 	remote docker exec -i "$CONTAINER" pg_restore --list <"$dump" >/dev/null ||
@@ -206,10 +197,6 @@ if [ "$DRY_RUN" = 0 ]; then
 		die "pg_restore stopped. Delete $SERVICE in Dokploy, make it again, and run this script again."
 fi
 
-# 6. Raise the restore number. The server sends it with every sync, so each Device sees
-# that the server went back in time: it sends all its changes again and pulls from the
-# start. Changes made after the backup come back that way. Nothing is deleted.
-# A database that never synced may have no sync_meta row yet: then the number becomes 1.
 RESTORE_NUMBER_SQL="INSERT INTO sync_meta (restore_number) VALUES (1) ON CONFLICT (id) DO UPDATE SET restore_number = sync_meta.restore_number + 1 RETURNING restore_number"
 act "raise the restore number"
 if [ "$DRY_RUN" = 0 ]; then

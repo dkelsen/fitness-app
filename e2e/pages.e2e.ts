@@ -34,7 +34,6 @@ test('/exercises shows how many Exercises there are and All Exercises', async ({
 	await expect(main.getByRole('link', { name: /^All Exercises/ })).toBeVisible();
 });
 
-// An empty state is its title only: the UI explains itself, so no how-to text.
 const emptyCards = [
 	{ path: '/programs', title: 'No Programs yet', text: 'A Program is your plan' },
 	{ path: '/history', title: 'No Workout Sessions yet', text: 'lands here' }
@@ -55,7 +54,6 @@ test('Settings shows the version and build date', async ({ page }) => {
 
 	const about = page.getByRole('region', { name: 'About' });
 	await expect(about.getByText('Version', { exact: true })).toBeVisible();
-	// The webServer builds with APP_VERSION and APP_BUILD_DATE (see playwright.config.ts).
 	await expect(about.getByText('e2e1234', { exact: true })).toBeVisible();
 	await expect(about.getByText('BUILT 9 DEC 2026', { exact: true })).toBeVisible();
 });

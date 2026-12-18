@@ -1,17 +1,11 @@
-// A row in an Exercise list: its one item action (Delete here, as nothing refers to an
-// Exercise yet) is behind a right-to-left swipe and in the row's ⋮ menu. A full swipe
-// deletes at once, with Undo. Signed out, so each test has only its own Exercises.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
 const snackbar = (page: Page) => page.getByRole('status');
 const link = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
-/** The swipeable row around the link to `name`. */
 const row = (page: Page, name: string) => page.locator('.exrow', { has: link(page, name) });
-/** The part of the row that moves. */
 const front = (page: Page, name: string) => row(page, name).locator('.front');
 
-/** Adds an Exercise, then opens "Added by you", where it is the only row. */
 async function addAndList(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
@@ -26,11 +20,9 @@ async function addAndList(page: Page, name: string) {
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goto('/exercises/added');
 	await expect(link(page, name)).toBeVisible();
-	// The row's actions appear once the Exercises are read.
 	await expect(row(page, name).getByRole('button', { name: /^More actions/ })).toBeVisible();
 }
 
-/** Drags from the right part of `target` by (dx, dy) px in small steps, then lets go. */
 async function drag(page: Page, target: Locator, dx: number, dy = 0) {
 	const box = (await target.boundingBox())!;
 	const x = box.x + box.width - 100;
@@ -86,10 +78,8 @@ test('past the full-swipe point the action area fills with the danger color', as
 	await page.mouse.move(x - 70, y, { steps: 8 });
 	const faint = await behind.evaluate((element) => getComputedStyle(element).backgroundColor);
 	await page.mouse.move(x - box.width * 0.75, y, { steps: 8 });
-	// The `danger` token, full.
 	await expect(behind).toHaveCSS('background-color', 'rgb(255, 93, 93)');
 	expect(faint).not.toBe('rgb(255, 93, 93)');
-	// Back short of the point, the swipe stops short of a delete.
 	await page.mouse.move(x - 70, y, { steps: 8 });
 	await page.mouse.up();
 	await expect(snackbar(page)).toHaveCount(0);

@@ -1,5 +1,3 @@
-// The route as the app wires it: settings from the environment, one database for sign-in
-// and the change log. The sync rules themselves are tested in src/lib/server/sync/.
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -21,7 +19,6 @@ vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_SECRET: 'test-client-secret',
 	BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
 	GOOGLE_FAKE_URL: undefined,
-	// As on staging: Devices may start fresh after a new change log ID.
 	SYNC_FRESH_START: '1'
 }));
 

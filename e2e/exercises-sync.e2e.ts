@@ -1,12 +1,7 @@
-// Exercises sync between two Devices (two browser contexts), signed in as the Owner. They
-// took over this job from the Sync check page, which is gone. All tests share one
-// database, and the other browser runs at the same time, so each test uses names that
-// only it writes.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { addFromSearch, searchFor } from './search.js';
 
-/** The next sync of `page` that the server accepts and that sends `text`. */
 const syncSending = (page: Page, text: string) =>
 	page.waitForResponse(
 		(response) =>
@@ -20,7 +15,6 @@ async function signInAndWait(page: Page) {
 	await expect(page.getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 }
 
-/** Adds the Exercise `name` from the Exercises page, with "Side delts" as its primary Muscle. */
 async function addExercise(page: Page, name: string) {
 	await page.goto('/exercises');
 	await searchFor(page, name);
@@ -35,7 +29,6 @@ async function addExercise(page: Page, name: string) {
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
-/** The row of the Exercise `name` in All Exercises. */
 const row = (page: Page, name: string) =>
 	page.getByRole('region', { name: name[0] }).getByRole('link', { name });
 
@@ -50,7 +43,6 @@ test('an Exercise added on one Device shows on the other', async ({ browser }, t
 		await expect(b.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
 		await expect(row(b, name)).toHaveCount(0);
 
-		// A adds the Exercise; B gets it on its next launch.
 		const sent = syncSending(a, name);
 		await addExercise(a, name);
 		await sent;
@@ -73,7 +65,6 @@ test('the old Sync check URL shows not found', async ({ page }) => {
 });
 
 test('the old Sync check endpoint is gone', async ({ request }) => {
-	// An unknown URL gets the app, which shows "Nothing here": no JSON answer any more.
 	const response = await request.get('/api/sync-check');
 
 	expect(response.headers()['content-type']).not.toContain('application/json');

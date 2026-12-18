@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Nightly database backup. Dumps Postgres, encrypts the dump for an age public
-# key, and uploads it to an EU-jurisdiction Cloudflare R2 bucket.
-# The server holds only the public key, so it cannot decrypt the backups.
-# An R2 lifecycle rule deletes backups after 30 days.
-# Dokploy's built-in backups are not used: their encryption key stays on the
-# server, so anyone who gets into the server could read them.
 set -euo pipefail
 
 for name in DATABASE_URL AGE_RECIPIENT R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
@@ -25,8 +19,6 @@ object="postgres/fitally-$ts.dump.age"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The custom format is already compressed. Encrypt into a file first, so a
-# failed dump never leaves a partial backup in the bucket.
 pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" |
 	age --encrypt --recipient "$AGE_RECIPIENT" --output "$work/backup.age"
 

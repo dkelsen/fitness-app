@@ -6,7 +6,6 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const destination = (page: Page, name: string) =>
 	nav(page).getByRole('button', { name: new RegExp(`^${name}`) });
 
-/** Taps `name` in the navigation bar and waits for its page. */
 async function pick(page: Page, name: string) {
 	await destination(page, name).click();
 	await expect(destination(page, name)).toHaveAttribute('aria-current', 'page');
@@ -120,7 +119,6 @@ test('tapping the current destination again scrolls its page to the top', async 
 	const scroller = page.locator('#page-scroll');
 	await page.goto('/');
 	await pick(page, 'History');
-	// Make the page tall enough to scroll.
 	await page.evaluate(() => {
 		const filler = document.createElement('div');
 		filler.style.height = '3000px';
@@ -134,9 +132,7 @@ test('tapping the current destination again scrolls its page to the top', async 
 	await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
-/** Goes one level deeper inside Programs, to a page that exists only in tests. */
 async function goDeepInPrograms(page: Page) {
-	// No real page links deeper yet, so add a link and follow it as a user would.
 	await page.evaluate(() => {
 		const link = document.createElement('a');
 		link.href = '/programs/test-deep';
@@ -186,7 +182,6 @@ test('opened at a sub-page, the climb from Home plays no page motion, so the pag
 }) => {
 	await page.goto('/exercises/all');
 	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
-	// The climb (Home → Exercises → All Exercises) ran no view transition.
 	const seen = await page.evaluate(
 		() =>
 			new Promise<string[]>((resolve) => {

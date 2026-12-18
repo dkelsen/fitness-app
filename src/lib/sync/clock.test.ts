@@ -91,7 +91,6 @@ describe('the clock', () => {
 	});
 });
 
-// Wall times from 1970 to about year 5138, so a clock stays 15 digits wide.
 const anyWall = fc.integer({ min: 0, max: 99_999_999_999_999 });
 const anyCounter = fc.integer({ min: 0, max: 0xffff });
 const anyDevice = fc.constantFrom(PHONE, LAPTOP, '0193b3a0-0000-7000-8000-00000000000a');
@@ -99,7 +98,6 @@ const anyClock = fc
 	.tuple(anyWall, anyCounter, anyDevice)
 	.map(([wall, counter, deviceId]) => formatClock(wall, counter, deviceId));
 
-/** -1, 0 or 1: the order of the clocks' parts, compared as numbers, then by device id. */
 function partOrder(a: [number, number, string], b: [number, number, string]): number {
 	for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
 	return 0;
@@ -146,7 +144,6 @@ describe('clock properties', () => {
 	});
 
 	it('makes strictly later clocks on a Device whose wall time jumps ahead, falls behind or stands still', () => {
-		// Each step moves the wall time: a jump ahead, back, or no move at all.
 		const steps = fc.array(
 			fc.oneof(fc.constant(0), fc.integer({ min: -86_400_000, max: 86_400_000 })),
 			{ minLength: 1, maxLength: 200 }

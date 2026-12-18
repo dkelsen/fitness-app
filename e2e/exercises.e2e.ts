@@ -1,11 +1,7 @@
-// The Exercises page: add an Exercise from search and the FAB, the add dialog's
-// checks, the All Exercises list and the Exercise page. Signed out, so each test has only
-// the Exercises of its own browser context; names are unique per test anyway.
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
-/** The sheet of Muscles that opens on top of the dialog. */
 const muscles = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
 
 async function openExercises(page: Page) {
@@ -14,7 +10,6 @@ async function openExercises(page: Page) {
 	await expect(page.getByText(/^\d+ Exercises?$/)).toBeVisible();
 }
 
-/** Types `name` in search, taps "Add “…”" and picks `primary` in the Muscle sheet. */
 async function startAdding(page: Page, name: string, primary = 'Side delts') {
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();
@@ -24,7 +19,6 @@ async function startAdding(page: Page, name: string, primary = 'Side delts') {
 		.getByRole('button', { name: /^Primary muscle/ })
 		.click();
 	await muscles(page).getByRole('radio', { name: primary, exact: true }).click();
-	// One pick closes the sheet.
 	await expect(muscles(page)).toBeHidden();
 }
 
@@ -39,7 +33,6 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
 	await muscles(page).getByRole('checkbox', { name: 'Traps', exact: true }).click();
-	// The Muscle sheet has no Done: Back closes it and keeps the picks.
 	await expect(muscles(page).getByRole('button', { name: 'Done' })).toHaveCount(0);
 	await page.goBack();
 	await expect(muscles(page)).toBeHidden();
@@ -54,7 +47,6 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await expect(main.getByText('Traps', { exact: true })).toBeVisible();
 	await expect(main.getByText('Weight × reps', { exact: true })).toBeVisible();
 
-	// Back leaves the Exercise page for the Exercises page, not the dialog.
 	await page.goBack();
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(sheet(page)).toBeHidden();
@@ -71,7 +63,6 @@ test('All Exercises lists a new Timed Exercise under its first letter with its M
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await expect(page.getByText('Core', { exact: true })).toBeVisible();
 	await expect(page.getByText('Seconds held', { exact: true })).toBeVisible();
-	// No "timed" tag next to the name: the Logged as line says it.
 	await expect(page.getByText(/timed/i)).toHaveCount(0);
 
 	await page.goBack();
@@ -105,7 +96,6 @@ test('the add dialog needs a primary Muscle: Save stays enabled and says what is
 		.click();
 	await muscles(page).getByRole('radio', { name: 'Quads', exact: true }).click();
 	await expect(sheet(page).getByRole('alert')).toHaveCount(0);
-	// The primary Muscle can't also be secondary.
 	await sheet(page)
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
@@ -137,12 +127,10 @@ test('a name another Exercise has blocks the add sheet, ignoring case and spaces
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goBack();
 
-	// The same name offers no add row.
 	await searchFor(page, name.toUpperCase());
 	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
 	await expect(addFromSearch(page)).toHaveCount(0);
 
-	// A longer name offers it; renaming it in the sheet to the same name blocks saving.
 	await startAdding(page, `${name} Fly`, 'Chest');
 	await sheet(page)
 		.getByRole('textbox', { name: 'Name' })
@@ -161,7 +149,6 @@ test('a Muscle Group page lists an added Exercise under its primary Muscle', asy
 	for (const group of ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core']) {
 		await expect(main.getByRole('link', { name: new RegExp(`^${group} \\d+$`) })).toBeVisible();
 	}
-	// A fresh Device has added nothing yet.
 	await expect(main.getByRole('link', { name: /^Added by you/ })).toHaveCount(0);
 
 	await startAdding(page, name, 'Side delts');
@@ -176,12 +163,10 @@ test('a Muscle Group page lists an added Exercise under its primary Muscle', asy
 	const sideDelts = page.getByRole('region', { name: 'Side delts' });
 	await expect(sideDelts.getByText(/^Side delts · \d+$/)).toBeVisible();
 	const row = sideDelts.getByRole('link', { name });
-	// The heading names the Muscle, so the row doesn't.
 	await expect(row).not.toContainText('Side delts');
 	await row.click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
-	// Back to the Muscle Group page, then to the index.
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Shoulders' })).toBeVisible();
 	await page.goBack();
@@ -232,7 +217,6 @@ test('"Already have it?" shows close matches while adding, and saving still work
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goBack();
 
-	// A close match opens its page.
 	await searchFor(page, name.slice(0, -2));
 	await addFromSearch(page).click();
 	const already = sheet(page).getByRole('region', { name: 'Already have it?' });
@@ -242,7 +226,6 @@ test('"Already have it?" shows close matches while adding, and saving still work
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goBack();
 
-	// It only warns: a longer name with the same words still saves.
 	await startAdding(page, name.slice(0, -2), 'Chest');
 	await expect(already.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
 	await sheet(page).getByRole('textbox', { name: 'Name' }).fill(longer);

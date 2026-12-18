@@ -1,5 +1,3 @@
-// The Device database on its own: merging changes into the record tables, and building
-// them again from the log. Every order of the same changes must give the same records.
 import fc from 'fast-check';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
@@ -28,7 +26,6 @@ async function openDb(): Promise<DeviceDb> {
 	return db;
 }
 
-/** The record tables and the clock of `db`, to compare two Devices. */
 async function contents(db: DeviceDb) {
 	return {
 		notes: await db.records('note').toArray(),
@@ -36,8 +33,6 @@ async function contents(db: DeviceDb) {
 	};
 }
 
-// Changes of two notes, often on the same field and the same ms. Some are of a field or a
-// record type this Device doesn't register: they must stay out of the record tables.
 const anyChanges = fc
 	.uniqueArray(
 		fc.record({
@@ -59,7 +54,6 @@ const anyChanges = fc
 		}))
 	);
 
-/** Changes, and the same changes again in batches of another order, with some sent twice. */
 const changesAndDeliveries = anyChanges.chain((changes) =>
 	fc.tuple(
 		fc.constant(changes),
@@ -109,7 +103,6 @@ describe('the Device database', () => {
 							oneByOne.applyChanges([change])
 						);
 					}
-					// Records the log doesn't hold must go: a rebuild starts from the log alone.
 					await rebuilt.transaction('rw', rebuilt.tables, async () => {
 						await rebuilt.applyChanges([
 							{

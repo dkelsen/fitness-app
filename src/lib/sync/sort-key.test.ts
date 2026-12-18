@@ -1,9 +1,7 @@
-// The sort key of a child record: a key between two others, so a list can be stored as records.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { keyBetween } from './sort-key.js';
 
-/** Builds a list by inserting at `places`, and returns its keys in list order. */
 function insertAll(places: number[]): string[] {
 	const keys: string[] = [];
 	for (const place of places) {
@@ -37,7 +35,6 @@ describe('the sort key', () => {
 	});
 
 	it('keeps making keys before the first item and after the last', () => {
-		// 200 items added at the start, then 200 at the end (place i is the end of i items).
 		const atStart = Array<number>(200).fill(0);
 		const atEnd = Array.from({ length: 200 }, (_, i) => 200 + i);
 		const keys = insertAll([...atStart, ...atEnd]);

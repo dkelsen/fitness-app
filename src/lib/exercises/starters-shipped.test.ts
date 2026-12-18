@@ -1,7 +1,3 @@
-// The starter Exercises are frozen once shipped (ADR 0001, "Starting records"):
-// starters.shipped.jsonl keeps one line per shipped starter, and only ever grows
-// (scripts/check-starters-frozen.sh fails a PR that changes or removes a line).
-// These tests keep starters.ts and that file the same.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

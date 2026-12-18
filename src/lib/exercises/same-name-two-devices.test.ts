@@ -1,5 +1,3 @@
-// The same Exercise name added offline on two Devices, through the Exercise module, with one
-// server between them: both are kept, and the later one shows as "Name (2)" on both.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
 import {
@@ -23,7 +21,6 @@ afterAll(async () => {
 const PHONE_TIME = 1_900_000_000_000;
 const LAPTOP_TIME = PHONE_TIME + 5_000;
 
-/** A Device whose wall clock is fixed at `time`, with the app's safety rule of Exercises. */
 async function device(time: number) {
 	const store = await world.device({
 		now: () => time,
@@ -32,10 +29,6 @@ async function device(time: number) {
 	return { store, exercises: exerciseLibrary(store) };
 }
 
-/**
- * A phone and a laptop that each add `name` offline. The laptop's clock is 5 s ahead, so
- * its Exercise is the later one, though the phone added its own last.
- */
 async function sameNameOnBoth(name: string) {
 	const phone = await device(PHONE_TIME);
 	const laptop = await device(LAPTOP_TIME);
@@ -52,7 +45,6 @@ async function sameNameOnBoth(name: string) {
 	return { phone, laptop, earlier: onPhone.id, later: onLaptop.id, draft, syncAll };
 }
 
-/** The names each Device shows for `ids`, in that order. */
 async function namesOn(
 	devices: { exercises: ReturnType<typeof exerciseLibrary> }[],
 	ids: string[]
@@ -65,7 +57,6 @@ async function namesOn(
 	);
 }
 
-// Each test adds its own name, since the server's log is shared by the whole file.
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`;
 
 describe('the same name added offline on two Devices', () => {

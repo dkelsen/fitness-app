@@ -1,7 +1,3 @@
-// Material 3 search and FAB on the Exercises pages (#67): the search bar at the top opens
-// search full screen; Back, ← and Esc close it; Back from a result's page opens it again
-// with the same text. The FAB adds an Exercise; with no results, "Add “…”" adds the typed
-// name. Signed out, so each test has only its own Exercises.
 import { expect, test } from '@playwright/test';
 import {
 	addFab,
@@ -50,7 +46,6 @@ test('typing shows results, ✕ clears the text, and Back closes search', async 
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(searchBar(page)).toBeFocused();
 
-	// Opened again, search starts empty.
 	await searchBar(page).click();
 	await expect(searchField(page)).toHaveValue('');
 	await page.keyboard.press('Escape');
@@ -82,7 +77,6 @@ test('Back from a result returns to search with the same text, then to the page'
 	await expect(
 		searchView(page).getByRole('link', { name: /^Dumbbell Incline Bench Press/ })
 	).toBeVisible();
-	// Back with results showing keeps the keyboard down.
 	await expect(searchField(page)).not.toBeFocused();
 
 	await page.goBack();
@@ -102,12 +96,10 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	const size = page.viewportSize()!;
 	expect(fab!.x + fab!.width).toBeGreaterThan(size.width - 24);
 	expect(fab!.y + fab!.height).toBeLessThanOrEqual(nav!.y);
-	// The 56px FAB (an App rule: the Owner chose it over M3's 80px medium FAB).
 	expect(fab!.width).toBe(56);
 	expect(fab!.height).toBe(56);
 	await expect(addFab(page)).toHaveAccessibleName('Add Exercise');
 
-	// Its tooltip shows the label on hover and on keyboard focus.
 	const tip = page.getByTestId('fab-tooltip');
 	await expect(tip).toHaveCount(0);
 	await addFab(page).hover();
@@ -120,10 +112,8 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	await expect(addFab(page)).toBeFocused();
 	await expect(tip).toBeVisible();
 
-	// It stays in place on scroll.
 	await page.locator('#page-scroll').evaluate((element) => element.scrollBy(0, 600));
 	expect(await addFab(page).boundingBox()).toEqual(fab);
-	// The app bar fills with the surface container colour, which stands out from the page.
 	await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgb(27, 29, 34)');
 
 	await addFab(page).click();
@@ -140,13 +130,11 @@ test('with no results, "Add “…”" opens the add dialog with the name filled
 	const name = `Zottman Twist ${crypto.randomUUID().slice(0, 6)}`;
 	await page.goto('/exercises');
 	await searchFor(page, name);
-	// One no-results message, read out as a status: no "Nothing found" line as well.
 	await expect(searchView(page).getByRole('status')).toContainText(`No Exercise matches “${name}”`);
 	await expect(searchView(page).getByText('Nothing found')).toHaveCount(0);
 
 	await addFromSearch(page, name).click();
 	await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
-	// Back closes the dialog first, then search.
 	await page.goBack();
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(searchField(page)).toHaveValue(name);
@@ -171,7 +159,6 @@ test('Exercises in the navigation bar from a result lands on the page, not on se
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(searchBar(page)).toBeVisible();
 	await expect(searchView(page)).toHaveCount(0);
-	// The text is gone from the entry: Back from Home and forward again shows no search.
 	await page.reload();
 	await expect(searchView(page)).toHaveCount(0);
 });

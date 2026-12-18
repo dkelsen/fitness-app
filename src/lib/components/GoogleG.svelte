@@ -1,4 +1,3 @@
-<!-- Google's "G" mark on a white disc, for the sign-in button. Decorative. -->
 <span class="g" aria-hidden="true">
 	<svg viewBox="0 0 48 48" width="12" height="12">
 		<path

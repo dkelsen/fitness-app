@@ -1,4 +1,3 @@
-<!-- A titled group of Settings rows. It is a region named by its title. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 

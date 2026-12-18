@@ -1,10 +1,3 @@
-<!--
-	The snackbar (#lib/snackbar/snackbar.svelte.js): a message just above the navigation bar
-	and above the page's FAB (an element with `data-fab`), so it covers neither. Only the
-	snackbar moves: the FAB stays where it is and does not animate (snackbar.md rule 11).
-	It has its action and a ✕; a swipe sideways or Esc also closes it.
-	Screen readers hear it politely; focus stays where it is.
--->
 <script lang="ts">
 	import { page } from '$app/state';
 	import {
@@ -14,12 +7,10 @@
 	} from '#lib/snackbar/snackbar.svelte.js';
 
 	const message = $derived(currentSnackbar());
-	/** The FAB's height and its 16px gap, when the page has one. */
 	let fab = $state(0);
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
 
-	// The page's FAB can change with the page.
 	$effect(() => {
 		void page.url.pathname;
 		void message;
@@ -125,7 +116,6 @@
 			opacity: 0;
 		}
 	}
-	/* Reduced motion: a short fade, no expand (motion-and-transitions.md rule 7). */
 	@media (prefers-reduced-motion: reduce) {
 		.snackbar {
 			animation: fade var(--motion-reduced-duration) linear;

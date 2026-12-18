@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Fail when a commit on this branch credits an AI agent.
-#
-#   scripts/check-commit-trailers.sh [base]     base defaults to origin/main
-#
-# The conventional-git skill forbids AI attribution in commits: a Co-authored-by
-# trailer for Claude or any anthropic.com address, or the "Generated with
-# [Claude Code]" line. Claude Code adds them unless .claude/settings.json turns
-# them off, and a squash merge copies them onto main. Only the commits since the
-# merge base count, so old commits on main never fail a PR.
 set -euo pipefail
 
 base="${1:-origin/main}"

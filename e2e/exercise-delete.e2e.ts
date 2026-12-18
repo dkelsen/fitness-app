@@ -1,7 +1,3 @@
-// Deleting an Exercise from the Delete icon in its page's top app bar (no ⋮ there: the bar
-// has room for Edit and Delete). Nothing refers to an Exercise yet, so every Exercise page
-// offers Delete. Delete happens at once, with Undo in a snackbar. Signed out,
-// so each test has only the Exercises of its own browser context.
 import { expect, test, type Page } from '@playwright/test';
 import { addFab, addFromSearch, closeSearch, searchFor } from './search.js';
 
@@ -11,7 +7,6 @@ const del = (page: Page) =>
 const menu = (page: Page) => page.getByRole('menu');
 const snackbar = (page: Page) => page.getByRole('status');
 
-/** Adds an Exercise from the Exercises page and lands on its page. */
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
@@ -31,14 +26,11 @@ test('deletes an Exercise at once from the bar: it shows nowhere and its name is
 }) => {
 	const name = `Pendulum Squat ${crypto.randomUUID().slice(0, 6)}`;
 	await addExercise(page, name);
-	// Delete is an icon in the top app bar, not in a ⋮ menu. Nothing refers to it, so the bar
-	// has Delete only: no Archive, not even disabled.
 	await expect(more(page)).toHaveCount(0);
 	await expect(page.getByRole('main').getByRole('button', { name: 'Archive' })).toHaveCount(0);
 
 	await del(page).click();
 
-	// No confirm: back on the Exercises page, where nothing shows it any more.
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(snackbar(page)).toContainText(`${name} deleted`);
 	await expect(page.getByRole('link', { name: /^Added by you/ })).toHaveCount(0);
@@ -60,7 +52,6 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	await del(page).click();
 	await expect(page).toHaveURL(/\/exercises$/);
 
-	// The snackbar stays until the Owner acts, above the FAB, clear of the bar.
 	await page.waitForTimeout(4500);
 	await expect(snackbar(page)).toBeVisible();
 	const bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
@@ -68,7 +59,6 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	const box = await snackbar(page).boundingBox();
 	expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
 	expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
-	// The FAB does not move with the snackbar (snackbar.md rule 11).
 	expect(await addFab(page).evaluate((fab) => fab.getAnimations().length)).toBe(0);
 	await snackbar(page).getByRole('button', { name: 'Undo' }).click();
 
@@ -83,7 +73,6 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async ({ page }) => {
 	const name = `Box Squat ${crypto.randomUUID().slice(0, 6)}`;
 	await addExercise(page, name);
-	// Rows in a list keep their ⋮ menu, the M3 alternative to the swipe.
 	await page.goto('/exercises/added');
 
 	await more(page).click();

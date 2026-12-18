@@ -1,4 +1,3 @@
-// The store on one Device, without a server: registering record types and writing.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { openStore, type RecordType } from './store.js';
@@ -124,7 +123,6 @@ describe('the store', () => {
 	});
 
 	it('lets each later write win while the wall clock jumps ahead, goes back and stands still', async () => {
-		// A clock set ahead and then fixed, the same ms twice, and a clock reset to 1970.
 		const times = [
 			1_800_000_000_000, 1_900_000_000_000, 1_800_000_000_000, 1_800_000_000_000, 0,
 			1_900_000_000_000, 1_900_000_000_001

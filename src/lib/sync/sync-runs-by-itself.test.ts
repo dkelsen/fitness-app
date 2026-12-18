@@ -1,5 +1,3 @@
-// Two Devices and one server: what sync does by itself when the Owner is signed out, the
-// Auth Session expired, the account is not allowed, or the server can't be reached.
 import { get } from 'svelte/store';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeTimers } from '../testing/fake-timers.js';
@@ -25,15 +23,10 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-/** The note with `id` as the Device shows it, or undefined. */
 async function noteOn(device: Store, id: string) {
 	return (await device.read('note')).find((record) => record.id === id);
 }
 
-/**
- * A Device whose sync runs by itself and reaches the server through `reach()`, so a test
- * can change how it gets there.
- */
 async function phone(
 	reach: () => Fetch,
 	signedIn: () => boolean = () => true

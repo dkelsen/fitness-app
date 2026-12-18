@@ -5,13 +5,6 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sandbox, type Sandbox } from './test-sandbox';
 
-// Runs scripts/deploy-staging.sh with fake `curl` and `gh` first on PATH. Each fake
-// logs its calls to the file `calls`. The fake `curl` plays Dokploy and the staging
-// app: /api/health answers with the next line of the response `health` each time,
-// and keeps the last line when the file runs out. The fake `gh pr list` prints the
-// response `labelled`: the open PRs that have the label deploy-staging. The fake
-// `gh pr view N` prints the response `labels.N`: the labels that PR N has now.
-
 const script = resolve(import.meta.dirname, 'deploy-staging.sh');
 const run = promisify(execFile);
 
@@ -100,8 +93,6 @@ case "$1 $2" in
   "pr view") cat "${responses}/labels.$3";;
 esac`
 	);
-	// The fake `git ls-remote` prints the next line of the response `heads` each time (the
-	// last commit of the branch on GitHub), and keeps the last line.
 	await box.fake(
 		'git',
 		`echo "git $*" >> "${dir}/calls"
@@ -130,7 +121,6 @@ describe('deploy-staging.sh', () => {
 			'curl POST https://dokploy.example.com/api/application.update {"applicationId":"stg1","branch":"feat/12-sync"}',
 			'curl POST https://dokploy.example.com/api/application.deploy {"applicationId":"stg1","title":"feat/12-sync 0123456"}'
 		]);
-		// It checks the health of the staging app until the short SHA shows.
 		const checks = result.calls.filter((c) => c.includes('staging.fit.example.com/api/health'));
 		expect(checks).toHaveLength(2);
 		expect(result.githubOutput).toContain('url=https://staging.fit.example.com\n');
@@ -155,7 +145,6 @@ describe('deploy-staging.sh', () => {
 		expect(comments).toEqual([
 			'gh pr comment 7 --repo owner/repo --body Deployed 0123456 to https://staging.fit.example.com'
 		]);
-		// The comment comes after the app runs the new SHA.
 		expect(result.calls.at(-1)).toBe(comments[0]);
 	});
 
@@ -175,14 +164,12 @@ describe('deploy-staging.sh', () => {
 			'gh pr comment 5 --repo owner/repo --body Replaced on staging by #7.',
 			'gh pr comment 7 --repo owner/repo --body Deployed 0123456 to https://staging.fit.example.com'
 		]);
-		// The old PR loses the label before the deploy, so its next push does not deploy.
 		const deployCall = result.calls.findIndex((c) => c.includes('application.deploy'));
 		const removeCall = result.calls.findIndex((c) => c.includes('--remove-label'));
 		expect(removeCall).toBeLessThan(deployCall);
 	});
 
 	it('stops with success and changes nothing when the PR no longer has the label', async () => {
-		// A later run labelled PR 5 and took the label from PR 7 while this run waited.
 		await labelled([{ number: 5, headRefName: 'feat/5-new' }]);
 		await box.respond('labels.7', { labels: [{ name: 'bug' }] });
 		const result = await deploy({ BRANCH: 'feat/12-sync', PR: '7' });
@@ -276,7 +263,6 @@ esac`
 		expect(result.code).toBe(0);
 		expect(result.output).toContain('superseded by fedcba9');
 		expect(result.calls.join('\n')).toContain('application.deploy');
-		// The run for the newer commit comments when that commit runs.
 		expect(result.calls.join('\n')).not.toContain('gh pr comment 7');
 		expect(result.calls.filter((c) => c.includes('/api/health')).length).toBeLessThan(10);
 	});

@@ -1,5 +1,3 @@
-// Sync runs by itself in the real app. What each trigger does is in the unit tests
-// (src/lib/sync/auto-sync.test.ts); here we check the app starts it at all.
 import { expect, test, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 

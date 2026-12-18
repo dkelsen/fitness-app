@@ -1,4 +1,3 @@
-// The fixed list of Muscle Groups and Muscles (#51). Records store a Muscle's key.
 import { describe, expect, it } from 'vitest';
 import {
 	MUSCLE_GROUPS,

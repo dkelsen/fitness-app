@@ -1,7 +1,3 @@
-<!--
-	A standard icon button: a 24px icon in a 48 × 48 target, named by `label` for screen
-	readers. Use it for the top app bar's leading ← and its trailing actions (TopAppBar).
--->
 <script lang="ts">
 	import type { Icon as IconPath } from '#lib/navigation/destinations.js';
 	import Icon from './Icon.svelte';
@@ -11,7 +7,6 @@
 		icon,
 		onclick
 	}: {
-		/** What the button does ("Back", "Edit"). */
 		label: string;
 		icon: IconPath;
 		onclick: () => void;

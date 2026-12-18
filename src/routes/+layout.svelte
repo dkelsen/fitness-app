@@ -12,10 +12,6 @@
 
 	let { children }: LayoutProps = $props();
 
-	// Each page change moves as M3 says: a fade through between destinations, a slide
-	// deeper or back (transition.ts). Opening the app at a sub-page climbs to it from Home
-	// (navigation.ts): the owner did not move, so that climb plays no motion and the page
-	// takes taps at once.
 	let climbing = true;
 	onNavigate((navigation) => (climbing ? undefined : transitionPage(navigation)));
 
@@ -30,7 +26,6 @@
 <svelte:head>
 	<title>FitAlly</title>
 	<link rel="icon" href={favicon} />
-	<!-- The version this window runs, which can be older than the server's after a deploy. -->
 	<meta name="version" content={version} />
 </svelte:head>
 

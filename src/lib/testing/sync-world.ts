@@ -1,11 +1,3 @@
-// Tests only. Devices and one server in one process: each Device is a real store on its
-// own in-memory IndexedDB (fake-indexeddb), and the server is the real /api/sync handler
-// on PGlite with a real Better Auth sign-in through the fake Google. The Devices reach
-// the server through an injected `fetch`, with no network.
-//
-// Use one world per test file (`beforeAll`, since PGlite takes a while to start) and new
-// Devices in each test. The change log is shared by all tests of a file, so give each test
-// its own record ids and don't count every record.
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import {
@@ -21,8 +13,6 @@ import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
 import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
 import { RESTORE_NUMBER_SQL } from './restore-number.js';
 
-// Each Device gets its own IndexedDB below. Dexie's live queries also need a global one,
-// or they never run: Node has none, a browser always has one.
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
@@ -32,74 +22,38 @@ export const OWNER_EMAIL = 'owner@example.com';
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface DeviceOptions {
-	/** The record types the Device registers. Defaults to the world's. */
 	recordTypes?: RecordType[];
-	/** How the Device reaches the server. Defaults to the Owner, signed in. */
 	fetch?: Fetch;
-	/** The Device's wall clock, in ms. Defaults to the real one. */
 	now?: StoreOptions['now'];
-	/** The app version the Device runs. Defaults to the store's. */
 	appVersion?: StoreOptions['appVersion'];
-	/** The Dexie schema version. Defaults to the store's. */
 	schemaVersion?: StoreOptions['schemaVersion'];
-	/** The safety rules of the Device. Defaults to the world's. */
 	safetyRules?: StoreOptions['safetyRules'];
 }
 
 export interface SyncWorld {
-	/** A new Device with an empty store. */
 	device(options?: DeviceOptions): Promise<Store>;
-	/**
-	 * The same Device after an app update: closes `device` and opens its IndexedDB again
-	 * with `options` (for example more record types and a new app version).
-	 */
 	update(device: Store, options?: DeviceOptions): Promise<Store>;
-	/** Signs `email` in and returns the cookie header of its Auth Session. */
 	signIn(email: string): Promise<string>;
-	/**
-	 * A `fetch` that sends requests to the sync handler with `cookie`.
-	 * `allowedEmail` sets ALLOWED_EMAIL for these requests (default: the Owner's).
-	 */
 	fetchAs(cookie: string, options?: { allowedEmail?: string }): Fetch;
-	/** Notes where the server's change log is now, like a nightly backup. */
 	backup(): Promise<Backup>;
-	/**
-	 * Puts the server back to `backup`, like scripts/restore.sh: the changes that came
-	 * later are gone, the next `seq` is the one after the backup's, and the restore number
-	 * goes up by one (with the script's own SQL).
-	 */
 	restore(backup: Backup): Promise<void>;
-	/**
-	 * Starts the server's log again, empty, like a staging reset: no changes, `seq`s from 1,
-	 * and a new change log ID (the handler makes the sync meta row again).
-	 */
 	resetLog(): Promise<void>;
-	/** The Owner's Auth Session cookie. */
 	ownerCookie: string;
-	/** A `fetch` as the Owner, signed in: the default of `device()`. */
 	ownerFetch: Fetch;
 	close(): Promise<void>;
 }
 
-/** The server's change log at the time of a backup. */
 export interface Backup {
-	/** The last `seq` in the log. */
 	seq: number;
-	/** The state of the `seq` sequence, as pg_dump saves it. */
 	sequence: { last_value: number; is_called: boolean };
 }
 
-/** One request to the server and its answer, as JSON. */
 export interface Exchange {
 	request: SyncRequest;
 	status: number;
 	response: SyncResponse | undefined;
 }
 
-/**
- * Wraps `fetch` so the test can see what a Device sent and got back.
- * Returns the wrapped fetch and the list it adds each exchange to.
- */
 export function recording(fetch: Fetch): { fetch: Fetch; exchanges: Exchange[] } {
 	const exchanges: Exchange[] = [];
 	return {
@@ -119,9 +73,7 @@ export function recording(fetch: Fetch): { fetch: Fetch; exchanges: Exchange[] }
 export async function createSyncWorld(
 	options: {
 		recordTypes?: RecordType[];
-		/** Whether the server allows a fresh start after a new change log ID (SYNC_FRESH_START). */
 		freshStart?: boolean;
-		/** The safety rules every Device has, unless `device()` gives its own. */
 		safetyRules?: StoreOptions['safetyRules'];
 	} = {}
 ): Promise<SyncWorld> {
@@ -173,7 +125,6 @@ export async function createSyncWorld(
 		});
 		return async (input, init = {}) => {
 			const url = new URL(input, ORIGIN);
-			// Like the app's router: only POST /api/sync reaches the sync handler.
 			if (url.pathname !== '/api/sync' || init.method !== 'POST')
 				return new Response(null, { status: 404 });
 			const headers = new Headers(init.headers);
@@ -190,7 +141,6 @@ export async function createSyncWorld(
 		ownerFetch,
 		signIn,
 		fetchAs,
-		// Every Device has its own IndexedDB, with the database name the app uses.
 		device: (deviceOptions = {}) => open(new IDBFactory(), deviceOptions),
 		async update(device, deviceOptions = {}) {
 			const indexedDB = databases.get(device);

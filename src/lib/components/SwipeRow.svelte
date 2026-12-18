@@ -1,14 +1,4 @@
-<!--
-	A list row with one swipe action (list-swipe-and-item-menu.md). Swipe the row from right
-	to left to show the action behind it: its icon and label on a colored area, `danger` red
-	for Delete. Let go past half the action's width and the row stays open; a tap on the row
-	then closes it. Swipe on past the full-swipe point (60% of the row, or 48px past the open
-	position) and the area fills and the phone ticks; let go there and the action happens.
-	A swipe that starts up or down scrolls the list and never moves the row. Put the same
-	action in the row's ⋮ menu: a swipe has no keyboard or screen-reader way in.
--->
 <script lang="ts" module>
-	/** Closes the row that is open now, so only one row is open at a time. */
 	let closeOpen: (() => void) | undefined;
 </script>
 
@@ -25,32 +15,26 @@
 		children
 	}: {
 		label: string;
-		/** A 24px icon path, drawn with a 2px stroke. */
 		icon: string;
 		danger?: boolean;
-		/** Does the action; true when it happened (the row then leaves the list). */
 		run: () => Promise<boolean>;
 		class?: string;
 		children: Snippet;
 	} = $props();
 
-	/** The width (px) of the action area when the row is open. */
 	const OPEN = 88;
 
 	let row = $state<HTMLElement>();
-	/** How far (px) the row is moved to the left. */
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
 	let start: { x: number; y: number; from: number; pointer: number } | undefined;
 	let way: 'sideways' | 'scroll' | undefined;
-	/** A swipe ended on this press, so the click that follows must not open the row. */
 	let swallowClick = false;
 
 	const width = () => row?.clientWidth ?? 0;
 	const armed = $derived(offset >= fullSwipeAt(width(), OPEN));
 
-	// A tick when the finger crosses the full-swipe point, on phones that can.
 	$effect(() => {
 		if (armed) navigator.vibrate?.(10);
 	});
@@ -72,7 +56,6 @@
 		offset = width();
 		open = false;
 		if (!(await run())) close();
-		// A row that stays in the list (a search result, say) comes back.
 		else setTimeout(close, 250);
 	}
 
@@ -99,7 +82,6 @@
 		const wasOpen = start.from > 0;
 		start = undefined;
 		if (!dragging) {
-			// A tap on an open row closes it and opens nothing.
 			if (wasOpen) {
 				swallowClick = true;
 				close();
@@ -134,7 +116,6 @@
 			<span>{label}</span>
 		</button>
 	</div>
-	<!-- No transform at rest: a transform would trap the ⋮ menu (position: fixed) in the row. -->
 	<div
 		class="front"
 		class:dragging
@@ -163,7 +144,6 @@
 		overflow: hidden;
 	}
 	.behind {
-		/* The action's color, faint until the full-swipe point, then full. */
 		--tone: var(--accent);
 		--tone-ink: var(--accent-ink);
 		position: absolute;

@@ -1,5 +1,3 @@
-// The app's database, configured from the environment. Opened on first use and shared by
-// sign-in and sync, so the server keeps one connection pool.
 import { DATABASE_URL } from '$app/env/private';
 import { createPostgresDb, type Db } from './index.js';
 

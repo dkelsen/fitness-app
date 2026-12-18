@@ -1,4 +1,3 @@
-// Browsing: Muscle Group and Muscle counts, the Muscle Group pages and Added by you.
 import { describe, expect, it } from 'vitest';
 import {
 	addedByYou,

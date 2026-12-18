@@ -1,10 +1,3 @@
-// Environment variables (https://svelte.dev/docs/kit/environment-variables).
-// Every variable here must also be in .env.example and set by scripts/setup.sh (some on
-// staging only); scripts/setup.test.ts fails if one is missing.
-//
-// The server variables are read when the app runs, not when it is built, so one image
-// works everywhere. They are optional here because the build has none of them: the code
-// that needs one checks it (see src/lib/server/auth/index.ts).
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 const optional = (value: string | undefined) => value || undefined;

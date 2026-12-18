@@ -1,4 +1,3 @@
-<!-- A small status pill: lime when `on`, grey otherwise ("ON" / "LOCAL"). -->
 <script lang="ts">
 	let { text, on = false }: { text: string; on?: boolean } = $props();
 </script>

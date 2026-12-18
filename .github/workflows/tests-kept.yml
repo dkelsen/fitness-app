@@ -1,7 +1,3 @@
-# Fails a PR that deletes tests, removes assertions or skips tests
-# (scripts/check-tests-kept.sh). The owner can allow it with the label "tests-reduced".
-# It is its own workflow so that adding or removing the label reruns only this check.
-# Like CI, it doesn't run on draft PRs. It runs once when a PR is marked ready.
 name: Tests kept
 
 on:

@@ -5,9 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs scripts/check-tests-kept.sh in a throwaway git repo. The base commit has one
-// test file; each test changes it on a branch and checks the verdict.
-
 const script = resolve(import.meta.dirname, 'check-tests-kept.sh');
 const run = promisify(execFile);
 

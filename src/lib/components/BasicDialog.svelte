@@ -1,12 +1,3 @@
-<!--
-	A basic dialog (dialog-and-full-screen-form.md): a small box in the middle of the screen,
-	over a scrim, that asks one thing. An optional headline, a short text, and one or two
-	text buttons: the dismiss ("Cancel") first, the confirm last, nearest the right edge.
-	Pass the buttons as children; give them class "btn", plus "danger" for a destructive one.
-	Open it with openSheet(name) and render it while openSheetName() === name. Back, Esc and
-	a tap on the scrim close it. Focus moves into it, Tab stays inside it, and focus goes
-	back to what had it when it closes.
--->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
@@ -17,7 +8,6 @@
 		text,
 		children
 	}: {
-		/** A clear question that names the thing, such as "Discard changes?". */
 		headline?: string;
 		text: string;
 		children: Snippet;
@@ -26,10 +16,8 @@
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	// touch-targets-and-accessibility.md rule 9.
 	onMount(() => takeFocus(box));
 
-	/** Esc closes; Tab and Shift+Tab go round the buttons and never leave the dialog. */
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
@@ -80,7 +68,6 @@
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		padding: 24px 24px 16px;
-		/* Expands down along one axis, no scale (motion-and-transitions.md rule 5). */
 		animation: expand var(--motion-effects-duration) var(--motion-effects);
 	}
 	.dialog:focus {
@@ -102,7 +89,6 @@
 		flex-wrap: wrap;
 		margin-top: 24px;
 	}
-	/* M3 text buttons: no border, the label in the accent color. */
 	.actions :global(.btn) {
 		display: inline-flex;
 		align-items: center;

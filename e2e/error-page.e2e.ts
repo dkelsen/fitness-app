@@ -4,7 +4,6 @@ import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 const goToHome = (page: Page) => page.getByRole('button', { name: 'Go to Home' });
 const home = (page: Page) => page.getByRole('heading', { level: 1, name: 'Home' });
 
-/** Where a page's title sits and how it looks, to compare with the top-level pages. */
 async function titleLook(page: Page, name: string) {
 	const title = page.getByRole('heading', { level: 1, name });
 	await expect(title).toBeVisible();
@@ -82,14 +81,12 @@ test('any other error shows a short generic message on the same layout', async (
 	await page.goto('/programs');
 	const programs = await titleLook(page, 'Programs');
 
-	// A page that fails with a 500, only in the end-to-end build.
 	await page.goto('/programs/test-error');
 
 	expect(await titleLook(page, 'Something went wrong')).toEqual(programs);
 	await expect(page.getByRole('main')).toContainText("This page couldn't load.");
 	await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toHaveCount(0);
 
-	// Try again loads the same page again.
 	const reloaded = page.waitForEvent('load');
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await reloaded;

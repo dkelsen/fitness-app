@@ -1,13 +1,8 @@
-# Once a week, test every mutant on main again, without the incremental result.
-# Incremental mode can't see changes to dependencies, configs or shared test helpers,
-# so results it reuses can go stale. This run replaces them. ci.yml restores this
-# result on the next PR (cache key stryker-main-<run id>).
-# Run it by hand from the Actions tab after a big dependency or config change.
 name: Mutation testing, full run
 
 on:
   schedule:
-    - cron: '0 3 * * 1' # Mondays 03:00 UTC
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +27,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # --force tests every mutant and writes a new incremental result.
       - run: pnpm test:mutation --force
       - if: always() && hashFiles('reports/stryker-incremental.json') != ''
         uses: actions/cache/save@v6

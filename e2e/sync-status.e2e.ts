@@ -1,7 +1,3 @@
-// The sync status in Settings ("Account & sync"), the dot on Settings in the navigation
-// bar, and the storage row.
-// What each state shows is in the unit tests (src/lib/sync/status.test.ts); here we check
-// the real app shows them.
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
@@ -13,17 +9,10 @@ const settingsWithDot = (page: Page) =>
 	nav(page).getByRole('button', { name: "Settings, changes can't sync" });
 const settingsWithoutDot = (page: Page) =>
 	nav(page).getByRole('button', { name: 'Settings', exact: true });
-/** The dot on the Settings line that explains why the navigation bar shows one. */
 const dot = (page: Page) => page.getByRole('img', { name: "Changes can't sync" });
 
-/**
- * Puts one change in the Device's outbox, as a page that writes would, then reloads so the
- * app reads it. No page writes data yet (Slice 2 is the first), so this writes to the
- * Device's IndexedDB directly. The change is well formed, so the server takes it.
- */
 async function addWaitingChange(page: Page) {
 	await page.evaluate(async () => {
-		// The app opens its database on launch: wait for it, so we never make an empty one.
 		while (!(await indexedDB.databases()).some((database) => database.name === 'fitally')) {
 			await new Promise((resolve) => setTimeout(resolve, 50));
 		}
@@ -52,7 +41,6 @@ async function addWaitingChange(page: Page) {
 	});
 }
 
-/** Makes the browser answer `persist()` with `grants`, and say whether it keeps the data. */
 async function browserKeepsData(page: Page, grants: boolean) {
 	await page.addInitScript((grants) => {
 		let kept = false;
@@ -79,7 +67,6 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 }) => {
 	await signIn(page);
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	// With a route set, Playwright's Firefox sends navigations past the service worker.
 	await page.context().unrouteAll();
 	await waitForServiceWorker(page);
 	await page.context().setOffline(true);
@@ -93,7 +80,6 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	await expect(settingsWithoutDot(page)).toBeVisible();
 	await expect(settingsWithDot(page)).toHaveCount(0);
 
-	// Back online, the change goes up by itself.
 	await page.context().setOffline(false);
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
@@ -124,13 +110,11 @@ test('the dot on Settings in the navigation bar leads to the line that explains 
 	await addWaitingChange(page);
 	await page.reload();
 
-	// In the navigation bar, the dot is on Settings, the way to the line that says why.
 	const settings = nav(page).getByRole('button', { name: /^Settings/ });
 	await expect(settings).toHaveAccessibleName("Settings, changes can't sync");
 	await expect(nav(page).getByRole('button', { name: /changes can't sync/ })).toHaveCount(1);
 	await settings.click();
 
-	// On Settings, the dot marks that line, and nothing else: the bar shows none here.
 	const explained = account(page)
 		.locator('.row')
 		.filter({ has: page.getByText('Sign in to sync', { exact: true }) });
@@ -139,7 +123,6 @@ test('the dot on Settings in the navigation bar leads to the line that explains 
 	await expect(settingsWithoutDot(page)).toBeVisible();
 	await expect(settingsWithDot(page)).toHaveCount(0);
 
-	// Back on another page, the bar shows the dot again.
 	await page.goBack();
 	await expect(settingsWithDot(page)).toBeVisible();
 });
@@ -161,7 +144,6 @@ test('the storage row shows when the browser refuses to keep the data', async ({
 	await expect(
 		about(page).getByText('Storage: this browser may clear data', { exact: true })
 	).toBeVisible();
-	// Still refused on the next launch, when the browser is not asked again.
 	await page.reload();
 	await expect(
 		about(page).getByText('Storage: this browser may clear data', { exact: true })

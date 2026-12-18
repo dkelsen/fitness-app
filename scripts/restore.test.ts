@@ -5,10 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs the restore script (scripts/restore.sh) with fake `ssh`, `docker`, `rclone`
-// and `age` first on PATH. The fake `ssh` runs the remote command here, where the
-// fake `docker` plays the database container. Nothing touches the network.
-
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
@@ -63,7 +59,6 @@ esac`
 	);
 	await fake(
 		'age',
-		// Usage in the script: age --decrypt --identity <key> --output <file> <input>
 		`echo "age $*" >> "${dir}/calls"
 { echo "DECRYPTED WITH $(cat "$3")"; cat "$6"; } > "$5"`
 	);
@@ -98,7 +93,6 @@ describe('restore script', () => {
 		expect(log).toContain(
 			'docker exec -i fitally-db-restore.1.abc pg_restore --no-owner --no-acl --exit-on-error -U fitally -d fitally'
 		);
-		// The R2 secret goes in the environment of rclone, never in its arguments.
 		expect(log).not.toContain('key-secret');
 	});
 
@@ -116,7 +110,6 @@ describe('restore script', () => {
 	});
 
 	it('stops with an error when the restore number is not raised', async () => {
-		// A backup from before the restore number existed has no sync_meta table.
 		await writeFile(join(dir, 'restore-number'), 'missing');
 
 		await expect(restore()).rejects.toThrow(/could not raise the restore number/);

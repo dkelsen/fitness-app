@@ -1,4 +1,3 @@
-<!-- The "Account & sync" rows while no one is signed in on this device. -->
 <script lang="ts">
 	import GoogleG from '#lib/components/GoogleG.svelte';
 	import Pill from '#lib/components/settings/Pill.svelte';

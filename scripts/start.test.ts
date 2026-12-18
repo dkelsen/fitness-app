@@ -7,10 +7,6 @@ import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs the container's entry script (scripts/start.js) against an empty PGlite
-// database, served over the Postgres protocol. The script runs in a copy of the
-// runtime image's layout, where build/index.js is a stub that only says it started.
-
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 

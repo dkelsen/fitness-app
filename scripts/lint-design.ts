@@ -1,6 +1,3 @@
-// Runs Google's DESIGN.md linter (`pnpm lint:design`). The linter exits 0 on
-// warnings, so this script reads its JSON summary and exits 1 on any error or
-// warning. It prints only the errors and warnings.
 import { execFileSync } from 'node:child_process';
 
 type Finding = { severity: string; path?: string; message: string; rule: string };

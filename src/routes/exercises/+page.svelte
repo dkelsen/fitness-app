@@ -1,8 +1,3 @@
-<!--
-	The Exercises page: the count, the six Muscle Groups with their counts, then All
-	Exercises, Added by you and Archived (these two only when they hold something). Search
-	finds every Exercise; the FAB adds one (ExerciseSearch).
--->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -30,7 +25,6 @@
 	const groupCounts = $derived(countByMuscleGroup(exercises));
 	const added = $derived(addedByYou(exercises));
 	const archived = $derived(archivedExercises(exercises));
-	/** The Exercises this page lists. */
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
@@ -80,7 +74,6 @@
 		font-size: 34px;
 		font-weight: 700;
 		letter-spacing: -0.03em;
-		/* Whole pixels, so the rows below land on whole pixels too. */
 		line-height: 39px;
 		padding: 7px 0;
 		color: var(--ink);

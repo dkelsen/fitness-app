@@ -1,7 +1,3 @@
-<!--
-	All Exercises: every Exercise that is not Archived, A–Z, grouped by first letter.
-	Search finds every Exercise, these first; the FAB adds one (ExerciseSearch).
--->
 <script lang="ts">
 	import { allExercises, exerciseCount } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
@@ -18,7 +14,6 @@
 	});
 
 	const shown = $derived(allExercises($all ?? []));
-	/** The Exercises this page lists. */
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 

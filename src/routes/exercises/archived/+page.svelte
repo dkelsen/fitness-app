@@ -1,8 +1,3 @@
-<!--
-	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Restore one
-	with a swipe or its ⋮ menu. Search finds every Exercise, these first. No FAB: this page
-	adds none (ExerciseSearch).
--->
 <script lang="ts">
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import { archivedExercises } from '#lib/exercises/browse.js';
@@ -20,7 +15,6 @@
 	});
 
 	const archived = $derived(archivedExercises($all ?? []));
-	/** The Exercises this page lists. */
 	const onPage = (exercise: Exercise) => exercise.archived;
 </script>
 

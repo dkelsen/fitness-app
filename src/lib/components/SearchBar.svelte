@@ -1,17 +1,9 @@
-<!--
-	The search bar: a pill at the top of the content with a search icon and the hint text,
-	which names what is searched ("Search Exercises"). A tap opens search (SearchView), so
-	the bar itself takes no typing. Place it right under the page's heading
-	(chips-and-search.md).
--->
 <script lang="ts">
 	let {
 		hint,
 		onclick
 	}: {
-		/** The hint text, also the bar's name for screen readers. */
 		hint: string;
-		/** Gets the bar, so focused search can grow out of it. */
 		onclick: (bar: HTMLButtonElement) => void;
 	} = $props();
 </script>

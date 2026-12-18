@@ -1,4 +1,3 @@
-// Search in the Exercise module: abbreviations, prefixes, one typo, ranking and Archived last.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { openStore } from '#lib/sync/store.js';
@@ -178,7 +177,6 @@ describe('searching Exercises on the store', () => {
 		const store = await openStore({
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
-			// No starter Exercises: these tests set up their own.
 			recordTypes: [{ ...EXERCISE, starting: [] }],
 			fetch: () => Promise.reject(new Error('offline'))
 		});

@@ -1,5 +1,3 @@
-// The auth session lasts a year and renews when used, so the owner almost never signs in again.
-// The browser can't wait a day, so this runs on the server with the clock moved forward.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -33,7 +31,6 @@ beforeEach(async () => {
 		allowedEmail: OWNER_EMAIL,
 		rateLimit: false
 	});
-	// Only the clock is fake; timers and the database run as usual.
 	vi.useFakeTimers({ toFake: ['Date'] });
 });
 
@@ -53,7 +50,6 @@ function cookieHeader(response: Response) {
 		.join('; ');
 }
 
-/** Asks the server for the auth session the way the app does, and returns when it expires. */
 async function authSessionExpiry(cookie: string): Promise<number | null> {
 	const response = await handle(
 		new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } })
@@ -81,11 +77,9 @@ describe('the auth session', () => {
 		vi.setSystemTime(signedInAt);
 		const cookie = cookieHeader(await signInOverHttp(handle, ORIGIN, { email: OWNER_EMAIL }));
 
-		// Within a day: no renewal.
 		vi.setSystemTime(signedInAt + 23 * HOUR);
 		expect(await authSessionExpiry(cookie)).toBe(signedInAt + 365 * DAY);
 
-		// After a day: a full year again from now.
 		const usedAt = signedInAt + 25 * HOUR;
 		vi.setSystemTime(usedAt);
 		expect(await authSessionExpiry(cookie)).toBe(usedAt + 365 * DAY);

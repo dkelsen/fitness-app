@@ -1,22 +1,3 @@
-<!--
-	The top app bar on every page (Scaffold puts it there), as M3 Expressive app bars in our
-	look (app-bar-and-actions.md). Three kinds; Scaffold picks one from what the page passes:
-	- `small` (a top-level page, no `back`): one 64px row with the title (the page's h1) at
-	  the left and the trailing actions at the right. No empty row above the title.
-	- `medium` (a sub-page, `back`): the row holds ← and the actions; the headline (the h1,
-	  up to two lines, with an optional subtitle) sits under it. When the headline scrolls
-	  under the row, the row shows the title small: the bar collapses into a small bar and
-	  stays small until the headline is back, at the top of the page.
-	- `search` (`search` set: a page where search is key): the search bar is the bar itself,
-	  with ← before it on a sub-page and the actions after it. The title is the h1 for
-	  screen readers only.
-	The row stays at the top while the page scrolls. It starts in the page's background
-	colour and fills with the surface container colour, with no shadow, once the page
-	scrolls (app-bar-and-actions.md: "fill with a contrasting color on scroll").
-	← does what Back does: it goes back one history entry, to the page above
-	(back-navigation.md). The history model keeps the parent page under every sub-page,
-	even one the app opened at (navigation.ts).
--->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
@@ -30,26 +11,18 @@
 		search,
 		variant
 	}: {
-		/** The page title: the h1, and the small title once a medium bar collapses. */
 		title: string;
-		/** A short line under the title: where the page sits, or what it is. */
 		subtitle?: string;
-		/** A sub-page: show the leading ←. */
 		back?: boolean;
-		/** The trailing actions: one or two IconButtons, then an optional OverflowMenu. */
 		actions?: Snippet;
-		/** Makes it a search app bar: the search bar's hint, and what a tap on it does. */
 		search?: { hint: string; onclick: (bar: HTMLButtonElement) => void };
-		/** The kind of bar. By default: `search` with `search`, else `medium` with `back`, else `small`. */
 		variant?: 'small' | 'medium' | 'search';
 	} = $props();
 
 	const kind = $derived(variant ?? (search ? 'search' : back ? 'medium' : 'small'));
 
 	let bar = $state<HTMLElement>();
-	/** What must scroll under the row before it fills: the headline, or the page's top. */
 	let marker = $state<HTMLElement>();
-	/** The page has scrolled (the marker is under the row): fill the row. */
 	let scrolled = $state(false);
 
 	$effect(() => {
@@ -103,7 +76,6 @@
 		{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
 	</div>
 {:else}
-	<!-- The page's top: once it is under the row, the page has scrolled. -->
 	<div class="top" bind:this={marker}></div>
 {/if}
 
@@ -128,11 +100,9 @@
 		min-width: 0;
 		padding: 0 12px 0 calc(var(--page-margin) - 4px);
 	}
-	/* With ← the title starts right after it, as M3's small bar does. */
 	.title.after-back {
 		padding-left: 4px;
 	}
-	/* M3 small app bar: the title in Title large. */
 	h1,
 	.collapsed-title {
 		margin: 0;
@@ -156,10 +126,6 @@
 	.scrolled .collapsed-title {
 		opacity: 1;
 	}
-	/* M3 search app bar: the 56px search bar with M3's 24px unfocused margin above it and
-	   at each side (the page margin, so the bar lines up with the content). Under it, 16px here and the 8px `.top` give the content 24px of room.
-	   ← and the actions keep their icon 24px from the screen edge: the 48px button starts
-	   12px in. */
 	.row.search {
 		height: auto;
 		padding: calc(var(--safe-top) + 24px) var(--page-margin) 16px;
@@ -179,7 +145,6 @@
 		align-items: center;
 		flex: none;
 	}
-	/* M3 medium flexible app bar: the headline in Headline medium, up to two lines. */
 	.expanded {
 		padding: 4px var(--page-margin) 20px;
 	}
@@ -197,7 +162,6 @@
 	.expanded .subtitle {
 		margin: 8px 0 0;
 	}
-	/* A little room between a one-row bar and the content. */
 	.top {
 		height: 8px;
 	}

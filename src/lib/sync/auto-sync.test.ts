@@ -1,5 +1,3 @@
-// Sync runs by itself: the triggers, one sync at a time, and the sync state.
-// One Device on a fake server that answers like the real one and counts the syncs.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,13 +8,11 @@ import type { SyncRequest, SyncResponse } from './protocol.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
 
-/** The server's change log ID in the fake answers: one log, never reset. */
 const CHANGE_LOG_ID = '0193b3a0-0000-7000-8000-0000000010a0';
 
 const note = { name: 'note', fields: ['text'] };
 const MINUTE = 60_000;
 
-/** A server that confirms every change it gets. `hold()` keeps its answers back. */
 function fakeServer() {
 	const requests: SyncRequest[] = [];
 	let seq = 0;
@@ -25,15 +21,10 @@ function fakeServer() {
 	let release = () => {};
 	const server = {
 		requests,
-		/** The most syncs that ran at the same time. */
 		mostAtOnce: 0,
-		/** The status of the next answers. 200 by default. */
 		status: 200,
-		/** True: the server can't be reached. */
 		down: false,
-		/** True: the server answers 200 with a body that is not a sync answer. */
 		garbled: false,
-		/** Keeps the answers back until `release()`. */
 		hold() {
 			held = new Promise((resolve) => (release = resolve));
 		},
@@ -115,7 +106,6 @@ async function start(options: { signedIn?: () => boolean } = {}) {
 	return { server, timers, page, device };
 }
 
-/** Waits until no sync runs. */
 function synced(store: SyncingStore): Promise<void> {
 	return new Promise((resolve) => {
 		const unsubscribe = store.syncState.subscribe((state) => {
@@ -391,10 +381,6 @@ describe('sync runs by itself', () => {
 });
 
 describe('the sync status during a catch-up', () => {
-	/**
-	 * A server with `pages` pages of `perPage` changes from another Device.
-	 * `hold(n)` keeps the answer for page n (from 0) back until `release()`.
-	 */
 	function pagingServer(pages: number, perPage: number) {
 		const other = newId();
 		let gate: { page: number; open: Promise<void>; arrived: () => void } | undefined;

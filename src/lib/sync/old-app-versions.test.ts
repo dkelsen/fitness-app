@@ -1,5 +1,3 @@
-// A Device that runs an older app version keeps the changes it doesn't understand, and
-// uses them after it updates (ADR 0001, "Changing the shape of data").
 import fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
@@ -19,7 +17,6 @@ afterAll(async () => {
 	await world?.close();
 });
 
-/** The record of `recordType` with `id` as the Device shows it, or undefined. */
 async function shown(device: Store, recordType: string, id: string) {
 	return (await device.read(recordType)).find((record) => record.id === id);
 }

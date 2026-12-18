@@ -1,7 +1,3 @@
-<!--
-	A Muscle Group's page: its Exercises under their primary Muscle. Archived ones are left
-	out. Search finds every Exercise, this group's first; the FAB adds one (ExerciseSearch).
--->
 <script lang="ts">
 	import { page } from '$app/state';
 	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
@@ -19,10 +15,8 @@
 		all = (await deviceExercises()).live();
 	});
 
-	// The route's matcher lets only Muscle Group slugs through.
 	const group = $derived(muscleGroupOfSlug(page.params.group ?? ''));
 	const count = $derived(group ? countByMuscleGroup($all ?? [])[group] : 0);
-	/** The Exercises this page lists. */
 	const onPage = (exercise: Exercise) =>
 		!exercise.archived &&
 		!!exercise.primaryMuscle &&

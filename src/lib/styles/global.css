@@ -1,19 +1,6 @@
 @import './fonts.css';
 @import './tokens.css';
 
-/*
- * The shell's shared sizes (AppShell, Scaffold, TopAppBar, NavBar). Components place
- * themselves from these, never from numbers of their own.
- * - The safe areas: the parts of the screen a notch or the home indicator covers
- *   (app.html asks for viewport-fit=cover, so the app draws edge to edge). AppShell keeps
- *   the page and the navigation bar clear of the left and right ones.
- * - --nav-height: the navigation bar, with the bottom safe area. A FAB, a snackbar and a
- *   menu near the bottom sit above it.
- * - --top-bar-height: the top app bar's row, without the top safe area.
- * - --page-margin: the space at the left and right of a page's content, M3's 24px. The
- *   search app bar, a sheet and a full-screen dialog use it too, so all content lines up.
- * - --fab-room: the space at the end of a page with a FAB, so the FAB covers no last row.
- */
 :root {
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -57,18 +44,15 @@ a {
 	color: inherit;
 }
 
-/* Keyboard focus: a 2px accent outline on every control. */
 :focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
-/* A dialog or sheet takes focus when it opens; it is no control, so it shows no outline. */
 [role='dialog'][tabindex='-1']:focus-visible {
 	outline: none;
 }
 
-/* A small uppercase label in the number font. */
 .label {
 	font: 12px var(--font-num);
 	color: var(--muted);
@@ -76,14 +60,12 @@ a {
 	text-transform: uppercase;
 }
 
-/* The line at the top of a page's content, under the top app bar's headline. */
 .lead {
 	color: var(--muted);
 	line-height: 1.5;
 	margin: 0 0 28px;
 }
 
-/* Hidden on screen, read by screen readers. */
 .visually-hidden {
 	position: absolute;
 	width: 1px;
@@ -96,15 +78,6 @@ a {
 	border: 0;
 }
 
-/*
- * Page transitions (#lib/navigation/transition.ts, motion-and-transitions.md rules 2, 4,
- * 7–9). Only the page area (#page-scroll) moves; the navigation bar stays.
- * - fade: the old page quickly fades out, then the new one fades in (a fade through).
- * - forward: the old page slides left, the new one slides in from the right, both fading.
- * - back: the same, the other way.
- * Movement uses M3's standard spatial curve (500ms, the page area is part of the screen);
- * opacity uses the effects curve. Reduced motion: a short cross-fade for all three.
- */
 :root[data-transition] #page-scroll {
 	view-transition-name: page;
 }

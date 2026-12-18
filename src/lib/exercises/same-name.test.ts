@@ -1,6 +1,3 @@
-// The "(2)" safety rule: two Exercises with the same name, as after a sync, through the
-// Exercise module on the Device store with an in-memory IndexedDB. The store's writes stand
-// in for changes pulled from other Devices; each write has a later clock than the one before.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { openStore } from '#lib/sync/store.js';
@@ -14,7 +11,6 @@ import {
 	exerciseSafetyRule
 } from './exercises.js';
 
-/** A library on a fresh store, with no starter Exercises. `referred` stands in for later slices. */
 async function library(referred: ReadonlySet<string> = new Set()) {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
@@ -26,7 +22,6 @@ async function library(referred: ReadonlySet<string> = new Set()) {
 	return { store, exercises: exerciseLibrary(store, { isReferredTo: (id) => referred.has(id) }) };
 }
 
-// Ids in the reverse of the order the tests name them, so id order never decides.
 const [A, B, C, D] = [
 	'0193b3a0-0000-7000-8000-0000000000f4',
 	'0193b3a0-0000-7000-8000-0000000000f3',
@@ -60,7 +55,6 @@ describe('the "(2)" rule', () => {
 		await store.write(EXERCISE.name, B, { name: 'Plank', ...plank });
 		await store.write(EXERCISE.name, A, { name: 'Side Plank' });
 		await store.write(EXERCISE.name, A, { name: 'Plank' });
-		// A change of another field does not move the name's clock.
 		await store.write(EXERCISE.name, B, { timed: false });
 
 		expect((await exercises.list()).map(({ id, name }) => ({ id, name }))).toEqual([
@@ -179,13 +173,11 @@ describe('editing a "(2)" Exercise', () => {
 			secondaryMuscles: ['obliques']
 		});
 		expect(await exercises.find(A)).toEqual({ ...plank, id: A, name: 'Plank' });
-		// No stored name on an Exercise the "(2)" rule shows plain.
 		expect(await exercises.find(A)).not.toHaveProperty('storedName');
 	});
 });
 
 describe('a name the "(2)" rule shows', () => {
-	/** Two Exercises named Plank, as after a sync: B shows as "Plank (2)". */
 	async function twoPlanks() {
 		const made = await library();
 		await made.store.write(EXERCISE.name, A, { name: 'Plank', ...plank });

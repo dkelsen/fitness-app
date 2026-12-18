@@ -1,4 +1,3 @@
-// The Exercise module, through its API, on the Device store with an in-memory IndexedDB.
 import Dexie from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
@@ -16,16 +15,13 @@ import {
 	type ExerciseDraft
 } from './exercises.js';
 
-// Dexie's live queries need a global IndexedDB, or they never run: Node has none.
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
-/** A library on a fresh store. `referred` stands in for the records of later slices. */
 async function library(referred: ReadonlySet<string> = new Set()) {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		// No starter Exercises: these tests set up their own.
 		recordTypes: [{ ...EXERCISE, starting: [] }],
 		fetch: () => Promise.reject(new Error('offline')),
 		safetyRules: { exercise: exerciseSafetyRule((id) => referred.has(id)) }
@@ -164,7 +160,6 @@ describe('adding an Exercise', () => {
 	});
 });
 
-/** Adds `draft` and gives its id. */
 async function added(exercises: ReturnType<typeof exerciseLibrary>, change = {}) {
 	const result = await exercises.add({ ...draft, ...change });
 	if (!result.ok) throw new Error(result.problem);
@@ -323,7 +318,6 @@ describe('deleting, archiving and restoring an Exercise', () => {
 });
 
 describe('a deleted Exercise that something refers to', () => {
-	// As after a sync: another Device deleted it while this one started to use it offline.
 	async function deletedButUsed() {
 		const referred = new Set<string>();
 		const { store, exercises } = await library(referred);
@@ -396,7 +390,6 @@ describe('reading Exercises', () => {
 	it('shows a synced record with missing or unknown values safely', async () => {
 		const { store, exercises } = await library();
 		const id = '0193b3a0-0000-7000-8000-0000000000e1';
-		// As another app version might have written it, straight to the store.
 		await store.write(EXERCISE.name, id, {
 			name: 42,
 			primaryMuscle: 'neck',
@@ -635,7 +628,6 @@ describe('editing an Exercise', () => {
 		const { store, exercises, id } = await withOne(start);
 		const progress = store.progress;
 		const stop = progress.subscribe(() => {});
-		// The add waits as one change per field.
 		await expect.poll(() => get(progress).waiting).toBe(5);
 
 		const result = await exercises.edit(id, { ...start, ...(change as Partial<ExerciseDraft>) });
@@ -649,7 +641,6 @@ describe('editing an Exercise', () => {
 });
 
 describe('the Logged as lock', () => {
-	/** An Exercise library whose Device holds made-up logged Sets of `setsOf` Exercises. */
 	async function withSets(setsOf: (id: string) => string[]) {
 		const { store, exercises: plain } = await library();
 		const added = await plain.add(draft);

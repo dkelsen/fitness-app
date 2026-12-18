@@ -102,7 +102,23 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	const size = page.viewportSize()!;
 	expect(fab!.x + fab!.width).toBeGreaterThan(size.width - 24);
 	expect(fab!.y + fab!.height).toBeLessThanOrEqual(nav!.y);
-	expect(fab!.width).toBeGreaterThanOrEqual(56);
+	// M3's medium FAB: 80px (the small FAB is no longer recommended).
+	expect(fab!.width).toBe(80);
+	expect(fab!.height).toBe(80);
+	await expect(addFab(page)).toHaveAccessibleName('Add Exercise');
+
+	// Its tooltip shows the label on hover and on keyboard focus.
+	const tip = page.getByTestId('fab-tooltip');
+	await expect(tip).toHaveCount(0);
+	await addFab(page).hover();
+	await expect(tip).toHaveText('Add Exercise');
+	await page.mouse.move(0, 0);
+	await expect(tip).toHaveCount(0, { timeout: 3000 });
+	await addFab(page).focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	await expect(addFab(page)).toBeFocused();
+	await expect(tip).toBeVisible();
 
 	// It stays in place on scroll.
 	await page.locator('#page-scroll').evaluate((element) => element.scrollBy(0, 600));

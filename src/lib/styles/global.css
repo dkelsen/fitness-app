@@ -21,7 +21,7 @@
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
 	--page-margin: 20px;
-	--fab-room: 96px;
+	--fab-room: 120px;
 }
 
 *,

@@ -64,7 +64,7 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(editSheet(page)).toBeHidden();
 	const main = page.getByRole('main');
 	await expect(title(page, renamed)).toBeVisible();
-	await expect(main.getByText('Legs · timed', { exact: true })).toBeVisible();
+	await expect(main.getByText('Legs', { exact: true })).toBeVisible();
 	await expect(main.getByText('Hamstrings', { exact: true })).toBeVisible();
 	await expect(main.getByText('Glutes · Adductors', { exact: true })).toBeVisible();
 	await expect(main.getByText('Seconds held', { exact: true })).toBeVisible();
@@ -219,7 +219,7 @@ test('two Devices show the same Exercise after one was offline and both edited i
 		for (const page of [a, b]) {
 			const main = page.getByRole('main');
 			await expect(title(page, renamedOnB)).toBeVisible();
-			await expect(main.getByText('Legs · timed', { exact: true })).toBeVisible();
+			await expect(main.getByText('Legs', { exact: true })).toBeVisible();
 			await expect(main.getByText('Seconds held', { exact: true })).toBeVisible();
 			await expect(main.getByText('Hamstrings', { exact: true })).toBeVisible();
 		}

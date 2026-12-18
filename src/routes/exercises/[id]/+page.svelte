@@ -56,7 +56,7 @@
 <Scaffold
 	title={exercise?.name ?? ($all ? 'Nothing here' : '')}
 	subtitle={exercise &&
-		`${exercise.primaryMuscle ? muscleGroupOf(exercise.primaryMuscle) : 'Exercise'}${exercise.timed ? ' · timed' : ''}`}
+		(exercise.primaryMuscle ? muscleGroupOf(exercise.primaryMuscle) : 'Exercise')}
 	back
 	actions={action ? actions : undefined}
 >

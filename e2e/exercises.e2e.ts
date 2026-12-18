@@ -69,8 +69,10 @@ test('All Exercises lists a new Timed Exercise under its first letter with its M
 	await sheet(page).getByRole('button', { name: 'Seconds held' }).click();
 	await sheet(page).getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-	await expect(page.getByText('Core · timed', { exact: true })).toBeVisible();
+	await expect(page.getByText('Core', { exact: true })).toBeVisible();
 	await expect(page.getByText('Seconds held', { exact: true })).toBeVisible();
+	// No "timed" tag next to the name: the Logged as line says it.
+	await expect(page.getByText(/timed/i)).toHaveCount(0);
 
 	await page.goBack();
 	await page.getByRole('link', { name: /^All Exercises/ }).click();

@@ -149,13 +149,15 @@
 		animation: fade var(--motion-effects-duration) var(--motion-effects);
 	}
 	/* The flat header of M3's full-screen search view, at the search app bar's place: ← and
-	   the text where the bar's search icon and hint are, and a divider under it. */
+	   the text where the bar's search icon and hint are, and a divider under it. The bar
+	   sits 24px in from the top and sides, and its icon 16px into it; the 48px ← centres
+	   its icon there, so it starts 28px in. */
 	.bar {
 		flex: none;
 		display: flex;
 		align-items: center;
-		height: 72px;
-		padding: 8px calc(var(--page-margin) + 4px);
+		height: 88px;
+		padding: 24px 28px 8px;
 		box-shadow: inset 0 -1px 0 var(--line);
 	}
 	.icon {

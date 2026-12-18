@@ -248,7 +248,7 @@ Use the custom properties (`var(--accent)`). Hard-code no colour.
 - The `TopAppBar` picks its M3 kind from what the page passes (`app-bar-and-actions.md` rules 2, 3, 15):
   - Small app bar on a top-level page: one 64px row with the title at the left and the actions at the right.
   - Medium flexible app bar on a sub-page: ← and the actions in the row, the headline (up to two lines) and subtitle under it. When the headline scrolls under the row, the bar collapses to a small bar with the title, and stays small until the page is back at the top.
-  - Search app bar on a page where search is the main function (the Exercises home): the search bar is the bar; the title is an `h1` for screen readers only.
+  - Search app bar on a page where search is the main function (the Exercises home): the search bar is the bar; the title is an `h1` for screen readers only. The 56px bar has M3's 24px unfocused margin above it (under `--safe-top`) and at each side, and the content starts 24px under it. A ← or an action beside the bar keeps its icon 24px from the screen edge. The full-screen `SearchView` header (88px) puts ← and the text where the bar's search icon and hint were.
 - The row stays at the top. It has the `bg` colour at the top of the page and fills with `surface-container` once the page scrolls, with no shadow (`app-bar-and-actions.md` rule 14).
 - Leading: ← on every sub-page; it does what system Back does (`history.back()`). The history model keeps the parent under every sub-page, also one the app opened at. A top-level page has no leading button (`app-bar-and-actions.md` rule 7).
 - Trailing: one or two `IconButton`s, the most used first. An `OverflowMenu` (⋮) only when the actions do not fit as icon buttons (`app-bar-and-actions.md` rules 8–10).

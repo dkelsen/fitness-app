@@ -199,13 +199,16 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	const title = page.getByRole('heading', { level: 1, name: 'Exercises' });
 	await expect(title).toBeAttached();
 	expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
-	// M3 search app bar: the 56px bar sits 8px under the top, with the page margin (20px) at each side.
+	// M3 search app bar: the 56px bar with M3's 24px unfocused margin above it and at each
+	// side, and 24px of room under it before the content.
 	const pill = (await searchBar(page).boundingBox())!;
 	const width = page.viewportSize()!.width;
 	expect(pill.height).toBe(56);
-	expect(pill.y).toBe(8);
-	expect(pill.x).toBe(20);
-	expect(width - (pill.x + pill.width)).toBe(20);
+	expect(pill.y).toBe(24);
+	expect(pill.x).toBe(24);
+	expect(width - (pill.x + pill.width)).toBe(24);
+	const content = (await page.locator('main > .content').boundingBox())!;
+	expect(content.y).toBeGreaterThanOrEqual(pill.y + pill.height + 24);
 	// Focused search opens as M3's full-screen view: a flat header, the text where the hint
 	// was, and no outline on the field after a tap.
 	const hint = (await searchBar(page).locator('span').boundingBox())!;

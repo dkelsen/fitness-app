@@ -112,37 +112,37 @@ a {
 	animation: none;
 }
 :root[data-transition='fade']::view-transition-old(page) {
-	animation: 90ms cubic-bezier(0.34, 0.88, 0.34, 1) both page-fade-out;
+	animation: 90ms var(--motion-effects-slow) both page-fade-out;
 }
 :root[data-transition='fade']::view-transition-new(page) {
-	animation: 210ms cubic-bezier(0.34, 0.88, 0.34, 1) 90ms both page-fade-in;
+	animation: 210ms var(--motion-effects-slow) 90ms both page-fade-in;
 }
 :root[data-transition='forward']::view-transition-old(page) {
 	animation:
-		500ms cubic-bezier(0.27, 1.06, 0.18, 1) both page-to-left,
-		200ms cubic-bezier(0.34, 0.8, 0.34, 1) both page-fade-out;
+		var(--motion-spatial-default) var(--motion-spatial) both page-to-left,
+		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='forward']::view-transition-new(page) {
 	animation:
-		500ms cubic-bezier(0.27, 1.06, 0.18, 1) both page-from-right,
-		200ms cubic-bezier(0.34, 0.8, 0.34, 1) both page-fade-in;
+		var(--motion-spatial-default) var(--motion-spatial) both page-from-right,
+		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
 }
 :root[data-transition='back']::view-transition-old(page) {
 	animation:
-		500ms cubic-bezier(0.27, 1.06, 0.18, 1) both page-to-right,
-		200ms cubic-bezier(0.34, 0.8, 0.34, 1) both page-fade-out;
+		var(--motion-spatial-default) var(--motion-spatial) both page-to-right,
+		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='back']::view-transition-new(page) {
 	animation:
-		500ms cubic-bezier(0.27, 1.06, 0.18, 1) both page-from-left,
-		200ms cubic-bezier(0.34, 0.8, 0.34, 1) both page-fade-in;
+		var(--motion-spatial-default) var(--motion-spatial) both page-from-left,
+		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
 	:root[data-transition]::view-transition-old(page) {
-		animation: 150ms linear both page-fade-out;
+		animation: var(--motion-reduced-duration) linear both page-fade-out;
 	}
 	:root[data-transition]::view-transition-new(page) {
-		animation: 150ms linear both page-fade-in;
+		animation: var(--motion-reduced-duration) linear both page-fade-in;
 	}
 }
 @keyframes page-fade-out {

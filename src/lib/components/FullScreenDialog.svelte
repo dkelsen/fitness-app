@@ -13,6 +13,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { motionMs } from './motion.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -56,6 +57,8 @@
 	let discarded = false;
 
 	let box = $state<HTMLDivElement>();
+	/** Set while the dialog slides out after ✕. */
+	let leaving = $state(false);
 
 	onMount(() => {
 		const path = location.pathname;
@@ -86,20 +89,30 @@
 				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
-			{ duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+			{
+				duration: motionMs('--motion-spatial-slow'),
+				easing: getComputedStyle(element).getPropertyValue('--motion-spatial')
+			}
 		);
 	}
 
-	function close() {
-		if (dirty()) void openSheet('discard');
-		else void closeSheetsFrom(name);
+	/** ✕: asks first when there are changes; else slides the dialog out, then closes it. */
+	async function close() {
+		if (dirty()) {
+			void openSheet('discard');
+			return;
+		}
+		if (leaving) return;
+		leaving = true;
+		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
+		await closeSheetsFrom(name);
 	}
 
 	/** Esc acts as ✕; Tab stays inside the dialog. */
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			close();
+			void close();
 		} else if (box) keepTabInside(event, box);
 	}
 
@@ -112,6 +125,7 @@
 <div
 	class="dialog"
 	class:grows
+	class:leaving
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"
@@ -120,7 +134,7 @@
 	onkeydown={keydown}
 >
 	<header>
-		<button class="icon" aria-label="Close" onclick={close}>✕</button>
+		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
 		<h2 id="{name}-title">{title}</h2>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
@@ -144,10 +158,15 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--bg);
-		animation: up 0.18s ease-out;
+		/* M3: the dialog fills the screen, so it slides on the slow spatial spring (750ms). */
+		animation: up var(--motion-spatial-slow) var(--motion-spatial);
 	}
 	.grows {
 		animation: none;
+	}
+	/* It leaves faster than it came, speeding up (M3 emphasized accelerate). */
+	.dialog.leaving {
+		animation: down var(--motion-exit-duration) var(--motion-exit) both;
 	}
 	header {
 		flex: none;
@@ -188,18 +207,31 @@
 			transform: translateY(100%);
 		}
 	}
+	@keyframes down {
+		to {
+			transform: translateY(100%);
+		}
+	}
 	@keyframes fade {
 		from {
+			opacity: 0;
+		}
+	}
+	@keyframes fade-out {
+		to {
 			opacity: 0;
 		}
 	}
 	/* Reduced motion: a short fade, no slide (motion-and-transitions.md rule 7). */
 	@media (prefers-reduced-motion: reduce) {
 		.dialog {
-			animation: fade 0.15s;
+			animation: fade var(--motion-reduced-duration) linear;
 		}
 		.grows {
 			animation: none;
+		}
+		.dialog.leaving {
+			animation: fade-out var(--motion-reduced-duration) linear both;
 		}
 	}
 </style>

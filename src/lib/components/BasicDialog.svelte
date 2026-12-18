@@ -62,7 +62,7 @@
 		position: fixed;
 		inset: 0;
 		background: #000a;
-		animation: fade 0.15s;
+		animation: fade var(--motion-reduced-duration) linear;
 		z-index: 12;
 	}
 	.dialog {
@@ -81,7 +81,7 @@
 		border-radius: 12px;
 		padding: 24px 24px 16px;
 		/* Expands down along one axis, no scale (motion-and-transitions.md rule 5). */
-		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
+		animation: expand var(--motion-effects-duration) var(--motion-effects);
 	}
 	.dialog:focus {
 		outline: none;
@@ -129,7 +129,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dialog {
-			animation: fade 0.15s;
+			animation: fade var(--motion-reduced-duration) linear;
 		}
 	}
 	@keyframes fade {

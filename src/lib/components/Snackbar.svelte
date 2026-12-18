@@ -90,7 +90,7 @@
 		background: var(--raised);
 		color: var(--ink);
 		touch-action: pan-y;
-		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
+		animation: expand var(--motion-effects-duration) var(--motion-effects);
 	}
 	.text {
 		flex: 1;
@@ -127,7 +127,7 @@
 	/* Reduced motion: a short fade, no expand (motion-and-transitions.md rule 7). */
 	@media (prefers-reduced-motion: reduce) {
 		.snackbar {
-			animation: fade 0.15s;
+			animation: fade var(--motion-reduced-duration) linear;
 		}
 	}
 </style>

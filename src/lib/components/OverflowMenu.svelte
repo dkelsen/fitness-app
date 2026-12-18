@@ -144,7 +144,7 @@
 		border-radius: var(--radius);
 		background: var(--raised);
 		/* Expands along one axis, away from the nearest edge (motion-and-transitions.md rule 5). */
-		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
+		animation: expand var(--motion-effects-duration) var(--motion-effects);
 	}
 	.menu.above {
 		animation-name: expand-up;
@@ -188,7 +188,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.menu,
 		.menu.above {
-			animation: fade 0.15s;
+			animation: fade var(--motion-reduced-duration) linear;
 		}
 	}
 </style>

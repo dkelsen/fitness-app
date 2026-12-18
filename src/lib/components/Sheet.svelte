@@ -9,6 +9,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { motionMs } from './motion.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
 
@@ -48,12 +49,14 @@
 		} else if (sheet) keepTabInside(event, sheet);
 	}
 
-	/** Slides the sheet out, then closes it as Back would. */
+	/** Slides the sheet out (with reduced motion, fades it), then closes it as Back would. */
 	async function close() {
 		if (closing) return;
 		closing = true;
-		offset = sheet?.offsetHeight ?? 0;
-		await new Promise((resolve) => setTimeout(resolve, 180));
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			offset = sheet?.offsetHeight ?? 0;
+		}
+		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
 		await closeSheet();
 	}
 
@@ -130,12 +133,14 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => void close()}></button>
+<button class="scrim" class:closing aria-label="Close" tabindex="-1" onclick={() => void close()}
+></button>
 <div
 	class="sheet"
 	class:expanded
 	class:tall
 	class:dragging
+	class:closing
 	role="dialog"
 	aria-modal="true"
 	aria-label={label}
@@ -163,8 +168,12 @@
 		position: fixed;
 		inset: 0;
 		background: #000a;
-		animation: fade 0.15s;
+		animation: fade var(--motion-effects-duration) var(--motion-effects);
+		transition: opacity var(--motion-exit-duration) var(--motion-effects);
 		z-index: 10;
+	}
+	.scrim.closing {
+		opacity: 0;
 	}
 	.sheet {
 		position: fixed;
@@ -180,10 +189,12 @@
 		border-radius: 12px 12px 0 0;
 		/* Clear of the home indicator (the bottom safe area). */
 		padding: 0 20px calc(24px + var(--safe-bottom));
-		animation: up 0.18s ease-out;
+		/* M3: a sheet is part of the screen, so it moves on the standard spatial spring
+		   (500ms). It leaves faster, speeding up (motion-and-transitions.md rules 6, 8, 9). */
+		animation: up var(--motion-spatial-default) var(--motion-spatial);
 		transition:
-			transform 0.18s ease-out,
-			max-height 0.18s ease-out;
+			transform var(--motion-spatial-default) var(--motion-spatial),
+			max-height var(--motion-spatial-default) var(--motion-spatial);
 		/* The sheet follows the finger; a tall sheet's content still scrolls (see .content). */
 		touch-action: none;
 	}
@@ -192,6 +203,9 @@
 	}
 	.sheet.dragging {
 		transition: none;
+	}
+	.sheet.closing {
+		transition: transform var(--motion-exit-duration) var(--motion-exit);
 	}
 	.grab {
 		flex: none;
@@ -230,9 +244,17 @@
 	/* Reduced motion: the sheet fades in and does not slide (motion-and-transitions.md rule 7).
 	   A drag still moves it with the finger. */
 	@media (prefers-reduced-motion: reduce) {
+		.scrim {
+			animation: fade var(--motion-reduced-duration) linear;
+			transition: opacity var(--motion-reduced-duration) linear;
+		}
 		.sheet {
-			animation: fade 0.15s;
+			animation: fade var(--motion-reduced-duration) linear;
 			transition: none;
+		}
+		.sheet.closing {
+			opacity: 0;
+			transition: opacity var(--motion-reduced-duration) linear;
 		}
 	}
 </style>

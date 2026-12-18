@@ -12,14 +12,14 @@ test('sign in with the allowed email in different capitals → signed in', async
 });
 
 const deniedSheet = (page: Page) =>
-	page.getByRole('dialog', { name: "Can't sign in with this account" });
+	page.getByRole('alertdialog', { name: "Can't sign in with this account" });
 
 async function signInWithAnotherAccount(page: Page) {
 	await signIn(page, 'someone.else@example.com');
 	await expect(deniedSheet(page)).toBeVisible();
 }
 
-test('sign in with another email → back on Settings, signed out, with the denied sheet', async ({
+test('sign in with another email → back on Settings, signed out, with the denied dialog', async ({
 	page
 }) => {
 	await signInWithAnotherAccount(page);
@@ -27,13 +27,13 @@ test('sign in with another email → back on Settings, signed out, with the deni
 	await expect(deniedSheet(page)).toContainText(
 		"This Google account isn't allowed. Your data stays on this device."
 	);
-	await expect(deniedSheet(page).getByRole('button', { name: 'OK' })).toBeVisible();
+	await expect(deniedSheet(page).getByRole('button')).toHaveText(['Cancel', 'Use another account']);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(page.getByText('someone.else@example.com')).toHaveCount(0);
 });
 
-test('back with the denied sheet open closes it and Settings stays', async ({ page }) => {
+test('back with the denied dialog open closes it and Settings stays', async ({ page }) => {
 	await signInWithAnotherAccount(page);
 
 	await page.goBack();
@@ -44,7 +44,7 @@ test('back with the denied sheet open closes it and Settings stays', async ({ pa
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 });
 
-test('sign in with another email → back closes the sheet, back again lands on Home', async ({
+test('sign in with another email → back closes the dialog, back again lands on Home', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);

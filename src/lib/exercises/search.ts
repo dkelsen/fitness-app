@@ -138,8 +138,8 @@ export function closeMatches(list: readonly Exercise[], name: string): Exercise[
 	return [...found, ...archived].slice(0, CLOSE_MATCHES);
 }
 
-/** What "Already have it?" shows on the right of a close match. */
+/** What "Already have it?" shows under a close match's name: its Muscle, or Archived. */
 export function closeMatchTag(exercise: Exercise): string {
-	if (exercise.archived) return 'ARCHIVED';
+	if (exercise.archived) return 'Archived';
 	return exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '';
 }

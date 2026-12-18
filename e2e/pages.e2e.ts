@@ -1,22 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-test('Home says there is no Program yet and links to Programs', async ({ page }) => {
+test('Home says there is no Program yet, with no how-to text', async ({ page }) => {
 	await page.goto('/');
 
 	const main = page.getByRole('main');
 	await expect(main.getByText('NO PROGRAM YET')).toBeVisible();
-	await expect(main).toContainText(
-		'Build one in Programs, then start a Cycle. Your next Workout Day shows here.'
-	);
-
-	await main.getByRole('link', { name: 'Programs' }).click();
-	await expect(page).toHaveURL(/\/programs$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toBeVisible();
+	await expect(main).not.toContainText('Build one in Programs');
+	await expect(main.getByRole('link', { name: 'Programs' })).toHaveCount(0);
 });
 
-test('only Home shows the FitAlly label above its content', async ({ page }) => {
+test('no page shows the FitAlly label above its content', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.getByRole('main').getByText('FitAlly', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+	await expect(page.getByRole('main').getByText('FitAlly', { exact: true })).toHaveCount(0);
 
 	for (const [path, title] of [
 		['/programs', 'Programs'],
@@ -38,17 +34,10 @@ test('/exercises shows how many Exercises there are and All Exercises', async ({
 	await expect(main.getByRole('link', { name: /^All Exercises/ })).toBeVisible();
 });
 
+// An empty state is its title only: the UI explains itself, so no how-to text.
 const emptyCards = [
-	{
-		path: '/programs',
-		title: 'No Programs yet',
-		text: 'A Program is your plan: its Workout Days, Exercises and Prescriptions.'
-	},
-	{
-		path: '/history',
-		title: 'No Workout Sessions yet',
-		text: 'Every Lifting, Free Lifting and Cardio Session you log lands here.'
-	}
+	{ path: '/programs', title: 'No Programs yet', text: 'A Program is your plan' },
+	{ path: '/history', title: 'No Workout Sessions yet', text: 'lands here' }
 ];
 
 test('Settings shows the signed-out account and the way to sign in', async ({ page }) => {
@@ -90,6 +79,6 @@ for (const { path, title, text } of emptyCards) {
 
 		const main = page.getByRole('main');
 		await expect(main.getByText(title, { exact: true })).toBeVisible();
-		await expect(main.getByText(text, { exact: true })).toBeVisible();
+		await expect(main).not.toContainText(text);
 	});
 }

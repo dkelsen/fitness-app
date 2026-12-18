@@ -2,9 +2,9 @@
 
 Top-level navigation on wider screens, and why a phone uses a navigation bar. Sources: navigation rail <https://m3.material.io/components/navigation-rail/guidelines>, navigation drawer <https://m3.material.io/components/navigation-drawer/guidelines>.
 
-App component: `MenuSheet` (the ≡ menu in a `Sheet`) is the top-level navigation today. Navigation rail and navigation bar: not built yet. For the navigation bar, see `tabs-and-navigation-bar.md`.
+For the navigation bar, see `tabs-and-navigation-bar.md`.
 
-FitAlly is mobile-first, so a rail is unlikely. The rule that matters now is rule 1.
+FitAlly is mobile-first, so a rail is unlikely. Rule 1 is the one that applies on a phone.
 
 ## Rules
 
@@ -12,10 +12,13 @@ FitAlly is mobile-first, so a rail is unlikely. The rule that matters now is rul
    > "Compact windows should always use a navigation bar."
    > "In medium windows with few destinations, consider using a navigation bar instead."
 
-   Our five destinations (Home, Programs, Exercises, History, Settings) fit a bar: "Navigation bars provide access to three to five destinations." The ≡ `MenuSheet` does not follow this rule yet.
+   Our five destinations (Home, Programs, Exercises, History, Settings) fit a bar: "Navigation bars provide access to three to five destinations."
 
 2. **When you design new navigation, do not build a navigation drawer. Use an expanded navigation rail where a drawer would go.** M3 confirmed (M3 Expressive).
    > "The navigation drawer is no longer recommended. Use the expanded navigation rail instead."
+
+   Build the collapsed navigation rail, not the baseline rail:
+   > "The baseline navigation rail is no longer recommended, and should be replaced by the collapsed navigation rail."
 
 3. **When a screen shows top-level navigation, show one navigation component only.** M3 confirmed.
    > "Avoid using two navigation components on the same screen"

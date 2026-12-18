@@ -2,8 +2,6 @@
 
 A menu is a temporary list of actions or options. A select is a text field that opens a menu of options. Sources: menus <https://m3.material.io/components/menus/guidelines>, text fields <https://m3.material.io/components/text-fields/guidelines>.
 
-App component: not built yet. On a phone, use a `Sheet` with menu rows until a menu exists (rule 2). For the ⋮ item menu, see `list-swipe-and-item-menu.md`.
-
 ## Rules
 
 1. **When actions must stay on screen, use a toolbar or app bar. When they can hide until asked, use a menu.** M3 confirmed.
@@ -30,8 +28,10 @@ App component: not built yet. On a phone, use a `Sheet` with menu rows until a m
 8. **When a menu is open, leave the button that opened it as it is, in its pressed state.** M3 confirmed.
    > "Choosing a menu option doesn't change the icon generating the menu."
 
-9. **When items fall into groups, split them with a divider. Use dividers, not gaps, in a menu that scrolls.** M3 confirmed.
+9. **When items fall into groups, split them with a small gap or a divider. Use dividers, not gaps, in a menu that scrolls and on the web.** M3 confirmed.
+   > "Vertical menu items can be grouped by adding a divider or small gap."
    > "Use a divider for: Scrollable menus"
+   > "On web, use a divider to separate menu items."
 
 10. **When a menu item has content, give it one action only. Put no button or switch inside an item.** M3 confirmed.
     > "Don't add buttons, switches, or other direct actions into the menu item. Nested elements should only perform one action."
@@ -40,9 +40,14 @@ App component: not built yet. On a phone, use a `Sheet` with menu rows until a m
     > "A dropdown arrow indicates that a text field has a nested selection menu."
     > "As text is entered, the list highlights the nearest matching value, or filters to the items matching the input."
 
-12. **When a menu has focus, arrow keys move between items, Enter picks, Escape closes.** M3 confirmed (menus accessibility tab).
+12. **When a menu opens, put focus on its first item. Arrow keys move between items, Space or Enter picks, Escape closes. A disabled item can take focus but cannot be picked.** M3 confirmed.
+    > "When a menu opens, focus should be placed on the first menu item."
+    > "Disabled menu items can receive focus but aren't selectable."
 
 13. **When you choose between a select and radio buttons, see `selection-controls.md`.** Radio buttons for five or fewer options when space allows.
+
+14. **When a menu item is selected, show it with more than color, such as a checkmark.** M3 confirmed.
+    > "Use multiple visual cues like color, shape, and icons to show that an item is selected"
 
 ## Our choices
 

@@ -1,5 +1,5 @@
 // The sync status on two Devices and one server: the counts and states that Settings and
-// the ≡ dot show, after writes, a sync, a 401 and a network error.
+// the navigation bar dot show, after writes, a sync, a 401 and a network error.
 import type { Readable } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing/fake-timers.js';

@@ -2,8 +2,6 @@
 
 Pick between a switch, a checkbox, a radio button and a connected button group. Sources: switch <https://m3.material.io/components/switch/guidelines>, checkbox <https://m3.material.io/components/checkbox/guidelines>, radio button <https://m3.material.io/components/radio-button/guidelines>, button groups <https://m3.material.io/components/button-groups/guidelines>, segmented buttons <https://m3.material.io/components/segmented-buttons/guidelines>.
 
-App component: not built yet. (`settings/Pill` only shows a status. It is not a control.)
-
 ## Which control
 
 1. **When one standalone option is on or off and takes effect at once (a setting), use a switch.** M3 confirmed.

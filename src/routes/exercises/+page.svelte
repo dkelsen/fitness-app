@@ -1,7 +1,7 @@
 <!--
 	The Exercises page: the count, the six Muscle Groups with their counts, then All
-	Exercises, Added by you and Archived (these two only when they hold something). The
-	"Search or add…" field searches every Exercise (ExerciseSearch).
+	Exercises, Added by you and Archived (these two only when they hold something). Search
+	finds every Exercise; the FAB adds one (ExerciseSearch).
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -34,8 +34,7 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<h1 class="visually-hidden">Exercises</h1>
-<ExerciseSearch {exercises} {onPage}>
+<ExerciseSearch {exercises} {onPage} title="Exercises" searchAppBar>
 	{#if $all}
 		<div class="label">{exerciseCount(shown.length)}</div>
 		<div class="big">
@@ -81,7 +80,8 @@
 		font-size: 34px;
 		font-weight: 700;
 		letter-spacing: -0.03em;
-		line-height: 1.15;
+		/* Whole pixels, so the rows below land on whole pixels too. */
+		line-height: 39px;
 		padding: 7px 0;
 		color: var(--ink);
 	}
@@ -95,6 +95,8 @@
 		border-top: 1px solid var(--line);
 	}
 	.small a {
+		align-items: center;
+		min-height: 48px;
 		font-size: 20px;
 		font-weight: 500;
 		padding: 6px 0;

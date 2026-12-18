@@ -1,4 +1,5 @@
-// The sync status in Settings ("Account & sync"), the ≡ dot, and the storage row.
+// The sync status in Settings ("Account & sync"), the dot on Settings in the navigation
+// bar, and the storage row.
 // What each state shows is in the unit tests (src/lib/sync/status.test.ts); here we check
 // the real app shows them.
 import { expect, test, type Page } from '@playwright/test';
@@ -7,10 +8,12 @@ import { waitForServiceWorker } from './service-worker.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
 const about = (page: Page) => page.getByRole('region', { name: 'About' });
-const menuWithDot = (page: Page) => page.getByRole('button', { name: "Menu, changes can't sync" });
-const menuWithoutDot = (page: Page) => page.getByRole('button', { name: 'Menu', exact: true });
-const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
-/** The dot that leads from ≡ to the Settings line that explains it. */
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const settingsWithDot = (page: Page) =>
+	nav(page).getByRole('button', { name: "Settings, changes can't sync" });
+const settingsWithoutDot = (page: Page) =>
+	nav(page).getByRole('button', { name: 'Settings', exact: true });
+/** The dot on the Settings line that explains why the navigation bar shows one. */
 const dot = (page: Page) => page.getByRole('img', { name: "Changes can't sync" });
 
 /**
@@ -68,10 +71,10 @@ test('signed in, Settings shows the last sync and that all changes are synced', 
 	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
-	await expect(menuWithoutDot(page)).toBeVisible();
+	await expect(settingsWithoutDot(page)).toBeVisible();
 });
 
-test('signed in and offline, Settings counts the changes waiting and ≡ shows no dot', async ({
+test('signed in and offline, Settings counts the changes waiting and the navigation bar shows no dot', async ({
 	page
 }) => {
 	await signIn(page);
@@ -87,8 +90,8 @@ test('signed in and offline, Settings counts the changes waiting and ≡ shows n
 	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('OFFLINE, TRIES AGAIN LATER')).toBeVisible();
 	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
-	await expect(menuWithoutDot(page)).toBeVisible();
-	await expect(menuWithDot(page)).toHaveCount(0);
+	await expect(settingsWithoutDot(page)).toBeVisible();
+	await expect(settingsWithDot(page)).toHaveCount(0);
 
 	// Back online, the change goes up by itself.
 	await page.context().setOffline(false);
@@ -96,13 +99,13 @@ test('signed in and offline, Settings counts the changes waiting and ≡ shows n
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 });
 
-test('signed out, Settings says "Sign in to sync" with the changes waiting, and ≡ shows a dot', async ({
+test('signed out, Settings says "Sign in to sync" with the changes waiting, and the navigation bar shows a dot', async ({
 	page
 }) => {
 	await page.goto('/settings');
 	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('ALL CHANGES SYNCED', { exact: true })).toBeVisible();
-	await expect(menuWithoutDot(page)).toBeVisible();
+	await expect(settingsWithoutDot(page)).toBeVisible();
 
 	await addWaitingChange(page);
 	await page.reload();
@@ -111,42 +114,43 @@ test('signed out, Settings says "Sign in to sync" with the changes waiting, and 
 	await expect(account(page).getByText('1 CHANGE WAITING', { exact: true })).toBeVisible();
 
 	await page.goto('/');
-	await expect(menuWithDot(page)).toBeVisible();
+	await expect(settingsWithDot(page)).toBeVisible();
 });
 
-test('the ≡ dot leads through the menu to the Settings line that explains it', async ({ page }) => {
+test('the dot on Settings in the navigation bar leads to the line that explains it', async ({
+	page
+}) => {
 	await page.goto('/');
 	await addWaitingChange(page);
 	await page.reload();
 
-	// In the menu, the dot is on Settings, the way to the line that says why.
-	await menuWithDot(page).click();
-	const settings = menu(page).getByRole('button', { name: /^Settings/ });
-	await expect(settings.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
-	await expect(menu(page).getByRole('img', { name: "Changes can't sync" })).toHaveCount(1);
+	// In the navigation bar, the dot is on Settings, the way to the line that says why.
+	const settings = nav(page).getByRole('button', { name: /^Settings/ });
+	await expect(settings).toHaveAccessibleName("Settings, changes can't sync");
+	await expect(nav(page).getByRole('button', { name: /changes can't sync/ })).toHaveCount(1);
 	await settings.click();
 
-	// On Settings, the dot marks that line, and nothing else: ≡ shows none here.
+	// On Settings, the dot marks that line, and nothing else: the bar shows none here.
 	const explained = account(page)
 		.locator('.row')
 		.filter({ has: page.getByText('Sign in to sync', { exact: true }) });
 	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
 	await expect(dot(page)).toHaveCount(1);
-	await expect(menuWithoutDot(page)).toBeVisible();
-	await expect(menuWithDot(page)).toHaveCount(0);
+	await expect(settingsWithoutDot(page)).toBeVisible();
+	await expect(settingsWithDot(page)).toHaveCount(0);
 
-	// Back on another page, ≡ shows the dot again.
+	// Back on another page, the bar shows the dot again.
 	await page.goBack();
-	await expect(menuWithDot(page)).toBeVisible();
+	await expect(settingsWithDot(page)).toBeVisible();
 });
 
-test('with nothing to fix, the menu and Settings show no dot', async ({ page }) => {
+test('with nothing to fix, the navigation bar and Settings show no dot', async ({ page }) => {
 	await signIn(page);
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await expect(dot(page)).toHaveCount(0);
 
-	await menuWithoutDot(page).click();
-	await expect(menu(page).getByRole('button', { name: /^Settings/ })).toBeVisible();
+	await nav(page).getByRole('button', { name: 'Home' }).click();
+	await expect(settingsWithoutDot(page)).toBeVisible();
 	await expect(dot(page)).toHaveCount(0);
 });
 

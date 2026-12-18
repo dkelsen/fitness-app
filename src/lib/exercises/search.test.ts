@@ -238,7 +238,7 @@ describe('closeMatches, for "Already have it?"', () => {
 		expect(closeMatches(library, ' ')).toEqual([]);
 	});
 
-	it('tags an archived match ARCHIVED, and the others with their primary Muscle', () => {
+	it('tags an archived match Archived, and the others with their primary Muscle', () => {
 		const list = [
 			exercise('Cable Lateral Raise', true),
 			{ ...exercise('Dumbbell Lateral Raise'), primaryMuscle: 'side-delts' as const },
@@ -250,7 +250,7 @@ describe('closeMatches, for "Already have it?"', () => {
 		).toEqual([
 			['Lateral Raise Machine', ''],
 			['Dumbbell Lateral Raise', 'Side delts'],
-			['Cable Lateral Raise', 'ARCHIVED']
+			['Cable Lateral Raise', 'Archived']
 		]);
 	});
 

@@ -2,7 +2,7 @@
 
 A panel at the side of the screen with extra content or actions. Source: <https://m3.material.io/components/side-sheets/guidelines>.
 
-App component: not built yet. **Unlikely in FitAlly**: side sheets suit tablet and desktop widths, and FitAlly is mobile-first. On a phone, use a bottom sheet (see `bottom-sheet.md`) or a full-screen dialog (see `dialog-and-full-screen-form.md`).
+**Unlikely in FitAlly**: side sheets suit tablet and desktop widths, and FitAlly is mobile-first. On a phone, use a bottom sheet (see `bottom-sheet.md`) or a full-screen dialog (see `dialog-and-full-screen-form.md`).
 
 ## Rules
 

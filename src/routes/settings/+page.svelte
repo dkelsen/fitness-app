@@ -4,9 +4,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Scaffold from '#lib/components/Scaffold.svelte';
 	import Group from '#lib/components/settings/Group.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
-	import MessageSheet from '#lib/components/MessageSheet.svelte';
+	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import { keepDeviceData } from '#lib/device-store.js';
@@ -15,7 +16,8 @@
 	import SignedOut from './SignedOut.svelte';
 
 	// A refused sign-in comes back as /settings?error=ACCOUNT_NOT_ALLOWED. Drop the marker
-	// first, so back from the sheet and a reload land on plain Settings, then explain.
+	// first, so back from the dialog and a reload land on plain Settings, then explain. The
+	// dialog's confirm names what it does (M3: no "OK"): it opens Google's account picker.
 	onMount(async () => {
 		if (page.url.searchParams.get('error') !== 'ACCOUNT_NOT_ALLOWED') return;
 		await goto(resolve('/settings'), { replace: true });
@@ -34,9 +36,7 @@
 	}
 </script>
 
-<main>
-	<h1 class="title">Settings</h1>
-
+<Scaffold title="Settings">
 	<Group title="Account & sync">
 		{#if authSession.email}
 			<SignedIn email={authSession.email} onsignout={() => void openSheet('signout')} />
@@ -53,31 +53,30 @@
 			<Row label="Storage: this browser may clear data" muted />
 		{/if}
 	</Group>
-</main>
+</Scaffold>
 
 {#if openSheetName() === 'signout'}
-	<MessageSheet
-		title="Sign out?"
+	<BasicDialog
+		headline="Sign out?"
 		text="Your data stays on this device. It stops syncing until you sign in again."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
-		<button class="btn danger" onclick={() => void confirmSignOut()}>Sign out</button>
-	</MessageSheet>
+		<!-- Not red: signing out keeps the data. Red is for an action that destroys it. -->
+		<button class="btn" onclick={() => void confirmSignOut()}>Sign out</button>
+	</BasicDialog>
 {/if}
 
 {#if openSheetName() === 'denied'}
-	<MessageSheet
-		title="Can't sign in with this account"
+	<BasicDialog
+		headline="Can't sign in with this account"
 		text="This Google account isn't allowed. Your data stays on this device."
 	>
-		<button class="btn" onclick={() => void closeSheet()}>OK</button>
-	</MessageSheet>
+		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
+		<button class="btn" onclick={() => void signIn()}>Use another account</button>
+	</BasicDialog>
 {/if}
 
 <style>
-	main {
-		padding: 24px 20px 20px;
-	}
 	.version {
 		font: 14px var(--font-num);
 	}

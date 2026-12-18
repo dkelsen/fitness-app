@@ -1,17 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
+import { addFab } from './search.js';
 
-const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu', exact: true });
-const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const destination = (page: Page, name: string) =>
+	nav(page).getByRole('button', { name: new RegExp(`^${name}`) });
 
+/** Taps `name` in the navigation bar and waits for its page. */
 async function pick(page: Page, name: string) {
-	await menuButton(page).click();
-	await menu(page).getByRole('button', { name }).click();
-	await expect(menu(page)).toBeHidden();
+	await destination(page, name).click();
+	await expect(destination(page, name)).toHaveAttribute('aria-current', 'page');
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
-test('Home → menu → Programs → back lands on Home', async ({ page }) => {
+test('the navigation bar has the five top-level destinations', async ({ page }) => {
+	await page.goto('/');
+
+	await expect(nav(page).getByRole('button')).toHaveText([
+		'Home',
+		'Programs',
+		'Exercises',
+		'History',
+		'Settings'
+	]);
+});
+
+test('Home → Programs → back lands on Home', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 
@@ -60,21 +74,22 @@ test('opened at /programs → picking Home stays in the app', async ({ page }) =
 	await expect(page).toHaveURL(ELSEWHERE);
 });
 
-test('back with the menu open closes it and the page stays', async ({ page }) => {
+test('back with a dialog open closes it and the page stays', async ({ page }) => {
+	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/');
 	await pick(page, 'Exercises');
-	await menuButton(page).click();
-	await expect(menu(page)).toBeVisible();
+	await addFab(page).click();
+	await expect(dialog).toBeVisible();
 
 	await page.goBack();
 
-	await expect(menu(page)).toBeHidden();
+	await expect(dialog).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeVisible();
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('picking the current page closes the menu and adds no history entry', async ({ page }) => {
+test('picking the current page adds no history entry', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Settings');
 
@@ -84,18 +99,39 @@ test('picking the current page closes the menu and adds no history entry', async
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('the menu shows the current page in lime and the ≡ dot is off', async ({ page }) => {
+test('the navigation bar shows the current page in lime and the Settings dot is off', async ({
+	page
+}) => {
 	const lime = 'rgb(198, 244, 50)';
 	await page.goto('/');
 	await pick(page, 'History');
 
-	await expect(page.getByRole('button', { name: "Menu, changes can't sync" })).toHaveCount(0);
-	await menuButton(page).click();
+	await expect(nav(page).getByRole('button', { name: "Settings, changes can't sync" })).toHaveCount(
+		0
+	);
 
-	await expect(menu(page).getByRole('button', { name: 'History' })).toHaveCSS('color', lime);
+	await expect(destination(page, 'History')).toHaveCSS('color', lime);
 	for (const other of ['Home', 'Programs', 'Exercises', 'Settings']) {
-		await expect(menu(page).getByRole('button', { name: other })).not.toHaveCSS('color', lime);
+		await expect(destination(page, other)).not.toHaveCSS('color', lime);
 	}
+});
+
+test('tapping the current destination again scrolls its page to the top', async ({ page }) => {
+	const scroller = page.locator('#page-scroll');
+	await page.goto('/');
+	await pick(page, 'History');
+	// Make the page tall enough to scroll.
+	await page.evaluate(() => {
+		const filler = document.createElement('div');
+		filler.style.height = '3000px';
+		document.querySelector('main')!.append(filler);
+	});
+	await scroller.evaluate((element) => element.scrollTo(0, 1000));
+	await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(1000);
+
+	await destination(page, 'History').click();
+
+	await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
 /** Goes one level deeper inside Programs, to a page that exists only in tests. */
@@ -134,7 +170,7 @@ test('picking the page you are deep under lands on it', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
-test('Home → Programs → menu → History → back lands on Home', async ({ page }) => {
+test('Home → Programs → History → back lands on Home', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
 	await pick(page, 'History');
@@ -143,4 +179,36 @@ test('Home → Programs → menu → History → back lands on Home', async ({ p
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page).toHaveURL('/');
+});
+
+test('opened at a sub-page, the climb from Home plays no page motion, so the page takes taps at once', async ({
+	page
+}) => {
+	await page.goto('/exercises/all');
+	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
+	// The climb (Home → Exercises → All Exercises) ran no view transition.
+	const seen = await page.evaluate(
+		() =>
+			new Promise<string[]>((resolve) => {
+				const kinds = new Set<string>();
+				const look = () => {
+					const kind = document.documentElement.dataset.transition;
+					if (kind) kinds.add(kind);
+				};
+				const timer = setInterval(look, 10);
+				setTimeout(() => {
+					clearInterval(timer);
+					resolve([...kinds]);
+				}, 600);
+				look();
+			})
+	);
+	expect(seen).toEqual([]);
+	const link = page.getByRole('link').filter({ hasText: /\w/ }).first();
+	const box = (await link.boundingBox())!;
+	const hit = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.tagName,
+		[box.x + 10, box.y + box.height / 2]
+	);
+	expect(hit).not.toBe('HTML');
 });

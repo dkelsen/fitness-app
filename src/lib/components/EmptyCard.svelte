@@ -1,11 +1,14 @@
-<!-- The dashed card a page shows while it has nothing to list. -->
+<!-- The dashed card a page shows while it has nothing to list. `text` is optional: the
+	title alone is often enough, and the card shows no how-to text (empty-states.md). -->
 <script lang="ts">
-	let { title, text }: { title: string; text: string } = $props();
+	let { title, text }: { title: string; text?: string } = $props();
 </script>
 
 <div class="empty">
 	<p class="title">{title}</p>
-	<p>{text}</p>
+	{#if text}
+		<p>{text}</p>
+	{/if}
 </div>
 
 <style>
@@ -23,6 +26,10 @@
 		color: var(--ink);
 		font-size: 20px;
 		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.05;
+	}
+	.title:not(:last-child) {
 		margin-bottom: 4px;
 	}
 </style>

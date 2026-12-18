@@ -65,7 +65,13 @@
 	});
 </script>
 
-<header class="row {kind}" class:scrolled bind:this={bar}>
+<header
+	class="row {kind}"
+	class:scrolled
+	class:with-back={back}
+	class:with-actions={!!actions}
+	bind:this={bar}
+>
 	{#if back}
 		<IconButton
 			label="Back"
@@ -82,7 +88,7 @@
 		<span class="title collapsed-title" class:after-back={back} aria-hidden="true">{title}</span>
 	{:else}
 		<h1 class="visually-hidden">{title}</h1>
-		<div class="search" class:after-back={back}>
+		<div class="search-slot">
 			<SearchBar hint={search?.hint ?? `Search ${title}`} onclick={() => search?.onclick()} />
 		</div>
 	{/if}
@@ -147,13 +153,21 @@
 	.scrolled .collapsed-title {
 		opacity: 1;
 	}
-	.search {
+	/* M3 search app bar: the 56px search bar with 8px above and below, and the page margin
+	   at each side. ← and the actions keep the bar's 4px edge, as in the other bars. */
+	.row.search {
+		height: auto;
+		padding: calc(var(--safe-top) + 8px) var(--page-margin) 8px;
+	}
+	.row.search.with-back {
+		padding-left: 4px;
+	}
+	.row.search.with-actions {
+		padding-right: 4px;
+	}
+	.search-slot {
 		flex: 1;
 		min-width: 0;
-		padding: 0 4px 0 calc(var(--page-margin) - 4px);
-	}
-	.search.after-back {
-		padding-left: 0;
 	}
 	.actions {
 		display: flex;

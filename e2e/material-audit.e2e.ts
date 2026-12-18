@@ -117,6 +117,13 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	const title = page.getByRole('heading', { level: 1, name: 'Exercises' });
 	await expect(title).toBeAttached();
 	expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
+	// M3 search app bar: the 56px bar sits 8px under the top, with the page margin (20px) at each side.
+	const pill = (await searchBar(page).boundingBox())!;
+	const width = page.viewportSize()!.width;
+	expect(pill.height).toBe(56);
+	expect(pill.y).toBe(8);
+	expect(pill.x).toBe(20);
+	expect(width - (pill.x + pill.width)).toBe(20);
 
 	await page.goto('/exercises/all');
 	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();

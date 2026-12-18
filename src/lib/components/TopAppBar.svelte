@@ -157,18 +157,18 @@
 		opacity: 1;
 	}
 	/* M3 search app bar: the 56px search bar with M3's 24px unfocused margin above it and
-	   at each side. Under it, 16px here and the 8px `.top` give the content 24px of room.
+	   at each side (the page margin, so the bar lines up with the content). Under it, 16px here and the 8px `.top` give the content 24px of room.
 	   ← and the actions keep their icon 24px from the screen edge: the 48px button starts
 	   12px in. */
 	.row.search {
 		height: auto;
-		padding: calc(var(--safe-top) + 24px) 24px 16px;
+		padding: calc(var(--safe-top) + 24px) var(--page-margin) 16px;
 	}
 	.row.search.with-back {
-		padding-left: 12px;
+		padding-left: calc(var(--page-margin) - 12px);
 	}
 	.row.search.with-actions {
-		padding-right: 12px;
+		padding-right: calc(var(--page-margin) - 12px);
 	}
 	.search-slot {
 		flex: 1;

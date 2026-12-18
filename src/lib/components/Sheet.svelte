@@ -188,7 +188,7 @@
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
 		/* Clear of the home indicator (the bottom safe area). */
-		padding: 0 20px calc(24px + var(--safe-bottom));
+		padding: 0 var(--page-margin) calc(24px + var(--safe-bottom));
 		/* M3: a sheet is part of the screen, so it moves on the standard spatial spring
 		   (500ms). It leaves faster, speeding up (motion-and-transitions.md rules 6, 8, 9). */
 		animation: up var(--motion-spatial-default) var(--motion-spatial);

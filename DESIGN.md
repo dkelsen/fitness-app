@@ -66,6 +66,7 @@ spacing:
   xs: 8px
   sm: 12px
   md: 20px
+  page: 24px
   lg: 28px
 motion:
   sheet-enter:
@@ -124,7 +125,7 @@ components:
   sheet:
     backgroundColor: '{colors.raised}'
     rounded: '{rounded.sheet}'
-    padding: 10px 20px 24px
+    padding: 10px 24px 24px
   sheet-scrim:
     backgroundColor: '{colors.scrim}'
   dialog:
@@ -236,7 +237,7 @@ Use the custom properties (`var(--accent)`). Hard-code no colour.
 
 - Mobile first: one hand, phone upright.
 - Edge to edge: `app.html` sets `viewport-fit=cover`. The `TopAppBar` adds `--safe-top`; the `NavBar` adds `--safe-bottom`; full-screen surfaces add the safe areas they touch.
-- Page sides 20px (`md`). Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
+- Page sides 24px (`page`, `--page-margin`): M3's margin, the same as the search app bar's. Sheets, full-screen dialogs and the search view use it too. Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
 - The shell's sizes are CSS variables in `global.css`: `--nav-height`, `--top-bar-height`, `--page-margin`, `--fab-room` and `--safe-top`, `--safe-bottom`, `--safe-left`, `--safe-right`. Place anything from them, never from a fixed number.
 - A sub-page's search bar sits at the top of its content, right under the top app bar.
 - A page's one create action is a FAB at the lower right, 16px above the `NavBar`. Other main actions go near the bottom, where the thumb is.

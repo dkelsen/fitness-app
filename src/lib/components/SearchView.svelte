@@ -157,7 +157,7 @@
 		display: flex;
 		align-items: center;
 		height: 88px;
-		padding: 24px 28px 8px;
+		padding: 24px calc(var(--page-margin) + 4px) 8px;
 		box-shadow: inset 0 -1px 0 var(--line);
 	}
 	.icon {
@@ -206,7 +206,7 @@
 	.results {
 		flex: 1;
 		overflow-y: auto;
-		padding: 8px 20px calc(32px + var(--safe-bottom));
+		padding: 8px var(--page-margin) calc(32px + var(--safe-bottom));
 	}
 	@keyframes fade {
 		from {

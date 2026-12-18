@@ -10,7 +10,8 @@
  * - --nav-height: the navigation bar, with the bottom safe area. A FAB, a snackbar and a
  *   menu near the bottom sit above it.
  * - --top-bar-height: the top app bar's row, without the top safe area.
- * - --page-margin: the space at the left and right of a page's content.
+ * - --page-margin: the space at the left and right of a page's content, M3's 24px. The
+ *   search app bar, a sheet and a full-screen dialog use it too, so all content lines up.
  * - --fab-room: the space at the end of a page with a FAB, so the FAB covers no last row.
  */
 :root {
@@ -20,7 +21,7 @@
 	--safe-right: env(safe-area-inset-right, 0px);
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
-	--page-margin: 20px;
+	--page-margin: 24px;
 	--fab-room: 96px;
 }
 

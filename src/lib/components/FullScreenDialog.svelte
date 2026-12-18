@@ -200,7 +200,7 @@
 	.body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 20px 20px calc(32px + var(--safe-bottom));
+		padding: 20px var(--page-margin) calc(32px + var(--safe-bottom));
 	}
 	@keyframes up {
 		from {

@@ -209,6 +209,9 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	expect(width - (pill.x + pill.width)).toBe(24);
 	const content = (await page.locator('main > .content').boundingBox())!;
 	expect(content.y).toBeGreaterThanOrEqual(pill.y + pill.height + 24);
+	// The page margin is M3's 24px too, so the content lines up with the bar.
+	const first = (await page.locator('main > .content > *').first().boundingBox())!;
+	expect(first.x).toBe(pill.x);
 	// Focused search opens as M3's full-screen view: a flat header, the text where the hint
 	// was, and no outline on the field after a tap.
 	const hint = (await searchBar(page).locator('span').boundingBox())!;

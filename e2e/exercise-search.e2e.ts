@@ -107,6 +107,8 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	// It stays in place on scroll.
 	await page.locator('#page-scroll').evaluate((element) => element.scrollBy(0, 600));
 	expect(await addFab(page).boundingBox()).toEqual(fab);
+	// The app bar fills with the surface container colour, which stands out from the page.
+	await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgb(27, 29, 34)');
 
 	await addFab(page).click();
 	await expect(dialog(page)).toBeVisible();

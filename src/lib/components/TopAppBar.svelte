@@ -11,7 +11,8 @@
 	  with ← before it on a sub-page and the actions after it. The title is the h1 for
 	  screen readers only.
 	The row stays at the top while the page scrolls. It starts in the page's background
-	colour and fills with the surface colour, with no shadow, once the page scrolls.
+	colour and fills with the surface container colour, with no shadow, once the page
+	scrolls (app-bar-and-actions.md: "fill with a contrasting color on scroll").
 	← does what Back does: it goes back one history entry, to the page above
 	(back-navigation.md). The history model keeps the parent page under every sub-page,
 	even one the app opened at (navigation.ts).
@@ -108,10 +109,10 @@
 		height: calc(var(--top-bar-height) + var(--safe-top));
 		padding: var(--safe-top) 4px 0;
 		background: var(--bg);
-		transition: background-color 150ms;
+		transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.row.scrolled {
-		background: var(--surface);
+		background: var(--surface-container);
 	}
 	.title {
 		flex: 1;

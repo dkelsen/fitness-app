@@ -8,6 +8,9 @@
 	--bg: #0e0f11;
 	--surface: #17191d;
 	--raised: #1f2227;
+	/* The top app bar once the page scrolls under it (M3 surface container): it stands out
+	   from --bg as much as M3's dark surface container does from its surface (1.14:1). */
+	--surface-container: #1b1d22;
 	--ink: #ededed;
 	--muted: #8b8f98;
 	--dim: #4a4e57;

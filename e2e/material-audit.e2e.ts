@@ -1,7 +1,7 @@
 // Material 3 behaviour found missing in a check of every page (#67): the keyboard in the
 // ⋮ menu, the full-screen dialog and the sheet; the empty Archived and Added by you lists;
 // 48px targets on the Exercises page and in the add dialog; the M3 list-item rows; and the
-// search hint that names what it searches.
+// search hint that names what it searches; the search app bar on /exercises.
 // Signed out, so each test has only its own Exercises.
 import { expect, test, type Page } from '@playwright/test';
 import { addFab, addFromSearch, searchBar, searchFor } from './search.js';
@@ -105,6 +105,23 @@ test('the links on the Exercises page are 48px tall, and the search hint names E
 	await page.goto('/exercises/archived');
 	await expect(searchBar(page)).toBeVisible();
 	await expect(addFab(page)).toHaveCount(0);
+});
+
+test('on /exercises the search bar is the top app bar; a sub-page has its title and the bar under it', async ({
+	page
+}) => {
+	await page.goto('/exercises');
+	const bar = page.locator('header.row');
+	await expect(bar.getByRole('button', { name: 'Search Exercises', exact: true })).toBeVisible();
+	// The title is the h1 for screen readers only: the search hint and the navigation bar name the page.
+	const title = page.getByRole('heading', { level: 1, name: 'Exercises' });
+	await expect(title).toBeAttached();
+	expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
+
+	await page.goto('/exercises/all');
+	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
+	await expect(bar.getByRole('button', { name: 'Search Exercises', exact: true })).toHaveCount(0);
+	await expect(searchBar(page)).toBeVisible();
 });
 
 test('a row is an M3 list item: the name, the Muscle on the line below, and ⋮ centred', async ({

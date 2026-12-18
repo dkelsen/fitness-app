@@ -1,8 +1,9 @@
 <!--
 	A page of Exercises with Material 3 search and, where adding makes sense, a FAB.
 	- The page is a Scaffold: the top app bar with `title` (and ← on a sub-page), then the
-	  search bar ("Search Exercises") at the top of the content. A tap opens
-	  search full screen. Typing searches every Exercise by name (abbreviations, prefixes, one
+	  search bar ("Search Exercises") at the top of the content. With `searchAppBar` (a home
+	  page where search is key), the search bar is the top app bar itself and the title is
+	  for screen readers only. A tap opens search full screen. Typing searches every Exercise by name (abbreviations, prefixes, one
 	  typo), best first: the page's own matches, then the others not Archived ("Elsewhere"),
 	  then Archived ones. Back, ← and Esc close search.
 	- A result opens its Exercise's page. Back from that page opens search again with the same
@@ -41,6 +42,7 @@
 		title,
 		subtitle,
 		back = false,
+		searchAppBar = false,
 		children
 	}: {
 		/** Every Exercise on the Device. */
@@ -55,6 +57,8 @@
 		subtitle?: string;
 		/** A sub-page: the top app bar shows ←. */
 		back?: boolean;
+		/** The search bar is the top app bar (M3 search app bar), not under it. */
+		searchAppBar?: boolean;
 		/** The page's own content, under the search bar. */
 		children: Snippet;
 	} = $props();
@@ -145,8 +149,15 @@
 </script>
 
 <!-- Under focused search, the page is out of reach and out of the screen reader's view. -->
-<Scaffold {title} {subtitle} {back} inert={isSheetOpen('search')} fab={canAdd ? fab : undefined}>
-	<div class="bar"><SearchBar hint={HINT} onclick={openSearch} /></div>
+<Scaffold
+	{title}
+	{subtitle}
+	{back}
+	search={searchAppBar ? { hint: HINT, onclick: openSearch } : undefined}
+	inert={isSheetOpen('search')}
+	fab={canAdd ? fab : undefined}
+>
+	{#if !searchAppBar}<div class="bar"><SearchBar hint={HINT} onclick={openSearch} /></div>{/if}
 	{@render children()}
 </Scaffold>
 

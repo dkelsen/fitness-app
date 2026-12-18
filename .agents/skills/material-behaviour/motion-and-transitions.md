@@ -2,7 +2,7 @@
 
 How screens and parts of a screen move. Sources: transitions <https://m3.material.io/styles/motion/transitions>, motion overview <https://m3.material.io/styles/motion/overview>, easing and duration <https://m3.material.io/styles/motion/easing-and-duration>.
 
-Our look's motion tokens (`sheet-enter`, `scrim-enter`) live in the `DESIGN.md` front matter. Those set the speed of our existing parts. This file says which kind of motion to use.
+Our look's motion tokens (`sheet-enter`, `full-screen-enter`, `exit`, `fade`, `reduced`) live in the `DESIGN.md` front matter and `src/lib/styles/tokens.css`. This file says which kind of motion to use.
 
 ## Which transition
 
@@ -46,7 +46,7 @@ Our look's motion tokens (`sheet-enter`, `scrim-enter`) live in the `DESIGN.md` 
    | Color or opacity, part of screen (default) | `cubic-bezier(0.34, 0.8, 0.34, 1)`  | 200ms    |
    | Color or opacity, full screen (slow)       | `cubic-bezier(0.34, 0.88, 0.34, 1)` | 300ms    |
 
-10. **When a `DESIGN.md` motion token already covers the part (sheet, scrim), use the token.** **Our choice:** the look keeps its shorter sheet motion (180ms). Use the table above only for new motion with no token, and add the new value to `DESIGN.md`.
+10. **When a part enters, use the spatial row of the table for its size: 500ms for part of the screen (a sheet), 750ms for the full screen (a full-screen dialog, a container transform). When it leaves, make the exit shorter than the entry and let it speed up (200ms).** M3 confirmed. Every value is a token in `DESIGN.md` and `src/lib/styles/tokens.css`; add a token for new motion.
 
 ## Our choices
 

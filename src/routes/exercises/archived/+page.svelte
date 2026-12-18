@@ -28,6 +28,6 @@
 	{#if $all && archived.length}
 		<LetteredList exercises={archived} dim />
 	{:else if $all}
-		<EmptyCard title="No Archived Exercises" text="" />
+		<EmptyCard title="No Archived Exercises" />
 	{/if}
 </ExerciseSearch>

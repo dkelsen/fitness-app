@@ -4,5 +4,5 @@
 </script>
 
 <Scaffold title="History">
-	<EmptyCard title="No Workout Sessions yet" text="" />
+	<EmptyCard title="No Workout Sessions yet" />
 </Scaffold>

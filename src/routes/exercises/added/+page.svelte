@@ -29,6 +29,6 @@
 		<p class="lead">{exerciseCount(added.length)}</p>
 		<LetteredList exercises={added} />
 	{:else if $all}
-		<EmptyCard title="No Exercises added by you" text="" />
+		<EmptyCard title="No Exercises added by you" />
 	{/if}
 </ExerciseSearch>

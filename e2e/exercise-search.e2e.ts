@@ -122,8 +122,9 @@ test('with no results, "Add “…”" opens the add dialog with the name filled
 	const name = `Zottman Twist ${crypto.randomUUID().slice(0, 6)}`;
 	await page.goto('/exercises');
 	await searchFor(page, name);
-	await expect(searchView(page).getByText('Nothing found', { exact: true })).toBeVisible();
-	await expect(searchView(page).getByText(`No Exercise matches “${name}”`)).toBeVisible();
+	// One no-results message, read out as a status: no "Nothing found" line as well.
+	await expect(searchView(page).getByRole('status')).toContainText(`No Exercise matches “${name}”`);
+	await expect(searchView(page).getByText('Nothing found')).toHaveCount(0);
 
 	await addFromSearch(page, name).click();
 	await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);

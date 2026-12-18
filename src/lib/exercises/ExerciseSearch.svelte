@@ -161,7 +161,19 @@
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div onclick={openResult}>
 			{#if q}
-				<div class="label sec" role="status">{total ? `${total} found` : 'Nothing found'}</div>
+				<!-- One live region for both: the count, or the one "No Exercise matches" message. -->
+				<div role="status">
+					{#if total}
+						<div class="label sec">{total} found</div>
+					{:else}
+						<div class="empty">
+							<p class="title-small">No Exercise matches “{q}”</p>
+							{#if canAdd && !exists}
+								<p>Add it as a new Exercise.</p>
+							{/if}
+						</div>
+					{/if}
+				</div>
 				{#if results.here.length}
 					<section aria-label="On this page">
 						{#each results.here as exercise (exercise.id)}
@@ -180,14 +192,6 @@
 						<div class="label sec">Archived</div>
 						{#each results.archived as exercise (exercise.id)}<ExerciseRow {exercise} dim />{/each}
 					</section>
-				{/if}
-				{#if !total}
-					<div class="empty">
-						<p class="title-small">No Exercise matches “{q}”</p>
-						{#if canAdd && !exists}
-							<p>Add it as a new Exercise.</p>
-						{/if}
-					</div>
 				{/if}
 				{#if canAdd && !exists}
 					<button class="text-btn" onclick={() => startAdding(q)}>Add “{q}”</button>

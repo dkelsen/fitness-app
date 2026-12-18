@@ -84,6 +84,6 @@ test('Archived has search but no add button', async ({ page }) => {
 
 	await searchFor(page, `Nothing Like This ${crypto.randomUUID().slice(0, 6)}`);
 
-	await expect(page.getByText('Nothing found')).toBeVisible();
+	await expect(page.getByText(/^No Exercise matches “Nothing Like This/)).toBeVisible();
 	await expect(addRow(page)).toHaveCount(0);
 });

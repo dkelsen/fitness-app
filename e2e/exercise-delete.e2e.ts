@@ -44,7 +44,7 @@ test('deletes an Exercise at once from the bar: it shows nowhere and its name is
 	await expect(page.getByRole('link', { name: /^Added by you/ })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: /^Archived/ })).toHaveCount(0);
 	await searchFor(page, name);
-	await expect(page.getByText('Nothing found', { exact: true })).toBeVisible();
+	await expect(page.getByText(`No Exercise matches “${name}”`)).toBeVisible();
 	await expect(addFromSearch(page, name)).toBeVisible();
 	await closeSearch(page);
 	await page.getByRole('link', { name: /^All Exercises/ }).click();

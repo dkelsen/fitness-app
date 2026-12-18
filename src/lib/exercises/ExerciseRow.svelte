@@ -1,6 +1,7 @@
 <!--
-	One Exercise in a list: its name, and on the right a TIMED tag, its primary Muscle and a
-	⋮ menu. Under a Muscle heading, pass `muscle={false}`: the heading already names it.
+	One Exercise in a list, laid out as an M3 list item: the name as the headline, its
+	primary Muscle as supporting text on the line below, and a ⋮ menu as the one trailing
+	element. Under a Muscle heading, pass `muscle={false}`: the heading already names it.
 	Its one item action (Delete, Archive or Restore, see item-action.ts) is in the ⋮ menu and
 	behind a right-to-left swipe.
 -->
@@ -46,10 +47,9 @@
 {#snippet line()}
 	<a class="row" class:dim draggable="false" href={resolve('/exercises/[id]', { id: exercise.id })}>
 		<span class="name">{exercise.name}</span>
-		<span class="side">
-			{#if exercise.timed}<span class="tag">TIMED</span>{/if}
-			{#if muscle}{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}{/if}
-		</span>
+		{#if muscle && exercise.primaryMuscle}
+			<span class="support">{muscleName(exercise.primaryMuscle)}</span>
+		{/if}
 	</a>
 {/snippet}
 
@@ -83,11 +83,12 @@
 		flex: 1;
 		min-width: 0;
 		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 12px;
+		flex-direction: column;
+		justify-content: center;
+		gap: 2px;
 		width: 100%;
-		padding: 13px 0;
+		min-height: 48px;
+		padding: 12px 0;
 		text-align: left;
 		text-decoration: none;
 		color: inherit;
@@ -99,17 +100,11 @@
 	.name {
 		font-size: 17px;
 		font-weight: 500;
+		overflow-wrap: anywhere;
 	}
-	.side {
-		flex: none;
-		font: 12px var(--font-num);
+	.support {
+		font-size: 14px;
 		color: var(--muted);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-	.tag {
-		color: var(--muted);
-		margin-right: 6px;
 	}
 	.dim .name {
 		color: var(--muted);

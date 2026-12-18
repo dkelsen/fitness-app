@@ -60,7 +60,7 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await expect(sheet(page)).toBeHidden();
 });
 
-test('All Exercises lists a new Timed Exercise under its first letter with its Muscle and TIMED', async ({
+test('All Exercises lists a new Timed Exercise under its first letter with its Muscle and no TIMED tag', async ({
 	page
 }) => {
 	const name = uniqueName('Plank Hold');
@@ -77,7 +77,7 @@ test('All Exercises lists a new Timed Exercise under its first letter with its M
 
 	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
 	const row = page.getByRole('region', { name: 'P' }).getByRole('link', { name });
-	await expect(row).toContainText('TIMED');
+	await expect(row).not.toContainText(/timed/i);
 	await expect(row).toContainText('Abs');
 	await row.click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();

@@ -1,6 +1,7 @@
 // Material 3 behaviour found missing in a check of every page (#67): the keyboard in the
 // ⋮ menu, the full-screen dialog and the sheet; the empty Archived and Added by you lists;
-// 48px targets on the Exercises page; and the search hint that names what it searches.
+// 48px targets on the Exercises page and in the add dialog; the M3 list-item rows; and the
+// search hint that names what it searches.
 // Signed out, so each test has only its own Exercises.
 import { expect, test, type Page } from '@playwright/test';
 import { addFab, addFromSearch, searchBar, searchFor } from './search.js';
@@ -104,19 +105,43 @@ test('the links on the Exercises page are 48px tall, and the search hint names E
 	await expect(addFab(page)).toHaveCount(0);
 });
 
-test('a row whose name wraps keeps its Muscle and ⋮ centred on the row', async ({ page }) => {
-	const name = 'Barbell Close-Grip Bench Press Wrap';
+test('a row is an M3 list item: the name, the Muscle on the line below, and ⋮ centred', async ({
+	page
+}) => {
+	const name = 'Barbell Close-Grip Bench Press With A Long Pause Wrap';
 	await addExercise(page, name);
 	await page.goto('/exercises/added');
 	const row = page.locator('.exrow', { has: page.getByRole('link', { name: /^Barbell Close/ }) });
 	const more = row.getByRole('button', { name: /^More actions/ });
 	await expect(more).toBeVisible();
 	const link = (await row.getByRole('link').boundingBox())!;
-	const side = (await row.locator('.side').boundingBox())!;
+	const title = (await row.locator('.name').boundingBox())!;
+	const support = (await row.locator('.support').boundingBox())!;
 	const menu = (await more.boundingBox())!;
-	// The name wraps to two lines.
-	expect((await row.locator('.name').boundingBox())!.height).toBeGreaterThan(30);
+	// The name wraps to two lines; the Muscle is under it, at the same left edge.
+	expect(title.height).toBeGreaterThan(30);
+	expect(support.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+	expect(Math.abs(support.x - title.x)).toBeLessThanOrEqual(1);
 	const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-	expect(Math.abs(middle(side) - middle(link))).toBeLessThanOrEqual(2);
-	expect(Math.abs(middle(side) - middle(menu))).toBeLessThanOrEqual(2);
+	expect(Math.abs(middle(link) - middle(menu))).toBeLessThanOrEqual(2);
+});
+
+test('in the add dialog, Logged as and each "Already have it?" match are 48px tall', async ({
+	page
+}) => {
+	const name = 'Audit Hack Squat';
+	await addExercise(page, name);
+	await page.goto('/exercises');
+	await searchFor(page, 'Audit Hack');
+	await addFromSearch(page).click();
+	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
+	for (const label of ['Weight × reps', 'Seconds held']) {
+		const box = (await dialog.getByRole('button', { name: label }).boundingBox())!;
+		expect(box.height).toBeGreaterThanOrEqual(48);
+	}
+	const match = dialog
+		.getByRole('region', { name: 'Already have it?' })
+		.getByRole('button', { name: new RegExp(`^${name}`) });
+	await expect(match).toContainText('Quads');
+	expect((await match.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });

@@ -75,9 +75,11 @@ test('a tall sheet opens at half height; the handle expands it, then closes it',
 		.click();
 	await expect(muscles(page)).toBeVisible();
 	const viewport = page.viewportSize()!;
-	await page.waitForTimeout(300);
+	// The sheet moves on the 500ms spatial spring; wait until it settles at half height.
+	await expect
+		.poll(async () => (await muscles(page).boundingBox())!.height)
+		.toBeLessThanOrEqual(viewport.height / 2 + 1);
 	const half = (await muscles(page).boundingBox())!;
-	expect(half.height).toBeLessThanOrEqual(viewport.height / 2 + 1);
 
 	await muscles(page).getByRole('button', { name: 'Expand sheet' }).click();
 	await page.waitForTimeout(300);

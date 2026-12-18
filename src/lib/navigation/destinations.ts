@@ -3,9 +3,6 @@
  * (navigation.ts) and the page titles read. Nothing else names them. Add, remove or reorder
  * a destination here and every part follows. The navigation bar takes three to five
  * (tabs-and-navigation-bar.md); a sixth goes in a hub page or in the top app bar.
- *
- * To move a destination such as Settings to the top app bar later: take its entry out of
- * this list and give the pages a trailing action that links to it (DESIGN.md, "Shell").
  */
 import { resolve } from '$app/paths';
 

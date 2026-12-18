@@ -369,8 +369,11 @@
 		width: 100%;
 		min-height: 48px;
 		padding: 8px 0;
-		border-bottom: 1px solid var(--line);
 		text-align: left;
+	}
+	/* Dividers go between list items only (DESIGN.md): a line above every item but the first. */
+	.close button + button {
+		border-top: 1px solid var(--line);
 	}
 	.match {
 		overflow-wrap: anywhere;
@@ -395,9 +398,6 @@
 		background: var(--surface);
 		color: var(--accent);
 	}
-	.rows {
-		border-top: 1px solid var(--line);
-	}
 	.pick {
 		display: flex;
 		justify-content: space-between;
@@ -405,8 +405,10 @@
 		gap: 12px;
 		width: 100%;
 		padding: 14px 0;
-		border-bottom: 1px solid var(--line);
 		text-align: right;
+	}
+	.pick ~ .pick {
+		border-top: 1px solid var(--line);
 	}
 	.pick .label {
 		flex: none;
@@ -428,9 +430,12 @@
 		align-items: center;
 		gap: 12px;
 		min-height: 48px;
-		border-bottom: 1px solid var(--line);
 		font-size: 17px;
 		cursor: pointer;
+	}
+	/* Only between two Muscles of one group: the last of a group has no line. */
+	.m + .m {
+		border-top: 1px solid var(--line);
 	}
 	.m > span:first-child {
 		flex: 1;

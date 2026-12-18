@@ -332,6 +332,7 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 16. An Exercise row is an M3 list item: the name as the headline, the primary Muscle as supporting text, and ⋮ as the only trailing element. Its elements are centred vertically; at 88px or taller (three lines) they align to the top. (`list-swipe-and-item-menu.md` rules 3, 6, 10)
 17. **App rule:** a swipeable row opens from right to left, as `SwipeRow` does. Where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`list-swipe-and-item-menu.md` rule 13, `tabs-and-navigation-bar.md` rule 12)
 18. The error page offers "Go to Home". For an error other than a missing page (404), it also offers "Try again", which loads the page again. (`src/routes/+error.svelte`)
+19. Dividers go between list items only; the last item of a list or group has none. Draw the line above each item but the first (`.item + .item { border-top: … }`). M3: "Limit dividers". (`src/lib/exercises/ExerciseRow.svelte`)
 
 ## Do's and Don'ts
 

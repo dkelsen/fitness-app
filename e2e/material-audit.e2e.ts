@@ -125,6 +125,49 @@ test('in the secondary Muscle sheet, the primary Muscle is disabled at 38% and t
 	).toBe(heading.color);
 });
 
+/** The divider widths around each list item: [top, bottom] in px, for each item in order. */
+const dividers = (page: Page, selector: string) =>
+	page.locator(selector).evaluateAll((items) =>
+		items.map((item) => {
+			const style = getComputedStyle(item);
+			return [parseFloat(style.borderTopWidth), parseFloat(style.borderBottomWidth)];
+		})
+	);
+
+test('dividers go between list items only: none under the last item of a group', async ({
+	page
+}) => {
+	// A Muscle Group page: each Muscle's rows.
+	await page.goto('/exercises/arms');
+	const section = page.getByRole('main').locator('section').first();
+	await expect(section.locator('.exrow').first()).toBeVisible();
+	const rows = await dividers(page, 'main section:first-of-type .exrow');
+	expect(rows.length).toBeGreaterThan(1);
+	expect(rows[0]).toEqual([0, 0]);
+	expect(rows.at(-1)![1]).toBe(0);
+	expect(rows.slice(1).every(([top]) => top === 1)).toBe(true);
+
+	// The primary Muscle sheet: the Muscles of each Muscle Group.
+	await page.goto('/exercises');
+	await searchFor(page, 'Audit Divider');
+	await addFromSearch(page, 'Audit Divider').click();
+	await page.getByRole('button', { name: /^Primary muscle/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Primary muscle' })).toBeVisible();
+	const muscles = await page.locator('.sheet .list > *').evaluateAll((items) =>
+		items.map((item) => ({
+			heading: item.classList.contains('grp'),
+			top: parseFloat(getComputedStyle(item).borderTopWidth),
+			bottom: parseFloat(getComputedStyle(item).borderBottomWidth)
+		}))
+	);
+	muscles.forEach((item, i) => {
+		const previous = muscles[i - 1];
+		expect(item.bottom, `item ${i}`).toBe(0);
+		// A line only between two Muscles: never after a heading, never before one.
+		expect(item.top, `item ${i}`).toBe(!item.heading && previous && !previous.heading ? 1 : 0);
+	});
+});
+
 test('Archived and Added by you show an empty card when they list nothing', async ({ page }) => {
 	await page.goto('/exercises/archived');
 	await expect(page.getByText('No Archived Exercises')).toBeVisible();

@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<div class="row">
+<div class="row settings-row">
 	<div>
 		<span class:muted class="label">
 			{label}{#if dot}<Dot />{/if}
@@ -40,7 +40,10 @@
 		align-items: baseline;
 		gap: 12px;
 		padding: 16px 0;
-		border-bottom: 1px solid var(--line);
+	}
+	/* Dividers go between list items only (DESIGN.md): a line above every row but the first. */
+	:global(.settings-row + .settings-row) {
+		border-top: 1px solid var(--line);
 	}
 	.label {
 		display: inline-flex;

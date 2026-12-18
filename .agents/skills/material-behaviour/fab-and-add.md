@@ -14,8 +14,9 @@ A FAB (floating action button) is a large button that floats at the lower right 
    > "only one extended FAB should be used per screen."
    > "Individual components, such as cards, shouldn't have their own FAB"
 
-3. **When you size the FAB, use the medium FAB in most cases. Do not use the small FAB.** M3 confirmed.
+3. **When you size the FAB, choose by the layout's visual hierarchy: FAB (56dp), medium FAB (80dp) or large FAB (96dp). M3 marks the medium FAB as most recommended. Do not use the small FAB (40dp).** M3 confirmed.
    > "There are three FAB sizes: FAB Medium FAB (most recommended) Large FAB"
+   > "Choose the FAB size based on the visual hierarchy of your layout"
    > "The small FAB is no longer recommended."
 
 4. **When you draw the FAB icon, use a clear, filled icon. Give the FAB an accessible label that says the action, and a tooltip with that label on hover and focus.** M3 confirmed.

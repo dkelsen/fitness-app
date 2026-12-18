@@ -89,8 +89,10 @@ test('a sheet keeps Tab inside and closes on Esc', async ({ page }) => {
 test('Archived and Added by you show an empty card when they list nothing', async ({ page }) => {
 	await page.goto('/exercises/archived');
 	await expect(page.getByText('No Archived Exercises')).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText('hidden when picking');
 	await page.goto('/exercises/added');
 	await expect(page.getByText('No Exercises added by you')).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText('Tap +');
 });
 
 test('the links on the Exercises page are 48px tall, and the search hint names Exercises', async ({

@@ -184,7 +184,8 @@ test('a Save that fails shows why in a basic dialog, and Keep editing returns to
 	const other = await context.newPage();
 	await other.goto(`/exercises/${id}`);
 	await other.getByRole('button', { name: 'Archive', exact: true }).click();
-	await expect(other.getByText('Archived: hidden when picking Exercises.')).toBeVisible();
+	await expect(other.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
+	await expect(other.getByRole('main').getByText('Archived', { exact: true })).toBeVisible();
 	await other.close();
 
 	await edit.getByRole('button', { name: 'Save' }).click();

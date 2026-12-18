@@ -168,9 +168,6 @@
 					{:else}
 						<div class="empty">
 							<p class="title-small">No Exercise matches “{q}”</p>
-							{#if canAdd && !exists}
-								<p>Add it as a new Exercise.</p>
-							{/if}
 						</div>
 					{/if}
 				</div>
@@ -219,7 +216,7 @@
 		color: var(--muted);
 	}
 	.empty p {
-		margin: 0 0 4px;
+		margin: 0;
 	}
 	.title-small {
 		font-size: 18px;

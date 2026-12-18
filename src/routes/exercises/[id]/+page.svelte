@@ -3,7 +3,7 @@
 	Edit (opens the full-screen edit dialog) and an icon button for the Exercise's one item
 	action (item-action.ts): Delete, Archive or Restore, at once with Undo. No ⋮: M3 avoids
 	an overflow menu when the bar has room for its actions, and it holds two. After a Delete the page
-	goes back. An Archived Exercise has no Edit; restore it first.
+	goes back. An Archived Exercise says Archived under its name and has no Edit; restore it first.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -56,7 +56,11 @@
 <Scaffold
 	title={exercise?.name ?? ($all ? 'Nothing here' : '')}
 	subtitle={exercise &&
-		(exercise.primaryMuscle ? muscleGroupOf(exercise.primaryMuscle) : 'Exercise')}
+		(exercise.archived
+			? 'Archived'
+			: exercise.primaryMuscle
+				? muscleGroupOf(exercise.primaryMuscle)
+				: 'Exercise')}
 	back
 	actions={action ? actions : undefined}
 >
@@ -71,10 +75,6 @@
 			<dt class="label">Logged as</dt>
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 		</dl>
-
-		{#if action?.kind === 'restore'}
-			<p class="note">Archived: hidden when picking Exercises.</p>
-		{/if}
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
 	{/if}
@@ -112,10 +112,5 @@
 	dd {
 		margin: 4px 0 0;
 		font-size: 17px;
-	}
-	.note {
-		margin-top: 28px;
-		color: var(--muted);
-		font-size: 13px;
 	}
 </style>

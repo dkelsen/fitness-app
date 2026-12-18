@@ -4,8 +4,5 @@
 </script>
 
 <Scaffold title="Programs">
-	<EmptyCard
-		title="No Programs yet"
-		text="A Program is your plan: its Workout Days, Exercises and Prescriptions."
-	/>
+	<EmptyCard title="No Programs yet" text="" />
 </Scaffold>

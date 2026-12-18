@@ -19,15 +19,8 @@
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import type { Exercise } from './exercises.js';
-	import { itemAction } from './item-action.js';
+	import { ACTION_ICONS, itemAction } from './item-action.js';
 	import { muscleName } from './muscles.js';
-
-	/** 24px icon paths for the swipe, drawn with a 2px stroke. */
-	const icons = {
-		delete: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-		archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
-		restore: 'M3 4h18v4H3zM5 8v12h14V8M12 18v-6M9 14l3-3 3 3'
-	};
 
 	let {
 		exercise,
@@ -57,7 +50,7 @@
 	<SwipeRow
 		class="exrow"
 		label={action.label}
-		icon={icons[action.kind]}
+		icon={ACTION_ICONS[action.kind]}
 		danger={action.danger}
 		run={action.run}
 	>

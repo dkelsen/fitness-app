@@ -174,7 +174,7 @@ test('a Save that fails shows why in a basic dialog, and Keep editing returns to
 	const name = uniqueName('Save Fail Squat');
 	await addExercise(page, name);
 	const id = new URL(page.url()).pathname.split('/').at(-1)!;
-	// Something uses the Exercise (the dev flag), so its ⋮ offers Archive.
+	// Something uses the Exercise (the dev flag), so its bar offers Archive.
 	await page.evaluate((id) => localStorage.setItem('dev:referred', JSON.stringify([id])), id);
 	await page.getByRole('main').getByRole('button', { name: 'Edit' }).click();
 	const edit = page.getByRole('dialog', { name: 'Edit Exercise' });
@@ -183,8 +183,7 @@ test('a Save that fails shows why in a basic dialog, and Keep editing returns to
 	// Another tab archives it while the dialog is open.
 	const other = await context.newPage();
 	await other.goto(`/exercises/${id}`);
-	await other.getByRole('button', { name: 'More actions' }).click();
-	await other.getByRole('menuitem', { name: 'Archive' }).click();
+	await other.getByRole('button', { name: 'Archive', exact: true }).click();
 	await expect(other.getByText('Archived: hidden when picking Exercises.')).toBeVisible();
 	await other.close();
 

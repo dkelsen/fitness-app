@@ -1,7 +1,8 @@
 <!--
 	One Exercise's page: its Muscles and how a Set of it is logged. The top app bar has ←,
-	Edit (opens the full-screen edit dialog) and ⋮ with the Exercise's one item action
-	(item-action.ts): Delete, Archive or Restore, at once with Undo. After a Delete the page
+	Edit (opens the full-screen edit dialog) and an icon button for the Exercise's one item
+	action (item-action.ts): Delete, Archive or Restore, at once with Undo. No ⋮: M3 avoids
+	an overflow menu when the bar has room for its actions, and it holds two. After a Delete the page
 	goes back. An Archived Exercise has no Edit; restore it first.
 -->
 <script lang="ts">
@@ -9,14 +10,13 @@
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import IconButton from '#lib/components/IconButton.svelte';
-	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
 	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-	import { itemAction } from '#lib/exercises/item-action.js';
+	import { ACTION_ICONS, itemAction } from '#lib/exercises/item-action.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -89,10 +89,7 @@
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
-		<OverflowMenu
-			name="exercise-menu"
-			items={[{ label: action.label, danger: action.danger, run: act }]}
-		/>
+		<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
 	{/if}
 {/snippet}
 

@@ -102,9 +102,9 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	const size = page.viewportSize()!;
 	expect(fab!.x + fab!.width).toBeGreaterThan(size.width - 24);
 	expect(fab!.y + fab!.height).toBeLessThanOrEqual(nav!.y);
-	// M3's medium FAB: 80px (the small FAB is no longer recommended).
-	expect(fab!.width).toBe(80);
-	expect(fab!.height).toBe(80);
+	// The 56px FAB (an App rule: the Owner chose it over M3's 80px medium FAB).
+	expect(fab!.width).toBe(56);
+	expect(fab!.height).toBe(56);
 	await expect(addFab(page)).toHaveAccessibleName('Add Exercise');
 
 	// Its tooltip shows the label on hover and on keyboard focus.

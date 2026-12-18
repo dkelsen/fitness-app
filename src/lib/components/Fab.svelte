@@ -1,7 +1,7 @@
 <!--
 	The FAB (floating action button): the screen's one main create action, a "+" at the lower
-	right, just above the navigation bar. It is M3's medium FAB (80px; the small FAB is no
-	longer recommended, fab-and-add.md rule 3). It stays in place when the page scrolls, and
+	right, just above the navigation bar. It is the 56px FAB: the Owner chose it over M3's
+	recommended 80px medium FAB (an App rule in DESIGN.md). It stays in place when the page scrolls, and
 	when a snackbar shows (the snackbar sits above it, `data-fab`). Give it a `label` that
 	names the action ("Add Exercise"): screen readers read it, and a tooltip shows it on
 	hover and on keyboard focus (fab-and-add.md rule 4). `onclick` gets the button, so the
@@ -45,7 +45,7 @@
 	onblur={later}
 	onkeydown={(event) => event.key === 'Escape' && tip && (tip = false)}
 >
-	<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 		<path d="M12 5v14M5 12h14" />
 	</svg>
 	{#if tip}
@@ -63,10 +63,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		/* M3 medium FAB: 80px container, 20px corners, 28px icon. */
-		width: 80px;
-		height: 80px;
-		border-radius: 20px;
+		/* M3 FAB: 56px container, 16px corners, 24px icon. */
+		width: 56px;
+		height: 56px;
+		border-radius: 16px;
 		background: var(--accent);
 		color: var(--accent-ink);
 	}

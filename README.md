@@ -40,7 +40,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Check                                   | When it runs                              | What it catches                                                                                       |
 | --------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Type check (`pnpm check`)               | Each time the agent stops; CI             | Type errors, wrong Svelte usage                                                                       |
-| Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes                                               |
+| Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes, new comments (`CODING_STANDARDS.md`)         |
 | DESIGN.md lint (`pnpm lint:design`)     | Each time the agent edits `DESIGN.md`; CI | Design tokens or components in `DESIGN.md` that break Google's DESIGN.md format, and unused tokens    |
 | Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI             | Server, database, auth and script bugs (Vitest)                                                       |
 | Migrations (`pnpm test:migrations`)     | CI                                        | A schema change that no migration covers yet, or a migration that does not apply                      |

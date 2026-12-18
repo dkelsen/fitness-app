@@ -15,6 +15,8 @@
 		subtitle,
 		back = false,
 		actions,
+		search,
+		variant,
 		fab,
 		inert = false,
 		children
@@ -26,6 +28,10 @@
 		back?: boolean;
 		/** The bar's trailing actions (TopAppBar). */
 		actions?: Snippet;
+		/** A search app bar: the bar is the search bar (TopAppBar). */
+		search?: { hint: string; onclick: () => void };
+		/** The kind of top app bar; TopAppBar picks one when it is not set. */
+		variant?: 'small' | 'medium' | 'search';
 		/** The page's FAB (Fab), if it has one. */
 		fab?: Snippet;
 		inert?: boolean;
@@ -35,7 +41,7 @@
 
 <!-- The bar is the page's own, so it sits in <main> with the content. -->
 <main {inert} aria-hidden={inert || undefined}>
-	<TopAppBar {title} {subtitle} {back} {actions} />
+	<TopAppBar {title} {subtitle} {back} {actions} {search} {variant} />
 	<div class="content" class:fab={!!fab}>{@render children()}</div>
 </main>
 {@render fab?.()}

@@ -2,7 +2,7 @@
 
 A small mark on an icon that shows a status or a count. Source: <https://m3.material.io/components/badges/guidelines>.
 
-App component: `Dot` (the red dot: changes cannot sync until the Owner acts) is our small badge. It shows on ≡, on Settings in `MenuSheet`, and on the Settings row that says why. Large badge (with a count): not built yet.
+`Dot` (the red dot: changes cannot sync until the Owner acts) is our small badge.
 
 ## Rules
 

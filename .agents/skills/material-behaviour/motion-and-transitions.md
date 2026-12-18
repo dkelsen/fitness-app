@@ -16,7 +16,7 @@ Our look's motion tokens (`sheet-enter`, `scrim-enter`) live in the `DESIGN.md` 
 3. **When the Owner moves between peers at the same level (tabs, carousel items), slide them together with no fade.** M3 confirmed.
    > "Lateral transitions use a sliding motion similar to a forward and backward pattern, but it does not use a fade or parallax effect."
 
-4. **When the Owner changes top-level destination (Home, Programs, Exercises, History from the ≡ menu), fade the old screen out, then fade the new one in.** M3 confirmed.
+4. **When the Owner changes top-level destination (a tap on the navigation bar), fade the old screen out, then fade the new one in.** M3 confirmed.
    > "The exiting screen quickly fades out and then the entering screen fades in."
 
 5. **When a part appears inside the screen (dialog, menu, snackbar, tooltip), expand it along one axis away from the nearest edge. Use no scale and no z-axis motion.** M3 confirmed.

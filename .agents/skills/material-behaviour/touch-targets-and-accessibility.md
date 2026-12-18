@@ -2,7 +2,7 @@
 
 Behaviour that makes the app usable by touch, keyboard and screen reader. Sources: accessibility designing <https://m3.material.io/foundations/designing> (tabs: color contrast, structure, flow, elements), states <https://m3.material.io/foundations/interaction/states>.
 
-App component: applies to every component in `src/lib/components/`.
+These rules apply to every component in `src/lib/components/`.
 
 ## Targets
 

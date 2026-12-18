@@ -2,8 +2,6 @@
 
 Source: dialogs <https://m3.material.io/components/dialogs/guidelines>.
 
-App component: basic dialog. `MessageSheet` serves today; it has no text field yet.
-
 ## Rules
 
 1. **When the Owner renames one value (a name), show a basic dialog with one text field, "Cancel" and "Rename".** Unconfirmed in M3: M3 has no rename pattern. M3 allows a field in a basic dialog:

@@ -1,6 +1,6 @@
 # Bottom sheet
 
-A bottom sheet is a panel that slides up from the bottom of the screen over a dimmed page (the scrim). Source: <https://m3.material.io/components/bottom-sheets/guidelines>. App component: `Sheet` (open with `openSheet(name)`, close with `closeSheet()` in `src/lib/navigation/navigation.ts`). `MessageSheet` and `MenuSheet` build on it.
+A bottom sheet is a panel that slides up from the bottom of the screen over a dimmed page (the scrim). Source: <https://m3.material.io/components/bottom-sheets/guidelines>.
 
 ## Rules
 
@@ -19,6 +19,9 @@ A bottom sheet is a panel that slides up from the bottom of the screen over a di
 4. **When a sheet opens, let it start at no more than half the screen height.** M3 confirmed.
    > "the initial vertical position of modal bottom sheets is capped at 50% of the screen height."
 
+   When the content is taller, let the Owner pull the sheet to full height and scroll inside it:
+   > "Modal bottom sheets whose contents exceed 50% of the screen height can then be pulled across the full screen and scrolled internally to access their remaining items."
+
 5. **When the Owner taps the drag handle, move the sheet to its next preset height or close it. When the Owner taps the scrim, always close it.** M3 confirmed.
    > "Selecting the drag handle should toggle through preset heights or close the sheet, while selecting the scrim should always close the bottom sheet."
 
@@ -31,7 +34,3 @@ A bottom sheet is a panel that slides up from the bottom of the screen over a di
    **Our choice:** never stack sheets.
 
 8. **When a form needs keyboard input or saves on a button, use a full-screen dialog, not a sheet.** See `dialog-and-full-screen-form.md`.
-
-## App status
-
-`Sheet` closes on Back and on a scrim tap. It has no drag-to-close and no focusable drag handle yet (rules 2, 5, 6).

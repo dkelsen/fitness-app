@@ -2,7 +2,7 @@
 
 A short label that appears next to an element. Source: <https://m3.material.io/components/tooltips/guidelines>.
 
-App component: not built yet. Limited use on a phone: a tooltip needs a long press, which few people try. Give every icon button an accessible label first (see `touch-targets-and-accessibility.md`).
+Limited use on a phone: a tooltip needs a long press, which few people try. Give every icon button an accessible label first (see `touch-targets-and-accessibility.md`).
 
 ## Rules
 

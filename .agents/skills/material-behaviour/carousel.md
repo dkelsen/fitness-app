@@ -2,7 +2,7 @@
 
 A row of items that scrolls sideways. Source: <https://m3.material.io/components/carousel/guidelines>.
 
-App component: not built yet. **Unlikely in FitAlly**: carousels suit visual items such as photos, and our lists are text and numbers. Use a vertical list unless a screen has large visual items.
+**Unlikely in FitAlly**: carousels suit visual items such as photos, and our lists are text and numbers. Use a vertical list unless a screen has large visual items.
 
 ## Rules
 

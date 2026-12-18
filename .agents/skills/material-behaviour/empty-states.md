@@ -2,7 +2,7 @@
 
 What a page shows when it has nothing to list. M3 has no empty-state guideline page. The only M3 text found is in the style guide <https://m3.material.io/foundations/content-design/style-guide> and canonical layouts <https://m3.material.io/foundations/layout/canonical-examples>. Most rules here are **Our choice**.
 
-App component: `EmptyCard` (a dashed card with a title and a text). Used on the Programs and History pages.
+`EmptyCard` is the app component for an empty list: a dashed card with a title and a text.
 
 ## Rules
 

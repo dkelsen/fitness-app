@@ -155,7 +155,8 @@
 		align-items: center;
 		gap: 4px;
 		min-height: 64px;
-		padding: 8px 8px 8px 4px;
+		/* Clear of the notch (the top safe area). */
+		padding: calc(8px + var(--safe-top)) 8px 8px 4px;
 		border-bottom: 1px solid var(--line);
 	}
 	h2 {
@@ -180,11 +181,25 @@
 	.body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 20px 20px 32px;
+		padding: 20px 20px calc(32px + var(--safe-bottom));
 	}
 	@keyframes up {
 		from {
 			transform: translateY(100%);
+		}
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	/* Reduced motion: a short fade, no slide (motion-and-transitions.md rule 7). */
+	@media (prefers-reduced-motion: reduce) {
+		.dialog {
+			animation: fade 0.15s;
+		}
+		.grows {
+			animation: none;
 		}
 	}
 </style>

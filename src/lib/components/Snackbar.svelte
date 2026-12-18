@@ -119,4 +119,15 @@
 			clip-path: inset(0 0 0 0);
 		}
 	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	/* Reduced motion: a short fade, no expand (motion-and-transitions.md rule 7). */
+	@media (prefers-reduced-motion: reduce) {
+		.snackbar {
+			animation: fade 0.15s;
+		}
+	}
 </style>

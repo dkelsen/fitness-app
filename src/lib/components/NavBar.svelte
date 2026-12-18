@@ -20,7 +20,12 @@
 	async function go(destination: Page) {
 		const again = destination === current;
 		await goToPage(destination);
-		if (again) document.getElementById('page-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+		if (!again) return;
+		// Reduced motion: jump to the top, no smooth scroll (motion-and-transitions.md rule 7).
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		document
+			.getElementById('page-scroll')
+			?.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' });
 	}
 </script>
 

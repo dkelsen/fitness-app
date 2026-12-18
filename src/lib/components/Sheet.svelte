@@ -174,11 +174,12 @@
 		z-index: 11;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100dvh - 48px);
+		max-height: calc(100dvh - 48px - var(--safe-top));
 		background: var(--raised);
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
-		padding: 0 20px 24px;
+		/* Clear of the home indicator (the bottom safe area). */
+		padding: 0 20px calc(24px + var(--safe-bottom));
 		animation: up 0.18s ease-out;
 		transition:
 			transform 0.18s ease-out,
@@ -224,6 +225,14 @@
 	@keyframes fade {
 		from {
 			opacity: 0;
+		}
+	}
+	/* Reduced motion: the sheet fades in and does not slide (motion-and-transitions.md rule 7).
+	   A drag still moves it with the finger. */
+	@media (prefers-reduced-motion: reduce) {
+		.sheet {
+			animation: fade 0.15s;
+			transition: none;
 		}
 	}
 </style>

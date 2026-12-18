@@ -27,6 +27,8 @@
 	const open = $derived(openSheetName() === name);
 	let top = $state(0);
 	let right = $state(0);
+	/** The menu opens above ⋮, so it expands upwards, away from the bottom edge. */
+	let above = $state(false);
 
 	// Below the button, its right edge on the button's; above it when there is no room
 	// below, clear of the navigation bar.
@@ -37,6 +39,7 @@
 		const navTop =
 			document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect().top ?? innerHeight;
 		const below = rect.bottom + 4 + height <= navTop;
+		above = !below;
 		top = below ? rect.bottom + 4 : rect.top - 4 - height;
 		right = innerWidth - rect.right;
 	});
@@ -96,7 +99,14 @@
 	<button class="outside" aria-label="Close menu" tabindex="-1" onclick={() => void closeSheet()}
 	></button>
 	<!-- svelte-ignore a11y_interactive_supports_focus -->
-	<div class="menu" role="menu" style:top="{top}px" style:right="{right}px" onkeydown={keys}>
+	<div
+		class="menu"
+		class:above
+		role="menu"
+		style:top="{top}px"
+		style:right="{right}px"
+		onkeydown={keys}
+	>
 		{#each items as item, index (item.label)}
 			<button
 				role="menuitem"
@@ -133,8 +143,11 @@
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background: var(--raised);
-		transform-origin: top;
+		/* Expands along one axis, away from the nearest edge (motion-and-transitions.md rule 5). */
 		animation: expand 0.2s cubic-bezier(0.34, 0.8, 0.34, 1);
+	}
+	.menu.above {
+		animation-name: expand-up;
 	}
 	[role='menuitem'] {
 		display: block;
@@ -156,6 +169,26 @@
 		}
 		to {
 			clip-path: inset(0 0 0 0);
+		}
+	}
+	@keyframes expand-up {
+		from {
+			clip-path: inset(100% 0 0 0);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+		}
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	/* Reduced motion: a short fade, no expand (motion-and-transitions.md rule 7). */
+	@media (prefers-reduced-motion: reduce) {
+		.menu,
+		.menu.above {
+			animation: fade 0.15s;
 		}
 	}
 </style>

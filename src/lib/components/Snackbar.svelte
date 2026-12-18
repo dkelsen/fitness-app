@@ -1,6 +1,7 @@
 <!--
 	The snackbar (#lib/snackbar/snackbar.svelte.js): a message just above the navigation bar
-	and above the page's FAB (an element with `data-fab`), so it covers neither.
+	and above the page's FAB (an element with `data-fab`), so it covers neither. Only the
+	snackbar moves: the FAB stays where it is and does not animate (snackbar.md rule 11).
 	It has its action and a ✕; a swipe sideways or Esc also closes it.
 	Screen readers hear it politely; focus stays where it is.
 -->

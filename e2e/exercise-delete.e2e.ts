@@ -68,9 +68,12 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	const box = await snackbar(page).boundingBox();
 	expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
 	expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
+	// The FAB does not move with the snackbar (snackbar.md rule 11).
+	expect(await addFab(page).evaluate((fab) => fab.getAnimations().length)).toBe(0);
 	await snackbar(page).getByRole('button', { name: 'Undo' }).click();
 
 	await expect(snackbar(page)).toHaveCount(0);
+	expect(await addFab(page).boundingBox()).toEqual(dock);
 	await expect(page.getByRole('link', { name: /^Added by you/ })).toBeVisible();
 	await page.reload();
 	await page.getByRole('link', { name: /^Added by you/ }).click();

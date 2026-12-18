@@ -124,7 +124,28 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	await expect(searchBar(page)).toBeVisible();
 });
 
+const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
 test('a row is an M3 list item: the name, the Muscle on the line below, and ⋮ centred', async ({
+	page
+}) => {
+	await addExercise(page, 'Audit Row Press');
+	await page.goto('/exercises/added');
+	const row = page.locator('.exrow', { has: page.getByRole('link', { name: /^Audit Row Press/ }) });
+	const more = row.getByRole('button', { name: /^More actions/ });
+	await expect(more).toBeVisible();
+	const link = (await row.getByRole('link').boundingBox())!;
+	const title = (await row.locator('.name').boundingBox())!;
+	const support = (await row.locator('.support').boundingBox())!;
+	const menu = (await more.boundingBox())!;
+	// Two lines: the name, then the Muscle under it, at the same left edge; ⋮ is centred.
+	expect(title.height).toBeLessThan(30);
+	expect(support.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+	expect(Math.abs(support.x - title.x)).toBeLessThanOrEqual(1);
+	expect(Math.abs(middle(link) - middle(menu))).toBeLessThanOrEqual(2);
+});
+
+test('a row of three lines (a name that wraps, then the Muscle) puts ⋮ at the top', async ({
 	page
 }) => {
 	const name = 'Barbell Close-Grip Bench Press With A Long Pause Wrap';
@@ -136,13 +157,14 @@ test('a row is an M3 list item: the name, the Muscle on the line below, and ⋮ 
 	const link = (await row.getByRole('link').boundingBox())!;
 	const title = (await row.locator('.name').boundingBox())!;
 	const support = (await row.locator('.support').boundingBox())!;
-	const menu = (await more.boundingBox())!;
 	// The name wraps to two lines; the Muscle is under it, at the same left edge.
 	expect(title.height).toBeGreaterThan(30);
 	expect(support.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
 	expect(Math.abs(support.x - title.x)).toBeLessThanOrEqual(1);
-	const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-	expect(Math.abs(middle(link) - middle(menu))).toBeLessThanOrEqual(2);
+	expect(link.height).toBeGreaterThanOrEqual(88);
+	// M3: a list item of three or more lines top-aligns its elements.
+	await expect.poll(async () => (await more.boundingBox())!.y - link.y).toBeLessThanOrEqual(1);
+	expect(middle((await more.boundingBox())!)).toBeLessThan(middle(link) - 10);
 });
 
 test('in the add dialog, Logged as and each "Already have it?" match are 48px tall', async ({

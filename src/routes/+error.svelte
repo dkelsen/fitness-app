@@ -1,6 +1,7 @@
 <!--
 	Shown in the app's layout when a page is missing (404) or fails to load. Go to Home
-	follows the back rules, as picking Home in the menu does.
+	follows the back rules, as picking Home in the menu does. A page that failed (not a 404)
+	also offers Try again, which loads it again.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -12,8 +13,13 @@
 </script>
 
 <Scaffold title={notFound ? 'Nothing here' : 'Something went wrong'}>
-	<p>{notFound ? "This page doesn't exist." : 'Try again in a moment.'}</p>
-	<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
+	<p>{notFound ? "This page doesn't exist." : "This page couldn't load."}</p>
+	{#if notFound}
+		<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
+	{:else}
+		<WideButton variant="primary" onclick={() => location.reload()}>Try again</WideButton>
+		<WideButton variant="outlined" onclick={() => void goToPage('home')}>Go to Home</WideButton>
+	{/if}
 </Scaffold>
 
 <style>

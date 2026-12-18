@@ -57,6 +57,7 @@
 
 	{#if devToolsOn}
 		<a class="dev" href={resolve('/dev/components')}>Dev: component gallery</a>
+		<a class="dev" href={resolve('/dev/sample-data')}>Dev: sample data</a>
 	{/if}
 </Scaffold>
 
@@ -87,6 +88,7 @@
 		align-items: center;
 		min-height: 48px;
 		margin-top: 12px;
+		margin-right: 16px;
 		font-size: 13px;
 		color: var(--muted);
 	}

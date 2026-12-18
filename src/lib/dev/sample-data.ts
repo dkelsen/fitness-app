@@ -3,13 +3,17 @@
  * need data show, Added by you and Archived. It goes through the Exercise module, as a page
  * does. An Exercise can be archived only when something refers to it, so it marks each one
  * it archives as used (the dev "used" flag) first. It remembers what it did in localStorage,
- * so it adds nothing twice and removes only what it added.
+ * so it adds nothing twice and removes only what it added. In `vite dev` the app adds it by
+ * itself once per browser (autoAddDevSampleData), so the owner taps nothing.
  */
 import type { ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { devReferredIds, setDevReferred } from './dev-tools.js';
 
 /** The localStorage key with what the sample data added, archived and marked as used. */
 export const DEV_SAMPLE_DATA_KEY = 'dev:sample-data';
+
+/** The localStorage key that says the app added the sample data by itself once. */
+export const DEV_SAMPLE_DATA_AUTO_KEY = 'dev:sample-data-auto';
 
 /** The sample Exercises it adds. The last one it also archives. */
 export const DEV_SAMPLE_ADDED: readonly ExerciseDraft[] = [
@@ -68,6 +72,19 @@ export async function addDevSampleData(library: ExerciseLibrary, storage: Storag
 		if ((await library.archive(exercise.id)).ok) done.archived.push(exercise.id);
 	}
 	storage.setItem(DEV_SAMPLE_DATA_KEY, JSON.stringify(done));
+}
+
+/**
+ * Adds the sample data once per browser. After that it does nothing, so the data stays
+ * off after "Remove sample data".
+ */
+export async function autoAddDevSampleData(
+	library: ExerciseLibrary,
+	storage: Storage
+): Promise<void> {
+	if (storage.getItem(DEV_SAMPLE_DATA_AUTO_KEY) !== null) return;
+	storage.setItem(DEV_SAMPLE_DATA_AUTO_KEY, new Date().toISOString());
+	await addDevSampleData(library, storage);
 }
 
 /** Undoes `addDevSampleData`: restores, clears its used marks, then deletes what it added. */

@@ -5,9 +5,15 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { climbToOpenedPage } from '#lib/navigation/navigation.js';
 	import { transitionPage } from '#lib/navigation/transition.js';
-	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
+	import {
+		deviceExercises,
+		deviceStore,
+		keepDeviceData,
+		refreshAuthSessionAndSync
+	} from '#lib/device-store.js';
 	import { onMount } from 'svelte';
 	import { onNavigate } from '$app/navigation';
+	import { dev } from '$app/env';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -21,6 +27,13 @@
 		void keepDeviceData();
 		void refreshAuthSessionAndSync();
 		void climbToOpenedPage();
+		// `vite dev` only (not the end-to-end build): add the dev sample data once per browser.
+		// `dev` is fixed at build time, so a production build drops this import.
+		if (dev) {
+			void Promise.all([import('#lib/dev/sample-data.js'), deviceExercises()]).then(
+				([{ autoAddDevSampleData }, library]) => autoAddDevSampleData(library, localStorage)
+			);
+		}
 	});
 </script>
 

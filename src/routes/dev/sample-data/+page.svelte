@@ -28,7 +28,10 @@
 
 <Scaffold title="Sample data" subtitle="Dev only" back>
 	<p class="rule">
-		Dev only. "Add sample data" adds {DEV_SAMPLE_ADDED.map((d) => d.name).join(', ')}. Then it marks
+		Dev only. When the app runs with vite dev, it adds this sample data by itself once per browser.
+		After "Remove sample data" it stays off. "Add sample data" adds {DEV_SAMPLE_ADDED.map(
+			(d) => d.name
+		).join(', ')}. Then it marks
 		{DEV_SAMPLE_ARCHIVED.join(', ')} as used and archives them. Exercises then shows Added by you (3)
 		and Archived (3). Running it again adds nothing. "Remove sample data" restores and deletes what it
 		added, and clears its used marks.

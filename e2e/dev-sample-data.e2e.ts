@@ -6,7 +6,13 @@ import { expect, test } from '@playwright/test';
 test('sample data shows Added by you and Archived on Exercises, and goes away again', async ({
 	page
 }) => {
-	await page.goto('/dev/sample-data');
+	// It does not add itself in the end-to-end build: only `vite dev` does that.
+	await page.goto('/exercises');
+	await expect(page.getByRole('main').getByRole('link', { name: /^Added by you/ })).toHaveCount(0);
+
+	await page.goto('/settings');
+	await page.getByRole('link', { name: 'Dev: sample data' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Sample data' })).toBeVisible();
 	await page.getByRole('button', { name: 'Add sample data' }).click();
 	await expect(page.getByText('Sample data added.')).toBeVisible();
 	// Running it twice adds nothing more.

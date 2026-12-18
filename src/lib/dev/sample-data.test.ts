@@ -5,7 +5,7 @@ import { openStore } from '#lib/sync/store.js';
 import { addedByYou, archivedExercises } from '#lib/exercises/browse.js';
 import { EXERCISE, exerciseLibrary, exerciseSafetyRule } from '#lib/exercises/exercises.js';
 import { devReferredIds, withDevReferred } from './dev-tools.js';
-import { addDevSampleData, removeDevSampleData } from './sample-data.js';
+import { addDevSampleData, autoAddDevSampleData, removeDevSampleData } from './sample-data.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -73,5 +73,16 @@ describe('the dev sample data', () => {
 
 		expect(devReferredIds(storage)).toEqual(new Set([pec.id]));
 		expect((await library.find(pec.id))?.archived).toBe(false);
+	});
+
+	it('adds itself once per browser, and stays off after Remove', async () => {
+		const { storage, library } = await setUp();
+		const before = await library.list();
+		await autoAddDevSampleData(library, storage);
+		expect(addedByYou(await library.list())).toHaveLength(3);
+
+		await removeDevSampleData(library, storage);
+		await autoAddDevSampleData(library, storage);
+		expect(await library.list()).toEqual(before);
 	});
 });

@@ -31,8 +31,7 @@ export type { Page };
  * search on the Exercises pages, the add
  * and edit dialogs for an Exercise with their Muscle sheet, their "Discard changes?"
  * confirm and their failed-Save dialog (`save-failed`), the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
- * (`row-menu:` and the row's id). The dev-only component gallery names its examples
- * `gallery:` and the example.
+ * (`row-menu:` and the row's id).
  */
 export type Sheet =
 	| 'signout'
@@ -44,7 +43,6 @@ export type Sheet =
 	| 'exercise-menu'
 	| 'save-failed'
 	| `row-menu:${string}`
-	| `gallery:${string}`
 	| 'discard';
 
 function levelOf(pathname: string): number {

@@ -4,8 +4,7 @@ import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.j
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
 import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
-import { devToolsOn, withDevReferred } from '#lib/dev/dev-tools.js';
-import { exerciseLibrary, isReferredTo, type ExerciseLibrary } from '#lib/exercises/exercises.js';
+import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
 
@@ -19,15 +18,9 @@ export function deviceStore(): Promise<SyncingStore> {
 	return opened;
 }
 
-/**
- * The Exercise module on the Device store. Pages use it, never the store, for Exercises.
- * With the dev-only tools on, an Exercise marked as used on /dev/components counts as
- * referred to, so the lists show Archive for it.
- */
+/** The Exercise module on the Device store. Pages use it, never the store, for Exercises. */
 export async function deviceExercises(): Promise<ExerciseLibrary> {
-	const store = await deviceStore();
-	if (!devToolsOn) return exerciseLibrary(store);
-	return exerciseLibrary(store, { isReferredTo: withDevReferred(isReferredTo, localStorage) });
+	return exerciseLibrary(await deviceStore());
 }
 
 /**

@@ -1,9 +1,8 @@
 // The app's shell: the top app bar on every page (← on sub-pages, actions, collapse on
-// scroll), and the M3 rules for the Muscle picker, a failed Save and the sign-in dialogs.
+// scroll), and the M3 rules for the Muscle picker and the sign-in and sign-out dialogs.
 import { expect, test, type Page } from '@playwright/test';
 import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
 import { OWNER_EMAIL, pickGoogleAccount, signIn } from './fake-google/browser.js';
-import { addFromSearch, searchFor } from './search.js';
 
 const back = (page: Page) =>
 	page.getByRole('main').getByRole('button', { name: 'Back', exact: true });
@@ -11,20 +10,6 @@ const title = (page: Page, name: string) =>
 	page.getByRole('heading', { level: 1, name, exact: true });
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const primarySheet = (page: Page) => page.getByRole('dialog', { name: 'Primary muscle' });
-const uniqueName = (base: string) => `${base} ${crypto.randomUUID().slice(0, 6)}`;
-
-/** Adds an Exercise with Quads as its primary Muscle and lands on its page. */
-async function addExercise(page: Page, name: string) {
-	await page.goto('/exercises');
-	await searchFor(page, name);
-	await addFromSearch(page, name).click();
-	await addSheet(page)
-		.getByRole('button', { name: /^Primary muscle/ })
-		.click();
-	await primarySheet(page).getByRole('radio', { name: 'Quads', exact: true }).click();
-	await addSheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(title(page, name)).toBeVisible();
-}
 
 test('the top-level pages have a title and no ←', async ({ page }) => {
 	for (const [path, name] of [
@@ -167,42 +152,6 @@ test('the secondary Muscles are checkboxes, and the primary one is disabled ther
 	await expect(sheet).toBeVisible();
 });
 
-test('a Save that fails shows why in a basic dialog, and Keep editing returns to the form', async ({
-	page,
-	context
-}) => {
-	const name = uniqueName('Save Fail Squat');
-	await addExercise(page, name);
-	const id = new URL(page.url()).pathname.split('/').at(-1)!;
-	// Something uses the Exercise (the dev flag), so its bar offers Archive.
-	await page.evaluate((id) => localStorage.setItem('dev:referred', JSON.stringify([id])), id);
-	await page.getByRole('main').getByRole('button', { name: 'Edit' }).click();
-	const edit = page.getByRole('dialog', { name: 'Edit Exercise' });
-	await edit.getByRole('textbox', { name: 'Name' }).fill(`${name} Slow`);
-
-	// Another tab archives it while the dialog is open.
-	const other = await context.newPage();
-	await other.goto(`/exercises/${id}`);
-	await other.getByRole('button', { name: 'Archive', exact: true }).click();
-	await expect(other.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
-	await expect(other.getByRole('main').getByText('Archived', { exact: true })).toBeVisible();
-	await other.close();
-
-	await edit.getByRole('button', { name: 'Save' }).click();
-
-	const failed = page.getByRole('alertdialog', { name: "Couldn't save changes" });
-	await expect(failed).toBeVisible();
-	await expect(failed).toContainText('This Exercise is archived. Restore it first.');
-	await expect(failed.getByRole('button')).toHaveText(['Keep editing']);
-	await expect(edit.getByRole('alert')).toHaveCount(0);
-
-	await failed.getByRole('button', { name: 'Keep editing' }).click();
-
-	await expect(failed).toBeHidden();
-	await expect(edit).toBeVisible();
-	await expect(edit.getByRole('textbox', { name: 'Name' })).toHaveValue(`${name} Slow`);
-});
-
 test('Sign out is not red, on Settings or in its dialog: signing out keeps the data', async ({
 	page
 }) => {
@@ -219,6 +168,47 @@ test('Sign out is not red, on Settings or in its dialog: signing out keeps the d
 		.getByRole('button', { name: 'Sign out' });
 	await expect(confirm).toBeVisible();
 	await expect(confirm).not.toHaveCSS('color', red);
+});
+
+test('the Sign out dialog closes on Esc, scrim and Back, and keeps Tab inside it', async ({
+	page
+}) => {
+	await signIn(page);
+	const opener = page.getByRole('region', { name: 'Account & sync' }).getByRole('button', {
+		name: 'Sign out'
+	});
+	const dialog = page.getByRole('alertdialog', { name: 'Sign out?' });
+
+	// Esc closes it, and focus goes back to the button that opened it.
+	await opener.click();
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('Your data stays on this device.');
+	await expect(dialog).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(opener).toBeFocused();
+
+	// Tab stays inside it: Cancel, Sign out, then Cancel again. The confirm is last.
+	await opener.click();
+	await expect(dialog).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(dialog.getByRole('button', { name: 'Sign out' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+
+	// A tap on the scrim closes it.
+	await page.mouse.click(10, 10);
+	await expect(dialog).toHaveCount(0);
+
+	// Back closes it and stays on Settings, still signed in.
+	await opener.click();
+	await expect(dialog).toBeVisible();
+	await page.goBack();
+	await expect(dialog).toHaveCount(0);
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(opener).toBeVisible();
 });
 
 test('"Use another account" on the denied dialog opens Google again and can sign in', async ({

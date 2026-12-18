@@ -4,11 +4,17 @@
 	import { version } from '#lib/version.js';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { climbToOpenedPage } from '#lib/navigation/navigation.js';
+	import { transitionPage } from '#lib/navigation/transition.js';
 	import { deviceStore, keepDeviceData, refreshAuthSessionAndSync } from '#lib/device-store.js';
 	import { onMount } from 'svelte';
+	import { onNavigate } from '$app/navigation';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Each page change moves as M3 says: a fade through between destinations, a slide
+	// deeper or back (transition.ts).
+	onNavigate(transitionPage);
 
 	onMount(() => {
 		void deviceStore();

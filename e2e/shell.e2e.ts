@@ -76,8 +76,14 @@ test('the bar stays at the top on scroll and shows the title small once the head
 	const row = page.getByRole('main').locator('header');
 	const small = row.getByText('All Exercises', { exact: true });
 	await expect(small).toHaveCSS('opacity', '0');
+	// The list loads after the page shows (from the device store). Until it is there, the
+	// page is too short to scroll.
+	await expect(page.getByRole('main').getByText(/^\d+ Exercises$/)).toBeVisible();
 
 	await page.locator('#page-scroll').evaluate((element) => element.scrollTo(0, 600));
+	await expect
+		.poll(() => page.locator('#page-scroll').evaluate((element) => element.scrollTop))
+		.toBeGreaterThan(200);
 
 	await expect(small).toHaveCSS('opacity', '1');
 	expect((await row.boundingBox())!.y).toBe(0);

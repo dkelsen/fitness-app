@@ -417,9 +417,11 @@
 	.need {
 		color: var(--accent);
 	}
+	/* A Muscle Group is a list subheader, as on the Muscle Group pages: the label style in
+	   the accent colour, with room above. */
 	.grp {
-		margin: 14px 0 2px;
-		color: var(--dim);
+		margin: 20px 0 2px;
+		color: var(--accent);
 	}
 	.m {
 		display: flex;
@@ -436,9 +438,12 @@
 	.m.on {
 		color: var(--accent);
 	}
+	/* M3 disabled: the text and the control in on-surface at 38%. */
 	.m.off {
-		color: var(--dim);
 		cursor: default;
+	}
+	.m.off > * {
+		opacity: 0.38;
 	}
 	.text {
 		display: flex;
@@ -488,7 +493,7 @@
 		transform: rotate(45deg);
 	}
 	.m input:disabled {
-		border-color: var(--dim);
+		border-color: var(--ink);
 	}
 	.field {
 		display: flex;

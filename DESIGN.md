@@ -7,6 +7,7 @@ colors:
   bg: '#0e0f11'
   surface: '#17191d'
   raised: '#1f2227'
+  surface-container: '#1b1d22'
   ink: '#ededed'
   muted: '#8b8f98'
   dim: '#4a4e57'
@@ -16,24 +17,31 @@ colors:
   danger: '#ff5d5d'
   scrim: '#000000aa'
 typography:
-  title:
+  display:
     fontFamily: Space Grotesk
     fontSize: 34px
     fontWeight: 700
-    lineHeight: 1.05
-    letterSpacing: -0.02em
-  sheet-title:
+    lineHeight: 39px
+    letterSpacing: -0.03em
+  headline:
+    fontFamily: Space Grotesk
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: -0.01em
+  app-bar-title:
     fontFamily: Space Grotesk
     fontSize: 22px
     fontWeight: 700
+    lineHeight: 1.2
   card-title:
     fontFamily: Space Grotesk
     fontSize: 20px
     fontWeight: 700
-  bar-title:
+  list-headline:
     fontFamily: Space Grotesk
     fontSize: 17px
-    fontWeight: 700
+    fontWeight: 500
   body:
     fontFamily: Space Grotesk
     fontSize: 16px
@@ -61,21 +69,29 @@ spacing:
   lg: 28px
 motion:
   sheet-enter:
-    duration: 180ms
+    duration: 500ms
     delay: 0ms
-    timingFunction: ease-out
-  scrim-enter:
-    duration: 150ms
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
+  full-screen-enter:
+    duration: 750ms
     delay: 0ms
-    timingFunction: ease
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
+  exit:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.3, 0, 0.8, 0.15)
+  fade:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.34, 0.8, 0.34, 1)
   search-enter:
     duration: 200ms
     delay: 0ms
     timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  container-transform:
-    duration: 300ms
+  reduced:
+    duration: 150ms
     delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+    timingFunction: linear
 components:
   page:
     backgroundColor: '{colors.bg}'
@@ -128,10 +144,11 @@ components:
   top-app-bar:
     backgroundColor: '{colors.bg}'
     textColor: '{colors.ink}'
+    typography: '{typography.app-bar-title}'
     height: 64px
     padding: 0 4px
   top-app-bar-scrolled:
-    backgroundColor: '{colors.surface}'
+    backgroundColor: '{colors.surface-container}'
     textColor: '{colors.ink}'
   selection-control:
     textColor: '{colors.muted}'
@@ -170,17 +187,20 @@ components:
   fab:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.accent-ink}'
-    rounded: 16px
-    size: 56px
+    rounded: 20px
+    size: 80px
   empty-card:
     textColor: '{colors.muted}'
+    typography: '{typography.card-title}'
     rounded: '{rounded.md}'
     padding: 28px 20px
 ---
 
 # FitAlly design
 
-The look of FitAlly and the app's own interaction choices. The front matter tokens copy `src/lib/styles/tokens.css` and the shared components; if they differ, the code is correct and this file must change. Domain terms (Program, Workout Day, Exercise, Prescription, Superset, Cycle, Archived) mean what `GLOSSARY.md` says.
+The look of FitAlly and the rules for how it behaves. The front matter tokens copy `src/lib/styles/tokens.css`, `src/lib/styles/global.css` and the shared components; if they differ, the code is correct and this file must change. Domain terms (Program, Workout Day, Exercise, Prescription, Superset, Cycle, Archived) mean what `GLOSSARY.md` says.
+
+Behaviour follows Material 3 (M3) strictly: read the `material-behaviour` skill (`.agents/skills/material-behaviour/`; file names below are in that folder). The look (colours, type, shapes, tokens) is our own, built in our own components, with no component library. A rule marked **App rule** differs from or adds to M3 by the Owner's choice; keep it.
 
 ## Overview
 
@@ -188,78 +208,84 @@ A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey 
 
 ## Colors
 
-Use the custom properties (`var(--accent)`). Hard-code no color.
+Use the custom properties (`var(--accent)`). Hard-code no colour.
 
-| Token        | Use                                                                            |
-| ------------ | ------------------------------------------------------------------------------ |
-| `primary`    | Brand key color for design tools; same lime as `accent`. Code: `--accent`.     |
-| `bg`         | Page background.                                                               |
-| `surface`    | Cards and rows on the page.                                                    |
-| `raised`     | Sheets and other layers above the page.                                        |
-| `ink`        | Main text.                                                                     |
-| `muted`      | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`). |
-| `dim`        | Disabled or Archived items. Never for text or a control that must be seen.     |
-| `line`       | Borders and dividers (the `divider` component: a 1px line).                    |
-| `accent`     | The one main action on a screen.                                               |
-| `accent-ink` | Text on an `accent` background.                                                |
-| `danger`     | Destructive actions and the red `Dot`.                                         |
-| `scrim`      | The dimmed page behind a sheet.                                                |
+| Token               | Use                                                                            |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `primary`           | Brand key colour for design tools; same lime as `accent`. Code: `--accent`.    |
+| `bg`                | Page background, and the top app bar at the top of the page.                   |
+| `surface`           | Cards and rows on the page.                                                    |
+| `surface-container` | The top app bar once the page scrolls under it.                                |
+| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                       |
+| `ink`               | Main text.                                                                     |
+| `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`). |
+| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.     |
+| `line`              | Borders and dividers (the `divider` component: a 1px line).                    |
+| `accent`            | The one main action on a screen.                                               |
+| `accent-ink`        | Text on an `accent` background.                                                |
+| `danger`            | Destructive actions and the red `Dot`.                                         |
+| `scrim`             | The dimmed page behind a sheet or dialog.                                      |
 
 ## Typography
 
 - Space Grotesk (`--font-ui`) for all text.
 - JetBrains Mono (`--font-num`) for numbers and small uppercase labels (the `.label` class).
-- One title per page: the `TopAppBar` headline (the page's `h1`, 34px bold). A `.lead` line in `muted` can follow it at the top of the content.
+- One title per page, the `TopAppBar` `h1`: `app-bar-title` (22px) in a small app bar, `headline` (28px, up to two lines) in a medium flexible app bar. A `.lead` line in `muted` may follow it at the top of the content with a fact about the page, such as a count.
 
 ## Layout
 
 - Mobile first: one hand, phone upright.
+- Edge to edge: `app.html` sets `viewport-fit=cover`. The `TopAppBar` adds `--safe-top`; the `NavBar` adds `--safe-bottom`; full-screen surfaces add the safe areas they touch.
 - Page sides 20px (`md`). Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
-- Every page is a `Scaffold` inside the `AppShell` (see "Shell" below): the `TopAppBar` at the top, the content, the `NavBar` at the bottom. A page sets no outer padding or height of its own.
-- The shell's sizes are CSS variables in `global.css`: `--nav-height`, `--top-bar-height`, `--page-margin`, `--fab-room`, `--safe-top` and `--safe-bottom`. Place anything from them, never from a fixed number.
-- A page's search bar sits at the top of its content, right under the top app bar.
+- The shell's sizes are CSS variables in `global.css`: `--nav-height`, `--top-bar-height`, `--page-margin`, `--fab-room` and `--safe-top`, `--safe-bottom`, `--safe-left`, `--safe-right`. Place anything from them, never from a fixed number.
+- A sub-page's search bar sits at the top of its content, right under the top app bar.
 - A page's one create action is a FAB at the lower right, 16px above the `NavBar`. Other main actions go near the bottom, where the thumb is.
 
 ## Shell
 
-How every page is framed, and how to grow it. For agents: keep to this, so a new feature or a moved destination changes one place.
-
 - `AppShell` (the root layout) holds the scrolling page area (`#page-scroll`), the `Snackbar` and the `NavBar`.
-- Each page renders one `Scaffold`: `title`, optional `subtitle`, `back` on a sub-page, `actions` for the bar, `fab` for the page's FAB. The `Scaffold` renders the `TopAppBar` and the content in `<main>`.
-- The `TopAppBar` is an M3 large top app bar: the title is a large headline under a 64px row. The row stays at the top; when the headline scrolls under it, the row fills with `surface` and shows the title small. Every page uses it, top-level pages too, so the title sits in the same place everywhere.
-- Leading: ← (`back`) on every page under a top-level destination. It does what system Back does (`history.back()`), and the history model keeps the parent under every sub-page, also one the app opened at. Top-level pages have no leading button.
-- Trailing (`actions`): one or two `IconButton`s, then an optional `OverflowMenu` (⋮), last.
-- The top-level destinations are one list: `src/lib/navigation/destinations.ts` (id, label, href, icon, badge). The `NavBar`, the back rules and `goToPage` read it. Nothing else names them. The bar takes three to five.
-- To move Settings (or account) to the top app bar later:
-  1. Remove its entry from `destinations.ts`.
-  2. Give the top-level pages a trailing action: an `IconButton` that goes to `/settings`, with the `Dot` when `showsDot` is true (the `sync-problem` badge moves with it).
-  3. Give the Settings page `back`, as it is then a sub-page.
-- New features (food, body weight, charts, running) group into at most five destinations. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
-- Safe areas: `--safe-top` and `--safe-bottom` are `env(safe-area-inset-*)`, 0 until `app.html` asks for `viewport-fit=cover`. The `TopAppBar` row and the `NavBar` already add them.
+- Each page renders one `Scaffold`: `title`, optional `subtitle`, `back` on a sub-page, `actions` for the bar, `search` for a search app bar, `fab` for the page's FAB. The `Scaffold` renders the `TopAppBar` and the content in `<main>`. A page sets no outer padding or height of its own.
+- The `TopAppBar` picks its M3 kind from what the page passes (`app-bar-and-actions.md` rules 2, 3, 15):
+  - Small app bar on a top-level page: one 64px row with the title at the left and the actions at the right.
+  - Medium flexible app bar on a sub-page: ← and the actions in the row, the headline (up to two lines) and subtitle under it. When the headline scrolls under the row, the bar collapses to a small bar with the title, and stays small until the page is back at the top.
+  - Search app bar on a page where search is the main function (the Exercises home): the search bar is the bar; the title is an `h1` for screen readers only.
+- The row stays at the top. It has the `bg` colour at the top of the page and fills with `surface-container` once the page scrolls, with no shadow (`app-bar-and-actions.md` rule 14).
+- Leading: ← on every sub-page; it does what system Back does (`history.back()`). The history model keeps the parent under every sub-page, also one the app opened at. A top-level page has no leading button (`app-bar-and-actions.md` rule 7).
+- Trailing: one or two `IconButton`s, the most used first. An `OverflowMenu` (⋮) only when the actions do not fit as icon buttons (`app-bar-and-actions.md` rules 8–10).
+- The top-level destinations are one list: `src/lib/navigation/destinations.ts` (id, label, href, icon, badge). The `NavBar`, the back rules and `goToPage` read it; nothing else names them. The bar holds three to five. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
+- A global action that is no destination (such as an account) is a trailing `IconButton` on the top-level pages.
 
 ## Elevation & Depth
 
-No shadows. Depth comes from background color: `bg`, then `surface`, then `raised`. A sheet also dims the page with `scrim`.
+No shadows. Depth comes from background colour: `bg`, then `surface`, then `raised`. A sheet or dialog also dims the page with `scrim`.
 
 ## Shapes
 
 - Buttons, cards and inputs: `--radius` (6px).
 - A sheet: 12px corners at the top, square at the bottom.
+- The FAB: 20px corners.
 - An empty state: a card with a dashed `line` border (`EmptyCard`).
 
 ## Motion
 
-- A sheet slides up in 180ms (ease-out); its scrim fades in over 150ms. Use these tokens for sheets. A full-screen dialog slides up the same way.
+The tokens are in `src/lib/styles/tokens.css` as M3's standard springs turned into CSS curves (`motion-and-transitions.md` rules 8 and 9). Read them from script with `motionMs()` (`src/lib/components/motion.ts`). Use a token for every motion.
+
+- A sheet slides up in 500ms on the spatial spring (`sheet-enter`, `--motion-spatial-default`) and leaves in 200ms, speeding up (`exit`). Its scrim fades in over 200ms (`fade`).
+- A full-screen dialog slides up in 750ms (`full-screen-enter`, `--motion-spatial-slow`). A form that the FAB opens grows out of the FAB in a container transform of the same 750ms. Both leave in 200ms (`exit`).
+- A menu expands down and a snackbar expands up, in 200ms (`fade`, the effects curve).
 - Focused search fades in over 200ms (`search-enter`).
-- A form that a FAB opens grows out of the FAB in 300ms (`container-transform`, a clip from the FAB's box to the full screen). With reduced motion it opens at once.
-- A menu expands down and a snackbar expands up, in 200ms (`cubic-bezier(0.34, 0.8, 0.34, 1)`).
-- For new motion with no token, pick the kind and curve in `.agents/skills/material-behaviour/motion-and-transitions.md`, then add a token here.
+- Page changes run as a view transition on `#page-scroll`; the `NavBar` stays (`src/lib/navigation/transition.ts`):
+  - Fade through between top-level destinations, and between pages at the same level: the old page fades out in 90ms, the new one fades in over 210ms.
+  - Slide forward or back within one destination: 500ms on the spatial spring, with a 200ms fade.
+  - No page motion when the app opens straight at a sub-page.
+- Reduced motion: every slide, expand and transform becomes a 150ms linear fade (`reduced`).
 
 ## Voice & Content
 
 - Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
 - A button label is a verb that says what happens ("Save", "Delete", "Rename"). "Cancel" leaves with no change. A confirm button is never "Done", "OK" or "Yes".
-- A confirm title is a question that names the item: "Delete Bench Press?". The text under it says what is lost.
+- A confirm title is a question that names the item: "Delete Bench Press?". The text under it states the consequence: what is lost.
+- **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"). A dialog body states consequences only.
 
 ## Components
 
@@ -268,46 +294,47 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 | Component          | What it is                                                                                                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Sheet`            | Bottom sheet over a `scrim`. Open with `openSheet(name)`. Closes on Back, Esc, scrim, swipe down and its drag handle; Tab stays inside.                                                                                                                                    |
-| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕, Esc or Back with changes; Tab stays inside.                                                                                                                                                         |
+| `FullScreenDialog` | A create or edit form: ✕, title, "Save". Asks "Discard changes?" on ✕, Esc or Back with changes; Tab stays inside. With `from`, it grows out of that box.                                                                                                                  |
 | `OverflowMenu`     | The ⋮ button and its menu of item actions.                                                                                                                                                                                                                                 |
 | `SwipeRow`         | A list row with one swipe action behind it. Swipe right to left to open; a full swipe (60% of the row, or 48px past open) does the action. Put the action in a ⋮ menu too.                                                                                                 |
-| `SearchBar`        | The search bar at the top of a page's content: a search icon and the hint ("Search Exercises"). A tap opens `SearchView`.                                                                                                                                                  |
+| `SearchBar`        | The search bar: a search icon and the hint ("Search Exercises"). A tap opens `SearchView`. The search app bar holds it; on a sub-page it sits at the top of the content.                                                                                                   |
 | `SearchView`       | Focused search, full screen: ← (Back), the text field, ✕ to clear, results in a list below. Open with `openSheet(name)`. Closes on ←, Esc and Back; Tab stays inside.                                                                                                      |
-| `Fab`              | The FAB: "+" at the lower right above the `NavBar`, for the page's one create action. Stays on scroll. Pass its box to `FullScreenDialog` `from` so the form grows out of it.                                                                                              |
+| `Fab`              | The M3 medium FAB (80px): "+" at the lower right above the `NavBar`, for the page's one create action. Stays on scroll and does not move for the snackbar. Its `label` is the accessible name and a tooltip on hover and keyboard focus.                                   |
 | `Snackbar`         | One message above the `NavBar` and above a FAB, with at most one action ("Undo"). Show it with `showSnackbar`.                                                                                                                                                             |
 | `BasicDialog`      | Every confirm and acknowledgement: a centred box over a `scrim` with a headline, a short text and one or two text buttons, the confirm last. Add the class `danger` to a destructive button. Open with `openSheet(name)`. Closes on Back, Esc and scrim; Tab stays inside. |
 | `AppShell`         | The root layout: the scrolling page area (`#page-scroll`), the `Snackbar` and the `NavBar`. See "Shell".                                                                                                                                                                   |
 | `Scaffold`         | The frame of every page: `<main>` with the `TopAppBar` and the content, then the page's `Fab`. Sets the page margins and the room under a FAB.                                                                                                                             |
-| `TopAppBar`        | The large top app bar on every page: ← on a sub-page (same as Back), the title as a headline with an optional subtitle, and trailing actions. The row stays on scroll and shows the title small once the headline is under it.                                             |
+| `TopAppBar`        | The top app bar on every page: small, medium flexible or search (see "Shell").                                                                                                                                                                                             |
 | `IconButton`       | A 24px icon in a 48 × 48px target with an `aria-label`: ← and the actions in the `TopAppBar`.                                                                                                                                                                              |
 | `Icon`             | A 24px path icon, stroked or filled (`Icon` type in `destinations.ts`).                                                                                                                                                                                                    |
 | `NavBar`           | The navigation bar at the bottom of every page: the destinations in `destinations.ts`, with the badge (`Dot`) of a destination.                                                                                                                                            |
-| `EmptyCard`        | The dashed card a page shows when its list is empty.                                                                                                                                                                                                                       |
+| `EmptyCard`        | The dashed card a page shows when its list is empty: a title only.                                                                                                                                                                                                         |
 | `Dot`              | The red dot: changes cannot sync until the Owner acts.                                                                                                                                                                                                                     |
 | `settings/*`       | `Group`, `Row`, `Pill` and `WideButton` (`primary` or `outlined`) for the Settings page and the error page.                                                                                                                                                                |
 
 ## Interaction rules
 
-Behaviour follows Material 3: read the `material-behaviour` skill (`.agents/skills/material-behaviour/`; file names below are in that folder). Our own components, no component library. The app's choices:
-
-1. Create and edit forms use a full-screen dialog: ✕ top left, "Save" top right, "Discard changes?" on close with changes. Save is never disabled. (`dialog-and-full-screen-form.md`)
+1. Create and edit forms use a full-screen dialog: ✕ top left, "Save" top right, "Discard changes?" on close with changes. Save is never disabled. (`dialog-and-full-screen-form.md` rules 2–5)
 2. Rename of one value uses a basic dialog with one text field, "Cancel" and "Rename". (`rename-single-field.md`)
 3. A delete that the app can undo happens at once, with an "Undo" snackbar that stays until the Owner acts. Confirm first only when it cannot be undone. (`delete-and-undo.md`, `snackbar.md`)
-4. A sheet that is not full height has no "Done" and no close button. Never open a sheet on a sheet: show the second step in the same sheet with a back control at the top left. (`bottom-sheet.md`)
-5. Item actions (Delete, Archive, Duplicate) go in a ⋮ menu; every swipe action is also there. The app bar has one page action, two at most. (`list-swipe-and-item-menu.md`, `app-bar-and-actions.md`)
-6. "+ Add …" as the last row adds items to a list inside a page (Exercises in a Workout Day). A page's single main create action is a `Fab`, such as "Add Exercise" on the Exercises pages; no FAB where the page cannot create (Archived). (`fab-and-add.md`)
-7. Back closes the topmost temporary surface (menu, sheet, dialog, search, selection) before it leaves the page. A snackbar does not take Back. (`back-navigation.md`)
-8. A number field is a text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it, never as the only way. (`text-and-number-fields.md`)
-9. Every tap target is at least 48 × 48px; every icon-only button has an `aria-label`; keyboard focus shows a 2px `accent` outline. (`touch-targets-and-accessibility.md`)
-10. An item that other records can refer to (an Exercise) has one remove action, never two and never one disabled: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. It acts at once with Undo, the same in the swipe and every ⋮ menu (`src/lib/exercises/item-action.ts`). (`delete-and-undo.md`)
-11. An item page puts Edit as an `IconButton` in the `TopAppBar`, before ⋮; it opens the full-screen edit dialog. No Edit button on the page. (`app-bar-and-actions.md`)
+4. A sheet that is not full height has no "Done" and no close button. Never open a sheet on a sheet: show the second step in the same sheet with a back control at the top left. (`bottom-sheet.md` rules 3 and 7)
+5. A row's item actions go in a ⋮ menu at its trailing end; every swipe action is also there. (`list-swipe-and-item-menu.md` rules 10–12, 16)
+6. "+ Add …" as the last row adds items to a list inside a page (Exercises in a Workout Day). A page's single main create action is a `Fab`, such as "Add Exercise" on the Exercises pages; no FAB where the page cannot create (Archived). The snackbar sits above the FAB; the FAB does not move. (`fab-and-add.md`, `snackbar.md` rules 6 and 11)
+7. Back closes the topmost temporary surface (menu, sheet, dialog, search, selection) before it leaves the page. A snackbar does not take Back. (`back-navigation.md` rule 1)
+8. A number field is a text field with the numeric keyboard and a unit suffix. − and + buttons may sit beside it, never as the only way. (`text-and-number-fields.md` rule 6)
+9. Every tap target is at least 48 × 48px; every icon-only button has an `aria-label`; keyboard focus shows a 2px `accent` outline. (`touch-targets-and-accessibility.md` rules 1, 4, 10)
+10. **App rule:** an item that other records can refer to (an Exercise) has one remove action: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. Never two remove actions, and never a disabled one (this replaces `list-swipe-and-item-menu.md` rule 11 for remove actions). It acts at once with Undo, the same in the swipe, every ⋮ menu and the item page (`src/lib/exercises/item-action.ts`). (`delete-and-undo.md`)
+11. An item page's app bar holds Edit and the item's one remove action as `IconButton`s, Edit first, and no ⋮. Edit opens the full-screen edit dialog. No Edit button on the page; an Archived item has no Edit. (`app-bar-and-actions.md` rules 8–10)
 12. Every confirm ("Sign out?", "Discard changes?") and every acknowledgement is a `BasicDialog`, a centred box, never a sheet. Its buttons are "Cancel" and a verb, the verb at the right. A one-button acknowledgement names what happens next ("Keep editing"), never "OK". A Save that fails for a reason no field shows opens a `BasicDialog` over the form; the form keeps what was typed. (`dialog-and-full-screen-form.md` rules 5, 6 and 9)
-13. Search is separate from create. A page's `SearchBar` opens `SearchView`, which searches that page's items first. A result opens its page; Back from that page opens search again with the same text. With no exact match, search offers a text button "Add “…”" that opens the add form with the name filled in. (`chips-and-search.md`, `back-navigation.md`)
-14. Every page has the `TopAppBar`. A page under a top-level destination has ← at the left, and ← does what Back does. (`app-bar-and-actions.md` rule 3, `back-navigation.md`)
-15. Pick one of a list with radio buttons (the primary Muscle; a tap picks and closes the sheet, the arrow keys move the pick, Space or Enter confirms). Pick any number with checkboxes (the secondary Muscles). A whole row is the target. (`selection-controls.md`)
+13. Search is separate from create. The `SearchBar` opens `SearchView`, which lists that page's items first. A result opens its page; Back from that page opens search again with the same text. With no exact match, search offers a text button "Add “…”" that opens the add form with the name filled in. When nothing matches, search shows one message, "No Exercise matches “…”", with "Add “…”" under it. (`chips-and-search.md` rules 6–11, `back-navigation.md` rule 3)
+14. Every page has the `TopAppBar`. A sub-page has ← at the left, and ← does what Back does. (`app-bar-and-actions.md` rule 7, `back-navigation.md`)
+15. Pick one of a list with radio buttons (the primary Muscle; a tap picks and closes the sheet, the arrow keys move the pick, Space or Enter confirms). Pick any number with checkboxes (the secondary Muscles). A whole row is the target. (`selection-controls.md` rules 2, 3, 7, 13)
+16. An Exercise row is an M3 list item: the name as the headline, the primary Muscle as supporting text, and ⋮ as the only trailing element. Its elements are centred vertically; at 88px or taller (three lines) they align to the top. (`list-swipe-and-item-menu.md` rules 3, 6, 10)
+17. **App rule:** a swipeable row opens from right to left, as `SwipeRow` does. Where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`list-swipe-and-item-menu.md` rule 13, `tabs-and-navigation-bar.md` rule 12)
+18. The error page offers "Go to Home". For an error other than a missing page (404), it also offers "Try again", which loads the page again. (`src/routes/+error.svelte`)
 
 ## Do's and Don'ts
 
 - Do use one `accent` button per screen, for the main action.
 - Do use `danger` for destructive buttons. Don't use it for an action that keeps the data, such as Sign out.
-- Do use the tokens for every color, font and radius.
+- Do use the tokens for every colour, font, radius and motion.

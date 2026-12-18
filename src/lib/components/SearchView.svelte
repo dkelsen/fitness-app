@@ -103,6 +103,8 @@
 		z-index: 4;
 		display: flex;
 		flex-direction: column;
+		/* Clear of the notch (the top safe area). */
+		padding-top: var(--safe-top);
 		background: var(--bg);
 		animation: fade 0.2s cubic-bezier(0.2, 0, 0, 1);
 	}
@@ -158,7 +160,7 @@
 	.results {
 		flex: 1;
 		overflow-y: auto;
-		padding: 8px 20px 32px;
+		padding: 8px 20px calc(32px + var(--safe-bottom));
 	}
 	@keyframes fade {
 		from {

@@ -34,7 +34,7 @@
 <style>
 	.fab {
 		position: fixed;
-		right: 16px;
+		right: calc(16px + var(--safe-right));
 		bottom: calc(var(--nav-height) + 16px);
 		z-index: 3;
 		display: flex;

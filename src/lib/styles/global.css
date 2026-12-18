@@ -4,8 +4,9 @@
 /*
  * The shell's shared sizes (AppShell, Scaffold, TopAppBar, NavBar). Components place
  * themselves from these, never from numbers of their own.
- * - The safe areas: the parts of the screen a notch or the home indicator covers. They are
- *   0 until the viewport meta tag asks for viewport-fit=cover.
+ * - The safe areas: the parts of the screen a notch or the home indicator covers
+ *   (app.html asks for viewport-fit=cover, so the app draws edge to edge). AppShell keeps
+ *   the page and the navigation bar clear of the left and right ones.
  * - --nav-height: the navigation bar, with the bottom safe area. A FAB, a snackbar and a
  *   menu near the bottom sit above it.
  * - --top-bar-height: the top app bar's row, without the top safe area.
@@ -15,6 +16,8 @@
 :root {
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
 	--page-margin: 20px;

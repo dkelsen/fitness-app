@@ -3,7 +3,7 @@
 	(`#page-scroll`, where each page puts its Scaffold), the snackbar, and the navigation bar
 	at the bottom. The sizes they share are CSS variables in global.css: --nav-height,
 	--top-bar-height, --page-margin, --fab-room and the safe areas (--safe-top,
-	--safe-bottom).
+	--safe-bottom, --safe-left, --safe-right).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -27,6 +27,8 @@
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;
+		/* A phone on its side: clear of the notch at the left or right. */
+		padding: 0 var(--safe-right) 0 var(--safe-left);
 	}
 	.scroll {
 		flex: 1;

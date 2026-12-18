@@ -1,7 +1,6 @@
 <!--
 	The FAB (floating action button): the screen's one main create action, a "+" at the lower
-	right, just above the navigation bar. It is the 56px FAB: the Owner chose it over M3's
-	recommended 80px medium FAB (an App rule in DESIGN.md). It stays in place when the page scrolls, and
+	right, just above the navigation bar. It stays in place when the page scrolls, and
 	when a snackbar shows (the snackbar sits above it, `data-fab`). Give it a `label` that
 	names the action ("Add Exercise"): screen readers read it, and a tooltip shows it on
 	hover and on keyboard focus (fab-and-add.md rule 4). `onclick` gets the button, so the

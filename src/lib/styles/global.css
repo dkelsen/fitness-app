@@ -112,10 +112,11 @@ a {
 	animation: none;
 }
 :root[data-transition='fade']::view-transition-old(page) {
-	animation: 90ms var(--motion-effects-slow) both page-fade-out;
+	animation: var(--motion-fade-out-duration) var(--motion-effects-slow) both page-fade-out;
 }
 :root[data-transition='fade']::view-transition-new(page) {
-	animation: 210ms var(--motion-effects-slow) 90ms both page-fade-in;
+	animation: var(--motion-fade-in-duration) var(--motion-effects-slow)
+		var(--motion-fade-out-duration) both page-fade-in;
 }
 :root[data-transition='forward']::view-transition-old(page) {
 	animation:

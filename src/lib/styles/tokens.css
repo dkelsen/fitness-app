@@ -41,7 +41,9 @@
 	--motion-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
 	--motion-effects-duration: 200ms;
 	--motion-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);
-	--motion-effects-slow-duration: 300ms;
+	/* M3 fade through: the old page fades out, then the new one fades in (300ms in all). */
+	--motion-fade-out-duration: 90ms;
+	--motion-fade-in-duration: 210ms;
 	--motion-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 	--motion-exit-duration: 200ms;
 	/* Reduced motion: a short fade in place of any slide. */

@@ -275,7 +275,7 @@ The tokens are in `src/lib/styles/tokens.css` as M3's standard springs turned in
 - A menu expands down and a snackbar expands up, in 200ms (`fade`, the effects curve).
 - Focused search grows out of the tapped search bar in a container transform of 350ms on the spatial spring (`search-enter`, `--motion-spatial-fast`). When it opens again with results, with no tap, it fades in over 200ms (`fade`).
 - Page changes run as a view transition on `#page-scroll`; the `NavBar` stays (`src/lib/navigation/transition.ts`):
-  - Fade through between top-level destinations, and between pages at the same level: the old page fades out in 90ms, the new one fades in over 210ms.
+  - Fade through between top-level destinations, and between pages at the same level: the old page fades out in 90ms, the new one fades in over 210ms (`--motion-fade-out-duration`, `--motion-fade-in-duration`).
   - Slide forward or back within one destination: 500ms on the spatial spring, with a 200ms fade.
   - No page motion when the app opens straight at a sub-page.
 - Reduced motion: every slide, expand and transform becomes a 150ms linear fade (`reduced`).

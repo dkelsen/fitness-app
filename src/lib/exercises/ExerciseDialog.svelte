@@ -226,8 +226,10 @@
 			<section class="close" aria-labelledby="already">
 				<div class="label" id="already">Already have it?</div>
 				{#each close as match (match.id)}
+					<!-- An M3 list item: the name, then its Muscle (or Archived) as supporting text. -->
 					<button type="button" onclick={() => leaveFor(match)}>
-						{match.name}<span>{closeMatchTag(match)}</span>
+						<span class="match">{match.name}</span>
+						{#if closeMatchTag(match)}<span class="support">{closeMatchTag(match)}</span>{/if}
 					</button>
 				{/each}
 			</section>
@@ -319,8 +321,10 @@
 						{@const off = primaryMuscle === muscle}
 						{@const on = secondaryMuscles.includes(muscle)}
 						<label class="m" class:on class:off>
-							<span>{muscleName(muscle)}</span>
-							{#if off}<span class="tag" aria-hidden="true">PRIMARY</span>{/if}
+							<span class="text">
+								<span>{muscleName(muscle)}</span>
+								{#if off}<span class="support" aria-hidden="true">Primary</span>{/if}
+							</span>
 							<input
 								type="checkbox"
 								checked={on}
@@ -359,18 +363,21 @@
 	}
 	.close button {
 		display: flex;
-		justify-content: space-between;
-		gap: 12px;
+		flex-direction: column;
+		justify-content: center;
+		gap: 2px;
 		width: 100%;
+		min-height: 48px;
 		padding: 8px 0;
 		border-bottom: 1px solid var(--line);
 		text-align: left;
 	}
-	.close span {
-		flex: none;
-		font: 12px var(--font-num);
+	.match {
+		overflow-wrap: anywhere;
+	}
+	.close .support {
+		font-size: 14px;
 		color: var(--muted);
-		text-transform: uppercase;
 	}
 	.seg {
 		display: flex;
@@ -380,6 +387,7 @@
 	}
 	.seg button {
 		flex: 1;
+		min-height: 48px;
 		padding: 10px;
 		color: var(--muted);
 	}
@@ -432,8 +440,12 @@
 		color: var(--dim);
 		cursor: default;
 	}
-	.tag {
-		font: 12px var(--font-num);
+	.text {
+		display: flex;
+		flex-direction: column;
+	}
+	.text .support {
+		font-size: 14px;
 	}
 	/* Our look for the controls: a ring for a radio, a rounded box for a checkbox. */
 	.m input {

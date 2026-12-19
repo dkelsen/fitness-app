@@ -3,6 +3,7 @@ name: Weekly deep checks
 on:
   schedule:
     - cron: '0 3 * * 1'
+    - cron: '0 3 1 * *'
   workflow_dispatch:
     inputs:
       force:
@@ -21,7 +22,7 @@ jobs:
   mutation:
     name: Mutation testing (Stryker)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,7 +40,7 @@ jobs:
           restore-keys: stryker-main-
       - id: stryker
         env:
-          FORCE: ${{ inputs.force }}
+          FORCE: ${{ inputs.force || github.event.schedule == '0 3 1 * *' }}
         run: |
           if [[ $FORCE == true ]]; then
             pnpm test:mutation --force

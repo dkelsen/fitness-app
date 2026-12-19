@@ -1,6 +1,13 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { openStore, type RecordType, type Shown, type Store } from '../sync/store.js';
-import type { SyncingStore } from '../sync/auto-sync.js';
+import type { DataTable } from 'quickpickle';
+import {
+	autoSync,
+	type AutoSyncOptions,
+	type SyncingStore,
+	type SyncStatus
+} from '../sync/auto-sync.js';
+import { fakeTimers } from './fake-timers.js';
 import { newId } from '../sync/uuid.js';
 import {
 	createSyncWorld,
@@ -22,6 +29,7 @@ export const RECORD_TYPES = [EXERCISE_TYPE, SET_TYPE, ENTRY_TYPE, ROW_TYPE];
 export interface SyncDevice {
 	store: Store;
 	syncing?: SyncingStore;
+	status?: SyncStatus;
 	exchanges: Exchange[];
 	reach: Fetch;
 	now?: number;
@@ -164,4 +172,28 @@ export async function recordsOf(store: Store, recordType: string, ids: string[])
 
 export function shown(world: DeviceWorld, label: string, fields: Record<string, unknown>): Shown {
 	return { id: idOf(world, label), ...fields };
+}
+
+const STATUS_FIELDS: Record<string, (cell: string) => [keyof SyncStatus, unknown]> = {
+	state: (cell) => ['state', cell],
+	waiting: (cell) => ['waiting', Number(cell)],
+	'last synced at': (cell) => ['lastSyncedAt', cell === 'never' ? undefined : at(cell)],
+	pulled: (cell) => ['pulled', Number(cell)]
+};
+
+export function statusOf(table: DataTable): SyncStatus {
+	return Object.fromEntries(
+		Object.entries(table.rowsHash()).map(([field, cell]) => STATUS_FIELDS[field](cell))
+	) as unknown as SyncStatus;
+}
+
+export function syncsByItself(device: SyncDevice, options: Partial<AutoSyncOptions> = {}) {
+	const syncing = autoSync(device.store, {
+		signedIn: () => device.signedIn,
+		timers: fakeTimers(),
+		...options
+	});
+	syncing.status.subscribe((status) => (device.status = status));
+	device.syncing = device.store = syncing;
+	return syncing;
 }

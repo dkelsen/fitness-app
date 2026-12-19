@@ -7,9 +7,24 @@ merge_base="$(git merge-base "$base" HEAD)"
 count() {
 	{ grep -oE "$1" || true; } | wc -l | tr -d ' '
 }
-tests() { count '\b(it|test)(\.(each|concurrent|only|serial)(\([^)]*\))?)?\('; }
+tests() {
+	count '\b((it|test)(\.(each|concurrent|only|serial)(\([^)]*\))?)?|(Scenario|ScenarioOutline)(\.only)?)\('
+}
 asserts() { count '\bexpect(\.[a-zA-Z]+)?\('; }
 skips() { count '\.(skip|todo|fixme)\('; }
+
+feature_tests() {
+	awk '
+		/^[[:space:]]*(Scenario|Scenario Outline|Scenario Template|Example):/ { n++; examples = 0; next }
+		/^[[:space:]]*(Examples|Scenarios):/ { examples = 1; header = 1; next }
+		examples && /^[[:space:]]*\|/ { if (header) header = 0; else n++; next }
+		/^[[:space:]]*(#|$)/ { next }
+		{ examples = 0 }
+		END { print n + 0 }
+	'
+}
+feature_asserts() { echo 0; }
+feature_skips() { count '(^|[[:space:]])@ignore\b'; }
 
 problems=()
 while IFS=$'\t' read -r status old new; do
@@ -24,16 +39,18 @@ while IFS=$'\t' read -r status old new; do
 	esac
 	before="$(git show "$merge_base:$old")"
 	after="$(cat "$path")"
+	prefix=""
+	[[ $path == *.feature ]] && prefix="feature_"
 	for kind in tests asserts skips; do
-		b="$($kind <<<"$before")"
-		a="$($kind <<<"$after")"
+		b="$("$prefix$kind" <<<"$before")"
+		a="$("$prefix$kind" <<<"$after")"
 		if [[ $kind == skips && $a -gt $b ]]; then
 			problems+=("$path: skipped tests went from $b to $a")
 		elif [[ $kind != skips && $a -lt $b ]]; then
 			problems+=("$path: $kind went from $b to $a")
 		fi
 	done
-done < <(git diff --name-status -M "$merge_base" -- '*.test.ts' '*.spec.ts' '*.e2e.ts')
+done < <(git diff --name-status -M "$merge_base" -- '*.test.ts' '*.spec.ts' '*.e2e.ts' '*.feature')
 
 if ((${#problems[@]})); then
 	echo "This change weakens the tests:" >&2

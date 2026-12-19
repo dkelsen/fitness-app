@@ -32,6 +32,7 @@ Break the work into **tracer bullet** tickets.
 - A completed slice is demoable or verifiable on its own
 - Each slice is sized to fit in a single fresh context window
 - Any prefactoring should be done first
+- Each slice lists the acceptance scenarios it must make pass, by feature file (rule ID) and scenario title. Every scenario the owner approved in the spec is in exactly one ticket
 
 </vertical-slice-rules>
 
@@ -46,6 +47,7 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Scenarios**: the feature files and scenarios it must make pass
 
 Ask the user:
 
@@ -76,6 +78,8 @@ Do NOT close or modify any parent issue.
 
 **Status:** ready-for-agent
 
+**Scenarios:** the feature files (rule IDs) and scenario titles this ticket must make pass.
+
 - [ ] Acceptance criterion 1
 - [ ] Acceptance criterion 2
 
@@ -90,6 +94,12 @@ The parent issue's title followed by its reference on the tracker.
 ## What to build
 
 The end-to-end behaviour this ticket makes work, from the user's perspective, not layer-by-layer implementation.
+
+## Scenarios
+
+The feature files (rule IDs) and scenario titles from the spec that this ticket must make pass.
+
+- `same-name.feature`: Both Devices add "Plank" offline
 
 ## Acceptance criteria
 

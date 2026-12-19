@@ -1,3 +1,4 @@
+@server-per-scenario @slow
 Feature: After a backup restore, the Devices send back what the restore dropped
 
   @nominal @sync

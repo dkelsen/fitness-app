@@ -1,3 +1,4 @@
+@shared-exercise-server
 Feature: The same name shows "Name (2)" on the later Exercise
 
   @nominal @domain

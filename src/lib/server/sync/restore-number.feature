@@ -1,3 +1,4 @@
+@shared-server
 Feature: Every sync answer carries the restore number, and a backup restore raises it
 
   @nominal @sync

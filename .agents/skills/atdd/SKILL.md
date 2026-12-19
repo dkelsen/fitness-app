@@ -68,6 +68,21 @@ A Scenario in the wrong file fails with `Put @component Scenarios in <rule>.comp
 
 A Scenario fails when one of its steps has no definition (`Undefined. Implement with the following snippet`).
 
+### Technical tags on the Feature line
+
+A Feature File with `@sync` Scenarios needs exactly one server tag on the line above `Feature:`. These tags are for the test set-up only. They are not part of the Scenarios the Owner approves, and they never go on a Scenario. A Scenario still has only its branch tag and its level tag.
+
+| Feature tag               | The test set-up                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `@shared-server`          | One server for the whole file, started before the first Scenario                    |
+| `@shared-exercise-server` | The same, for the Exercise steps (`src/lib/testing/exercise-world.ts`)              |
+| `@shared-auth-server`     | The same, for the sign-in steps (`src/lib/server/auth/auth.steps.ts`)               |
+| `@server-per-scenario`    | A new server before each Scenario                                                   |
+| `@own-server`             | Each Scenario starts its own server in its steps, such as `Given a new server`      |
+| `@slow`                   | 30 s per step and 60 s per Scenario, for Scenarios that move thousands of changes   |
+
+Use `@server-per-scenario` or `@own-server` when the Scenarios reset or restore the log, or use fixed ids. These two tags give 10 s per step and 15 s per Scenario, because each Scenario starts a server. Other Scenarios get 3 s per step and 5 s per Scenario. A file with `@sync` Scenarios and no server tag fails with `Give a Feature File with @sync Scenarios one of these tags on its Feature line`.
+
 `src/lib/exercises/same-name.steps.ts` is the example to copy. For a component, copy `src/lib/exercises/same-name.component.steps.ts`: it renders the component with `render` from `vitest-browser-svelte`, passes its props, fakes callbacks such as `onsave` with `vi.fn()`, and finds elements by role, label and text, never by CSS class.
 
 Write the step bodies so the code reads like the step:

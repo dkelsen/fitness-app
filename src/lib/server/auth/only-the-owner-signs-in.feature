@@ -1,3 +1,4 @@
+@shared-auth-server
 Feature: Only the Owner can sign in, and only with Google
 
   @violation @sync

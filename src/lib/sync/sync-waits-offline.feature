@@ -1,3 +1,4 @@
+@shared-server
 Feature: While the server can't be reached, sync stops quietly and sends the changes on a later sync
 
   @violation @domain

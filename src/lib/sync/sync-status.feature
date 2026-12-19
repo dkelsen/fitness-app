@@ -1,3 +1,4 @@
+@shared-server
 Feature: The sync status counts the changes waiting on this Device and keeps the time of the last sync
 
   @nominal @sync

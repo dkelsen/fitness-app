@@ -1,3 +1,4 @@
+@own-server
 Feature: A new Device starts with the starting records, and any real change beats a starting value
 
   Background:

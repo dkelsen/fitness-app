@@ -1,8 +1,17 @@
-import { AfterAll, DataTable, Given, Then, When, defineParameterType } from 'quickpickle';
+import {
+	AfterAll,
+	BeforeAll,
+	DataTable,
+	Given,
+	Then,
+	When,
+	defineParameterType
+} from 'quickpickle';
 import { get } from 'svelte/store';
 import { expect } from 'vitest';
 import {
 	closeSyncWorld,
+	sharedSyncWorld,
 	library,
 	loggedAs,
 	muscles,
@@ -38,6 +47,10 @@ defineParameterType({
 defineParameterType({ name: 'command', regexp: /deletes|archives|restores/ });
 
 defineParameterType({ name: 'item action', regexp: /Delete|Archive|Restore/ });
+
+BeforeAll('@shared-exercise-server', async () => {
+	await sharedSyncWorld();
+});
 
 AfterAll(closeSyncWorld);
 

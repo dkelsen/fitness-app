@@ -1,4 +1,13 @@
-import { After, AfterAll, DataTable, Given, Then, When, defineParameterType } from 'quickpickle';
+import {
+	After,
+	AfterAll,
+	BeforeAll,
+	DataTable,
+	Given,
+	Then,
+	When,
+	defineParameterType
+} from 'quickpickle';
 import { get } from 'svelte/store';
 import { IDBFactory } from 'fake-indexeddb';
 import { expect, vi } from 'vitest';
@@ -10,6 +19,7 @@ import {
 	at,
 	cellValue,
 	closeSharedServer,
+	sharedServer,
 	deviceOf,
 	fieldsOf,
 	idOf,
@@ -23,6 +33,10 @@ import {
 import { newId } from './uuid.js';
 
 defineParameterType({ name: 'timed', regexp: /timed|not timed/ });
+
+BeforeAll('@shared-server', async () => {
+	await sharedServer();
+});
 
 AfterAll(closeSharedServer);
 

@@ -14,8 +14,12 @@ async function dumpOfTestDb() {
 	return dump;
 }
 
-export async function freshTestDb(dataDir?: DataDir): Promise<TestDb> {
+export function migratedDataDir(): Promise<DataDir> {
 	template ??= dumpOfTestDb();
-	const client = new PGlite({ loadDataDir: dataDir ?? (await template) });
+	return template;
+}
+
+export async function freshTestDb(dataDir?: DataDir): Promise<TestDb> {
+	const client = new PGlite({ loadDataDir: dataDir ?? (await migratedDataDir()) });
 	return { db: drizzle(client, { schema }), client, close: () => client.close() };
 }

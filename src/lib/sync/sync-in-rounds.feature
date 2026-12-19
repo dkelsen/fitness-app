@@ -1,3 +1,4 @@
+@shared-server @slow
 Feature: A Device sends at most 500 changes and 400 KB in one request
 
   @limit @sync

@@ -1,18 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { basename, dirname, relative } from 'node:path';
 import { expect } from 'vitest';
 
 export interface FeatureFile {
-	name: string;
-	folder: string;
+	tags: string[];
 	syncs: boolean;
 }
 
 export function featureFile(): FeatureFile {
 	const path = expect.getState().testPath ?? '';
-	return {
-		name: basename(path, '.feature'),
-		folder: relative(process.cwd(), dirname(path)),
-		syncs: path.endsWith('.feature') && readFileSync(path, 'utf8').includes('@sync')
-	};
+	const text = path.endsWith('.feature') ? readFileSync(path, 'utf8') : '';
+	const header = text.slice(0, Math.max(0, text.search(/^\s*Feature:/m)));
+	return { tags: header.match(/@[\w-]+/g) ?? [], syncs: /@sync\b/.test(text) };
 }

@@ -1,3 +1,4 @@
+@shared-exercise-server
 Feature: Two offline edits of the secondary Muscles keep the later list whole, never a mix
 
   @nominal @sync

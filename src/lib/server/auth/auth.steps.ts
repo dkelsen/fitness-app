@@ -1,4 +1,4 @@
-import { AfterAll, Given, Then, When } from 'quickpickle';
+import { AfterAll, BeforeAll, Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -28,10 +28,14 @@ async function startAuthServer(): Promise<AuthServer> {
 	return { google, undoRedirect: redirectGoogleApis(google.url), testDb: await freshTestDb() };
 }
 
-export function authServer(): Promise<AuthServer> {
+function authServer(): Promise<AuthServer> {
 	running ??= startAuthServer();
 	return running;
 }
+
+BeforeAll('@shared-auth-server', async () => {
+	await authServer();
+});
 
 AfterAll(async () => {
 	const closing = running;

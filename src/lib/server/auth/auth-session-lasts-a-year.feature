@@ -1,3 +1,4 @@
+@shared-auth-server
 Feature: An Auth Session lasts 365 days, and a use more than a day after the last renewal renews it
 
   @nominal @sync

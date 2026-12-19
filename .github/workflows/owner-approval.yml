@@ -1,0 +1,44 @@
+name: Owner approval
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-approval:
+    name: Owner approved sensitive files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved') }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Remove owner-approved after a new push
+        id: reset
+        if: ${{ github.event.action == 'synchronize' && env.APPROVED == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if ! scripts/check-sensitive-files.sh "origin/$BASE_REF"; then
+            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label owner-approved
+            echo "removed=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Check sensitive files
+        if: ${{ env.APPROVED != 'true' || steps.reset.outputs.removed == 'true' }}
+        run: scripts/check-sensitive-files.sh "origin/$BASE_REF"
+      - name: Approved
+        if: ${{ env.APPROVED == 'true' && steps.reset.outputs.removed != 'true' }}
+        run: echo "The owner approved the sensitive files with the label owner-approved."

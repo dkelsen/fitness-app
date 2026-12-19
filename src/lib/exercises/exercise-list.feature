@@ -40,7 +40,7 @@ Feature: The list shows the Exercises A–Z, ignoring case, and reads any synced
       | first    |      |
 
   @nominal @domain
-  Scenario: One Exercise is found by its id, and an unknown id finds nothing
+  Scenario: The look-up finds an Exercise on this Device, and finds nothing for one that is not here
     Given the library holds:
       | name       | primary Muscle |
       | Belt Squat | quads          |

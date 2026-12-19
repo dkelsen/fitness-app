@@ -4,7 +4,12 @@ Feature: The same name shows "Name (2)" on the later Exercise
   Scenario: Each later Exercise with the same name gets the next number
     Given an empty library
     When "Plank", "plank", "Plank" and "Side Plank" are added in this order
-    Then the list shows "Plank", "plank (2)", "Plank (3)" and "Side Plank"
+    Then the list shows, in this order:
+      | Exercise | shown as   | stored as |
+      | first    | Plank      |           |
+      | second   | plank (2)  | plank     |
+      | third    | Plank (3)  | Plank     |
+      | fourth   | Side Plank |           |
     And the stored names are still "Plank", "plank", "Plank" and "Side Plank"
 
   @limit @domain
@@ -12,7 +17,10 @@ Feature: The same name shows "Name (2)" on the later Exercise
     Given a first "Plank" and then a second "Plank" are added
     When the first is renamed to "Side Plank" and back to "Plank"
     And the second is changed to not timed
-    Then the list shows the second as "Plank" and then the first as "Plank (2)"
+    Then the list shows, in this order:
+      | Exercise | shown as  | stored as |
+      | second   | Plank     |           |
+      | first    | Plank (2) | Plank     |
 
   @nominal @domain
   Scenario: The number is only shown, never stored
@@ -24,15 +32,22 @@ Feature: The same name shows "Name (2)" on the later Exercise
   @nominal @domain
   Scenario: Renaming one of two "Plank" removes the "(2)"
     Given two Exercises are added as "Plank"
-    When the first is renamed to "RKC Plank"
+    When the Owner renames "Plank" to "RKC Plank"
     Then the rename is saved
-    And the list shows "Plank" and "RKC Plank", both stored as shown
+    And the list shows, in this order:
+      | Exercise | shown as  | stored as |
+      | second   | Plank     |           |
+      | first    | RKC Plank |           |
 
   @limit @domain
   Scenario: Archived Exercises count, hidden deleted ones don't
-    Given four Exercises are added as "Plank": an unused one, an Archived one, a used one and a fourth
-    When the used one and the unused one are deleted
-    Then the list shows the Archived one as "Plank", the used one as Archived "Plank (2)" and the fourth as "Plank (3)"
+    Given four Exercises are added as "Plank": an unused first, an Archived second, a used third and a fourth
+    When the third and the first are deleted
+    Then the list shows, in this order:
+      | Exercise | shown as  | stored as | Archived |
+      | second   | Plank     |           | yes      |
+      | third    | Plank (2) | Plank     | yes      |
+      | fourth   | Plank (3) | Plank     | no       |
 
   @limit @domain
   Scenario: Exercises with no name stay as they are
@@ -44,7 +59,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
   Scenario: Editing "Plank (2)" starts from its stored name, which is taken
     Given "Plank" and a second "Plank" with the secondary Muscle "obliques"
     When the Owner opens "Plank (2)" to edit it
-    Then the list shows it as "Plank (2)", stored as "Plank"
+    Then the second is shown as "Plank (2)", stored as "Plank"
     And the edit starts from "Plank", primary Muscle "abs", secondary Muscle "obliques", timed
     And the name "Plank" is taken
 
@@ -79,7 +94,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
   @violation @domain
   Scenario: Renaming another Exercise to the shown name "Plank (2)" is refused
     Given two Exercises are added as "Plank"
-    When the Owner renames the first to "Plank (2)"
+    When the Owner renames "Plank" to "Plank (2)"
     Then the rename is refused because the name is taken
 
   @violation @domain
@@ -93,7 +108,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
   @limit @domain
   Scenario: The plain "Plank" clashes only with the other "Plank"
     Given two Exercises are added as "Plank"
-    When the Owner edits the first "Plank"
+    When the Owner opens "Plank" to edit it
     Then the name "Plank" clashes with the second
     And the name "Side Plank" clashes with nothing
 

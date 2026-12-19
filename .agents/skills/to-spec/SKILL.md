@@ -16,7 +16,11 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Call the Skill tool with `atdd` to write and review the acceptance scenarios: one feature per business rule.
+
+4. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+
+5. Ask the owner to approve the acceptance scenarios in the issue. This is the first human gate: tickets wait for it.
 
 <spec-template>
 
@@ -39,6 +43,26 @@ A LONG, numbered list of user stories. Each user story should be in the format o
 </user-story-example>
 
 This list of user stories should be extremely extensive and cover all aspects of the feature.
+
+## Acceptance Scenarios
+
+One Gherkin block per business rule, written with the `atdd` skill. Head each block with a `###` heading: the rule ID (the feature file's name). Each scenario has one branch tag and one level tag, and uses concrete data.
+
+<scenario-example>
+
+### same-name
+
+```gherkin
+Feature: The same name shows "Name (2)" on the later Exercise
+
+  @nominal @sync
+  Scenario: Both Devices add "Plank" offline
+    Given the phone adds "Plank" offline at 10:00:00
+    And the laptop adds "Plank" offline at 10:00:05
+    When both Devices sync
+    Then both Devices show "Plank" and "Plank (2)"
+```
+</scenario-example>
 
 ## Implementation Decisions
 

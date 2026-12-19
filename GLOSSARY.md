@@ -110,18 +110,6 @@ The code that stores records on a **Device**, logs every change to a record, sen
 
 ## Testing
 
-**Feature**:
-A user-facing capability that one spec describes.
-_Avoid_: Epic, story
-
-**Feature File**:
-One `.feature` file for one business rule, with its **Scenarios**. Its `Feature:` line names the business rule, not the **Feature**.
-_Avoid_: Spec file, Gherkin file
-
-**Scenario**:
-One Given/When/Then example of a business rule.
-_Avoid_: Test case, acceptance criterion
-
 **Journey**:
-One Playwright test that follows the **Owner** through a **Feature** in a real browser, to prove the parts are wired together. It is one per spec.
+One Playwright test that follows the **Owner** through the feature of one spec in a real browser, to prove the parts are wired together. Each spec has one.
 _Avoid_: User flow, E2E test, critical user journey

@@ -62,24 +62,6 @@ describe('sync runs by itself', () => {
 		expect(server.requests).toHaveLength(3);
 	});
 
-	it('runs one more sync after the running one, however many are asked for meanwhile', async () => {
-		const { server, device } = await start();
-		const id = newId();
-		server.hold();
-
-		const running = device.sync();
-		await vi.waitFor(() => expect(server.requests).toHaveLength(2));
-		await device.write('note', id, { text: 'made during a sync' });
-		const asked = [device.sync(), device.sync(), device.sync()];
-		server.release();
-		await Promise.all([running, ...asked]);
-
-		expect(server.requests).toHaveLength(3);
-		expect(server.requests[2].changes.map((change) => change.value)).toEqual([
-			'made during a sync'
-		]);
-	});
-
 	it('starts no sync once closed', async () => {
 		const { server, timers, page, device } = await start();
 		await device.write('note', newId(), { text: 'written just before closing' });

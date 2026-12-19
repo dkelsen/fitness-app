@@ -176,6 +176,25 @@ Given('the Owner asks for a sync', async (world: World) => {
 	world.result = await app(world).device.sync();
 });
 
+Given('the Owner asks for a sync, and the server holds back its answer', async (world: World) => {
+	const { server, device } = app(world);
+	const before = server.requests.length;
+	server.hold();
+	world.running = device.sync();
+	await vi.waitFor(() => expect(server.requests).toHaveLength(before + 1));
+});
+
+When(
+	'the Owner names {string} {string}, asks for a sync {int} times, and the server answers',
+	async (world: World, label: string, name: string, times: number) => {
+		const { server, device } = app(world);
+		await device.write('exercise', idOf(world, label), { name });
+		const asked = Array.from({ length: times }, () => device.sync());
+		server.release();
+		await Promise.all([world.running, ...asked]);
+	}
+);
+
 When('the Owner signs in and asks for a sync', async (world: World) => {
 	app(world).signedIn = true;
 	await app(world).device.sync();

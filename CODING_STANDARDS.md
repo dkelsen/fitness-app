@@ -32,6 +32,14 @@ Today `.ts`, `.js` and Svelte files have no comments, so `eslint-suppressions.js
 - `src/params.ts` runs in Node at build time, so it imports only `.ts` files that have no imports of their own.
 - In a GitHub workflow, pass PR input, such as the branch name, to a `run:` step through `env`. Never write `${{ }}` into the script text: the PR author controls that text.
 
+## Changing the shape of synced data
+
+The sync log keeps every change forever, and old app versions keep running for a while, so a change to the shape of synced data must work for old apps and old log entries ([ADR 0001](docs/adr/0001-local-first-sync.md)):
+
+1. **Only add.** A new field or a new kind of record is always safe.
+2. **Never rename a field, and never give a field a new meaning.** To change a field, add a new field and stop writing the old one.
+3. **Keep reading old fields.** The app can stop writing a field, but it must still read it, or turn it into the new field when it reads the log. Never edit the log.
+
 ## Placeholders
 
 A placeholder is a fixed value that the app shows until the real data exists. For example, the menu shows `0` next to Programs, because the app cannot store Programs yet.

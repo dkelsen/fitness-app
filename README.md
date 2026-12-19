@@ -83,7 +83,7 @@ The `break` value is a ratchet. It starts just below the score we have, and goes
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
-**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions (ADR 0001, "Starting records"). To fix a shipped value, write a real change through the change log.
+**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions ([ADR 0002](docs/adr/0002-starting-records.md)). To fix a shipped value, write a real change through the change log.
 
 ### What a human checks
 

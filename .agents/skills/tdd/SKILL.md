@@ -15,6 +15,32 @@ Tests verify behavior through public interfaces, not implementation details. Cod
 
 See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
 
+**Behaviour, not structure.** In this repo:
+
+- Test through public interfaces: the module API, the sync world (`src/lib/testing/sync-world.ts`), and components queried by role, label and text.
+- Assert on what a user or caller sees. Internal state, CSS classes, test IDs and private functions stay out of assertions.
+- Mock only at the edges of the system: Google sign-in, the network, the clock. Use the fakes in the repo: `e2e/fake-google/` and `src/lib/testing/fake-timers.ts`.
+
+## Test levels
+
+Write each test at the **lowest level that sees the result**. Each level tests one thing.
+
+| Tag          | Runs in                                                       | Use it for                                                                              |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `@domain`    | Vitest, one Device store on fake-indexeddb, no server         | Rules inside one module: validation, numbering, search, counts                          |
+| `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                       | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore   |
+| `@component` | Vitest browser mode with `vitest-browser-svelte`              | Logic in a Svelte component: sheet states, error text, what a button does               |
+| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one wiring journey per feature |
+
+Choose the level:
+
+1. Can one module's API show the result? → `@domain`.
+2. Does it need two Devices, the server or sign-in? → `@sync`.
+3. Is the result in a component (text, focus, a button's effect)? → `@component`.
+4. Does it exist only in a real browser or build? → `@browser`. Read [e2e.md](e2e.md) first.
+
+The first test of a ticket is its acceptance scenario (the `atdd` skill). The loop below then adds tests at lower seams until the scenario passes.
+
 ## Seams: where tests go
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.

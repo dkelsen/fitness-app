@@ -17,7 +17,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Spec branch**: a decision or instruction that comes from planning a spec lands on that spec's feature branch, with the spec's code, so it reaches `main` with the code it describes. Create the branch if the work hasn't started. The human picks the PR path or the spec branch; when unsure, ask.
 
-**Approval**: when the human asks to see text before a commit, their approval covers the exact text they saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first. A hook (`scripts/agent-commit-guard.sh`) asks the human before any commit that includes decision or agent-instruction files.
+**Approval**: when the human asks to see text before a commit, their approval covers the exact text they saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first.
 
 **PR path**: short-lived branch → PR → approved review **and** green CI → merge → delete the branch. CI runs the automated checks; the review is a separate approval. A PR merges only when both pass.
 

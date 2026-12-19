@@ -9,4 +9,4 @@ Its job:
 
 1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it.
 2. Write the findings to a single Markdown file, citing each claim's source.
-3. Post it as a comment on the issue it serves, and link that comment from the issue body. Never commit research to the repo.
+3. Commit it on a throwaway `research/<name>` branch and push the branch. Open no PR: the branch is never merged into `main`. Link the file on that branch from the issue it serves.

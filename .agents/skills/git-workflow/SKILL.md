@@ -15,8 +15,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 | Agent instructions (`AGENTS.md`, `CLAUDE.md`, skills, `skills-lock.json`, `.claude/settings*`), made with the human in the session | After the human approves the diff: on `main`, or on a spec branch (below).   |
 | Agent instructions changed by an agent on its own initiative                                                                       | PR path.                                                                     |
 | Implementation: code, config, migrations                                                                                           | PR path.                                                                     |
-| Research findings | A comment on the issue it serves. Never committed. |
-| Prototypes | Throwaway branch, pushed, never merged. |
+| Research findings and prototypes                                                                                                   | Throwaway branch, pushed, never merged (e.g. wayfinder's `research/<name>`). |
 
 **Spec branch**: a decision or instruction that comes from planning a spec lands on that spec's feature branch, with the spec's code, so it reaches `main` with the code it describes. Create the branch if the work hasn't started. The human picks `main` or the spec branch; when unsure, ask.
 

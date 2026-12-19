@@ -53,7 +53,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
     Given "Plank" and a second "Plank" with the secondary Muscle "obliques"
     When the Owner saves "Plank (2)" as not timed and keeps the name "Plank"
     Then the save is refused because the name is taken
-    And "Plank (2)" is still timed
+    And the second is still "Plank (2)" and timed
 
   @nominal @domain
   Scenario: Renaming "Plank (2)" to a free name saves it
@@ -69,7 +69,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
     Given two Exercises are added as "Plank"
     When the Owner adds <name>
     Then the add is refused because the name is taken
-    And "plank (2)" names the second "Plank"
+    And "plank (2)" names the second Exercise
 
     Examples:
       | name             |
@@ -88,14 +88,14 @@ Feature: The same name shows "Name (2)" on the later Exercise
     When the Owner saves "Plank (2)" with the name "Plank (2)"
     Then the name "Plank (2)" is taken by "Plank (2)" itself
     And the save is refused because the name is taken
-    And "Plank (2)" is still shown as "Plank (2)", stored as "Plank"
+    And the second is still shown as "Plank (2)", stored as "Plank"
 
   @limit @domain
   Scenario: The plain "Plank" clashes only with the other "Plank"
     Given two Exercises are added as "Plank"
     When the Owner edits the first "Plank"
-    Then the name "Plank" is taken by the second
-    And the name "Side Plank" is free
+    Then the name "Plank" clashes with the second
+    And the name "Side Plank" clashes with nothing
 
   @nominal @sync
   Scenario: Two Devices add "Plank" offline

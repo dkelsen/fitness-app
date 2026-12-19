@@ -34,7 +34,6 @@
 		"db:generate": "drizzle-kit generate"
 	},
 	"devDependencies": {
-		"@amiceli/vitest-cucumber": "^8.0.1",
 		"@electric-sql/pglite": "^0.6.3",
 		"@electric-sql/pglite-socket": "^0.3.3",
 		"@eslint/js": "^10.0.1",
@@ -58,6 +57,7 @@
 		"jose": "^6.3.1",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
+		"quickpickle": "^1.12.0",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"typescript": "^6.0.3",

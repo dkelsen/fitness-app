@@ -1,6 +1,6 @@
 import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { openLibrary, type ExerciseWorld } from '../testing/exercise-world.js';
+import { listOf, namesOf, openLibrary, type ExerciseWorld } from '../testing/exercise-world.js';
 import {
 	addedByYou,
 	allExercises,
@@ -19,8 +19,6 @@ interface World extends ExerciseWorld {
 	muscles: string;
 	countText: string;
 }
-
-const names = (list: readonly Exercise[]) => list.map((exercise) => exercise.name).join(', ');
 
 const PAGES: Record<string, (list: readonly Exercise[]) => Exercise[]> = {
 	'Added by you': addedByYou,
@@ -43,7 +41,7 @@ When(
 	/^the Owner opens the (Chest|Back|Shoulders|Arms|Legs|Core) page$/,
 	async (world: World, group: MuscleGroupName) => {
 		world.muscles = byPrimaryMuscle(await world.exercises.list(), group)
-			.map(([muscle, list]) => `${muscle}: ${names(list)}`)
+			.map(([muscle, list]) => `${muscle}: ${namesOf(list).join(', ')}`)
 			.join('; ');
 	}
 );
@@ -60,7 +58,7 @@ When(
 );
 
 Then('the page lists {string}', (world: World, listed: string) => {
-	expect(names(world.page)).toBe(listed);
+	expect(namesOf(world.page)).toEqual(listOf(listed));
 });
 
 When('the count is {int}', (world: World, n: number) => {

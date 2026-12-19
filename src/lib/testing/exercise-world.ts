@@ -164,3 +164,7 @@ export async function bothSync(world: ExerciseWorld) {
 	await laptop.store.sync();
 	await phone.store.sync();
 }
+
+export const namesOf = (list: readonly Exercise[]) => list.map((exercise) => exercise.name);
+
+export const listOf = (text: string) => (text ? text.split(', ') : []);

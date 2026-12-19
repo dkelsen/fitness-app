@@ -1,6 +1,6 @@
 import { DataTable, DocString, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { type ExerciseWorld } from '../testing/exercise-world.js';
+import { listOf, namesOf, type ExerciseWorld } from '../testing/exercise-world.js';
 import { EXERCISE, byFirstLetter, nameContains, type Exercise } from './exercises.js';
 import { idOf } from './library.steps.js';
 
@@ -11,8 +11,6 @@ interface World extends ExerciseWorld {
 	letters: [string, Exercise[]][];
 	kept: Exercise[];
 }
-
-const names = (list: readonly Exercise[]) => list.map((exercise) => exercise.name).join(', ');
 
 When(
 	'a synced record arrives for the {ordinal} Exercise:',
@@ -50,8 +48,8 @@ When('the list is split by first letter', async (world: World) => {
 });
 
 Then('the letters are:', (world: World, table: DataTable) => {
-	expect(world.letters.map(([letter, list]) => ({ letter, Exercises: names(list) }))).toEqual(
-		table.hashes()
+	expect(world.letters.map(([letter, list]) => ({ letter, Exercises: namesOf(list) }))).toEqual(
+		table.hashes().map(({ letter, Exercises }) => ({ letter, Exercises: listOf(Exercises) }))
 	);
 });
 
@@ -64,5 +62,5 @@ When('the Owner filters the list by {string}', async (world: World, typed: strin
 });
 
 Then('the filter keeps {string}', (world: World, kept: string) => {
-	expect(names(world.kept)).toBe(kept);
+	expect(namesOf(world.kept)).toEqual(listOf(kept));
 });

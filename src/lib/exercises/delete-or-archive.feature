@@ -147,3 +147,4 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | Logged as         | weight × reps |
     Then the add is saved
     And "Belt Squat" offers Delete
+    And nothing uses "Belt Squat"

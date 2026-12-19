@@ -1,6 +1,6 @@
 import { DataTable, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import type { ExerciseWorld } from '../testing/exercise-world.js';
+import { listOf, namesOf, type ExerciseWorld } from '../testing/exercise-world.js';
 import type { Exercise } from './exercises.js';
 import { muscleGroupOf } from './muscles.js';
 import {
@@ -18,8 +18,6 @@ interface World extends ExerciseWorld {
 	pageSearch: ListSearchResult;
 }
 
-const names = (list: readonly Exercise[]) => list.map((exercise) => exercise.name).join(', ');
-
 const ON_PAGE: Record<string, (exercise: Exercise) => boolean> = {
 	Arms: (exercise) =>
 		!exercise.archived &&
@@ -34,11 +32,11 @@ When('the Owner searches for {string}', async (world: World, typed: string) => {
 });
 
 Then('the search finds {string}', (world: World, found: string) => {
-	expect(names(world.search.found)).toBe(found);
+	expect(namesOf(world.search.found)).toEqual(listOf(found));
 });
 
 Then('the Archived matches are {string}', (world: World, archived: string) => {
-	expect(names(world.search.archived)).toBe(archived);
+	expect(namesOf(world.search.archived)).toEqual(listOf(archived));
 });
 
 When('the Owner types the name {string}', async (world: World, typed: string) => {
@@ -46,7 +44,7 @@ When('the Owner types the name {string}', async (world: World, typed: string) =>
 });
 
 Then('"Already have it?" shows {string}', (world: World, shown: string) => {
-	expect(names(world.closeMatches)).toBe(shown);
+	expect(namesOf(world.closeMatches)).toEqual(listOf(shown));
 });
 
 Then('"Already have it?" shows:', (world: World, table: DataTable) => {
@@ -66,9 +64,9 @@ Then(
 	'the page search shows {string} here, {string} elsewhere and {string} as Archived',
 	(world: World, here: string, elsewhere: string, archived: string) => {
 		expect({
-			here: names(world.pageSearch.here),
-			elsewhere: names(world.pageSearch.elsewhere),
-			archived: names(world.pageSearch.archived)
-		}).toEqual({ here, elsewhere, archived });
+			here: namesOf(world.pageSearch.here),
+			elsewhere: namesOf(world.pageSearch.elsewhere),
+			archived: namesOf(world.pageSearch.archived)
+		}).toEqual({ here: listOf(here), elsewhere: listOf(elsewhere), archived: listOf(archived) });
 	}
 );

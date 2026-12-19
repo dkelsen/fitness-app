@@ -229,3 +229,7 @@ Then('{string} counts as having logged Sets', async (world: World, name: string)
 Then('{string} counts as having no logged Sets', async (world: World, name: string) => {
 	expect(await world.exercises.hasLoggedSets(await idOf(world, name))).toBe(false);
 });
+
+Then('nothing uses {string}', async (world: World, name: string) => {
+	expect(isReferredTo(await idOf(world, name))).toBe(false);
+});

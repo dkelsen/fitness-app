@@ -1,7 +1,7 @@
 // PROTOTYPE (issue #12), throwaway: in-memory Programs for the Program builder prototype.
 // A reload resets everything. Exercises come from the real starter list.
 import { STARTER_EXERCISES } from '#lib/exercises/starters.js';
-import { showSnack } from './snackbar.svelte.js';
+import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import {
 	muscleGroupOf,
 	muscleName,
@@ -77,6 +77,17 @@ export interface Prescription {
 /** The fields of a Prescription that its edit dialog changes, before Save. */
 export type Draft = Pick<Prescription, 'sets' | 'low' | 'high' | 'note'>;
 
+/** Shows `text` in the shared snackbar, with Undo when `undo` is given. */
+export function snack(text: string, undo?: () => void) {
+	showSnackbar({ text, action: undo ? { label: 'Undo', run: undo } : undefined });
+}
+
+/** The fields of a Program that its full-screen dialog edits. */
+export interface ProgramDraft {
+	name: string;
+	perWeek: number;
+}
+
 export interface WorkoutDay {
 	id: string;
 	name: string;
@@ -109,7 +120,13 @@ function p(
 	return { id: newId(), exerciseId: byName(name), sets, low, high, note, superset };
 }
 
-export const store = $state({
+interface Store {
+	programs: Program[];
+	/** The Program the running Cycle follows, if any. */
+	cycleProgramId: string | null;
+}
+
+export const store = $state<Store>({
 	programs: [
 		{
 			id: 'ppl',
@@ -183,9 +200,8 @@ export const store = $state({
 				})
 			)
 		}
-	] as Program[],
-	/** The Program the running Cycle follows, if any. */
-	cycleProgramId: 'ppl' as string | null
+	],
+	cycleProgramId: 'ppl'
 });
 
 export function program(id: string | undefined): Program | undefined {
@@ -201,11 +217,12 @@ export function range(item: Prescription): string {
 	return (item.low === item.high ? `${item.low}` : `${item.low}–${item.high}`) + unit;
 }
 
-export function newProgram(): Program {
+export function newProgram(name: string, perWeek: number): Program {
 	const prog: Program = {
 		id: newId(),
-		name: 'New Program',
-		perWeek: 1,
+		name,
+		perWeek,
+		perWeekSet: true,
 		used: false,
 		archived: false,
 		days: [{ id: newId(), name: 'Day 1', items: [] }]
@@ -215,7 +232,7 @@ export function newProgram(): Program {
 }
 
 export function duplicate(prog: Program): Program {
-	const copy: Program = JSON.parse(JSON.stringify(prog));
+	const copy: Program = $state.snapshot(prog);
 	copy.id = newId();
 	copy.name = `${prog.name} (copy)`;
 	copy.used = false;
@@ -229,8 +246,8 @@ export function duplicate(prog: Program): Program {
 	return copy;
 }
 
-export function addDay(prog: Program): WorkoutDay {
-	const day = { id: newId(), name: `Day ${prog.days.length + 1}`, items: [] };
+export function addDay(prog: Program, name: string): WorkoutDay {
+	const day = { id: newId(), name, items: [] };
 	prog.days.push(day);
 	followDays(prog);
 	return prog.days[prog.days.length - 1];
@@ -240,7 +257,7 @@ export function addDay(prog: Program): WorkoutDay {
 export function removeDay(prog: Program, i: number) {
 	const [day] = prog.days.splice(i, 1);
 	followDays(prog);
-	showSnack(`Deleted ${day.name} Workout Day`, () => {
+	snack(`${day.name} deleted`, () => {
 		prog.days.splice(Math.min(i, prog.days.length), 0, day);
 		followDays(prog);
 	});
@@ -363,38 +380,37 @@ export function removePrescription(day: WorkoutDay, i: number): () => void {
 	};
 }
 
-/** Runs a shape change, or says in a snackbar why it is locked while a Cycle runs. */
-export function shapeChange(prog: Program, change: () => void) {
-	if (locked(prog)) {
-		showSnack(
-			'Workout Days are locked while the Cycle runs. End the Cycle, or Duplicate the Program to change them.'
-		);
-		return;
-	}
-	change();
-}
+export type ProgramAction = 'delete' | 'archive' | 'restore';
 
 /**
- * Archives a Program a Cycle has run, else deletes it, at once, with Undo in a snackbar.
- * Not while its Cycle runs. Returns false when it did nothing.
+ * The one remove action of a Program (DESIGN.md interaction rule 2): Restore when it is
+ * Archived, Archive when a Cycle has run it, else Delete. None while its Cycle runs.
  */
-export function removeProgram(prog: Program): boolean {
-	if (locked(prog)) {
-		showSnack(`End the Cycle before you archive ${prog.name}.`);
-		return false;
-	}
-	if (prog.used) {
-		prog.archived = true;
-		showSnack(`Archived ${prog.name}`, () => (prog.archived = false));
-	} else {
-		const at = store.programs.indexOf(prog);
-		const [gone] = store.programs.splice(at, 1);
-		showSnack(`Deleted ${prog.name}`, () => store.programs.splice(at, 0, gone));
-	}
-	return true;
+export function programAction(prog: Program): ProgramAction | undefined {
+	if (prog.archived) return 'restore';
+	if (locked(prog)) return undefined;
+	return prog.used ? 'archive' : 'delete';
 }
 
-export function restoreProgram(prog: Program) {
-	prog.archived = false;
-	showSnack(`Restored ${prog.name}`, () => (prog.archived = true));
+export const ACTION_LABEL: Record<ProgramAction, string> = {
+	delete: 'Delete',
+	archive: 'Archive',
+	restore: 'Restore'
+};
+
+/** Does the Program's one remove action at once, with Undo in the snackbar. */
+export function runProgramAction(prog: Program): boolean {
+	const kind = programAction(prog);
+	if (kind === 'restore') {
+		prog.archived = false;
+		snack(`${prog.name} restored`, () => (prog.archived = true));
+	} else if (kind === 'archive') {
+		prog.archived = true;
+		snack(`${prog.name} archived`, () => (prog.archived = false));
+	} else if (kind === 'delete') {
+		const at = store.programs.indexOf(prog);
+		const [gone] = store.programs.splice(at, 1);
+		snack(`${prog.name} deleted`, () => store.programs.splice(at, 0, gone));
+	}
+	return !!kind;
 }

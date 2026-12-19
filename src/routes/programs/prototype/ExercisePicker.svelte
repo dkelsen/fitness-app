@@ -1,23 +1,24 @@
 <!--
-	PROTOTYPE (issue #12): pick Exercises for a Workout Day. Two ways in:
-	- You know it: type "squat" or "bench". Results are grouped by equipment (Barbell,
-	  Dumbbell, Machine…), and the chips narrow to one, so "Dumbbell Incline" is easy to spot.
-	- You browse: with no search, pick a Muscle Group like on the Exercises page, then the
-	  same equipment groups and chips.
-	Tap to add, tap again to take it back out. There is no Done: like any sheet that is not
-	full height, it closes with a tap outside, a swipe down, or Back. It opens at half
-	height; drag it up, tap the handle or tap the search to see more. Every word of the search must appear, in any
-	order ("incline dumbbell" finds "Dumbbell Incline Bench Press").
+	PROTOTYPE (issue #12): pick Exercises for a Workout Day, in the shared full-screen search
+	view (chips-and-search.md rule 10). Two ways in:
+	- You know it: type "squat" or "bench". Every word must appear, in any order.
+	- You browse: with no text, pick a Muscle Group, as on the Exercises page. That is a step
+	  of its own: Back returns to the Muscle Groups.
+	Results are grouped by equipment (Barbell, Dumbbell, Machine…); filter chips narrow them to
+	one. A tap adds the Exercise to the Workout Day at once; a second tap takes it out. The
+	checkbox shows what this visit added. ← or Back closes it.
 	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
 <script lang="ts">
-	import Sheet from '#lib/components/Sheet.svelte';
+	import SearchView from '#lib/components/SearchView.svelte';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
+	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import {
 		EQUIPMENT,
 		exercises,
 		addPrescription,
 		removePrescription,
+		snack,
 		type ProtoExercise,
 		type WorkoutDay
 	} from './data.svelte.js';
@@ -27,9 +28,14 @@
 	let query = $state('');
 	let group = $state<MuscleGroupName | null>(null);
 	let only = $state<string | null>(null);
-	// Exercise id → id of the Prescription this sheet added for it.
+	/** Exercise id → the id of the Prescription this visit added for it. */
 	let added = $state<Record<string, string>>({});
 	const count = $derived(Object.keys(added).length);
+
+	// Back from the Muscle Group step lands on the Muscle Groups.
+	$effect(() => {
+		if (!isSheetOpen('proto-pick-group')) group = null;
+	});
 
 	const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
 	const browsing = $derived(!words.length && !group);
@@ -45,6 +51,12 @@
 		})).filter((g) => g.items.length)
 	);
 	const shown = $derived(only ? byEquipment.filter((g) => g.name === only) : byEquipment);
+
+	function pickGroup(name: MuscleGroupName) {
+		group = name;
+		only = null;
+		void openSheet('proto-pick-group');
+	}
 
 	function toggle(id: string) {
 		const prescriptionId = added[id];
@@ -71,237 +83,209 @@
 	}
 </script>
 
-<Sheet label="Add Exercises" expandable>
-	<div class="head">
-		<div>
-			<div class="label">
-				Add to {day.name}<span class="count" aria-live="polite">
-					{count ? ` · ${count} added` : ''}
-				</span>
-			</div>
-			<h2>
-				{#if group && !words.length}
+<SearchView
+	hint={group ? `Search ${group} Exercises` : 'Search Exercises'}
+	bind:query
+	onclose={() => void closeSheet()}
+>
+	<p class="label lead" aria-live="polite">
+		{day.name}{count ? ` · ${count} added` : ''}{group ? ` · ${group}` : ''}
+	</p>
+	{#if browsing}
+		{#each MUSCLE_GROUPS as g (g.name)}
+			<button class="grp" onclick={() => pickGroup(g.name)}>
+				{g.name}<span class="n">{exercises.filter((e) => e.group === g.name).length}</span>
+			</button>
+		{/each}
+	{:else}
+		{#if byEquipment.length > 1}
+			<div class="chips" role="group" aria-label="Equipment">
+				{#each byEquipment as g (g.name)}
 					<button
-						class="back"
-						aria-label="Back to Muscle Groups"
-						onclick={() => ((group = null), (only = null))}
+						class:on={only === g.name}
+						aria-pressed={only === g.name}
+						onclick={() => (only = only === g.name ? null : g.name)}
 					>
-						‹
-					</button>
-				{/if}
-				{group ?? 'Exercises'}
-			</h2>
-		</div>
-	</div>
-	<input
-		type="search"
-		aria-label="Search Exercises"
-		placeholder={group ? `Search ${group} Exercises` : 'Search Exercises'}
-		bind:value={query}
-		oninput={() => (only = null)}
-	/>
-
-	<div class="list" class:searching={words.length > 0} data-scroll>
-		{#if browsing}
-			{#each MUSCLE_GROUPS as g (g.name)}
-				<button class="grp" onclick={() => (group = g.name)}>
-					{g.name}<span class="n">{exercises.filter((e) => e.group === g.name).length}</span>
-				</button>
-			{/each}
-		{:else}
-			{#if byEquipment.length > 1}
-				<div class="chips">
-					<button class:on={!only} onclick={() => (only = null)}>All {found.length}</button>
-					{#each byEquipment as g (g.name)}
-						<button
-							class:on={only === g.name}
-							onclick={() => (only = only === g.name ? null : g.name)}
-						>
+						<span class="pill">
+							{#if only === g.name}
+								<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+									<path d="M5 12l5 5L20 7" />
+								</svg>
+							{/if}
 							{g.name}
-							{g.items.length}
-						</button>
-					{/each}
-				</div>
-			{/if}
-			{#each shown as g (g.name)}
-				<div class="label eq">{g.name}</div>
-				{#each g.items as e (e.id)}
-					<button
-						class="row"
-						class:on={!!added[e.id]}
-						aria-pressed={!!added[e.id]}
-						onclick={() => toggle(e.id)}
-					>
-						<span class="name">
-							{#each marked(e) as part, k (k)}{#if part.hit}<b>
-										{part.text}
-									</b>{:else}{part.text}{/if}{/each}
-						</span>
-						<span class="side">
-							{#if e.timed}<span class="tag">TIMED</span>{/if}
-							{#if added[e.id]}<span class="ok">✓</span>{:else}<span class="plus">+</span>{/if}
 						</span>
 					</button>
 				{/each}
-			{/each}
-			{#if !found.length}
-				<p class="none">No match. (Adding a new Exercise from here: same sheet as the library.)</p>
-			{/if}
+			</div>
 		{/if}
-	</div>
-</Sheet>
+		{#each shown as g (g.name)}
+			<section aria-labelledby="eq-{g.name}">
+				<h2 class="label eq" id="eq-{g.name}">{g.name}</h2>
+				{#each g.items as e (e.id)}
+					<label class="row">
+						<span class="name" class:searching={words.length > 0}>
+							{#each marked(e) as part, k (k)}{#if part.hit}<b>
+										{part.text}
+									</b>{:else}{part.text}{/if}{/each}
+							{#if e.timed}<span class="support">Timed</span>{/if}
+						</span>
+						<input type="checkbox" checked={!!added[e.id]} onchange={() => toggle(e.id)} />
+					</label>
+				{/each}
+			</section>
+		{/each}
+		{#if !found.length}
+			<p class="none">No Exercises match</p>
+			<button
+				class="text-btn"
+				onclick={() =>
+					snack('PROTOTYPE: this opens Add Exercise with the name filled in, as on Exercises.')}
+			>
+				Add “{query.trim()}”
+			</button>
+		{/if}
+	{/if}
+</SearchView>
 
 <style>
-	.head {
-		display: flex;
-		justify-content: space-between;
-		align-items: end;
-		margin-bottom: 12px;
-	}
-	h2 {
-		margin: 2px 0 0;
-		font-size: 22px;
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.back {
-		width: 48px;
-		height: 48px;
-		margin: -8px 0 -8px -14px;
-		font-size: 26px;
-		line-height: 1;
-		color: var(--muted);
-	}
-	.count {
-		color: var(--accent);
-	}
-	input {
-		width: 100%;
-		padding: 12px;
-		border-radius: var(--radius);
-		border: 1px solid var(--line);
-		background: var(--surface);
-		color: var(--ink);
-		font: 16px var(--font-ui);
-	}
-	.list {
-		overflow-y: auto;
-		margin-top: 8px;
+	.lead {
+		margin: 8px 0 4px;
 	}
 	.grp {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
 		width: 100%;
-		padding: 14px 0;
-		font-size: 22px;
-		font-weight: 600;
+		padding: 7px 0;
+		font-size: 34px;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		line-height: 39px;
 		text-align: left;
 	}
-	.grp + .grp {
-		border-top: 1px solid var(--line);
-	}
 	.n {
-		font: 13px var(--font-num);
+		font: 400 14px var(--font-num);
 		color: var(--muted);
 	}
-	/* M3 filter chips: a 32px chip to see, a 48px target to tap. The button is the 48px
-	   target; the pill is drawn behind its label. 8px between targets. */
+	/* M3 filter chips: a 32px chip to see, a 48px target to tap. One row that scrolls. */
 	.chips {
 		display: flex;
 		gap: 8px;
 		overflow-x: auto;
-		padding: 0 0 4px;
-		position: sticky;
-		top: 0;
-		background: var(--raised);
-		z-index: 1;
+		margin: 0 calc(-1 * var(--page-margin));
+		padding: 0 var(--page-margin);
+		scrollbar-width: none;
 	}
 	.chips button {
 		flex: none;
-		position: relative;
-		isolation: isolate;
+		display: grid;
+		align-items: center;
 		height: 48px;
-		padding: 0 12px;
-		font-size: 13px;
+	}
+	.pill {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 32px;
+		padding: 0 16px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		font-size: 14px;
+		font-weight: 500;
 		color: var(--muted);
 	}
-	.chips button::before {
-		content: '';
-		position: absolute;
-		inset: 8px 0;
-		z-index: -1;
-		border: 1px solid var(--line);
-		border-radius: 999px;
+	.on .pill {
+		padding-left: 8px;
+		border-color: var(--surface);
+		background: var(--surface);
+		color: var(--ink);
 	}
-	.chips button.on {
-		color: var(--accent-ink);
-	}
-	.chips button.on::before {
-		background: var(--accent);
-		border-color: var(--accent);
+	.chips svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.chips button:focus-visible {
 		outline: none;
 	}
-	.chips button:focus-visible::before {
+	.chips button:focus-visible .pill {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
+	/* A list subheader, as the Muscle Groups in the Exercise dialog. */
 	.eq {
-		margin-top: 12px;
+		margin: 20px 0 2px;
+		color: var(--accent);
 	}
 	.row {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		gap: 12px;
-		width: 100%;
-		padding: 11px 0;
-		text-align: left;
-		border-bottom: 1px solid var(--line);
+		gap: 16px;
+		min-height: 56px;
+		padding: 8px 0;
+		cursor: pointer;
 	}
-	.searching .name {
+	.row + .row {
+		border-top: 1px solid var(--line);
+	}
+	.name {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		font-size: 17px;
+		overflow-wrap: anywhere;
+	}
+	.name.searching {
 		color: var(--muted);
 	}
 	.name b {
 		color: var(--ink);
 		font-weight: 600;
 	}
-	.row.on .name,
-	.row.on .name b {
-		color: var(--accent);
-	}
-	.side {
-		flex: none;
-		display: flex;
-		gap: 8px;
-		align-items: center;
-		font: 11px var(--font-num);
+	.support {
+		font-size: 14px;
 		color: var(--muted);
 	}
-	.plus,
-	.ok {
-		width: 26px;
-		height: 26px;
+	/* The checkbox of the Exercise dialog: the control alone shows the choice. */
+	input {
+		appearance: none;
+		flex: none;
 		display: grid;
 		place-items: center;
-		border-radius: 50%;
-		border: 1px solid var(--line);
-		font-size: 16px;
+		width: 20px;
+		height: 20px;
+		margin: 0 2px;
+		border: 2px solid var(--muted);
+		border-radius: 4px;
+		cursor: inherit;
 	}
-	.ok {
-		background: var(--accent);
+	input:checked {
 		border-color: var(--accent);
-		color: var(--accent-ink);
+		background: var(--accent);
 	}
-	.tag {
-		border: 1px solid var(--line);
-		padding: 1px 4px;
-		border-radius: 3px;
+	input:checked::after {
+		content: '';
+		width: 5px;
+		height: 10px;
+		margin-top: -2px;
+		border: solid var(--accent-ink);
+		border-width: 0 2px 2px 0;
+		transform: rotate(45deg);
 	}
 	.none {
-		color: var(--muted);
+		margin: 28px 0 8px;
+		font-size: 20px;
+		font-weight: 700;
+	}
+	.text-btn {
+		min-height: 48px;
+		padding: 0 12px;
+		margin-left: -12px;
+		color: var(--accent);
+		font-size: 14px;
+		font-weight: 500;
 	}
 </style>

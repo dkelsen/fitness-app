@@ -1,9 +1,8 @@
 <!--
-	PROTOTYPE (issue #12): a number field. A text field with the numeric keypad, a visible
-	label and a unit suffix; tap it to type. − and + beside it are a shortcut only: hold one
-	to repeat, faster the longer you hold. "stack" puts + above and − below the field (for
-	numbers side by side); "row" puts − left and + right; "inline" is one compact line, the
-	label on the left and − field + on the right (for a setting on a page).
+	PROTOTYPE (issue #12): a number field (text-and-number-fields.md rule 6): a text field
+	with the numeric keyboard, a label that is always visible and a unit suffix, the number
+	right-aligned against it. − and + beside it are a shortcut only: hold one to repeat,
+	faster the longer you hold. An error shows under the field.
 -->
 <script lang="ts">
 	let {
@@ -14,7 +13,7 @@
 		step = 1,
 		min = 1,
 		max = 999,
-		layout = 'stack'
+		error
 	}: {
 		value: number;
 		set: (n: number) => void;
@@ -23,7 +22,7 @@
 		step?: number;
 		min?: number;
 		max?: number;
-		layout?: 'stack' | 'row' | 'inline';
+		error?: string;
 	} = $props();
 
 	const id = $props.id();
@@ -34,8 +33,9 @@
 		const by = n > 25 ? step * 4 : n > 10 ? step * 2 : step;
 		set(clamp(value + dir * by));
 	}
-	function press(e: PointerEvent, dir: number) {
-		e.preventDefault();
+	function press(event: PointerEvent, dir: number) {
+		if (event.button !== 0) return;
+		event.preventDefault();
 		let n = 0;
 		bump(dir, n);
 		const repeat = () => {
@@ -48,118 +48,108 @@
 	function release() {
 		clearTimeout(timer);
 	}
-	function typed(e: Event) {
-		const input = e.currentTarget as HTMLInputElement;
+	/** Takes what was typed, as typed: Save checks it. The field then shows the stored number. */
+	function typed(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
 		const n = Number(input.value);
-		if (input.value.trim() && Number.isFinite(n)) set(clamp(n));
+		if (input.value.trim() && Number.isFinite(n)) set(Math.max(0, Math.round(n)));
 		input.value = String(value);
 	}
 </script>
 
 {#snippet stepper(dir: number)}
 	<button
+		type="button"
 		class="step"
-		aria-label="{dir > 0 ? 'More' : 'Less'} {label}"
-		onpointerdown={(e) => press(e, dir)}
+		aria-label="{dir > 0 ? 'More' : 'Fewer'} {label}"
+		onpointerdown={(event) => press(event, dir)}
 		onpointerup={release}
 		onpointerleave={release}
 		onpointercancel={release}
-		onkeydown={(e) => e.key === 'Enter' && set(clamp(value + dir * step))}
+		onclick={(event) => event.detail === 0 && set(clamp(value + dir * step))}
 	>
-		{dir > 0 ? '+' : '−'}
+		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+			<path d={dir > 0 ? 'M12 5v14M5 12h14' : 'M5 12h14'} />
+		</svg>
 	</button>
 {/snippet}
 
-<div class="field {layout}">
+<div class="field">
 	<label class="label" for={id}>{label}</label>
-	{@render stepper(layout === 'stack' ? 1 : -1)}
-	<div class="box">
-		<input
-			{id}
-			inputmode="numeric"
-			pattern="[0-9]*"
-			{value}
-			onfocus={(e) => e.currentTarget.select()}
-			onchange={typed}
-			onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-		/>
-		<span class="suffix" aria-hidden="true">{suffix}</span>
+	<div class="line">
+		{@render stepper(-1)}
+		<div class="box" class:invalid={!!error}>
+			<input
+				{id}
+				inputmode="numeric"
+				pattern="[0-9]*"
+				enterkeyhint="done"
+				{value}
+				aria-invalid={!!error}
+				aria-describedby={error ? `${id}-error` : undefined}
+				onfocus={(event) => event.currentTarget.select()}
+				onchange={typed}
+				onkeydown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+			/>
+			<span class="suffix" aria-hidden="true">{suffix}</span>
+		</div>
+		{@render stepper(1)}
 	</div>
-	{@render stepper(layout === 'stack' ? -1 : 1)}
+	{#if error}<p class="warn" id="{id}-error" role="alert">{error}</p>{/if}
 </div>
 
 <style>
 	.field {
-		display: grid;
-		gap: 4px;
-		justify-items: center;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.line {
+		display: flex;
 		align-items: center;
-	}
-	.stack {
-		grid-template-columns: 88px;
-	}
-	.row {
-		grid-template-columns: 48px 88px 48px;
-	}
-	.row .label {
-		grid-column: 1 / -1;
-		justify-self: start;
-	}
-	/* One line: label, then − [4 days] +. 48px tall, so every part is easy to tap. */
-	.inline {
-		grid-template-columns: 1fr 40px 76px 40px;
-		gap: 0;
-	}
-	.inline .label {
-		justify-self: start;
-		font: 15px var(--font-ui);
-		letter-spacing: 0;
-		text-transform: none;
-		color: var(--ink);
-	}
-	.inline .step {
-		height: 48px;
-		background: none;
-		font-size: 20px;
-	}
-	.inline .box {
-		height: 40px;
-		padding: 0 8px;
-	}
-	.inline input {
-		font-size: 17px;
+		gap: 8px;
 	}
 	.step {
-		width: 100%;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 48px;
 		height: 48px;
-		border-radius: var(--radius);
-		background: var(--surface);
-		font-size: 22px;
-		color: var(--muted);
+		border-radius: 24px;
+		color: var(--ink);
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
+		touch-action: manipulation;
 	}
 	.step:active {
-		background: var(--line);
-		color: var(--ink);
+		background: var(--surface);
 	}
-	/* An outlined text field: number right-aligned against its unit. */
+	svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	/* The same field look as the Exercise dialog's name: one style per form. */
 	.box {
-		width: 100%;
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 6px;
 		height: 56px;
-		padding: 0 10px;
+		padding: 0 12px;
+		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--bg);
 		cursor: text;
 	}
 	.box:focus-within {
 		border-color: var(--accent);
-		outline: 1px solid var(--accent);
+	}
+	.box.invalid {
+		border-color: var(--danger);
 	}
 	input {
 		flex: 1;
@@ -168,9 +158,9 @@
 		text-align: right;
 		background: none;
 		border: 0;
-		color: var(--ink);
-		font: 600 24px var(--font-num);
 		padding: 0;
+		color: var(--ink);
+		font: 600 22px var(--font-num);
 	}
 	input:focus {
 		outline: none;
@@ -179,8 +169,9 @@
 		font: 12px var(--font-num);
 		color: var(--muted);
 	}
-	.step:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
+	.warn {
+		margin: 0;
+		font-size: 14px;
+		color: var(--danger);
 	}
 </style>

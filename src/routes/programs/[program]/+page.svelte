@@ -3,6 +3,7 @@
 -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { program } from '../prototype/data.svelte.js';
 	import ProgramBuilder from '../prototype/ProgramBuilder.svelte';
 
@@ -10,7 +11,11 @@
 </script>
 
 {#if prog}
-	<ProgramBuilder {prog} />
+	{#key prog.id}
+		<ProgramBuilder {prog} />
+	{/key}
 {:else}
-	<main style="padding: 24px 20px">No such Program (a reload resets the prototype).</main>
+	<Scaffold title="Nothing here" back>
+		<p class="lead">No such Program. A reload resets the prototype.</p>
+	</Scaffold>
 {/if}

@@ -15,11 +15,14 @@
 	let {
 		headline,
 		text,
+		body,
 		children
 	}: {
 		/** A clear question that names the thing, such as "Discard changes?". */
 		headline?: string;
-		text: string;
+		text?: string;
+		/** A field under the text, for a dialog that takes one input (rename-single-field.md). */
+		body?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -45,13 +48,14 @@
 	aria-modal="true"
 	aria-labelledby={headline ? `${id}-headline` : undefined}
 	aria-label={headline ? undefined : text}
-	aria-describedby="{id}-text"
+	aria-describedby={text ? `${id}-text` : undefined}
 	tabindex="-1"
 	bind:this={box}
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	<p id="{id}-text">{text}</p>
+	{#if text}<p id="{id}-text">{text}</p>{/if}
+	{@render body?.()}
 	<div class="actions">
 		{@render children()}
 	</div>

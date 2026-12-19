@@ -31,15 +31,10 @@
 	box-sizing: border-box;
 }
 
-/* The page itself never scrolls: .app (in +layout.svelte) is fixed to the screen and its
-   .scroll area scrolls. So a mobile browser's toolbar never hides and shows while you scroll,
-   and the page is never taller than the screen. */
 html,
 body {
 	margin: 0;
-	height: 100%;
-	overflow: hidden;
-	overscroll-behavior: none;
+	min-height: 100dvh;
 }
 
 body {

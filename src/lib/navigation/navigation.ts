@@ -43,7 +43,13 @@ export type Sheet =
 	| 'exercise-menu'
 	| 'save-failed'
 	| `row-menu:${string}`
-	| 'discard';
+	| 'discard'
+	// PROTOTYPE (issue #12): the Program builder's surfaces.
+	| 'proto-program'
+	| 'proto-name'
+	| 'proto-pick'
+	| 'proto-pick-group'
+	| 'proto-presc';
 
 function levelOf(pathname: string): number {
 	return pathname.split('/').filter(Boolean).length;

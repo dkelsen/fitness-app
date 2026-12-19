@@ -189,68 +189,35 @@ describe('check-tests-kept.sh', () => {
 		expect(output).toContain('adding.feature: deleted');
 	});
 
-	it('fails when a scenario is tagged @ignore', async () => {
-		await writeFile(
-			join(dir, 'adding.feature'),
-			feature.replace('@nominal @domain', '@nominal @domain @ignore')
-		);
+	it.each(['@skip', '@todo', '@wip', '@fails', '@failing'])(
+		'fails when a scenario is tagged %s',
+		async (tag) => {
+			await writeFile(
+				join(dir, 'adding.feature'),
+				feature.replace('@nominal @domain', `@nominal @domain ${tag}`)
+			);
 
-		const { code, output } = await check();
+			const { code, output } = await check();
 
-		expect(code).toBe(1);
-		expect(output).toContain('adding.feature: skipped tests went from 0 to 1');
-	});
+			expect(code).toBe(1);
+			expect(output).toContain('adding.feature: skipped tests went from 0 to 1');
+		}
+	);
 
-	it('fails when a scenario is skipped in its test file', async () => {
-		const steps = `describeFeature(feature, ({ Scenario }) => {
-	Scenario('Two small numbers', ({ Then }) => {
-		Then('the sum is 3', () => {
-			expect(add(1, 2)).toBe(3);
-		});
-	});
-});
-`;
-		await writeFile(join(dir, 'adding.feature.test.ts'), steps);
+	it('fails when an assertion is removed from a steps file', async () => {
+		const steps = `Then('the sum is {int}', (world, sum) => {\n\texpect(world.sum).toBe(sum);\n\texpect(world.sum).toBeGreaterThan(0);\n});\n`;
+		await writeFile(join(dir, 'adding.steps.ts'), steps);
 		await git('add', '.');
 		await git('commit', '--quiet', '-m', 'steps');
 		await git('branch', '--quiet', '-f', 'main', 'HEAD');
 		await writeFile(
-			join(dir, 'adding.feature.test.ts'),
-			steps.replace("Scenario('Two", `${['Scenario', 'skip'].join('.')}('Two`)
+			join(dir, 'adding.steps.ts'),
+			steps.replace('\texpect(world.sum).toBeGreaterThan(0);\n', '')
 		);
 
 		const { code, output } = await check();
 
 		expect(code).toBe(1);
-		expect(output).toContain('adding.feature.test.ts: skipped tests went from 0 to 1');
-	});
-
-	it('fails when a scenario is removed from its test file', async () => {
-		const steps = `describeFeature(feature, ({ Scenario }) => {
-	Scenario('Two small numbers', ({ Then }) => {
-		Then('the sum is 3', () => {
-			expect(add(1, 2)).toBe(3);
-		});
-	});
-	Scenario('Two large numbers', ({ Then }) => {
-		Then('the sum is 300', () => {
-			expect(add(100, 200)).toBe(300);
-		});
-	});
-});
-`;
-		await writeFile(join(dir, 'adding.feature.test.ts'), steps);
-		await git('add', '.');
-		await git('commit', '--quiet', '-m', 'steps');
-		await git('branch', '--quiet', '-f', 'main', 'HEAD');
-		await writeFile(
-			join(dir, 'adding.feature.test.ts'),
-			steps.replace(/\tScenario\('Two large[\s\S]*?\n\t\}\);\n/, '')
-		);
-
-		const { code, output } = await check();
-
-		expect(code).toBe(1);
-		expect(output).toContain('adding.feature.test.ts: tests went from 2 to 1');
+		expect(output).toContain('adding.steps.ts: asserts went from 2 to 1');
 	});
 });

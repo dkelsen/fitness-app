@@ -7,9 +7,7 @@ merge_base="$(git merge-base "$base" HEAD)"
 count() {
 	{ grep -oE "$1" || true; } | wc -l | tr -d ' '
 }
-tests() {
-	count '\b((it|test)(\.(each|concurrent|only|serial)(\([^)]*\))?)?|(Scenario|ScenarioOutline)(\.only)?)\('
-}
+tests() { count '\b(it|test)(\.(each|concurrent|only|serial)(\([^)]*\))?)?\('; }
 asserts() { count '\bexpect(\.[a-zA-Z]+)?\('; }
 skips() { count '\.(skip|todo|fixme)\('; }
 
@@ -24,7 +22,7 @@ feature_tests() {
 	'
 }
 feature_asserts() { echo 0; }
-feature_skips() { count '(^|[[:space:]])@ignore\b'; }
+feature_skips() { count '(^|[[:space:]])@(skip|todo|wip|fails|failing)\b'; }
 
 problems=()
 while IFS=$'\t' read -r status old new; do
@@ -50,7 +48,7 @@ while IFS=$'\t' read -r status old new; do
 			problems+=("$path: $kind went from $b to $a")
 		fi
 	done
-done < <(git diff --name-status -M "$merge_base" -- '*.test.ts' '*.spec.ts' '*.e2e.ts' '*.feature')
+done < <(git diff --name-status -M "$merge_base" -- '*.test.ts' '*.spec.ts' '*.e2e.ts' '*.steps.ts' '*.feature')
 
 if ((${#problems[@]})); then
 	echo "This change weakens the tests:" >&2

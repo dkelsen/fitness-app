@@ -101,7 +101,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - id: playwright
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        run: |
+          set -o pipefail
+          version="$(pnpm exec playwright --version | awk '{print $2}')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - id: browsers
         uses: actions/cache@v6
         with:

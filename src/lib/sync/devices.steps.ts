@@ -17,7 +17,6 @@ import {
 	newServer,
 	offlineStore,
 	recordOf,
-	recordsOf,
 	update,
 	type DeviceWorld as World
 } from '../testing/device-world.js';
@@ -41,11 +40,6 @@ async function syncInOrder(world: World, order: string) {
 
 async function shows(world: World, device: string, label: string) {
 	return recordOf((await deviceOf(world, device)).store, 'exercise', idOf(world, label));
-}
-
-async function showsAll(world: World, device: string, recordType = 'exercise') {
-	const ids = [...(world.ids ?? new Map()).values()];
-	return recordsOf((await deviceOf(world, device)).store, recordType, ids);
 }
 
 function rowsOf(world: World, table: DataTable) {
@@ -438,7 +432,8 @@ Then(
 	async (world: World, who: string, type: string, table: DataTable) => {
 		const device = who === 'the Device' ? 'Device' : 'phone';
 		const recordType = type === 'Sets' ? 'set' : 'exercise';
-		expect(await showsAll(world, device, recordType)).toEqual(rowsOf(world, table));
+		const { store } = await deviceOf(world, device);
+		expect(await store.read(recordType)).toEqual(rowsOf(world, table));
 	}
 );
 

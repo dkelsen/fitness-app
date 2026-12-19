@@ -3,7 +3,9 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { schema } from '../server/db/index.js';
 import { createTestDb, type TestDb } from '../server/db/pglite.js';
 
-let template: Promise<File | Blob> | undefined;
+export type DataDir = File | Blob;
+
+let template: Promise<DataDir> | undefined;
 
 async function dumpOfTestDb() {
 	const testDb = await createTestDb();
@@ -12,8 +14,8 @@ async function dumpOfTestDb() {
 	return dump;
 }
 
-export async function freshTestDb(): Promise<TestDb> {
+export async function freshTestDb(dataDir?: DataDir): Promise<TestDb> {
 	template ??= dumpOfTestDb();
-	const client = new PGlite({ loadDataDir: await template });
+	const client = new PGlite({ loadDataDir: dataDir ?? (await template) });
 	return { db: drizzle(client, { schema }), client, close: () => client.close() };
 }

@@ -8,7 +8,7 @@ import {
 import { createAuth, type Auth } from '../server/auth/auth.js';
 import { redirectGoogleApis } from '../server/auth/google.js';
 import type { TestDb } from '../server/db/pglite.js';
-import { freshTestDb } from './fresh-db.js';
+import { freshTestDb, type DataDir } from './fresh-db.js';
 import { createSyncHandler } from '../server/sync/sync.js';
 import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
 import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
@@ -42,6 +42,7 @@ export interface SyncWorld {
 	sql<Row>(text: string, params?: unknown[]): Promise<Row[]>;
 	ownerCookie: string;
 	ownerFetch: Fetch;
+	dataDir(): Promise<DataDir>;
 	close(): Promise<void>;
 }
 
@@ -77,11 +78,12 @@ export async function createSyncWorld(
 		recordTypes?: RecordType[];
 		freshStart?: boolean;
 		safetyRules?: StoreOptions['safetyRules'];
+		dataDir?: DataDir;
 	} = {}
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
 	const undoRedirect = redirectGoogleApis(google.url);
-	const testDb: TestDb = await freshTestDb();
+	const testDb: TestDb = await freshTestDb(options.dataDir);
 	const auth: Auth = createAuth({
 		db: testDb.db,
 		baseURL: ORIGIN,
@@ -177,6 +179,7 @@ export async function createSyncWorld(
 			await client.query("select setval('change_log_seq_seq', 1, false)");
 			await client.query('delete from sync_meta');
 		},
+		dataDir: () => testDb.client.dumpDataDir('none'),
 		async sql<Row>(text: string, params: unknown[] = []) {
 			return (await testDb.client.query<Row>(text, params)).rows;
 		},

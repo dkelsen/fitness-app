@@ -1,4 +1,4 @@
-import { AfterAll, DataTable, Given, Then, When } from 'quickpickle';
+import { DataTable, Given, Then, When } from 'quickpickle';
 import { get } from 'svelte/store';
 import { expect, vi } from 'vitest';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -30,7 +30,8 @@ import {
 	type DeviceWorld as World,
 	type SyncDevice
 } from '../testing/device-world.js';
-import { createSyncWorld, type Backup, type SyncWorld } from '../testing/sync-world.js';
+import type { DataDir } from '../testing/fresh-db.js';
+import { createSyncWorld, type Backup } from '../testing/sync-world.js';
 
 type Rows = Record<string, string[]>;
 
@@ -67,32 +68,28 @@ async function synced(world: World, name: string) {
 }
 
 interface Logged {
-	server: SyncWorld;
+	dataDir: DataDir;
 	ids: string[];
 }
 
 let logged: Promise<Logged> | undefined;
 
-async function serverWithLog(count: number, label: string): Promise<Logged> {
-	const created = await createSyncWorld({ recordTypes: [ROW_TYPE] });
-	const writer = await created.device();
+async function logOf(count: number, label: string): Promise<Logged> {
+	const built = await createSyncWorld({ recordTypes: [ROW_TYPE] });
+	const writer = await built.device();
 	const ids = await writeRows(writer, count, label);
 	await writer.sync();
-	return { server: created, ids };
+	const dataDir = await built.dataDir();
+	await built.close();
+	return { dataDir, ids };
 }
-
-AfterAll(async () => {
-	const closing = logged;
-	logged = undefined;
-	await (await closing)?.server.close();
-});
 
 Given(
 	'the server log holds 3,500 changes: {int} records of 10 fields, {string}',
 	async (world: World, count: number, label: string) => {
-		logged ??= serverWithLog(count, label);
+		logged ??= logOf(count, label);
 		const log = await logged;
-		world.server = log.server;
+		await newServer(world, { dataDir: log.dataDir });
 		world.recordTypes = [ROW_TYPE];
 		rows(world)[label] = log.ids;
 	}

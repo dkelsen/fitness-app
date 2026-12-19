@@ -172,16 +172,9 @@ When(
 	}
 );
 
-async function asksForSync(world: World) {
-	world.failure = undefined;
-	world.result = await app(world)
-		.device.sync()
-		.catch((error: unknown) => {
-			world.failure = error;
-		});
-}
-
-Given('the Owner asks for a sync', (world: World) => asksForSync(world));
+Given('the Owner asks for a sync', async (world: World) => {
+	world.result = await app(world).device.sync();
+});
 
 When('the Owner signs in and asks for a sync', async (world: World) => {
 	app(world).signedIn = true;
@@ -214,7 +207,6 @@ When('the server works again and the Owner asks for a sync', async (world: World
 });
 
 Then('the sync ends with no error, in the state {string}', (world: World, state: string) => {
-	expect(world.failure).toBeUndefined();
 	expect(world.result).toBeUndefined();
 	expect(get(app(world).device.syncState)).toBe(state);
 });
@@ -367,7 +359,7 @@ Given(
 	(world: World, pages: number, perPage: number, held: number) => {
 		const server = pagingServer(pages, perPage);
 		world.paging = server;
-		world.held = server.hold(held - 1);
+		world.held = { page: held, ...server.hold(held - 1) };
 	}
 );
 
@@ -386,12 +378,22 @@ When('the app launches on a Device that syncs with it', async (world: World) => 
 	world.syncingDevice = device;
 });
 
-const held = (world: World) => world.held as { reached: Promise<void>; release: () => void };
+interface HeldPage {
+	page: number;
+	reached: Promise<void>;
+	release: () => void;
+}
+
+function held(world: World, page: number) {
+	const heldPage = world.held as HeldPage;
+	expect(heldPage.page).toBe(page);
+	return heldPage;
+}
 
 Then(
-	'while page 3 is held back, the status says syncing, with {int} changes pulled',
-	async (world: World, pulled: number) => {
-		await held(world).reached;
+	'while page {int} is held back, the status says syncing, with {int} changes pulled',
+	async (world: World, page: number, pulled: number) => {
+		await held(world, page).reached;
 		const seen = world.seen as SyncStatus[];
 		await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({ state: 'syncing', pulled }));
 	}
@@ -408,10 +410,10 @@ Then(
 );
 
 Then(
-	'once page 3 comes, the status is idle, with no count of changes pulled',
-	async (world: World) => {
+	'once page {int} comes, the status is idle, with no count of changes pulled',
+	async (world: World, page: number) => {
 		const device = world.syncingDevice as SyncingStore;
-		held(world).release();
+		held(world, page).release();
 		await synced(device);
 		expect(get(device.status).pulled).toBeUndefined();
 		expect(get(device.status).state).toBe('idle');

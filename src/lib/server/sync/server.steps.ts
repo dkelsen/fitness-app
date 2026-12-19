@@ -547,9 +547,16 @@ When(
 	}
 );
 
-Then(/^the server has stored none of the (?:three|two|\d+) changes$/, async (world: World) => {
-	expect(await storedAny(world, world.sent as Change[])).toBe(false);
-});
+const COUNT_WORDS: Record<string, number> = { two: 2, three: 3 };
+
+Then(
+	/^the server has stored none of the (two|three|\d+) changes$/,
+	async (world: World, count: string) => {
+		const sent = world.sent as Change[];
+		expect(sent).toHaveLength(COUNT_WORDS[count] ?? Number(count));
+		expect(await storedAny(world, sent)).toBe(false);
+	}
+);
 
 When(
 	'the phone sends a change with a record_type and a field of {int} characters, and a value of 65,536 bytes',

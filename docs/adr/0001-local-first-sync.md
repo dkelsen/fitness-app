@@ -56,13 +56,21 @@ The list of starting records is frozen once it ships. If a starting value change
 
 _Added on 2026-12-19, from [refactor: ban code comments, with a ratchet](https://github.com/dkelsen/fitness-app/pull/85):_
 
-## Clocks, ids and sort keys
+## After a restore
 
-These formats are in the log for ever, so they cannot change:
+The server keeps every change, but a backup restore breaks that. The restored log has lost the changes sent after the backup, and a device asks only for changes after the last one it saw. An empty log, for example after a staging reset, breaks it too.
 
-- "Later" means a later hybrid logical clock (HLC): wall time in ms, a counter and the device id. It is fixed-width text, `<wall ms, 15 digits>:<counter, 4 hex digits>:<device id>`, so the text order of two clocks is their time order.
-- Ids are UUIDv7 in lower case. Ids made later sort later, and the server accepts lower case only.
-- The sort key of a list item is a fractional index: base-62 digits read as a fraction, compared as text. To add or move an item, write a key between its new neighbours. Two items can get the same key, so sort by key, then by id.
+So the server tells each device when its log was restored, or is a new, empty log:
+
+- **After a restore,** each device sends all its changes again and deletes nothing. The devices hold the only copy of the changes made after the backup.
+- **After a new, empty log,** production stops syncing and deletes nothing. An empty production log is an accident that the Owner must look into. Staging starts fresh, because staging data can be lost.
+
+We did not choose these:
+
+- **Wipe the devices and load them again from the restored server.** This loses every change made after the backup.
+- **Start fresh on production too.** This deletes synced data on every device when the log is empty by mistake. Stopping costs a short break in sync and loses nothing.
+
+The cost: every sync answer carries the two values that show a restore or a new log, and old apps depend on them. A restore must mark itself, and after it every device sends everything again. [docs/restore.md](../restore.md) has the steps.
 
 ## Why
 
@@ -78,4 +86,4 @@ The server keeps only a log because it never reads your data: every screen gets 
 - 2026-12-15: Secondary Muscles of an Exercise are one field, an exception to the list rule ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-16: Reworded how deleted records that are still used are shown; same meaning ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
-- 2026-12-19: Clocks, ids and sort keys: the formats of HLC clocks, UUIDv7 ids and fractional sort keys ([#85](https://github.com/dkelsen/fitness-app/pull/85)).
+- 2026-12-19: After a restore: devices send all their changes again; on a new, empty log, production stops and staging starts fresh ([#85](https://github.com/dkelsen/fitness-app/pull/85)).

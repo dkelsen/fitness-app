@@ -11,7 +11,6 @@ FitAlly **behaves** like Android with Material 3 (M3), but it has its **own look
 - Build our own components in `src/lib/components/`. Use no component library.
 - Each rule is "When X, do Y", with an M3 quote and URL. "M3 confirmed" means the quote supports the rule. "Unconfirmed in M3" means M3 is silent: then follow the **Our choice** line. An **Our choice** line exists only where M3 is silent.
 - When a question has no file here, read M3 with [refresh.md](refresh.md) and propose a new pattern file. Do not invent a rule.
-- When a UI prototype is ready, run the `design-review` skill before the Owner sees it.
 
 ## Patterns
 

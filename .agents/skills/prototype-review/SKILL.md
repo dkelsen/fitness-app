@@ -1,11 +1,11 @@
 ---
-name: design-review
-description: Review a UI prototype in a phone-sized browser against DESIGN.md and the material-behaviour rules, with a fresh subagent. Use after you build or change a UI prototype, before the Owner sees it.
+name: prototype-review
+description: Review a UI prototype before the Owner sees it. A fresh subagent plays it on a phone-sized screen and checks it against DESIGN.md and the material-behaviour rules. Use each time you build or change a UI prototype, before you hand it over.
 ---
 
-# Design review
+# Prototype review
 
-A **design review** is a fresh subagent that plays the prototype as the Owner will, on a phone-sized screen. It reports each place where the prototype breaks a written rule or does not feel like a native Android app. It runs before the Owner sees the prototype. Then the Owner's feedback can be about the design question, not about slips that the rules already cover.
+A **prototype review** is a fresh subagent that plays the prototype as the Owner will, on a phone-sized screen. It reports each place where the prototype breaks a written rule or does not feel like a native Android app. It runs before the Owner sees the prototype. Then the Owner's feedback can be about the design question, not about slips that the rules already cover.
 
 A fresh subagent reviews and the builder fixes. The builder sees what it meant to build; a fresh reviewer sees only what is on the screen.
 
@@ -37,7 +37,7 @@ A fresh subagent reviews and the builder fixes. The builder sees what it meant t
 >
 > **Read** `DESIGN.md`, `GLOSSARY.md` and `.agents/skills/material-behaviour/SKILL.md`. Then read the pattern file for each element that the prototype shows (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`), and always `touch-targets-and-accessibility.md`, `back-navigation.md` and `motion-and-transitions.md`. List `src/lib/components/`. Open one existing page near the prototype, to compare.
 >
-> **Play** the prototype. Write a Playwright script in `test-results/design-review/` (the folder is not in git) that imports `chromium` from `@playwright/test`, and run it with `node`. Use the phone from `playwright.config.ts`: 412 × 915, touch on. Take a screenshot of each state and look at it. In each variant, do all of these:
+> **Play** the prototype. Write a Playwright script in `test-results/prototype-review/` (the folder is not in git) that imports `chromium` from `@playwright/test`, and run it with `node`. Use the phone from `playwright.config.ts`: 412 × 915, touch on. Take a screenshot of each state and look at it. In each variant, do all of these:
 >
 > - Use each control: tap, and also long-press, swipe and drag where the element takes them.
 > - Go Back (`page.goBack()`) from each layer: menu, sheet, dialog, search, sub-page.

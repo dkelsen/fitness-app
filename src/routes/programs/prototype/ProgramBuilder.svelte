@@ -16,6 +16,7 @@
 	all stays editable. An Archived Program can only be restored.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { exerciseCount } from '#lib/exercises/browse.js';
 	import IconButton from '#lib/components/IconButton.svelte';
@@ -37,6 +38,7 @@
 	import {
 		ACTION_LABEL,
 		addDay,
+		addPrescription,
 		daysLine,
 		exercise,
 		labels,
@@ -170,9 +172,19 @@
 	let list = $state<HTMLElement>();
 	let addRow = $state<HTMLButtonElement>();
 
-	/** Done in the picker: back to the Workout Day in one step, its new Exercises in view. */
-	async function donePicking() {
+	/** The picker's search text and ticks; they live through Back and "Discard changes?". */
+	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
+
+	function openPicker() {
+		picks = { query: '', ids: [] };
+		void openSheet('proto-pick');
+	}
+
+	/** Add in the picker: the ticked Exercises join the Workout Day, back in one step. */
+	async function addPicked(ids: string[]) {
 		await closeSheetsFrom('proto-pick');
+		for (const id of ids) addPrescription(day, id);
+		await tick();
 		addRow?.scrollIntoView({ block: 'nearest' });
 	}
 	let dragging = $state<string | null>(null);
@@ -340,7 +352,7 @@
 			{/each}
 		</div>
 		{#if !readonly}
-			<button class="add" bind:this={addRow} onclick={() => openSheet('proto-pick')}>
+			<button class="add" bind:this={addRow} onclick={openPicker}>
 				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 					<path d="M12 5v14M5 12h14" />
 				</svg>
@@ -394,7 +406,7 @@
 {/if}
 
 {#if isSheetOpen('proto-pick') && day}
-	<ExercisePicker {day} ondone={donePicking} />
+	<ExercisePicker {day} bind:picks onadd={addPicked} />
 {/if}
 
 {#if isSheetOpen('proto-presc') && editing}

@@ -1,43 +1,44 @@
 <!--
-	PROTOTYPE (issue #12): pick Exercises for a Workout Day, in the shared full-screen search
-	view (chips-and-search.md rule 10). Two ways in:
+	PROTOTYPE (issue #12): pick Exercises for a Workout Day, then add them all at once. A
+	full-screen dialog (dialog-and-full-screen-form.md): ✕, "Add to Push", and "Add" at the top
+	right, with the count once there is a pick ("Add 3"). Under the app bar, a search bar as on
+	the Exercises page. Two ways in:
 	- You know it: type "squat" or "bench". Every word must appear, in any order.
-	- You browse: with no text, pick a Muscle Group, as on the Exercises page. That is a step
-	  of its own: Back returns to the Muscle Groups.
+	- You browse: with no text, pick a Muscle Group. That is a step of its own: Back, or ← in
+	  the search bar, returns to the Muscle Groups with the ticks kept.
 	Results are grouped by equipment (Barbell, Dumbbell, Machine…); filter chips narrow them to
-	one. A tap adds the Exercise to the Workout Day at once; a second tap takes it out. The
-	checkbox shows what this visit added. ← or Back closes one step; Done, at the lower right
-	where the thumb is, closes the whole picker from any step and returns to the Workout Day.
+	one. A tick only stages an Exercise (selection-controls.md rule 8: in a form with Save,
+	apply on Save). "Add" adds every ticked Exercise and closes the picker from any step; with
+	nothing ticked it just closes. ✕, Esc or Back from the first step with ticks asks "Discard
+	changes?". The picks belong to the page, so they live through Back and that question.
 	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
 <script lang="ts">
-	import SearchView from '#lib/components/SearchView.svelte';
+	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-	import {
-		EQUIPMENT,
-		exercises,
-		addPrescription,
-		removePrescription,
-		snack,
-		type WorkoutDay
-	} from './data.svelte.js';
+	import { EQUIPMENT, exercises, snack, type WorkoutDay } from './data.svelte.js';
 
 	let {
 		day,
-		ondone
+		picks = $bindable(),
+		onadd
 	}: {
 		day: WorkoutDay;
-		/** Closes the picker from any step, back to the Workout Day. */
-		ondone: () => void;
+		/** The search text and the ticked Exercise ids, in tick order (owned by the page). */
+		picks: { query: string; ids: string[] };
+		/** Adds the ticked Exercises and closes the picker from any step. */
+		onadd: (ids: string[]) => void;
 	} = $props();
 
-	let query = $state('');
 	let group = $state<MuscleGroupName | null>(null);
 	let only = $state<string | null>(null);
-	/** Exercise id → the id of the Prescription this visit added for it. */
-	let added = $state<Record<string, string>>({});
-	const count = $derived(Object.keys(added).length);
+	let field = $state<HTMLInputElement>();
+	const count = $derived(picks.ids.length);
+
+	/** Set on Add, so the dialog closes without asking. */
+	let saved = false;
+	const dirty = () => !saved && picks.ids.length > 0;
 
 	// Back from the Muscle Group step lands on the Muscle Groups, with no chip on.
 	$effect(() => {
@@ -48,12 +49,13 @@
 
 	// New text starts with no chip on.
 	$effect(() => {
-		void query;
+		void picks.query;
 		only = null;
 	});
 
-	const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+	const words = $derived(picks.query.trim().toLowerCase().split(/\s+/).filter(Boolean));
 	const browsing = $derived(!words.length && !group);
+	const hint = $derived(group ? `Search ${group} Exercises` : 'Search Exercises');
 	const found = $derived(
 		exercises.filter(
 			(e) => (!group || e.group === group) && words.every((w) => e.name.toLowerCase().includes(w))
@@ -76,26 +78,61 @@
 	}
 
 	function toggle(id: string) {
-		const prescriptionId = added[id];
-		if (prescriptionId) {
-			const i = day.items.findIndex((p) => p.id === prescriptionId);
-			if (i >= 0) removePrescription(day, i);
-			delete added[id];
-		} else {
-			added[id] = addPrescription(day, id).id;
-		}
+		picks.ids = picks.ids.includes(id) ? picks.ids.filter((x) => x !== id) : [...picks.ids, id];
+	}
+
+	function add() {
+		saved = true;
+		onadd([...picks.ids]);
+	}
+
+	function clear() {
+		picks.query = '';
+		field?.focus();
 	}
 </script>
 
-<SearchView
-	hint={group ? `Search ${group} Exercises` : 'Search Exercises'}
-	bind:query
-	appBar
-	onclose={() => void closeSheet()}
+<FullScreenDialog
+	name="proto-pick"
+	title="Add to {day.name}"
+	subtitle={group ?? undefined}
+	save={count ? `Add ${count}` : 'Add'}
+	{dirty}
+	keep={() => {}}
+	onsave={add}
 >
-	<p class="label top" aria-live="polite">
-		{day.name}{count ? ` · ${count} added` : ''}{group ? ` · ${group}` : ''}
-	</p>
+	<div class="search">
+		<div class="searchbar">
+			{#if group}
+				<button class="icon" aria-label="Back to Muscle Groups" onclick={() => void closeSheet()}>
+					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+						<path d="M20 12H4M10 6l-6 6 6 6" />
+					</svg>
+				</button>
+			{:else}
+				<svg class="glass" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+					<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
+				</svg>
+			{/if}
+			<input
+				type="search"
+				aria-label={hint}
+				placeholder={hint}
+				enterkeyhint="search"
+				autocomplete="off"
+				bind:value={picks.query}
+				bind:this={field}
+				onkeydown={(event) => event.key === 'Enter' && field?.blur()}
+			/>
+			{#if picks.query}
+				<button class="icon" aria-label="Clear search" onclick={clear}>
+					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+						<path d="M6 6l12 12M18 6 6 18" />
+					</svg>
+				</button>
+			{/if}
+		</div>
+	</div>
 	{#if browsing}
 		<div class="groups">
 			{#each MUSCLE_GROUPS as g (g.name)}
@@ -110,7 +147,7 @@
 				{#if found.length}
 					<div class="label sec">{found.length} found</div>
 				{:else}
-					<p class="empty">No Exercise matches “{query.trim()}”</p>
+					<p class="empty">No Exercise matches “{picks.query.trim()}”</p>
 				{/if}
 			</div>
 		{/if}
@@ -143,7 +180,11 @@
 							<span class="name">{e.name}</span>
 							<span class="support">{e.muscle}</span>
 						</span>
-						<input type="checkbox" checked={!!added[e.id]} onchange={() => toggle(e.id)} />
+						<input
+							type="checkbox"
+							checked={picks.ids.includes(e.id)}
+							onchange={() => toggle(e.id)}
+						/>
 					</label>
 				{/each}
 			</section>
@@ -154,53 +195,77 @@
 				onclick={() =>
 					snack('PROTOTYPE: this opens Add Exercise with the name filled in, as on Exercises.')}
 			>
-				Add “{query.trim()}”
+				Add “{picks.query.trim()}”
 			</button>
 		{/if}
 	{/if}
-	<div class="clear" aria-hidden="true"></div>
-	<button class="done" onclick={ondone}>
-		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-			<path d="M5 12l5 5L20 7" />
-		</svg>
-		Done
-	</button>
-</SearchView>
+</FullScreenDialog>
 
 <style>
-	/* An extended FAB's place and shape, over the results: 16px from the corner. */
-	.done {
-		position: fixed;
-		right: calc(16px + var(--safe-right));
-		bottom: calc(16px + var(--safe-bottom));
+	/* The search bar of the Exercises page (SearchBar), here a field you type in. It stays
+	   under the app bar while the results scroll beneath it (chips-and-search.md rule 11). */
+	.search {
+		position: sticky;
+		top: -20px;
+		z-index: 1;
+		margin: -20px calc(-1 * var(--page-margin)) 0;
+		padding: 16px var(--page-margin) 8px;
+		background: var(--bg);
+	}
+	.searchbar {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 		height: 56px;
-		padding: 0 20px 0 16px;
-		border-radius: 16px;
-		background: var(--accent);
-		color: var(--accent-ink);
-		font-size: 16px;
-		font-weight: 700;
+		padding: 0 4px 0 16px;
+		border-radius: 28px;
+		background: var(--raised);
 	}
-	.done:active {
-		filter: brightness(0.9);
+	.searchbar:has(.icon:first-child) {
+		gap: 4px;
+		padding-left: 4px;
 	}
-	.done svg {
+	.glass {
+		flex: none;
+		color: var(--muted);
+	}
+	.icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 24px;
+		color: var(--ink);
+	}
+	.searchbar svg {
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	/* Room under the last row, so Done never covers it. */
-	.clear {
-		height: 56px;
+	.searchbar input {
+		flex: 1;
+		min-width: 0;
+		height: 48px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		font: 16px var(--font-ui);
+		color: var(--ink);
 	}
-	/* Where real search puts its first line ("13 found"). */
-	.top {
-		margin: 20px 0 0;
+	.searchbar input::placeholder {
+		color: var(--muted);
+	}
+	/* The caret shows focus, as in search (SearchView). */
+	.searchbar input:focus {
+		outline: none;
+	}
+	.searchbar input::-webkit-search-cancel-button {
+		appearance: none;
 	}
 	.sec {
 		margin: 20px 0 0;
@@ -208,7 +273,7 @@
 	}
 	/* As the Muscle Groups on the Exercises home. */
 	.groups {
-		margin-top: 8px;
+		margin-top: 16px;
 	}
 	.grp {
 		display: flex;
@@ -302,7 +367,7 @@
 		color: var(--muted);
 	}
 	/* The checkbox of the Exercise dialog: the control alone shows the choice. */
-	input {
+	.row input {
 		appearance: none;
 		flex: none;
 		display: grid;
@@ -314,11 +379,11 @@
 		border-radius: 4px;
 		cursor: inherit;
 	}
-	input:checked {
+	.row input:checked {
 		border-color: var(--accent);
 		background: var(--accent);
 	}
-	input:checked::after {
+	.row input:checked::after {
 		content: '';
 		width: 5px;
 		height: 10px;

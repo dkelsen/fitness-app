@@ -5,7 +5,7 @@
 	import Row from '#lib/components/settings/Row.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { syncStatus } from '#lib/device-store.js';
-	import { showsDot, waitingLine } from '#lib/sync/status.js';
+	import { SIGN_IN_LINE, showsDot, waitingLine } from '#lib/sync/status.js';
 
 	let { onsignin, children }: { onsignin?: () => void; children?: Snippet } = $props();
 </script>
@@ -14,7 +14,11 @@
 	<Pill text="LOCAL" />
 </Row>
 {#if $syncStatus.waiting > 0}
-	<Row label={waitingLine($syncStatus.waiting)} dot={showsDot($syncStatus, false)} />
+	<Row
+		label={waitingLine($syncStatus.waiting)}
+		note={SIGN_IN_LINE}
+		dot={showsDot($syncStatus, false)}
+	/>
 {/if}
 {@render children?.()}
 <WideButton variant="primary" onclick={onsignin}>

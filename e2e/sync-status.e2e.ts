@@ -93,12 +93,13 @@ test('signed out, Settings counts the changes waiting only when there are some, 
 	await page.goto('/settings');
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('All changes synced', { exact: true })).toHaveCount(0);
+	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
 	await expect(settingsWithoutDot(page)).toBeVisible();
 
 	await addWaitingChange(page);
 	await page.reload();
 
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
+	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
 
 	await page.goto('/');

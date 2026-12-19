@@ -13,9 +13,12 @@
 		dot?: boolean;
 		children?: Snippet;
 	} = $props();
+
+	let height = $state(0);
+	const tall = $derived(height >= 88);
 </script>
 
-<div class="row settings-row">
+<div class="row settings-row" class:tall bind:clientHeight={height}>
 	<div class="text">
 		<span class="title">
 			{label}{#if dot}<Dot />{/if}
@@ -33,6 +36,9 @@
 		gap: 12px;
 		min-height: 48px;
 		padding: 12px 0;
+	}
+	.tall {
+		align-items: flex-start;
 	}
 	:global(.settings-row + .settings-row) {
 		border-top: 1px solid var(--line);

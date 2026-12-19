@@ -7,6 +7,7 @@
 		"src/lib/sync/**/*.ts",
 		"src/lib/exercises/**/*.ts",
 		"!**/*.test.ts",
+		"!**/*.steps.ts",
 		"!src/lib/server/db/auth-schema.ts"
 	],
 	"ignorePatterns": [".agents", ".claude", "build", "build-e2e", "test-results", "reports"],

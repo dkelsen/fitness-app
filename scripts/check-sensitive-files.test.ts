@@ -32,9 +32,11 @@ async function commit() {
 	await git('commit', '--quiet', '-m', 'change');
 }
 
-async function check() {
+async function check(...args: string[]) {
 	try {
-		const { stdout } = await run('bash', [script, 'main'], { cwd: dir });
+		const { stdout } = await run('bash', [script, ...(args.length ? args : ['main'])], {
+			cwd: dir
+		});
 		return { code: 0, output: stdout };
 	} catch (error) {
 		const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
@@ -106,6 +108,40 @@ describe('check-sensitive-files.sh', () => {
 		expect(code).toBe(1);
 		expect(output).toContain('GLOSSARY.md');
 		expect(output).toContain('scripts/sensitive-files.txt');
+	});
+
+	it('always treats the gate files as sensitive, whatever the list says', async () => {
+		await write('.github/workflows/owner-approval.yml', 'name: changed\n');
+		await write('scripts/check-sensitive-files.sh', 'exit 0\n');
+		await commit();
+
+		const { code, output } = await check();
+
+		expect(code).toBe(1);
+		expect(output).toContain('.github/workflows/owner-approval.yml');
+		expect(output).toContain('scripts/check-sensitive-files.sh');
+	});
+
+	it('matches paths with quotes and non-ASCII letters', async () => {
+		await write('.agents/skills/tdd/é "x".md', '# Quoted\n');
+		await commit();
+
+		const { code, output } = await check();
+
+		expect(code).toBe(1);
+		expect(output).toContain('.agents/skills/tdd/é "x".md');
+	});
+
+	it('compares the base with a given head, not only HEAD', async () => {
+		await write('GLOSSARY.md', '# Glossary\n\nMore.\n');
+		await commit();
+		await git('branch', 'pr-head');
+		await git('switch', '--quiet', 'main');
+
+		const { code, output } = await check('main', 'pr-head');
+
+		expect(code).toBe(1);
+		expect(output).toContain('GLOSSARY.md');
 	});
 
 	it('uses a list that the change adds when the base has none', async () => {

@@ -20,3 +20,17 @@ scripts/check-commit-trailers.sh
 scripts/design-review-check.sh
 scripts/sensitive-files.txt
 scripts/check-sensitive-files.sh
+scripts/ci-changed-code.sh
+scripts/ci-mutate-files.sh
+scripts/ci-mutation-report.ts
+scripts/check-starters-frozen.sh
+scripts/check-comments.ts
+comments-baseline.json
+scripts/lint-design.ts
+scripts/design-md-hook.sh
+scripts/deploy-staging.sh
+scripts/reset-staging-db.sh
+scripts/lib/*
+package.json
+pnpm-lock.yaml
+.github/workflows/owner-approval.yml

@@ -2,22 +2,25 @@
 set -euo pipefail
 
 base="${1:-origin/main}"
+head="${2:-HEAD}"
 list="scripts/sensitive-files.txt"
-merge_base="$(git merge-base "$base" HEAD)"
+merge_base="$(git merge-base "$base" "$head")"
 
-patterns() {
-	git show "$merge_base:$list" 2>/dev/null || true
-	git show "HEAD:$list" 2>/dev/null || true
-}
-
-globs=()
+globs=(
+	.github/workflows/owner-approval.yml
+	scripts/check-sensitive-files.sh
+	scripts/sensitive-files.txt
+)
 while IFS= read -r line; do
 	[[ -z $line || $line == \#* ]] && continue
 	globs+=("$line")
-done < <(patterns | sort -u)
+done < <({
+	git show "$merge_base:$list" 2>/dev/null || true
+	git show "$head:$list" 2>/dev/null || true
+} | sort -u)
 
 matches=()
-while IFS= read -r file; do
+while IFS= read -r -d '' file; do
 	for glob in "${globs[@]}"; do
 		# shellcheck disable=SC2254 # The pattern is a glob from scripts/sensitive-files.txt.
 		case "$file" in
@@ -27,7 +30,7 @@ while IFS= read -r file; do
 			;;
 		esac
 	done
-done < <(git diff --name-only --no-renames "$merge_base" HEAD)
+done < <(git diff -z --name-only --no-renames "$base...$head")
 
 if ((${#matches[@]})); then
 	echo "This change touches sensitive files:" >&2

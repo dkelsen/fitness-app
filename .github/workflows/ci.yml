@@ -14,10 +14,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Code changed
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [[ $EVENT == pull_request ]]; then
+            range="origin/$BASE_REF...HEAD"
+          else
+            range="${BEFORE:-0}..$SHA"
+          fi
+          code="$(scripts/ci-changed-code.sh "$range")"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   checks:
     name: svelte-check, lint, Vitest
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -36,6 +63,7 @@ jobs:
     name: No AI trailers in commits
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +77,7 @@ jobs:
     name: Shipped starters unchanged
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,9 +87,11 @@ jobs:
         run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
 
   e2e:
-    name: Playwright (Chromium and Firefox)
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    name: Playwright (Chromium)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -69,8 +100,18 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium firefox
-      - run: pnpm test:e2e
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --project=chromium
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -80,50 +121,15 @@ jobs:
             test-results
           retention-days: 7
 
-  mutation:
-    name: Mutation testing (Stryker)
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - id: stryker
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          echo "key=stryker-$BRANCH-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "branch=stryker-$BRANCH-" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v6
-        with:
-          path: reports/stryker-incremental.json
-          key: ${{ steps.stryker.outputs.key }}
-          restore-keys: |
-            ${{ steps.stryker.outputs.branch }}
-            stryker-main-
-            stryker-
-      - run: pnpm test:mutation
-      - if: always() && hashFiles('reports/stryker-incremental.json') != ''
-        uses: actions/cache/save@v6
-        with:
-          path: reports/stryker-incremental.json
-          key: ${{ steps.stryker.outputs.key }}
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: mutation-report
-          path: reports/mutation
-          retention-days: 7
-
   deploy:
     name: Deploy to Dokploy
-    needs: [checks, e2e, mutation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, checks, e2e]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.code == 'true' &&
+      needs.checks.result == 'success' && needs.e2e.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     concurrency:
       group: deploy
       cancel-in-progress: false

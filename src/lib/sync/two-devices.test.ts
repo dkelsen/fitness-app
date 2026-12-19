@@ -125,7 +125,10 @@ describe('two Devices and one server', () => {
 
 		await phone.sync();
 
-		expect(sent.exchanges[0].request.changes.map((change) => change.recordId)).toEqual(ids);
+		const changes = sent.exchanges[0].request.changes;
+		const millisecondsOfIds = new Set(changes.map((change) => change.changeId.slice(0, 13)));
+		expect(millisecondsOfIds.size).toBe(1);
+		expect(changes.map((change) => change.recordId)).toEqual(ids);
 	});
 
 	it('sends nothing again and changes nothing when syncing again', async () => {

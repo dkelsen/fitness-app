@@ -23,7 +23,12 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
-	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		isSheetOpen,
+		openSheet
+	} from '#lib/navigation/navigation.js';
 	import { dragRow } from './drag.js';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -163,6 +168,13 @@
 	/* ---------- Prescriptions ---------- */
 
 	let list = $state<HTMLElement>();
+	let addRow = $state<HTMLButtonElement>();
+
+	/** Done in the picker: back to the Workout Day in one step, its new Exercises in view. */
+	async function donePicking() {
+		await closeSheetsFrom('proto-pick');
+		addRow?.scrollIntoView({ block: 'nearest' });
+	}
 	let dragging = $state<string | null>(null);
 
 	function deleteItem(i: number): Promise<boolean> {
@@ -328,7 +340,7 @@
 			{/each}
 		</div>
 		{#if !readonly}
-			<button class="add" onclick={() => openSheet('proto-pick')}>
+			<button class="add" bind:this={addRow} onclick={() => openSheet('proto-pick')}>
 				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 					<path d="M12 5v14M5 12h14" />
 				</svg>
@@ -382,7 +394,7 @@
 {/if}
 
 {#if isSheetOpen('proto-pick') && day}
-	<ExercisePicker {day} />
+	<ExercisePicker {day} ondone={donePicking} />
 {/if}
 
 {#if isSheetOpen('proto-presc') && editing}

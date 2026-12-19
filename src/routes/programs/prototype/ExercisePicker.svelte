@@ -6,7 +6,8 @@
 	  of its own: Back returns to the Muscle Groups.
 	Results are grouped by equipment (Barbell, Dumbbell, Machine…); filter chips narrow them to
 	one. A tap adds the Exercise to the Workout Day at once; a second tap takes it out. The
-	checkbox shows what this visit added. ← or Back closes it.
+	checkbox shows what this visit added. ← or Back closes one step; Done, at the lower right
+	where the thumb is, closes the whole picker from any step and returns to the Workout Day.
 	Equipment is guessed from the name here; a real version needs an Equipment field.
 -->
 <script lang="ts">
@@ -22,7 +23,14 @@
 		type WorkoutDay
 	} from './data.svelte.js';
 
-	let { day }: { day: WorkoutDay } = $props();
+	let {
+		day,
+		ondone
+	}: {
+		day: WorkoutDay;
+		/** Closes the picker from any step, back to the Workout Day. */
+		ondone: () => void;
+	} = $props();
 
 	let query = $state('');
 	let group = $state<MuscleGroupName | null>(null);
@@ -82,6 +90,7 @@
 <SearchView
 	hint={group ? `Search ${group} Exercises` : 'Search Exercises'}
 	bind:query
+	appBar
 	onclose={() => void closeSheet()}
 >
 	<p class="label top" aria-live="polite">
@@ -149,9 +158,46 @@
 			</button>
 		{/if}
 	{/if}
+	<div class="clear" aria-hidden="true"></div>
+	<button class="done" onclick={ondone}>
+		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+			<path d="M5 12l5 5L20 7" />
+		</svg>
+		Done
+	</button>
 </SearchView>
 
 <style>
+	/* An extended FAB's place and shape, over the results: 16px from the corner. */
+	.done {
+		position: fixed;
+		right: calc(16px + var(--safe-right));
+		bottom: calc(16px + var(--safe-bottom));
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 56px;
+		padding: 0 20px 0 16px;
+		border-radius: 16px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: 16px;
+		font-weight: 700;
+	}
+	.done:active {
+		filter: brightness(0.9);
+	}
+	.done svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* Room under the last row, so Done never covers it. */
+	.clear {
+		height: 56px;
+	}
 	/* Where real search puts its first line ("13 found"). */
 	.top {
 		margin: 20px 0 0;

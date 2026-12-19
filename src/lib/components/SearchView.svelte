@@ -7,7 +7,9 @@
 	isSheetOpen(name), so Back closes it; ← and Esc close it the same way (`onclose`). It
 	puts the cursor in the field on open, unless it opens again with results (`focus`
 	false), so the keyboard stays down. Enter hides the keyboard and keeps the text. Tab
-	stays inside. Source: https://m3.material.io/components/search/guidelines.
+	stays inside. Opened from no search bar (an "Add …" row), pass `appBar`: the header then
+	takes the top app bar's place, with ← and the text where a page's ← and title are.
+	Source: https://m3.material.io/components/search/guidelines.
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
@@ -19,6 +21,7 @@
 		query = $bindable(''),
 		focus = true,
 		from,
+		appBar = false,
 		onclose,
 		children
 	}: {
@@ -30,6 +33,8 @@
 		focus?: boolean;
 		/** The search bar's box, when a tap on it opened search. */
 		from?: DOMRect;
+		/** No search bar opened it: the header sits where the top app bar is. */
+		appBar?: boolean;
 		/** Closes search, as Back does. */
 		onclose: () => void;
 		/** The results for `query`. */
@@ -95,6 +100,7 @@
 <div
 	class="view"
 	class:grows={!!from}
+	class:app-bar={appBar}
 	role="dialog"
 	aria-modal="true"
 	aria-label={hint}
@@ -159,6 +165,15 @@
 		height: 88px;
 		padding: 24px calc(var(--page-margin) + 4px) 8px;
 		box-shadow: inset 0 -1px 0 var(--line);
+	}
+	/* As the top app bar with ← (TopAppBar): ← 4px in, the text 8px after it. */
+	.app-bar .bar {
+		gap: 4px;
+		height: var(--top-bar-height);
+		padding: 0 4px;
+	}
+	.app-bar input {
+		padding-left: 4px;
 	}
 	.icon {
 		flex: none;

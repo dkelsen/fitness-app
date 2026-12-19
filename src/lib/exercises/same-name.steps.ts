@@ -393,6 +393,7 @@ Then('the second is still {string} and timed', async (world: World, name: string
 Then(
 	'the {ordinal} is (still )shown as {string}, stored as {string}',
 	async (world: World, id: string, name: string, storedName: string) => {
+		expect(world.shown).toMatchObject({ id, name, storedName });
 		expect(await world.exercises.find(id)).toMatchObject({ name, storedName });
 	}
 );

@@ -12,15 +12,15 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
+2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the lowest seam that sees the result (see the test-level guide in `tdd`). If new seams are needed, propose them at the lowest point that sees the result. The fewer seams across the codebase, the better - the ideal number is one.
 
 Check with the user that these seams match their expectations.
 
-3. Call the Skill tool with `atdd` to write and review the acceptance scenarios: one feature per business rule.
+3. Call the Skill tool with `atdd` to write and review the acceptance scenarios: one feature file per business rule.
 
-4. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+4. Write the spec using the template below, then publish it to the project issue tracker.
 
-5. Ask the owner to approve the acceptance scenarios in the issue. This is the first human gate: tickets wait for it.
+5. Ask the owner to approve the acceptance scenarios in the issue. This is the first human gate: tickets wait for it. After the owner approves, apply the `ready-for-agent` triage label - no need for additional triage.
 
 <spec-template>
 

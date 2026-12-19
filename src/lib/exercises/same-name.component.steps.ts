@@ -32,9 +32,9 @@ When('the Owner presses Save', async (world: World) => {
 	await world.screen.getByRole('button', { name: 'Save' }).click();
 });
 
-Then('the edit sheet says {string}', async (world: World, text: string) => {
+Then('the {string} sheet says {string}', async (world: World, sheet: string, text: string) => {
 	await expect
-		.element(world.screen.getByRole('dialog', { name: 'Edit Exercise' }).getByText(text))
+		.element(world.screen.getByRole('dialog', { name: sheet }).getByText(text))
 		.toBeVisible();
 });
 

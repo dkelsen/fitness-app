@@ -9,7 +9,7 @@ ATDD is the outer loop. Each business rule becomes **scenarios**: concrete examp
 
 An acceptance test is not an end-to-end test. A scenario checks a rule at the lowest level that sees its result (the test-level guide in `tdd`).
 
-Two branches use this skill:
+Two workflows use this skill:
 
 - **Writing a spec** (`to-spec`): do "Write the scenarios" and "Review the scenarios".
 - **Implementing a ticket** (`implement-spec`): do "Write the scenario tests" and "Show them red". The fidelity review follows, in [fidelity-review.md](fidelity-review.md).
@@ -24,11 +24,11 @@ One **feature file** (a Gherkin `.feature` file) per business rule:
 - The `Feature:` line states the rule as one sentence.
 - Each scenario has exactly one branch tag and one level tag:
 
-  | Branch tag   | The scenario shows                                         |
-  | ------------ | ---------------------------------------------------------- |
-  | `@nominal`   | the rule on its usual path                                 |
-  | `@violation` | input that breaks the rule, and what the system does then  |
-  | `@limit`     | the edge of the rule: a boundary, case, empty, the largest |
+  | Branch tag   | The scenario shows                                                |
+  | ------------ | ----------------------------------------------------------------- |
+  | `@nominal`   | the rule on its usual path                                        |
+  | `@violation` | input that breaks the rule, and what the system does then         |
+  | `@limit`     | the edge of the rule: a boundary, letter case, empty, the largest |
 
   The level tag (`@domain`, `@sync`, `@component`, `@browser`) comes from the test-level guide in `tdd`.
 
@@ -69,10 +69,10 @@ Write the step bodies so the code reads like the step:
 
 ## Show them red
 
-Run the scenario tests before you write any code:
+Run the scenario tests before you write any code, in every Vitest project that holds the ticket's scenarios (`features`, and the component project for `@component` scenarios):
 
 ```sh
-pnpm vitest --run --project features <test file>
+pnpm vitest --run --project <project> <test file>
 ```
 
 Done when every scenario fails for the **right reason**: a Then step fails because the system does not yet do what it says (an assertion error, or the function the rule needs does not exist yet). A step-text mismatch, a wrong path, or a Given or When that throws in setup is the wrong reason: fix the test and run again.

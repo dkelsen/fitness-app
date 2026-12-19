@@ -53,6 +53,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
       - run: pnpm lint
       - run: pnpm lint:design
@@ -140,6 +141,8 @@ jobs:
           cache: pnpm
       - if: steps.files.outputs.list != ''
         run: pnpm install --frozen-lockfile
+      - if: steps.files.outputs.list != ''
+        run: pnpm exec playwright install --with-deps chromium
       - if: steps.files.outputs.list != ''
         env:
           FILES: ${{ steps.files.outputs.list }}

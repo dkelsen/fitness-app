@@ -8,8 +8,10 @@ Do not write comments. A comment goes out of date, and it can excuse code that s
 
 - Make the code say it: a better name, a smaller function, a type.
 - Put a rule that must hold into a test.
-- Put a decision that is not clear from the code into an ADR in `docs/adr/`.
+- Put a decision that is hard to reverse into an ADR in `docs/adr/` (read its README first). Put a coding rule into this file, a UI rule into `DESIGN.md`, and an ops step into `docs/`.
 - Put work that is still to do into a GitHub issue.
+
+Don't swallow an error with an empty `catch`. Turn an expected failure into a value the caller handles, such as `false` or `null`. ESLint's `no-empty` rule reports an empty `catch`.
 
 Tool directives are allowed, because a tool reads them: `eslint-disable` (with a `--` reason), `@ts-expect-error`, `/// <reference>`, `svelte-ignore`, `prettier-ignore`, `Stryker disable`, `# shellcheck`, `# syntax=` and the `PLACEHOLDER(Term):` marker below.
 
@@ -23,6 +25,12 @@ Two checks enforce this in `pnpm lint`. Both are ratchets: old comments are allo
 Both checks fail when a file has more comments than its allowance, and also when it has fewer, so that the allowance goes down. Never add to an allowance.
 
 Today `.ts`, `.js` and Svelte files have no comments, so `eslint-suppressions.json` does not exist and ESLint allows no comment at all. The only allowance left is the `--help` text at the top of `scripts/setup.sh` and `scripts/restore.sh`, which the scripts print.
+
+## Code
+
+- A page reads and writes records only through the module of their record type, such as `src/lib/exercises/exercises.ts`. A page never writes the raw fields of a record itself.
+- `src/params.ts` runs in Node at build time, so it imports only `.ts` files that have no imports of their own.
+- In a GitHub workflow, pass PR input, such as the branch name, to a `run:` step through `env`. Never write `${{ }}` into the script text: the PR author controls that text.
 
 ## Placeholders
 

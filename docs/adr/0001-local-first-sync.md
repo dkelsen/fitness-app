@@ -54,6 +54,16 @@ Starting records have fixed ids. Otherwise each device would create its own copy
 
 The list of starting records is frozen once it ships. If a starting value changed in a new version, devices on different versions would show different data.
 
+_Added on 2026-12-19, from [refactor: ban code comments, with a ratchet](https://github.com/dkelsen/fitness-app/pull/85):_
+
+## Clocks, ids and sort keys
+
+These formats are in the log for ever, so they cannot change:
+
+- "Later" means a later hybrid logical clock (HLC): wall time in ms, a counter and the device id. It is fixed-width text, `<wall ms, 15 digits>:<counter, 4 hex digits>:<device id>`, so the text order of two clocks is their time order.
+- Ids are UUIDv7 in lower case. Ids made later sort later, and the server accepts lower case only.
+- The sort key of a list item is a fractional index: base-62 digits read as a fraction, compared as text. To add or move an item, write a key between its new neighbours. Two items can get the same key, so sort by key, then by id.
+
 ## Why
 
 Only one person uses the app, so a conflict needs that person on two devices with changes that did not sync yet. This is rare. We chose the simplest rules that never lose data.
@@ -68,3 +78,4 @@ The server keeps only a log because it never reads your data: every screen gets 
 - 2026-12-15: Secondary Muscles of an Exercise are one field, an exception to the list rule ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-16: Reworded how deleted records that are still used are shown; same meaning ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
+- 2026-12-19: Clocks, ids and sort keys: the formats of HLC clocks, UUIDv7 ids and fractional sort keys ([#85](https://github.com/dkelsen/fitness-app/pull/85)).

@@ -81,6 +81,14 @@ From now on, each push to `main` that passes CI deploys the app. To install it o
 
 To restore a backup, see [restore.md](restore.md).
 
+## Backups
+
+`fitally-backup` runs `scripts/backup.sh` every night. It dumps Postgres, encrypts the dump for an `age` public key, and uploads it to Cloudflare R2. R2 deletes backups after 30 days.
+
+**Why our own backups.** Dokploy's built-in backups keep their encryption key on the server, so anyone who gets into the server could read them. Our server holds only the public key, so it cannot decrypt the backups, and the backups are off the server.
+
+**Deploy `fitally-backup` by hand after it changes.** The backup service has no auto-deploy. After a merge that changes `backup.Dockerfile` or `scripts/backup.sh`, deploy `fitally-backup` in Dokploy.
+
 ## Deploy to staging
 
 Staging runs one branch at a time. A staging deploy does not wait for CI, because the PR runs every check on its own. It deploys only the staging app: production deploys only from a push to `main`. But see [What a branch can reach](#what-a-branch-can-reach).
@@ -105,7 +113,7 @@ If you push again to the branch while a deploy waits, the older run stops with s
 
 A run can also wait while you add the label to another PR. When it starts, it asks GitHub for the labels that its PR has now. If its PR no longer has the label, it stops with success and the log line "no longer has the label". It does not deploy, and it does not take the label back from the other PR.
 
-The deploy fails when `https://staging.<your domain>/api/health` does not show the new short SHA after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
+Dokploy's deploy call only puts the build in a queue, so the workflow waits until `https://staging.<your domain>/api/health` shows the new short SHA. The deploy fails when it does not show it after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
 
 The staging deploy and the reset below run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits. So a waiting reset can be cancelled by a new deploy. If a reset shows as "cancelled", run it again.
 
@@ -139,3 +147,11 @@ Do a reset in these cases:
 - You want a fresh start.
 
 After a reset, the change log has a new change log ID, so each Device starts fresh on its next sync. It deletes the data that it synced before the reset, keeps the changes that it had not sent yet, and sends them to the empty log. This needs `SYNC_FRESH_START` (see [Settings that only staging has](#settings-that-only-staging-has)). After a reset, sign in on staging again. Workouts that you made on staging are gone from the server. If you run `scripts/setup.sh` after a reset, it changes nothing.
+
+## Build the image yourself
+
+The image gets its version from `git rev-parse` in the build, so the build folder needs `.git`. Dokploy keeps it, so `.dockerignore` must not exclude `.git`. When the folder has no `.git`, for example in a git worktree, pass the version yourself:
+
+```sh
+docker build --build-arg APP_VERSION=<short SHA> .
+```

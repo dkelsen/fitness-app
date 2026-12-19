@@ -77,8 +77,6 @@
 	}
 	.small {
 		margin-top: 16px;
-		padding-top: 12px;
-		border-top: 1px solid var(--line);
 	}
 	.small a {
 		display: flex;

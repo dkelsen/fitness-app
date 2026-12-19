@@ -593,7 +593,6 @@
 		gap: 12px;
 		width: 100%;
 		min-height: 56px;
-		border-top: 1px solid var(--line);
 		color: var(--accent);
 		font-size: 17px;
 		font-weight: 500;

@@ -31,7 +31,7 @@ Before you change code or tests, read `docs/agents/verify.md`.
 
 ## Push
 
-Push each commit to its feature branch as soon as you make it. The human approves this in advance, so don't ask. Never push to `main`: `.claude/settings.json` blocks it.
+Push each commit to its feature branch as soon as you make it, without asking. The human reviews the work in the PR. Never push to `main`.
 
 ## Agent skills
 

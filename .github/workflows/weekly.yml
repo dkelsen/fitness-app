@@ -1,0 +1,88 @@
+name: Weekly deep checks
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Test every mutant again, not only the ones in changed code
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: Mutation testing (Stryker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-main-${{ github.run_id }}
+          restore-keys: stryker-main-
+      - id: stryker
+        env:
+          FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ $FORCE == true ]] || { [[ $EVENT == schedule ]] && (( 10#$(date -u +%d) <= 7 )); }; then
+            pnpm test:mutation --force
+          else
+            pnpm test:mutation
+          fi
+      - if: >-
+          !cancelled() &&
+          (steps.stryker.outcome == 'success' || steps.stryker.outcome == 'failure') &&
+          hashFiles('reports/stryker-incremental.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-main-${{ github.run_id }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation
+          retention-days: 30
+
+  e2e-chromium:
+    name: End-to-end tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --project=chromium
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-chromium
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

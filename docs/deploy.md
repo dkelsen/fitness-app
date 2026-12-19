@@ -75,9 +75,9 @@ The script wrote the private backup key to `~/fitally-backup.key`. It is the onl
 1. In Dokploy, wait until the first deploy of `fitally` is done. Open `https://<your domain>` and sign in.
 2. In Dokploy, open the project `fitally`, the environment `staging`, and wait until the first deploy of `fitally-staging` is done. Open `https://staging.<your domain>/api/health`: it shows `"status":"ok"`. Then open `https://staging.<your domain>` and sign in.
 3. In Dokploy, open `fitally-backup`, "Schedules", and run `nightly backup` once. Its last log line must be `uploaded postgres/fitally-<date and time>.dump.age`.
-4. On GitHub, "Actions": re-run the newest CI run on `main`. The "Deploy to Dokploy" job must pass. (Runs from before the setup failed there, because the secrets were missing.)
+4. On GitHub, "Actions": re-run the newest CI run on `main` that changed app code. The "Deploy to Dokploy" job must pass. (Runs from before the setup failed there, because the secrets were missing.)
 
-From now on, each push to `main` that passes CI deploys the app. To install it on Android, open it in Chrome or Firefox and choose "Add to home screen".
+From now on, each push to `main` that changes app code and passes CI deploys the app. To install it on Android, open it in Chrome or Firefox and choose "Add to home screen".
 
 To restore a backup, see [restore.md](restore.md).
 

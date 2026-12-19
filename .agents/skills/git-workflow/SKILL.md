@@ -23,6 +23,8 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **One PR per issue**: put all work for an issue in one PR.
 
+**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human reviews it and adds the label `owner-approved`. Agents never add that label.
+
 Branch names and commit messages follow the `conventional-git` skill.
 
 The change is done when it is in an open PR or on its spec branch, and no other branch holds a decision.

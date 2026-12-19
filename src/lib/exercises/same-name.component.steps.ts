@@ -45,3 +45,44 @@ Then('nothing is saved', (world: World) => {
 Then('the Name field has the focus', async (world: World) => {
 	await expect.element(world.screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
 });
+
+Given('the Owner adds a new Exercise named {string}', async (world: World, name: string) => {
+	world.onsave = vi.fn(() => Promise.resolve(undefined));
+	world.screen = await render(ExerciseDialog, {
+		draftName: name,
+		exercises: [],
+		onsave: world.onsave
+	});
+});
+
+Given(
+	'the Owner adds a new Exercise named {string} next to {string}',
+	async (world: World, name: string, other: string) => {
+		world.onsave = vi.fn(() => Promise.resolve(undefined));
+		world.screen = await render(ExerciseDialog, {
+			draftName: name,
+			exercises: [{ ...plank, id: 'first', name: other }],
+			onsave: world.onsave
+		});
+	}
+);
+
+Then(
+	'the {string} sheet shows the errors {string} and {string}',
+	async (world: World, sheet: string, ...errors: string[]) => {
+		await expect
+			.element(world.screen.getByRole('dialog', { name: sheet }).getByRole('alert').first())
+			.toBeVisible();
+		expect(
+			world.screen
+				.getByRole('dialog', { name: sheet })
+				.getByRole('alert')
+				.elements()
+				.map((alert) => alert.textContent?.trim())
+		).toEqual(errors);
+	}
+);
+
+Then('Save can still be pressed', async (world: World) => {
+	await expect.element(world.screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+});

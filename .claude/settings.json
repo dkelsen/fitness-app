@@ -6,6 +6,7 @@
 		"deny": [
 			"Bash(*tests-reduced*)",
 			"Bash(*owner-approved*)",
+			"Bash(gh api*statuses*)",
 			"Bash(gh pr merge*)",
 			"Bash(gh api*/merge*)",
 			"Bash(git push*main*)"

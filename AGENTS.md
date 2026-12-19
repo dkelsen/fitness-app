@@ -29,6 +29,10 @@ These rules apply to every session: the main session and subagents. Every tool r
 
 Before you change code or tests, read `docs/agents/verify.md`.
 
+## Push
+
+Push each commit to its feature branch as soon as you make it, without asking. The human reviews the work in the PR. Never push to `main`.
+
 ## Agent skills
 
 ### Issue tracker

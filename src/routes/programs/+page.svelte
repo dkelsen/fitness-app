@@ -89,7 +89,10 @@
 		color: var(--muted);
 		text-decoration: none;
 	}
+	/* As wide as the ⋮ button above, so the count sits in the ⋮ column. */
 	.n {
+		width: 48px;
+		text-align: center;
 		font: 400 14px var(--font-num);
 		color: var(--muted);
 	}

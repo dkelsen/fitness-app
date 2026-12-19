@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { quickpickle } from 'quickpickle';
+import { playwright } from '@vitest/browser-playwright';
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
@@ -9,6 +10,7 @@ const e2eBuild = process.env.E2E_BUILD === '1';
 const migrationTests = 'src/lib/server/db/migrations.test.ts';
 const onlyMigrations = process.env.TEST_MIGRATIONS === '1';
 const featureFiles = 'src/**/*.feature';
+const componentFeatureFiles = 'src/**/*.component.feature';
 
 export default defineConfig({
 	define: {
@@ -52,7 +54,26 @@ export default defineConfig({
 					name: 'features',
 					environment: 'node',
 					include: onlyMigrations ? [] : [featureFiles],
+					exclude: [componentFeatureFiles],
 					setupFiles: ['src/lib/testing/steps.ts']
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				define: { __APP_VERSION__: JSON.stringify('test-version'), __E2E_BUILD__: 'false' },
+				plugins: [quickpickle()],
+				test: {
+					name: 'component',
+					include: onlyMigrations
+						? []
+						: [componentFeatureFiles, 'src/**/*.svelte.{test,spec}.{js,ts}'],
+					setupFiles: ['src/lib/testing/component-steps.ts'],
+					browser: {
+						enabled: true,
+						headless: true,
+						provider: playwright(),
+						instances: [{ browser: 'chromium' }]
+					}
 				}
 			}
 		]

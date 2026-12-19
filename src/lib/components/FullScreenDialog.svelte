@@ -8,6 +8,8 @@
 	values, then opens again with the question on top.
 	Opened from a FAB, pass the FAB's box as `from`: the dialog grows out of it (a container
 	transform) instead of sliding up.
+	In a step inside the dialog, pass `back`: ← takes the place of ✕ (still the only
+	navigation in the app bar) and goes back one step, as Esc does.
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
@@ -33,6 +35,7 @@
 		keep,
 		onsave,
 		from,
+		back,
 		children
 	}: {
 		/** The sheet name it opens with. */
@@ -49,6 +52,8 @@
 		onsave: () => void;
 		/** The box of the element it grows out of, such as a FAB. */
 		from?: DOMRect;
+		/** In a step inside the dialog: ← replaces ✕ and goes back one step. */
+		back?: { label: string; go: () => void };
 		children: Snippet;
 	} = $props();
 
@@ -115,7 +120,8 @@
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			void close();
+			if (back) back.go();
+			else void close();
 		} else if (box) keepTabInside(event, box);
 	}
 
@@ -137,7 +143,15 @@
 	onkeydown={keydown}
 >
 	<header>
-		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
+		{#if back}
+			<button class="icon" aria-label={back.label} onclick={back.go}>
+				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+					<path d="M20 12H4M10 6l-6 6 6 6" />
+				</svg>
+			</button>
+		{:else}
+			<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
+		{/if}
 		<div class="title">
 			<h2 id="{name}-title">{title}</h2>
 			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
@@ -202,6 +216,15 @@
 	}
 	.icon {
 		font-size: 20px;
+	}
+	.icon svg {
+		display: block;
+		margin: auto;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.save {
 		padding: 0 16px;

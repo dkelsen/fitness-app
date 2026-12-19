@@ -180,7 +180,7 @@
 		void openSheet('proto-pick');
 	}
 
-	/** Add in the picker: the ticked Exercises join the Workout Day, back in one step. */
+	/** Save in the picker: the ticked Exercises join the Workout Day, back in one step. */
 	async function addPicked(ids: string[]) {
 		await closeSheetsFrom('proto-pick');
 		for (const id of ids) addPrescription(day, id);

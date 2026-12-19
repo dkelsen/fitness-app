@@ -1,14 +1,15 @@
 <!--
 	PROTOTYPE (issue #12): pick Exercises for a Workout Day, then add them all at once. A
-	full-screen dialog (dialog-and-full-screen-form.md): ✕, "Add to Push", and "Add" at the top
-	right, with the count once there is a pick ("Add 3"). Under the app bar, a search bar as on
-	the Exercises page. Two ways in:
+	full-screen dialog (dialog-and-full-screen-form.md): ✕, "Add to Push", and "Save" at the top
+	right, always on. Under the app bar, a search bar as on the Exercises page. Two ways in:
 	- You know it: type "squat" or "bench". Every word must appear, in any order.
-	- You browse: with no text, pick a Muscle Group. That is a step of its own: Back, or ← in
-	  the search bar, returns to the Muscle Groups with the ticks kept.
+	- You browse: with no text, pick a Muscle Group. That is a step of its own: there ✕ becomes
+	  ← (the one navigation button), and ← or Back returns to the Muscle Groups, ticks kept.
+	An Exercise already in the Workout Day shows checked and disabled ("Chest · In Push"): a
+	Workout Day holds an Exercise once.
 	Results are grouped by equipment (Barbell, Dumbbell, Machine…); filter chips narrow them to
 	one. A tick only stages an Exercise (selection-controls.md rule 8: in a form with Save,
-	apply on Save). "Add" adds every ticked Exercise and closes the picker from any step; with
+	apply on Save). "Save" adds every ticked Exercise and closes the picker from any step; with
 	nothing ticked it just closes. ✕, Esc or Back from the first step with ticks asks "Discard
 	changes?". The picks belong to the page, so they live through Back and that question.
 	Equipment is guessed from the name here; a real version needs an Equipment field.
@@ -34,9 +35,10 @@
 	let group = $state<MuscleGroupName | null>(null);
 	let only = $state<string | null>(null);
 	let field = $state<HTMLInputElement>();
-	const count = $derived(picks.ids.length);
+	/** The Exercises already in the Workout Day: shown ticked, and they can't be added again. */
+	const inDay = $derived(new Set(day.items.map((p) => p.exerciseId)));
 
-	/** Set on Add, so the dialog closes without asking. */
+	/** Set on Save, so the dialog closes without asking. */
 	let saved = false;
 	const dirty = () => !saved && picks.ids.length > 0;
 
@@ -96,24 +98,16 @@
 	name="proto-pick"
 	title="Add to {day.name}"
 	subtitle={group ?? undefined}
-	save={count ? `Add ${count}` : 'Add'}
 	{dirty}
 	keep={() => {}}
 	onsave={add}
+	back={group ? { label: 'Back to Muscle Groups', go: () => void closeSheet() } : undefined}
 >
 	<div class="search">
 		<div class="searchbar">
-			{#if group}
-				<button class="icon" aria-label="Back to Muscle Groups" onclick={() => void closeSheet()}>
-					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-						<path d="M20 12H4M10 6l-6 6 6 6" />
-					</svg>
-				</button>
-			{:else}
-				<svg class="glass" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-					<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
-				</svg>
-			{/if}
+			<svg class="glass" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+				<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
+			</svg>
 			<input
 				type="search"
 				aria-label={hint}
@@ -175,14 +169,16 @@
 			<section aria-labelledby="eq-{g.name}">
 				<h2 class="label sec" id="eq-{g.name}">{g.name} · {g.items.length}</h2>
 				{#each g.items as e (e.id)}
-					<label class="row">
+					{@const there = inDay.has(e.id)}
+					<label class="row" class:there>
 						<span class="text">
 							<span class="name">{e.name}</span>
-							<span class="support">{e.muscle}</span>
+							<span class="support">{e.muscle}{there ? ` · In ${day.name}` : ''}</span>
 						</span>
 						<input
 							type="checkbox"
-							checked={picks.ids.includes(e.id)}
+							checked={there || picks.ids.includes(e.id)}
+							disabled={there}
 							onchange={() => toggle(e.id)}
 						/>
 					</label>
@@ -220,10 +216,6 @@
 		padding: 0 4px 0 16px;
 		border-radius: 28px;
 		background: var(--raised);
-	}
-	.searchbar:has(.icon:first-child) {
-		gap: 4px;
-		padding-left: 4px;
 	}
 	.glass {
 		flex: none;
@@ -391,6 +383,16 @@
 		border: solid var(--accent-ink);
 		border-width: 0 2px 2px 0;
 		transform: rotate(45deg);
+	}
+	/* Already in the Workout Day: a disabled checkbox, as M3 shows it (38% of the colour). */
+	.row.there {
+		cursor: default;
+	}
+	.row.there .name {
+		color: var(--muted);
+	}
+	.row input:disabled {
+		opacity: 0.38;
 	}
 	/* The empty state and "Add “…”" of real search (ExerciseSearch). */
 	.empty {

@@ -39,7 +39,7 @@ Choose the level:
 3. Is the result in a component (text, focus, a button's effect)? → `@component`.
 4. Does it exist only in a real browser or build? → `@browser`. Read [e2e.md](e2e.md) first.
 
-The first test of a ticket is its acceptance Scenario (the `atdd` skill). The loop below then adds tests at lower seams until the Scenario passes.
+The first test of a ticket is its acceptance Scenario (the `atdd` skill). The loop below then adds tests at lower levels until the Scenario passes.
 
 ## Seams: where tests go
 

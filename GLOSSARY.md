@@ -115,7 +115,7 @@ A user-facing capability that one spec describes.
 _Avoid_: Epic, story
 
 **Feature File**:
-One `.feature` file for one business rule, with its **Scenarios**.
+One `.feature` file for one business rule, with its **Scenarios**. Its `Feature:` line names the business rule, not the **Feature**.
 _Avoid_: Spec file, Gherkin file
 
 **Scenario**:

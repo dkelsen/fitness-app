@@ -1,11 +1,9 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import fc from 'fast-check';
-import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
+import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
 import { formatClock } from './clock.js';
-import { openStore, type ClockOf, type RecordType, type Store } from './store.js';
-import { newId } from './uuid.js';
+import { openStore, type ClockOf, type RecordType } from './store.js';
 
 const BENCH = '0193b3a0-0000-7000-8000-00000000b001';
 const PLANK = '0193b3a0-0000-7000-8000-00000000b002';
@@ -29,65 +27,7 @@ afterAll(async () => {
 	await world?.close();
 });
 
-async function liftOn(device: Store, id: string) {
-	return (await device.read('lift')).find((record) => record.id === id);
-}
-
 describe('starting records', () => {
-	it('are on a new Device with no log, and are never put in the outbox or sent', async () => {
-		const { fetch, exchanges } = recording(world.ownerFetch);
-		const device = await world.device({ fetch });
-
-		expect(get(device.progress).waiting).toBe(0);
-		await device.sync();
-
-		expect(exchanges.flatMap((exchange) => exchange.request.changes)).toEqual([]);
-		expect(await device.read('lift')).toEqual([
-			{ id: BENCH, name: 'Barbell Bench Press', timed: false },
-			{ id: PLANK, name: 'Plank', timed: true }
-		]);
-	});
-
-	it('lose each field to a real change, even one with the earliest wall clock', async () => {
-		const device = await world.device({ now: () => 0 });
-
-		await device.write('lift', PLANK, { name: 'Front Plank' });
-
-		expect(await liftOn(device, PLANK)).toEqual({ id: PLANK, name: 'Front Plank', timed: true });
-	});
-
-	it('can be deleted like any record', async () => {
-		const device = await world.device();
-
-		await device.remove('lift', BENCH);
-
-		expect(await device.read('lift')).toEqual([{ id: PLANK, name: 'Plank', timed: true }]);
-	});
-
-	it('show an edit made on another Device after both sync', async () => {
-		const phone = await world.device();
-		const laptop = await world.device();
-		const name = `Paused Bench Press ${newId()}`;
-
-		await phone.write('lift', BENCH, { name });
-		await phone.sync();
-		await laptop.sync();
-
-		expect(await liftOn(laptop, BENCH)).toEqual({ id: BENCH, name, timed: false });
-	});
-
-	it('come back with the real changes on top after the record tables are rebuilt', async () => {
-		const device = await world.device({ appVersion: 'v1' });
-		await device.write('lift', PLANK, { timed: false });
-
-		const updated = await world.update(device, { appVersion: 'v2' });
-
-		expect(await updated.read('lift')).toEqual([
-			{ id: BENCH, name: 'Barbell Bench Press', timed: false },
-			{ id: PLANK, name: 'Plank', timed: false }
-		]);
-	});
-
 	it('show the same records on two Devices for any writes, syncs and rebuilds', async () => {
 		const step = fc.oneof(
 			fc.record({

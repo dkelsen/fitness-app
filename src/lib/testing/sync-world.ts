@@ -38,6 +38,7 @@ export interface SyncWorld {
 	backup(): Promise<Backup>;
 	restore(backup: Backup): Promise<void>;
 	resetLog(): Promise<void>;
+	sql<Row>(text: string, params?: unknown[]): Promise<Row[]>;
 	ownerCookie: string;
 	ownerFetch: Fetch;
 	close(): Promise<void>;
@@ -176,6 +177,9 @@ export async function createSyncWorld(
 			await client.query('delete from change_log');
 			await client.query("select setval('change_log_seq_seq', 1, false)");
 			await client.query('delete from sync_meta');
+		},
+		async sql<Row>(text: string, params: unknown[] = []) {
+			return (await testDb.client.query<Row>(text, params)).rows;
 		},
 		async close() {
 			for (const store of stores) store.close();

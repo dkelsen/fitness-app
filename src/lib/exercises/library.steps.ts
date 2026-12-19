@@ -28,7 +28,7 @@ defineParameterType({
 	transformer: (ordinal: string) => ordinals[ordinal]
 });
 
-defineParameterType({ name: 'device', regexp: /phone|laptop/ });
+defineParameterType({ name: 'device', regexp: /phone|laptop|tablet/ });
 
 defineParameterType({
 	name: 'action',

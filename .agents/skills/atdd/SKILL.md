@@ -18,9 +18,10 @@ Read `GLOSSARY.md` first. Scenarios use its words.
 
 ## Write the Scenarios
 
-One **Feature File** (a Gherkin `.feature` file) per business rule:
+One **Feature File** (a Gherkin `.feature` file) per business rule and level:
 
 - The file name is the rule ID, in kebab case: `same-name.feature`. Rules have no numbers.
+- `@component` Scenarios go in a second file for the same rule, `<rule>.component.feature`, because they run in a browser. `@domain` and `@sync` Scenarios stay in `<rule>.feature`. Both files have the same `Feature:` line.
 - The `Feature:` line states the rule as one sentence.
 - Each Scenario has exactly one branch tag and one level tag:
 
@@ -51,16 +52,23 @@ Fix what the review finds. The Owner then approves the Scenarios in the spec iss
 
 Copy the approved Scenarios into the Feature File unchanged. A wording change is a question for the Owner.
 
-The Feature File is the test. `quickpickle` runs it in the `features` Vitest project (`vite.config.ts`): each Scenario is one Vitest test, and each Examples row is one more. Its step definitions sit next to it, in `<rule>.steps.ts`:
+The Feature File is the test. `quickpickle` runs it in a Vitest project (`vite.config.ts`): each Scenario is one Vitest test, and each Examples row is one more. Its step definitions sit next to it:
 
-1. Register each step with `Given`, `When` or `Then` from `quickpickle`, at the top level of the file. `src/lib/testing/steps.ts` loads every `src/**/*.steps.ts`.
+| Feature File               | Vitest project                          | Step definitions                                                            |
+| -------------------------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| `<rule>.feature`           | `features`, in Node                     | `<rule>.steps.ts`, loaded by `src/lib/testing/steps.ts`                     |
+| `<rule>.component.feature` | `component`, in Chromium (browser mode) | `<rule>.component.steps.ts`, loaded by `src/lib/testing/component-steps.ts` |
+
+A Scenario in the wrong file fails with `Put @component Scenarios in <rule>.component.feature.` or `A <rule>.component.feature holds only @component Scenarios.`
+
+1. Register each step with `Given`, `When` or `Then` from `quickpickle`, at the top level of the file.
 2. Write the step as a Cucumber expression with a parameter for each value: `Given('two Exercises are added as {string}', (world, name) => …)`. In the TypeScript string, write `(` as `\\(` and `/` as `\\/`.
 3. Keep the state of one Scenario on `world`, the first argument. Each Scenario gets a new `world`.
-4. Step definitions are shared by every Feature File. One step text means one thing everywhere: reuse a step only when it does the same thing, and reword a step that would need a different body.
+4. Step definitions are shared by every Feature File in the same Vitest project. One step text means one thing everywhere: reuse a step only when it does the same thing, and reword a step that would need a different body.
 
 A Scenario fails when one of its steps has no definition (`Undefined. Implement with the following snippet`).
 
-`src/lib/exercises/same-name.steps.ts` is the example to copy.
+`src/lib/exercises/same-name.steps.ts` is the example to copy. For a component, copy `src/lib/exercises/same-name.component.steps.ts`: it renders the component with `render` from `vitest-browser-svelte`, passes its props, fakes callbacks such as `onsave` with `vi.fn()`, and finds elements by role, label and text, never by CSS class.
 
 Write the step bodies so the code reads like the step:
 

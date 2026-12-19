@@ -87,7 +87,7 @@ jobs:
         run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
 
   e2e:
-    name: Playwright (Chromium)
+    name: Playwright (Firefox)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -110,12 +110,12 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install-deps firefox
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --project=chromium
+        run: pnpm exec playwright install --with-deps firefox
+      - run: pnpm test:e2e --project=firefox
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

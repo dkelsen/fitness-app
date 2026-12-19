@@ -52,6 +52,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes, new comments (`CODING_STANDARDS.md`)         |
 | DESIGN.md lint (`pnpm lint:design`)     | Each time the agent edits `DESIGN.md`; CI | Design tokens or components in `DESIGN.md` that break Google's DESIGN.md format, and unused tokens    |
 | Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI             | Server, database, auth and script bugs (Vitest)                                                       |
+| Design review asked                     | Each time the agent stops                 | A UI change (`.svelte` or `.css` in `src/`) that the `design-review` skill has not passed yet         |
 | Migrations (`pnpm test:migrations`)     | CI                                        | A schema change that no migration covers yet, or a migration that does not apply                      |
 | End-to-end tests (`pnpm test:e2e`)      | CI                                        | Broken pages, navigation, sign-in, offline use (Playwright, Chromium and Firefox, phone-sized screen) |
 | Mutation testing (`pnpm test:mutation`) | CI                                        | Unit tests that run code but don't really check it (see below)                                        |
@@ -60,7 +61,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 
 "CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs.
 
-"Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working.
+"Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working. A second hook (`scripts/design-review-check.sh`) checks if the UI changed since the last design review that passed. If it did, the agent must run the `design-review` skill first. This hook blocks only once in a row, so the agent can still stop to ask you a question.
 
 Nothing deploys to production unless every CI check passes. A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.
 
@@ -69,7 +70,7 @@ Nothing deploys to production unless every CI check passes. A staging deploy doe
 The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
 
 - **The human merges.** The agent can't run `gh pr merge` or push to `main`.
-- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. When it asks, look at the diff closely.
+- **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts (with `scripts/design-review-check.sh`) and `.claude/settings.json`. When it asks, look at the diff closely.
 - **The human makes the migrations.** The agent must ask before it edits `drizzle/` or runs Drizzle Kit. While a PR is in progress, the tests build their database straight from `src/lib/server/db/schema.ts`, and only `pnpm test:migrations` fails. After you approve the schema, you make the migration as the last commit of the PR (`drizzle/README.md`).
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Decisions and agent instructions need your OK.** Before the agent commits `GLOSSARY.md`, an ADR, `AGENTS.md`, `CLAUDE.md`, a skill or `.claude/settings.json`, Claude Code asks you (`scripts/agent-commit-guard.sh`). This exists because agents took "move it to the PR" as approval and committed text that you had never seen. Approve only text you have seen.

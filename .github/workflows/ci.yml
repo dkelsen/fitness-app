@@ -125,6 +125,58 @@ jobs:
             test-results
           retention-days: 7
 
+  mutation:
+    name: Mutation testing (changed files)
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          files="$(scripts/ci-mutate-files.sh "origin/$BASE_REF...HEAD")"
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+          if [[ -z $files ]]; then
+            echo "No changed file to mutate. Skipping Stryker."
+          else
+            echo "Files to mutate: $files"
+          fi
+      - if: steps.files.outputs.list != ''
+        uses: pnpm/action-setup@v6
+      - if: steps.files.outputs.list != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: steps.files.outputs.list != ''
+        run: pnpm install --frozen-lockfile
+      - if: steps.files.outputs.list != ''
+        env:
+          FILES: ${{ steps.files.outputs.list }}
+        run: pnpm exec stryker run --mutate "$FILES" --force --reporters clear-text,progress,html,json
+      - if: always() && hashFiles('reports/mutation/mutation.json') != ''
+        run: |
+          {
+            echo "### Surviving mutants"
+            echo
+            echo "| Where | Mutator | Status |"
+            echo "| --- | --- | --- |"
+            jq -r '.files | to_entries[] | .key as $f | .value.mutants[]
+              | select(.status == "Survived" or .status == "NoCoverage")
+              | "| `\($f):\(.location.start.line)` | \(.mutatorName) | \(.status) |"' \
+              reports/mutation/mutation.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && hashFiles('reports/mutation/**') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation
+          retention-days: 7
+
   deploy:
     name: Deploy to Dokploy
     needs: [changes, checks, e2e]

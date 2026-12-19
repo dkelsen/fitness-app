@@ -30,7 +30,7 @@ Write each test at the **lowest level that sees the result**. Each level tests o
 | `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                        |
 | `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                  | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore |
 | `@component` | Vitest browser mode with `vitest-browser-svelte`         | Logic in a Svelte component: sheet states, error text, what a button does             |
-| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one Journey per Feature    |
+| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one E2E test per spec      |
 
 Choose the level:
 

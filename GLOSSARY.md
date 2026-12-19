@@ -107,9 +107,3 @@ _Avoid_: Session, login, log in
 
 **Sync Engine**:
 The code that stores records on a **Device**, logs every change to a record, sends and receives those changes through the server, and resolves conflicts when two **Devices** change the same record.
-
-## Testing
-
-**Journey**:
-One Playwright test that follows the **Owner** through the feature of one spec in a real browser, to prove the parts are wired together. Each spec has one.
-_Avoid_: User flow, E2E test, critical user journey

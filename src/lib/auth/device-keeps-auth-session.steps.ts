@@ -45,9 +45,11 @@ async function startDevice(world: World) {
 }
 
 After((world: World) => {
-	if (!world.device) return;
-	vi.unstubAllGlobals();
-	vi.unstubAllEnvs();
+	if (world.device) {
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+	}
+	return Promise.resolve();
 });
 
 Given('the Owner signed in on this Device as {string}', async (world: World, email: string) => {

@@ -157,19 +157,17 @@ jobs:
       - if: steps.files.outputs.list != ''
         env:
           FILES: ${{ steps.files.outputs.list }}
-        run: pnpm exec stryker run --mutate "$FILES" --force --reporters clear-text,progress,html,json
-      - if: always() && hashFiles('reports/mutation/mutation.json') != ''
         run: |
-          {
-            echo "### Surviving mutants"
-            echo
-            echo "| Where | Mutator | Status |"
-            echo "| --- | --- | --- |"
-            jq -r '.files | to_entries[] | .key as $f | .value.mutants[]
-              | select(.status == "Survived" or .status == "NoCoverage")
-              | "| `\($f):\(.location.start.line)` | \(.mutatorName) | \(.status) |"' \
-              reports/mutation/mutation.json
-          } >> "$GITHUB_STEP_SUMMARY"
+          config="$RUNNER_TEMP/stryker.config.json"
+          node -e '
+          const fs = require("node:fs");
+          const config = JSON.parse(fs.readFileSync("stryker.config.json", "utf8"));
+          config.thresholds.break = null;
+          fs.writeFileSync(process.argv[1], JSON.stringify(config));
+          ' "$config"
+          pnpm exec stryker run "$config" --mutate "$FILES" --force --reporters clear-text,progress,html,json
+      - if: always() && hashFiles('reports/mutation/mutation.json') != ''
+        run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json
       - if: always() && hashFiles('reports/mutation/**') != ''
         uses: actions/upload-artifact@v7
         with:

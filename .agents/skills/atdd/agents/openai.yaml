@@ -1,0 +1,3 @@
+interface:
+  display_name: "ATDD"
+  short_description: "Business rules as failing scenarios first"

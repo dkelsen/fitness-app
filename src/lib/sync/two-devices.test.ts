@@ -112,6 +112,25 @@ describe('two Devices and one server', () => {
 		]);
 	});
 
+	it('sends changes made in the same millisecond in the order they were written', async () => {
+		const sent = recording(world.ownerFetch);
+		const phone = await world.device({ fetch: sent.fetch });
+		const ids = Array.from({ length: 10 }, () => newId());
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			for (const id of ids) await phone.write('note', id, { text: 'Squat 3x5' });
+		} finally {
+			vi.useRealTimers();
+		}
+
+		await phone.sync();
+
+		const changes = sent.exchanges[0].request.changes;
+		const millisecondsOfIds = new Set(changes.map((change) => change.changeId.slice(0, 13)));
+		expect(millisecondsOfIds.size).toBe(1);
+		expect(changes.map((change) => change.recordId)).toEqual(ids);
+	});
+
 	it('sends nothing again and changes nothing when syncing again', async () => {
 		const sent = recording(world.ownerFetch);
 		const phone = await world.device({ fetch: sent.fetch });

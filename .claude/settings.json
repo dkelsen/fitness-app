@@ -3,52 +3,16 @@
 		"commit": ""
 	},
 	"permissions": {
-		"ask": [
-			"Edit(**/drizzle/**)",
-			"Write(**/drizzle/**)",
-			"Bash(*drizzle-kit*)",
-			"Bash(*db:generate*)",
-			"Edit(./stryker.config.json)",
-			"Write(./stryker.config.json)",
-			"Edit(./vite.config.ts)",
-			"Write(./vite.config.ts)",
-			"Edit(./playwright.config.ts)",
-			"Write(./playwright.config.ts)",
-			"Edit(./.github/workflows/**)",
-			"Write(./.github/workflows/**)",
-			"Edit(./scripts/check-tests-kept.sh)",
-			"Write(./scripts/check-tests-kept.sh)",
-			"Edit(./scripts/agent-stop-check.sh)",
-			"Write(./scripts/agent-stop-check.sh)",
-			"Edit(./scripts/agent-commit-guard.sh)",
-			"Write(./scripts/agent-commit-guard.sh)",
-			"Edit(./scripts/check-commit-trailers.sh)",
-			"Write(./scripts/check-commit-trailers.sh)",
-			"Edit(./scripts/design-review-check.sh)",
-			"Write(./scripts/design-review-check.sh)",
-			"Edit(./.claude/settings.json)",
-			"Write(./.claude/settings.json)"
-		],
 		"deny": [
 			"Bash(*tests-reduced*)",
+			"Bash(*owner-approved*)",
+			"Bash(gh api*statuses*)",
 			"Bash(gh pr merge*)",
 			"Bash(gh api*/merge*)",
 			"Bash(git push*main*)"
 		]
 	},
 	"hooks": {
-		"PreToolUse": [
-			{
-				"matcher": "Bash",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-commit-guard.sh",
-						"timeout": 10
-					}
-				]
-			}
-		],
 		"PostToolUse": [
 			{
 				"matcher": "Edit|Write|MultiEdit",

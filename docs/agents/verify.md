@@ -11,7 +11,7 @@ Read `README.md`, "How we know it works", for the checks and what they cover.
 ## Write tests
 
 - Test sync through `src/lib/testing/sync-world.ts`: real Devices, the real server and PGlite in one process. Do not mock them.
-- Each level tests one thing. An end-to-end test checks only that the real app wires up what the unit tests cover.
+- Choose the test level, and when to write an end-to-end test, with the test-level guide in the `tdd` skill.
 - Tests that share a sync world or the end-to-end database use their own ids and names, and never count every record. A test that resets the log or counts its pages makes its own world.
 - Order in a test never depends on chance, such as the random order of ids made in the same millisecond.
 - Don't use `vi.useFakeTimers()` for timers: PGlite and fake-indexeddb need the real ones. Pass timers from `src/lib/testing/fake-timers.ts` as an option. To fake only the date, use `vi.useFakeTimers({ toFake: ['Date'] })`.

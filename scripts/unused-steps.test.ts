@@ -80,18 +80,27 @@ describe('unusedSteps', () => {
 });
 
 describe('the step definitions in src', () => {
-	it('all match a step in a feature file', () => {
-		const root = resolve(import.meta.dirname, '..');
-		const read = (pattern: string) =>
-			globSync(pattern, { cwd: root }).map((path) => ({
-				path,
-				text: readFileSync(resolve(root, path), 'utf8')
-			}));
+	const root = resolve(import.meta.dirname, '..');
+	const read = (pattern: string, exclude?: string) =>
+		globSync(pattern, { cwd: root, exclude: exclude ? [exclude] : [] }).map((path) => ({
+			path,
+			text: readFileSync(resolve(root, path), 'utf8')
+		}));
 
+	it('in the features project all match a step in a feature file of that project', () => {
 		expect(
 			unusedSteps(
-				read('src/**/*.steps.ts'),
-				read('src/**/*.feature').map(({ text }) => text)
+				read('src/**/*.steps.ts', 'src/**/*.component.steps.ts'),
+				read('src/**/*.feature', 'src/**/*.component.feature').map(({ text }) => text)
+			)
+		).toEqual([]);
+	});
+
+	it('in the component project all match a step in a component feature file', () => {
+		expect(
+			unusedSteps(
+				read('src/**/*.component.steps.ts'),
+				read('src/**/*.component.feature').map(({ text }) => text)
 			)
 		).toEqual([]);
 	});

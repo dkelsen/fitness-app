@@ -98,7 +98,7 @@ describe('ci-mutate-files.sh', () => {
 	});
 
 	it('reads the files to mutate from stryker.config.json', async () => {
-		const parsed = JSON.parse(await readFile(config, 'utf8'));
+		const parsed = JSON.parse(await readFile(config, 'utf8')) as { mutate: string[] };
 		parsed.mutate = ['src/lib/server/**/*.ts', '!src/lib/server/skip.ts'];
 		await writeFile(join(dir, 'stryker.config.json'), JSON.stringify(parsed));
 		await commit('src/lib/server/auth.ts', 'src/lib/server/skip.ts', 'src/lib/sync/merge.ts');

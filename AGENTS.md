@@ -29,6 +29,10 @@ These rules apply to every session: the main session and subagents. Every tool r
 
 Before you change code or tests, read `docs/agents/verify.md`.
 
+## Push
+
+Push each commit to its feature branch as soon as you make it. The human approves this in advance, so don't ask. Never push to `main`: `.claude/settings.json` blocks it.
+
 ## Agent skills
 
 ### Issue tracker

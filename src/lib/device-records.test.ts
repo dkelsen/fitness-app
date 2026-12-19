@@ -1,6 +1,3 @@
-// The app's record types after the Sync check page went away (#53). Staging Devices hold
-// note changes in their log, and the server's log has them too: such a Device still opens
-// with this app version, and syncs, with notes kept as a record type it does not know.
 import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from './testing/sync-world.js';
@@ -8,7 +5,6 @@ import { recordTypes, schemaVersion } from './device-records.js';
 import type { Store } from './sync/store.js';
 import { newId } from './sync/uuid.js';
 
-// The app version before #53: the Sync check note and Exercises, schema version 3.
 const oldApp = {
 	recordTypes: [
 		{ name: 'note', fields: ['text'] },
@@ -41,7 +37,6 @@ describe('a Device whose log holds old note changes', () => {
 		await laptop.write('exercise', newId(), { name: `${prefix} Squat`, primaryMuscle: 'quads' });
 		await laptop.sync();
 		await phone.sync();
-		// Written offline: still waiting to be sent when the phone updates.
 		await phone.write('note', newId(), { text: 'waiting note' });
 
 		const updatedPhone = await world.update(phone, thisApp);
@@ -66,5 +61,21 @@ describe('a Device whose log holds old note changes', () => {
 				`${prefix} Squat`
 			]);
 		}
+	});
+});
+
+describe('the schema version', () => {
+	it('goes up with every change to the record types: raise schemaVersion, then update this list', () => {
+		const shape = recordTypes.map(({ name, fields }) => ({ name, fields }));
+
+		expect({ schemaVersion, recordTypes: shape }).toEqual({
+			schemaVersion: 4,
+			recordTypes: [
+				{
+					name: 'exercise',
+					fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived']
+				}
+			]
+		});
 	});
 });

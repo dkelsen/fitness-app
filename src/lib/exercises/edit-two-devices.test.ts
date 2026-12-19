@@ -1,5 +1,3 @@
-// Edits to one Exercise made offline on two Devices, through the Exercise module, with one
-// server between them.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
 import {
@@ -22,10 +20,6 @@ afterAll(async () => {
 const PHONE_TIME = 1_900_000_000_000;
 const LAPTOP_TIME = PHONE_TIME + 5_000;
 
-/**
- * A phone and a laptop that both have one new Exercise. Their wall clocks are fixed, the
- * laptop's 5 s ahead, so the laptop's change is the later one.
- */
 async function phoneAndLaptop(start: ExerciseDraft) {
 	const phoneStore = await world.device({ now: () => PHONE_TIME });
 	const laptopStore = await world.device({ now: () => LAPTOP_TIME });
@@ -39,7 +33,6 @@ async function phoneAndLaptop(start: ExerciseDraft) {
 		phone,
 		laptop,
 		id: added.id,
-		/** Both come back online: the phone syncs first, then the laptop, then the phone. */
 		reconnect: async () => {
 			await phoneStore.sync();
 			await laptopStore.sync();
@@ -51,7 +44,6 @@ async function phoneAndLaptop(start: ExerciseDraft) {
 const both = (devices: ExerciseLibrary[], id: string) =>
 	Promise.all(devices.map((device) => device.find(id)));
 
-// Each test adds its own name, since the server's log is shared by the whole file.
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`;
 
 describe('editing one Exercise offline on two Devices', () => {

@@ -1,11 +1,9 @@
-// Two Devices and one server: merge results that need more than one Device to see.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
 import { keyBetween } from './sort-key.js';
 import type { Store } from './store.js';
 import { newId } from './uuid.js';
 
-// A list stored as child records: each item has its parent's id and a sort key.
 const item = { name: 'item', fields: ['parent', 'position', 'text'] };
 
 let world: SyncWorld;
@@ -24,7 +22,6 @@ interface Item {
 	text: string;
 }
 
-/** The texts of the list `parent` on `device`, in list order: by sort key, then by id. */
 async function listOn(device: Store, parent: string): Promise<string[]> {
 	const items = (await device.read('item')).filter(
 		(record) => record.parent === parent
@@ -50,7 +47,6 @@ describe('two Devices merge', () => {
 		await phone.sync();
 		await laptop.sync();
 
-		// Offline: the phone adds D between A and B, and E at the end.
 		await phone.write('item', newId(), {
 			parent: list,
 			position: keyBetween(keyA, keyB),
@@ -61,7 +57,6 @@ describe('two Devices merge', () => {
 			position: keyBetween(keyC, undefined),
 			text: 'E'
 		});
-		// Offline: the laptop moves C to the start, and adds F between C and A.
 		const movedC = keyBetween(undefined, keyA);
 		await laptop.write('item', c, { position: movedC });
 		await laptop.write('item', newId(), {
@@ -121,7 +116,6 @@ describe('two Devices merge', () => {
 		await phone.sync();
 		await laptop.sync();
 
-		// Offline: the phone deletes the item, and a minute later the laptop edits its text.
 		await phone.remove('item', id);
 		await laptop.write('item', id, { text: 'Bench Press' });
 		await laptop.sync();

@@ -1,16 +1,10 @@
-// Tests only. Timers that move only when the test says so, for code that takes its timers
-// as an option (the sync triggers). Unlike Vitest's fake timers, they leave the global
-// timers alone, which fake-indexeddb and PGlite need.
 import type { Timers } from '../sync/auto-sync.js';
 
 export interface FakeTimers extends Timers {
-	/** Moves time forward by `ms`, running each timer that falls due, in order. */
 	advance(ms: number): Promise<void>;
-	/** How many timers are waiting. */
 	readonly pending: number;
 }
 
-/** Lets the promises a timer started settle, as a real event loop would between timers. */
 export const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export function fakeTimers(): FakeTimers {

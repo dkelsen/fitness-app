@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { VERSION_BUILDS } from './global-setup.js';
 import { freePort, serve } from './serve.js';
 import { waitForServiceWorker } from './service-worker.js';
@@ -16,7 +17,7 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 	await page.goto('/');
 	await waitForServiceWorker(page);
 
-	await context.setOffline(true);
+	await goOffline(context);
 	await page.reload();
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
@@ -24,7 +25,6 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 		expect.arrayContaining(['Space Grotesk', 'JetBrains Mono'])
 	);
 
-	// A page never visited before opens too.
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
@@ -33,8 +33,6 @@ test('a page two levels deep opens from the service worker shell', async ({ page
 	await page.goto('/');
 	await waitForServiceWorker(page);
 
-	// The shell is the one served at /, so its links to the app's files must not be
-	// relative to the page.
 	await page.goto('/programs/test-deep');
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
@@ -71,7 +69,6 @@ test('FitAlly links a valid web app manifest with its icons', async ({ page, req
 	}
 	expect(icons.some((i) => purposes(i).includes('maskable'))).toBe(true);
 
-	// Each icon is a real PNG of the size the manifest claims.
 	for (const icon of icons) {
 		const url = new URL(icon.src, manifestUrl).href;
 		const iconResponse = await request.get(url);
@@ -88,7 +85,6 @@ test('FitAlly links a valid web app manifest with its icons', async ({ page, req
 });
 
 test('a new build takes over on the next launch, without a prompt', async ({ context }) => {
-	// Both builds run on the same origin, one after the other, like a deploy.
 	const port = await freePort();
 	const app = `http://localhost:${port}/`;
 	const runningVersion = (page: Page) => page.locator('meta[name="version"]');
@@ -103,23 +99,16 @@ test('a new build takes over on the next launch, without a prompt', async ({ con
 		await stop();
 		stop = await serve(VERSION_BUILDS.next, port);
 
-		// The browser checks for a new version on each navigation. It downloads in the
-		// background and waits, so the open app keeps the old version, even across a reload.
 		await page.reload();
 		await page.waitForFunction(async () => {
 			const registration = await navigator.serviceWorker.ready;
 			return registration.waiting?.state === 'installed';
 		});
-		// Give a version that wrongly takes over at once (skipWaiting) the time to do so.
-		// Chromium can take over a second for that.
 		await page.waitForTimeout(2000);
 		await page.reload();
 		await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 		await expect(runningVersion(page)).toHaveAttribute('content', 'e2e-previous');
 
-		// Close the app and launch it again: the new version runs. The browser lets the new
-		// version take over a moment after the last window closes, not at once, so a launch
-		// right after the close can still get the old one. Launch until the new one shows.
 		await page.close();
 		await expect
 			.poll(async () => {

@@ -1,5 +1,3 @@
-// Starting records (ADR 0001): records that come with the app, with fixed ids, and are never
-// written to the log. Each field acts as if a change with the lowest possible clock set it.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import fc from 'fast-check';
 import { get } from 'svelte/store';
@@ -31,7 +29,6 @@ afterAll(async () => {
 	await world?.close();
 });
 
-/** The lift with `id` as the Device shows it, or undefined. */
 async function liftOn(device: Store, id: string) {
 	return (await device.read('lift')).find((record) => record.id === id);
 }
@@ -106,7 +103,6 @@ describe('starting records', () => {
 		);
 		await fc.assert(
 			fc.asyncProperty(fc.array(step, { maxLength: 6 }), async (steps) => {
-				// A fresh log for each run, so the starting records are the same as on a new Device.
 				await world.resetLog();
 				let time = 0;
 				const now = () => time;
@@ -127,7 +123,6 @@ describe('starting records', () => {
 				for (const device of [...devices, ...devices]) await device.sync();
 				const [first, second] = await Promise.all(devices.map((d) => d.read('lift')));
 				expect(second).toEqual(first);
-				// Any real change beats the starting value. A field no change set keeps it.
 				const bench = first.find((record) => record.id === BENCH);
 				const renamed = steps.some((s) => s.kind === 'write' && s.id === BENCH);
 				expect(bench?.name).toEqual(
@@ -174,14 +169,12 @@ describe('engine properties of starting records, undelete and the clocks rules g
 		fc.record({ kind: fc.constant('rebuild' as const) })
 	);
 
-	/** A Device whose safety rule keeps the `clockOf` of its last read. */
 	async function device(indexedDB: IDBFactory, appVersion: string) {
 		const seen: { clockOf?: ClockOf } = {};
 		const store = await openStore({
 			indexedDB,
 			IDBKeyRange,
 			recordTypes: [lift],
-			// Every write has the earliest wall clock: the counter and device id still beat a starting value.
 			now: () => 0,
 			fetch: () => Promise.reject(new Error('offline')),
 			appVersion,
@@ -201,11 +194,9 @@ describe('engine properties of starting records, undelete and the clocks rules g
 				const indexedDB = new IDBFactory();
 				let version = 0;
 				let { store, seen } = await device(indexedDB, 'v0');
-				// What the Device should show, worked out from the steps alone.
 				const fields = new Map<string, Record<string, unknown>>(
 					lift.starting!.map((record) => [record.id, { ...record.fields }])
 				);
-				// For each record and field, the step that last wrote it.
 				const lastWrite = new Map<string, number>();
 				for (const [i, s] of steps.entries()) {
 					if (s.kind === 'rebuild') {
@@ -224,13 +215,10 @@ describe('engine properties of starting records, undelete and the clocks rules g
 
 				const expected = [...fields]
 					.filter(([, values]) => values.deleted !== true)
-					// An undeleted record shows its `deleted = false`.
 					.map(([id, values]) => ({ id, ...values }))
 					.sort((a, b) => a.id.localeCompare(b.id));
 				expect(await store.read('lift')).toEqual(expected);
 
-				// The clocks the rule gets: the starting clock for a starting value, none for a
-				// field nothing set, and for written fields, later clocks for later writes.
 				const clockOf = seen.clockOf!;
 				const written: [number, string][] = [];
 				for (const id of IDS) {

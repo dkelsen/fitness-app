@@ -1,4 +1,3 @@
-// Safety rules: they change what a read shows, never the stored records or the log (ADR 0001).
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { SyncRequest, SyncResponse } from './protocol.js';
@@ -7,8 +6,6 @@ import { newId } from './uuid.js';
 
 const note: RecordType = { name: 'note', fields: ['text'] };
 
-// A test rule like the "(2)" rule of later slices: a second note with the same text shows "(2)".
-// It changes the records it gets in place, to check that this can't reach the stored data.
 const numberDuplicates: SafetyRule = (records) => {
 	const seen = new Map<unknown, number>();
 	for (const record of records) {
@@ -56,8 +53,6 @@ describe('a safety rule', () => {
 		]);
 
 		await store.sync();
-		// The outbox goes in change id order, which is random for two writes in the same ms.
-		// So the sent changes are compared in record id order: `first` sorts before `second`.
 		const sentChanges = sent[0].changes.map(({ recordId, field, value }) => ({
 			recordId,
 			field,
@@ -84,7 +79,6 @@ describe('a safety rule and deleted records', () => {
 
 	it('gets the deleted records too, and what it keeps of them is shown', async () => {
 		const got: Shown[][] = [];
-		// A test rule like the Exercises' "deleted but used" rule: it keeps one deleted note.
 		const keepOne: SafetyRule = (records) => {
 			got.push(structuredClone(records));
 			return records.map((record) =>
@@ -127,7 +121,6 @@ describe('a safety rule and clocks', () => {
 
 	it('can read the clock of each field, and pages still get plain values', async () => {
 		const seen: Record<string, string | undefined>[] = [];
-		// A test rule like the "(2)" rule: it notes the clock of each field it is asked about.
 		const noteClocks: SafetyRule = (records, clockOf) => {
 			for (const record of records) {
 				seen.push({

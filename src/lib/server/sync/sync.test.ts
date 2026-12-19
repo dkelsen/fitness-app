@@ -1,4 +1,3 @@
-// POST /api/sync on PGlite, with a real Better Auth sign-in through the fake Google.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -10,7 +9,7 @@ import { createAuth, type Auth } from '../auth/auth.js';
 import { redirectGoogleApis } from '../auth/google.js';
 import { createTestDb, type TestDb } from '../db/pglite.js';
 import { RESTORE_NUMBER_SQL } from '../../testing/restore-number.js';
-import { createSyncHandler } from './sync.js';
+import { appendInSeqOrder, createSyncHandler } from './sync.js';
 
 const ORIGIN = 'http://localhost';
 const OWNER_EMAIL = 'owner@example.com';
@@ -68,7 +67,6 @@ function createSyncHandlerFor(allowedEmail: string) {
 }
 
 let counter = 0;
-/** A new change with unique ids. Ids are UUIDs, made unique by a counter. */
 function change(deviceId: string, field: string, value: unknown): Change {
 	counter += 1;
 	const n = counter.toString(16).padStart(12, '0');
@@ -89,7 +87,6 @@ async function syncOk(body: SyncRequest, cookie?: string): Promise<SyncResponse>
 	return (await response.json()) as SyncResponse;
 }
 
-/** Every change after `since`, page by page, and the `nextSeq` at the end of the log. */
 async function pullAll(since = 0): Promise<{ changes: LoggedChange[]; nextSeq: number }> {
 	const changes: LoggedChange[] = [];
 	for (;;) {
@@ -120,7 +117,6 @@ describe('POST /api/sync', () => {
 		await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: fromLaptop });
 		const laptop = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
 
-		// The phone's own changes come back to it too.
 		expect(phoneAnswer.changes.map(withoutSeq)).toEqual(fromPhone);
 		expect(laptop.changes.map(withoutSeq)).toEqual([...fromPhone, ...fromLaptop]);
 		const seqs = laptop.changes.map((c) => c.seq);
@@ -139,13 +135,36 @@ describe('POST /api/sync', () => {
 		const second = change(PHONE, 'deleted', true);
 
 		await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [first] });
-		// The answer was lost, so the phone sends both again, then the first once more.
 		await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [first, second] });
 		await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [first] });
 		await syncOk({ deviceId: PHONE, since: start.nextSeq, changes: [second, second] });
 		const pulled = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
 
 		expect(pulled.changes.map((c) => c.changeId)).toEqual([first.changeId, second.changeId]);
+	});
+
+	it('gives changes from two Devices that push at the same time one seq each, in order, with no gap', async () => {
+		const start = await pullAll();
+		const fromPhone = Array.from({ length: 20 }, (_, i) => change(PHONE, `p${i}`, i));
+		const fromLaptop = Array.from({ length: 20 }, (_, i) => change(LAPTOP, `l${i}`, i));
+
+		await Promise.all([
+			appendInSeqOrder(testDb.db, fromPhone),
+			appendInSeqOrder(testDb.db, fromLaptop)
+		]);
+		const pulled = await pullAll(start.nextSeq);
+
+		const seqs = pulled.changes.map((c) => c.seq);
+		const first = seqs[0];
+		expect(seqs).toEqual(seqs.map((_, i) => first + i));
+		expect(new Set(pulled.changes.map((c) => c.changeId)).size).toBe(40);
+		for (const batch of [fromPhone, fromLaptop]) {
+			const ids = batch.map((c) => c.changeId);
+			const stored = pulled.changes.filter((c) => ids.includes(c.changeId));
+			expect(stored.map(withoutSeq)).toEqual(batch);
+			const batchSeqs = stored.map((c) => c.seq);
+			expect(batchSeqs).toEqual(batchSeqs.map((_, i) => batchSeqs[0] + i));
+		}
 	});
 
 	it('carries the restore number in every sync response, and the restore script raises it', async () => {
@@ -158,7 +177,6 @@ describe('POST /api/sync', () => {
 		expect(first.restoreNumber).toBe(0);
 		expect(withChanges.restoreNumber).toBe(0);
 
-		// The SQL that scripts/restore.sh runs after pg_restore.
 		await testDb.client.query(RESTORE_NUMBER_SQL);
 
 		const after = await syncOk({ deviceId: PHONE, since: withChanges.nextSeq, changes: [] });
@@ -174,7 +192,6 @@ describe('POST /api/sync', () => {
 		const after = await syncOk({ deviceId: PHONE, since: first.nextSeq, changes: [] });
 
 		expect([first.restoreNumber, again.restoreNumber]).toEqual([0, 0]);
-		// The script's UPDATE found the row the sync made.
 		expect(raised.rows).toEqual([{ restore_number: 1 }]);
 		expect(after.restoreNumber).toBe(1);
 	});
@@ -196,7 +213,6 @@ describe('POST /api/sync', () => {
 			since: first.nextSeq,
 			changes: [change(PHONE, 'text', 'change log ID')]
 		});
-		// A restart: a new handler on the same database.
 		const restarted = await createSyncHandler({ db: testDb.db, auth, allowedEmail: OWNER_EMAIL })(
 			new Request(`${ORIGIN}/api/sync`, {
 				method: 'POST',
@@ -220,7 +236,6 @@ describe('POST /api/sync', () => {
 
 	it('gives a database that has no sync meta row yet a new change log ID, then keeps it', async () => {
 		const before = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
-		// Like a staging reset: the database starts empty, and its log gets a new identity.
 		await testDb.client.query('delete from sync_meta');
 
 		const first = await syncOk({ deviceId: PHONE, since: 0, changes: [] });
@@ -284,7 +299,6 @@ describe('POST /api/sync', () => {
 		expect(first.nextSeq).toBe(first.changes[999].seq);
 		expect(second.more).toBe(false);
 		expect([...first.changes, ...second.changes].map(withoutSeq)).toEqual(sent);
-		// Exactly 1000 left: one full page, and nothing more.
 		const lastFull = await syncOk({ deviceId: LAPTOP, since: first.changes[0].seq, changes: [] });
 		expect(lastFull.changes).toHaveLength(1000);
 		expect(lastFull.more).toBe(false);
@@ -292,7 +306,6 @@ describe('POST /api/sync', () => {
 });
 
 describe('POST /api/sync access', () => {
-	/** Whether `changes` reached the log, seen by the signed-in Owner. */
 	async function stored(changes: Change[]) {
 		const all = await pullAll();
 		const ids = new Set(all.changes.map((c) => c.changeId));
@@ -347,7 +360,6 @@ describe('POST /api/sync access', () => {
 });
 
 describe('POST /api/sync shape check', () => {
-	/** Whether any of `changes` reached the log, seen by the signed-in Owner. */
 	async function anyStored(changes: Change[]) {
 		const all = await pullAll();
 		const ids = new Set(all.changes.map((c) => c.changeId));
@@ -375,7 +387,6 @@ describe('POST /api/sync shape check', () => {
 		['a missing clock', (c) => ({ ...c, clock: undefined })],
 		['a value over 64 KB', (c) => ({ ...c, value: 'x'.repeat(64 * 1024 - 1) })],
 		['a value over 64 KB in UTF-8', (c) => ({ ...c, value: 'é'.repeat(32 * 1024) })],
-		// Postgres refuses these in text and jsonb: without the check, the insert fails (500).
 		['a value with a NUL character', (c) => ({ ...c, value: 'Bench\u00005x5' })],
 		['a value with a lone surrogate', (c) => ({ ...c, value: 'Bench \ud83d' })],
 		['a NUL character deep in a value', (c) => ({ ...c, value: { sets: [{ note: 'a\u0000' }] } })],
@@ -403,7 +414,6 @@ describe('POST /api/sync shape check', () => {
 	);
 
 	it('accepts names of 64 characters and a value of 64 KB', async () => {
-		// The value is 64 KB as JSON, with its two quotes.
 		const longest = {
 			...change(PHONE, 'f'.repeat(64), 'x'.repeat(64 * 1024 - 2)),
 			recordType: 'r'.repeat(64)
@@ -434,7 +444,6 @@ describe('POST /api/sync shape check', () => {
 	});
 
 	it('refuses the whole batch with 400 and stores nothing for a value nested 20000 deep', async () => {
-		// Built as text: the value is too deep for JSON.stringify, on a Device too.
 		const good = change(PHONE, 'text', 'good');
 		const bad = change(PHONE, 'text', null);
 		const deep = '['.repeat(20_000) + ']'.repeat(20_000);

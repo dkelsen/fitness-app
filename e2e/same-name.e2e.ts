@@ -1,7 +1,5 @@
-// The same Exercise name added on two Devices (two browser contexts), one of them offline:
-// both are kept, and the later one shows as "Name (2)". All tests share one database, and
-// the other browser runs at the same time, so each test uses names that only it writes.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 import { addFromSearch, searchBar, searchFor, searchView } from './search.js';
@@ -10,7 +8,6 @@ const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit Exercis
 const title = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
 
-/** The next sync of `page` that the server accepts and that sends `text`. */
 const syncSending = (page: Page, text: string) =>
 	page.waitForResponse(
 		(response) =>
@@ -19,7 +16,6 @@ const syncSending = (page: Page, text: string) =>
 			!!response.request().postData()?.includes(text)
 	);
 
-/** Adds the Exercise `name` from search on the open Exercises page, and lands on its page. */
 async function addFromField(page: Page, name: string) {
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();
@@ -49,11 +45,8 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 			await expect(searchBar(page)).toBeVisible();
 		}
 
-		// B goes offline. (Firefox: routes bypass the service worker.)
-		await contexts[1].unrouteAll();
-		await contexts[1].setOffline(true);
+		await goOffline(contexts[1]);
 
-		// A adds the name and sends it. Then B, offline, adds the same name: B's is later.
 		const sentByA = syncSending(a, name);
 		await addFromField(a, name);
 		const aUrl = a.url();
@@ -61,13 +54,11 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 		await addFromField(b, name);
 		const bUrl = b.url();
 
-		// B comes back: it sends its Exercise and gets A's. A gets B's on its next launch.
 		const sentByB = syncSending(b, name);
 		await contexts[1].setOffline(false);
 		await b.evaluate(() => window.dispatchEvent(new Event('online')));
 		await sentByB;
 
-		// Both are kept. B's, the later one, shows "(2)" on both Devices; A's shows plain.
 		for (const page of [a, b]) {
 			await page.goto(bUrl);
 			await expect(title(page, `${name} (2)`)).toBeVisible();
@@ -75,14 +66,11 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 			await expect(title(page, name)).toBeVisible();
 		}
 
-		// "(2)" is only shown, never saved: the shown name is taken, so search offers no "Add “…”".
 		await a.goto('/exercises');
 		await searchFor(a, `${name} (2)`);
 		await expect(searchView(a).getByRole('link', { name: `${name} (2)` })).toBeVisible();
 		await expect(addFromSearch(a)).toHaveCount(0);
 
-		// The edit dialog of the "(2)" one starts from the stored name, with the clash message,
-		// and blocks saving until the name is unique.
 		await a.goto(bUrl);
 		await a.getByRole('main').getByRole('button', { name: 'Edit' }).click();
 		const sheet = editSheet(a);
@@ -99,7 +87,6 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 		await expect(title(a, renamed)).toBeVisible();
 		await sentRename;
 
-		// The rename reaches B, and neither shows "(2)" any more.
 		await b.goto(bUrl);
 		await expect(title(b, renamed)).toBeVisible();
 		await b.goto(aUrl);

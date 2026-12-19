@@ -1,6 +1,3 @@
-// Clocks a Device pulls from the server. The server checks the shape of every clock it is
-// sent, but a Device must not trust that: a clock that is not well formed must never win a
-// field, and must never stop the Device's own changes from being well formed.
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
@@ -14,10 +11,6 @@ const note: RecordType = { name: 'note', fields: ['text'] };
 const OTHER_DEVICE = '0193b3a0-0000-7000-8000-000000000002';
 const NOW = 1_800_000_000_000;
 
-/**
- * A server that answers the first sync with `pulled` and later syncs with nothing, and
- * keeps every request it got.
- */
 function fakeServer(pulled: LoggedChange[]) {
 	const sent: SyncRequest[] = [];
 	const fetch = (_url: string, init?: RequestInit) => {
@@ -49,7 +42,6 @@ function pulledChange(recordId: string, value: unknown, clock: string): LoggedCh
 	};
 }
 
-// Each one sorts after every well-formed clock of today, or can't be read as a clock at all.
 const badClocks = [
 	['a wall time without its leading zeros', `1800000000000:0000:${OTHER_DEVICE}`],
 	['a counter in upper case', `001800000000000:FFFF:${OTHER_DEVICE}`],
@@ -57,7 +49,6 @@ const badClocks = [
 	['an empty clock', '']
 ];
 
-/** Timers that never fire: the test runs each sync itself. */
 const noTimers = {
 	setTimeout: () => undefined,
 	clearTimeout: () => {},
@@ -135,7 +126,6 @@ describe('a change pulled from the server whose clock is of another Device', () 
 
 		expect(get(device.syncState)).toBe('error');
 		expect(await device.read('note')).toEqual([]);
-		// The next sync asks again from the start: the answer was not taken.
 		await device.sync();
 		expect(server.sent.map((request) => request.since)).toEqual([0, 0]);
 		device.close();

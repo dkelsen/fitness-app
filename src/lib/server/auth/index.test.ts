@@ -1,6 +1,3 @@
-// A production build must talk to the real Google, whatever the environment says.
-// Only the end-to-end build (E2E_BUILD=1, see vite.config.ts) can use the fake Google.
-// These tests run as a production build: vitest sets no E2E_BUILD.
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
@@ -36,7 +33,6 @@ beforeAll(async () => {
 	google = await startFakeGoogle();
 	env.GOOGLE_FAKE_URL = google.url;
 	database.testDb = await createTestDb();
-	// The real Google is never reached from a test: it refuses the made-up code.
 	globalThis.fetch = (input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
 		if (/^https:\/\/[^/]*\.googleapis\.com\//.test(url)) {
@@ -60,7 +56,6 @@ it('a production build ignores GOOGLE_FAKE_URL and asks the real Google', async 
 		email: OWNER_EMAIL
 	});
 
-	// With the fake, this sign-in would get an auth session. The real Google refuses the code.
 	const authSessionCookie = response.headers
 		.getSetCookie()
 		.some((c) => c.includes('session_token=') && !c.includes('Max-Age=0'));

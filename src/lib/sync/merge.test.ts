@@ -1,4 +1,3 @@
-// `merge` on its own: a pure function from a state and changes to a new state.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatClock } from './clock.js';
@@ -86,8 +85,6 @@ describe('merge', () => {
 	});
 });
 
-// Changes over a few records and fields, so that changes often meet on the same field.
-// Each change has its own clock, as on real Devices: the device id and counter make it unique.
 const anyChanges = fc.uniqueArray(
 	fc.record({
 		recordType: fc.constantFrom('note', 'exercise'),
@@ -105,7 +102,6 @@ const anyChanges = fc.uniqueArray(
 	{ selector: (change) => change.clock, maxLength: 30 }
 );
 
-/** Changes, and the same changes in another order. */
 const changesTwoOrders = anyChanges.chain((changes) =>
 	fc.tuple(
 		fc.constant(changes),
@@ -150,7 +146,6 @@ describe('merge properties', () => {
 	});
 });
 
-/** The values of a state, without clocks, as pages would see them. */
 function values(state: State) {
 	return Object.fromEntries(
 		Object.entries(state).map(([type, records]) => [
@@ -165,12 +160,10 @@ function values(state: State) {
 	);
 }
 
-/** A change of the note, with its clock written out in full. */
 function logged(field: string, value: unknown, clock: string): FieldChange {
 	return { recordType: 'note', recordId: NOTE, field, value, clock };
 }
 
-// Logs in the order the server got the changes, and the note they give.
 const savedLogs: { name: string; log: FieldChange[]; shows: Record<string, unknown> }[] = [
 	{
 		name: 'the phone and the laptop changed the same note offline, and the laptop synced first',
@@ -217,11 +210,9 @@ describe('saved example logs', () => {
 	});
 });
 
-// Starting records (ADR 0001): each field acts as if a change with the lowest clock set it.
 const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
 const OTHER = '0193b3a0-0000-7000-9000-000000000002';
 
-/** Starting values for both records of both types, on every field the changes use. */
 function startingState(): State {
 	const fields = () =>
 		Object.fromEntries(

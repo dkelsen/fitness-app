@@ -1,5 +1,3 @@
-// The snackbar's rules: one message at a time, an action keeps it until the Owner acts,
-// and a message without an action closes by itself after 4 s.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	SHORT,

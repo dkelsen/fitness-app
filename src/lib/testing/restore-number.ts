@@ -1,5 +1,3 @@
-// Tests only. The SQL that scripts/restore.sh runs after pg_restore to raise the restore
-// number, read from the script, so the tests run the same SQL on PGlite.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

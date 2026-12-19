@@ -1,8 +1,6 @@
-// Asking the browser to keep the data (persistent storage), on first launch only.
 import { describe, expect, it } from 'vitest';
 import { keepData, type AskedBefore } from './keep-data.js';
 
-/** A browser's storage manager that keeps the data once `persist()` is granted. */
 function browserStorage({ grants }: { grants: boolean }) {
 	const storage = {
 		asks: 0,

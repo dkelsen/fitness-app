@@ -1,4 +1,3 @@
-// What Settings and the navigation bar dot show for a sync status.
 import { describe, expect, it } from 'vitest';
 import type { SyncStatus } from './auto-sync.js';
 import { alertLine, showsDot, syncedLine, syncedNote, waitingLine } from './status.js';

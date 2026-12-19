@@ -1,8 +1,3 @@
-<!--
-	Shown in the app's layout when a page is missing (404) or fails to load. Go to Home
-	follows the back rules, as picking Home in the menu does. A page that failed (not a 404)
-	also offers Try again, which loads it again.
--->
 <script lang="ts">
 	import { page } from '$app/state';
 	import Scaffold from '#lib/components/Scaffold.svelte';

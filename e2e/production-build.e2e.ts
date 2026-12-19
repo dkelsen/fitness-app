@@ -1,5 +1,3 @@
-// The test switches work only in the end-to-end build (E2E_BUILD=1). A production build
-// leaves them out, even when the environment turns them on.
 import { expect, test } from '@playwright/test';
 import { VERSION_BUILDS } from './global-setup.js';
 import { freePort, serve } from './serve.js';

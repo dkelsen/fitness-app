@@ -1,4 +1,3 @@
-<!-- The "Account & sync" rows while an account is signed in on this device. -->
 <script lang="ts">
 	import Pill from '#lib/components/settings/Pill.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
@@ -8,7 +7,6 @@
 
 	let { email, onsignout }: { email: string; onsignout: () => void } = $props();
 
-	// "Last synced 5 min ago" moves on by itself.
 	let now = $state(Date.now());
 	$effect(() => {
 		const tick = setInterval(() => (now = Date.now()), 30_000);

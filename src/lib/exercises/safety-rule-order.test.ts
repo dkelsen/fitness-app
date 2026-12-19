@@ -1,5 +1,3 @@
-// The Exercises' safety rule after a sync: the same changes, pulled in any order and in any
-// batches, give the same Exercises. A fake server hands each Device its batches.
 import fc from 'fast-check';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +14,6 @@ const IDS = [
 	'0193b3a0-0000-7000-9000-000000000003'
 ];
 
-// Changes of three Exercises, often to the same field in the same ms: names, Archive,
-// Delete and Restore (`deleted = false`).
 const fieldAndValue: fc.Arbitrary<[string, unknown]> = fc.oneof(
 	fc.tuple(fc.constant('name'), fc.constantFrom('Belt Squat', 'Hack Squat', 'Leg Press')),
 	fc.tuple(fc.constant('primaryMuscle'), fc.constant('quads')),
@@ -47,7 +43,6 @@ const anyChanges = fc
 		}))
 	);
 
-/** The changes, the same in another order, where to cut that order into batches, and references. */
 const scenario = anyChanges.chain((changes) =>
 	fc.tuple(
 		fc.constant(changes),
@@ -57,7 +52,6 @@ const scenario = anyChanges.chain((changes) =>
 	)
 );
 
-/** The Exercises a new Device shows after it pulls `batches`, one per request. */
 async function shownAfter(batches: LoggedChange[][], referred: readonly string[]) {
 	let round = 0;
 	const fetch = () => {
@@ -118,7 +112,6 @@ describe('the safety rule of Exercises', () => {
 					if (storedName !== undefined)
 						expect([`${storedName} (2)`, `${storedName} (3)`]).toContain(name);
 				}
-				// Each stored name shows plain on exactly one Exercise.
 				for (const stored of new Set(shown.map((e) => e.storedName ?? e.name))) {
 					expect(shown.filter((e) => e.name === stored)).toHaveLength(1);
 				}

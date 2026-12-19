@@ -1,15 +1,6 @@
-// The starter Exercises: they come with the app, with fixed ids, the same on every Device.
-// They are starting records (ADR 0001): never written to the log, and frozen once shipped.
-// Never change or reuse an id, and never remove an entry: Devices may already refer to it.
-//
-// Source: free-exercise-db, https://github.com/yuhonas/free-exercise-db (dist/exercises.json),
-// released into the public domain under the Unlicense. Only facts are taken from it: the
-// movements and the muscles they train. Names and Muscles are curated for FitAlly (#61, #62),
-// and a few Exercises it lacks are added by hand.
 import type { StartingRecord } from '#lib/sync/store.js';
 import type { MuscleKey } from './muscles.js';
 
-/** A starter Exercise logged as weight × reps. */
 function starter(
 	id: string,
 	name: string,
@@ -19,7 +10,6 @@ function starter(
 	return { id, fields: { name, primaryMuscle, secondaryMuscles, timed: false, archived: false } };
 }
 
-/** A starter Timed Exercise, logged as seconds held. */
 function timedStarter(
 	id: string,
 	name: string,
@@ -29,9 +19,7 @@ function timedStarter(
 	return { id, fields: { name, primaryMuscle, secondaryMuscles, timed: true, archived: false } };
 }
 
-/** Every starter Exercise, by the Muscle Group of its primary Muscle. Add new ones at the end. */
 export const STARTER_EXERCISES: StartingRecord[] = [
-	// Chest
 	starter('e51438cc-c0db-49d9-b39d-3b27d46a2225', 'Barbell Bench Press', 'chest', [
 		'front-delts',
 		'triceps'
@@ -127,7 +115,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 	]),
 	starter('72e359d2-67ca-4471-bf56-45cc8204bcd6', 'Chest Dip', 'chest', ['front-delts', 'triceps']),
 
-	// Back
 	starter('0d144f7b-e660-45a3-8710-e3d92004c21a', 'Pull-Up', 'lats', ['biceps', 'upper-back']),
 	starter('ac59c6bd-161f-4e62-a31a-2aeaf59eefc2', 'Chin-Up', 'lats', [
 		'biceps',
@@ -253,7 +240,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 		'hamstrings'
 	]),
 
-	// Shoulders
 	starter('6f2dcf12-3f23-40cb-b314-7092d7974ae3', 'Barbell Overhead Press', 'front-delts', [
 		'triceps',
 		'side-delts'
@@ -337,7 +323,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 		'traps'
 	]),
 
-	// Arms
 	starter('5d8c62ec-9bb3-40fa-88ae-b6fb103a1e3c', 'Barbell Curl', 'biceps', ['forearms']),
 	starter('75b837db-3273-49f7-9bea-14b956d8b2ba', 'Barbell Drag Curl', 'biceps', ['forearms']),
 	starter('8e7c01d9-4ad9-4895-98d8-93b616fc634f', 'Barbell Reverse Curl', 'biceps', ['forearms']),
@@ -442,7 +427,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 	starter('a330d98c-1037-4d69-b235-47cc6da59442', 'Wrist Roller', 'forearms', ['front-delts']),
 	timedStarter('d84befb8-6671-4f6c-920a-78ee0e830214', 'Plate Pinch', 'forearms', []),
 
-	// Legs
 	starter('4bcb3e5c-595f-45a0-9f9c-cb583c6ec53f', 'Barbell Squat', 'quads', [
 		'glutes',
 		'hamstrings',
@@ -629,7 +613,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 	starter('ffff33fa-3d89-4286-9168-08a9845b5d93', 'Cable Hip Abduction', 'abductors', ['glutes']),
 	starter('77cc4ef1-c8bc-4409-bee7-ffc55ecb7c23', 'Band Monster Walk', 'abductors', ['glutes']),
 
-	// Core
 	timedStarter('387fae34-1304-4d78-a906-e16770b4642d', 'Plank', 'abs', []),
 	timedStarter('35938b47-d394-4bf1-a8c2-6e422e0c1216', 'High Plank', 'abs', ['front-delts']),
 	timedStarter('4e842f39-b8e5-4e85-bd91-a8a80824834e', 'RKC Plank', 'abs', ['obliques']),

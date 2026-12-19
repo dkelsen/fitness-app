@@ -1,6 +1,3 @@
-// Devices and one server across a backup restore (the restore number). The server goes
-// back to a backup, so it loses the changes that came later and gives new changes `seq`s
-// the Devices already saw. This file has its own world: a restore changes the shared log.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import type { Store } from './store.js';
@@ -18,7 +15,6 @@ afterAll(async () => {
 	await world?.close();
 });
 
-/** The notes with these ids, as the Device shows them. */
 async function notesOn(device: Store, ids: string[]) {
 	return (await device.read('note')).filter((record) => ids.includes(record.id));
 }
@@ -38,7 +34,6 @@ describe('a backup restore', () => {
 		await laptop.write('note', c, { text: 'from the laptop, after the backup', pinned: true });
 		await laptop.sync();
 		await world.restore(backup);
-		// A new change after the restore gets a `seq` the phone and laptop already saw.
 		const tablet = await world.device();
 		await tablet.write('note', d, { text: 'from the tablet, after the restore' });
 		await tablet.sync();
@@ -55,7 +50,6 @@ describe('a backup restore', () => {
 		];
 		expect(await notesOn(phone, [a, b, c, d])).toEqual(expected);
 		expect(await notesOn(laptop, [a, b, c, d])).toEqual(expected);
-		// The server has every change again: a new Device gets them all.
 		const fresh = await world.device();
 		await fresh.sync();
 		expect(await notesOn(fresh, [a, b, c, d])).toEqual(expected);
@@ -84,7 +78,6 @@ describe('a backup restore', () => {
 			resent.response?.nextSeq
 		]);
 		expect(requests[1].changes).toEqual([]);
-		// The whole log: every change it had, its own and the ones it pulled, in their own form.
 		const log = first.response?.changes.map((change) => ({ ...change, seq: undefined })) ?? [];
 		const byId = (x: { changeId: string }, y: { changeId: string }) =>
 			x.changeId.localeCompare(y.changeId);
@@ -94,7 +87,6 @@ describe('a backup restore', () => {
 	});
 
 	it('deletes nothing from a Device when the restore number changes, even when sending again fails', async () => {
-		/** How many more requests reach the server before the Device is offline. */
 		let reach = Infinity;
 		const phone = await world.device({
 			fetch: (input, init) => {
@@ -113,7 +105,6 @@ describe('a backup restore', () => {
 		await phone.write('note', waiting, { text: 'waiting' });
 		const before = await notesOn(phone, [kept, removed, waiting]);
 
-		// The answer shows the new restore number, then the Device goes offline.
 		reach = 1;
 		await expect(phone.sync()).rejects.toThrow('Offline');
 
@@ -132,10 +123,8 @@ describe('a backup restore', () => {
 });
 
 describe('a backup restore with a large log', () => {
-	// Ten fields, so each write makes ten changes and a big log is quick to write.
 	const FIELDS = Array.from({ length: 10 }, (_, i) => `f${i}`);
 	const row = { name: 'row', fields: FIELDS };
-	// Writing and syncing thousands of changes on fake-indexeddb takes seconds.
 	const SLOW = 30_000;
 	let big: SyncWorld;
 
@@ -147,7 +136,6 @@ describe('a backup restore with a large log', () => {
 		await big?.close();
 	});
 
-	/** Writes `count` rows on `device`, ten changes each. Returns their ids. */
 	async function writeRows(device: Store, count: number, label: string): Promise<string[]> {
 		const ids = Array.from({ length: count }, () => newId());
 		for (const [i, id] of ids.entries()) {
@@ -160,7 +148,6 @@ describe('a backup restore with a large log', () => {
 		return ids;
 	}
 
-	/** Whether `device` shows every row in `ids` with all its fields as `writeRows` wrote them. */
 	async function showsAll(device: Store, ids: string[], label: string) {
 		const shown = new Map((await device.read('row')).map((r) => [r.id, r]));
 		return ids.every((id, i) => FIELDS.every((f) => shown.get(id)?.[f] === `${label} ${i} ${f}`));
@@ -180,8 +167,6 @@ describe('a backup restore with a large log', () => {
 
 			await phone.sync();
 
-			// The first answer shows the new restore number. Then the whole log goes up again,
-			// from the start, and the Device pulls until `more` is false.
 			const requests = sent.exchanges.map((e) => e.request);
 			expect(requests.map((r) => r.changes.length)).toEqual([0, 500, 500, 200]);
 			expect(requests[1].since).toBe(0);
@@ -210,8 +195,6 @@ describe('a backup restore with a large log', () => {
 			await phone.sync();
 			const backup = await big.backup();
 			const after = await writeRows(phone, 120, 'after');
-			// The first round sends 500 changes. Then the server goes back to the backup, so
-			// they are lost, and the second round's answer has the new restore number.
 			restoreAfterNext = () => big.restore(backup);
 
 			await phone.sync();

@@ -1,5 +1,3 @@
-<!-- The dashed card a page shows while it has nothing to list. `text` is optional: the
-	title alone is often enough, and the card shows no how-to text (empty-states.md). -->
 <script lang="ts">
 	let { title, text }: { title: string; text?: string } = $props();
 </script>

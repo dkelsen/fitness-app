@@ -9,7 +9,6 @@ import { itemAction } from './item-action.js';
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
-/** A library on a fresh store with one Exercise; `referred` says if something refers to it. */
 async function oneExercise(referred: boolean) {
 	const isReferredTo = () => referred;
 	const store = await openStore({

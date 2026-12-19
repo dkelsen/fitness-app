@@ -212,18 +212,20 @@ A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey 
 
 Use the custom properties (`var(--accent)`). Hard-code no colour.
 
-| Token               | Use                                                                            |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `bg`                | Page background, and the top app bar at the top of the page.                   |
-| `surface`           | Cards and rows on the page.                                                    |
-| `surface-container` | The top app bar once the page scrolls under it.                                |
-| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                       |
-| `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`). |
-| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.     |
+| Token               | Use                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bg`                | Page background, and the top app bar at the top of the page.                                                                                          |
+| `surface`           | Cards and rows on the page.                                                                                                                           |
+| `surface-container` | The top app bar once the page scrolls under it, with no shadow. It stands out from `bg` 1.14:1, as M3's dark surface container does from its surface. |
+| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                              |
+| `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`).                                                                        |
+| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                            |
 
 ## Typography
 
 One title per page: the `TopAppBar` `h1`. A `.lead` line in `muted` may follow it at the top of the content with a fact about the page, such as a count.
+
+The fonts are bundled with the app (Fontsource, Latin subsets of the weights we use), never loaded from Google Fonts, so the app looks the same offline.
 
 ## Layout
 
@@ -232,11 +234,12 @@ One title per page: the `TopAppBar` `h1`. A `.lead` line in `muted` may follow i
 - Place anything from the shell variables in `global.css`, never from a fixed number.
 - A sub-page's search bar sits at the top of its content, right under the top app bar.
 - A page's one create action is a FAB at the lower right, 16px above the `NavBar`. Other main actions go near the bottom, where the thumb is.
+- **App rule:** the FAB is M3's 56px FAB, not the 80px medium FAB that M3 recommends most.
 
 ## Shell
 
 - Each page renders one `Scaffold`. A page sets no outer padding or height of its own.
-- Use the search app bar only on a page where search is the main function (the Exercises home).
+- Use the search app bar only on a page where search is the main function (the Exercises home). It is M3's 56px search bar, with the 24px page margin above it and at each side, so it lines up with the content. Focused, it opens M3's full-screen search view.
 - Leading: ← on every sub-page; it does what system Back does (`history.back()`). The history model keeps the parent under every sub-page, also one the app opened at. A top-level page has no leading button (`app-bar-and-actions.md` rule 7).
 - The top-level destinations are a single list (`src/lib/navigation/destinations.ts`); nothing else names them. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
 - A global action that is no destination (such as an account) is a trailing `IconButton` on the top-level pages.
@@ -249,6 +252,20 @@ No shadows. Depth comes from background colour: `bg`, then `surface`, then `rais
 
 - Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
 - **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"). A dialog body states consequences only.
+
+### Sync status in Settings
+
+No sync failure is silent. Settings shows the sync state (`src/lib/sync/status.ts`):
+
+| State     | When                                                                           | What Settings shows                                                                       |
+| --------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `idle`    | The last sync worked, or none has run yet.                                     | "Last synced …", or "Not synced yet".                                                     |
+| `syncing` | A sync runs now.                                                               | "Syncing…", with the number of changes pulled so far.                                     |
+| `sign-in` | Signed out, or the server refused the Auth Session (401) or the account (403). | "Sign in to sync". Changes wait in the outbox.                                            |
+| `offline` | The server could not be reached, or failed (5xx).                              | "OFFLINE, TRIES AGAIN LATER". This is not an error the Owner must handle.                 |
+| `error`   | Any other failure, such as a 400 or an answer that sync can't read.            | "Sync stopped because of an error". Changes wait, and the next sync that works clears it. |
+
+Settings also shows how many changes wait to be sent. When changes wait and the state is `sign-in` or `error`, Settings in the navigation bar shows a dot.
 
 ## Components
 
@@ -265,6 +282,8 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 7. **App rule:** where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`tabs-and-navigation-bar.md` rule 12)
 8. Dividers go between list items only; the last item of a list or group has none. Draw the line above each item but the first (`.item + .item { border-top: … }`). M3: "Limit dividers". (`src/lib/exercises/ExerciseRow.svelte`)
 9. A selected list item shows its selection through its control (and an optional selected container), never by recolouring its label. The radio or checkbox fills in `accent`; the label stays `ink`, so it never looks like an `accent` group subheader. (`selection-controls.md`, `src/lib/exercises/ExerciseDialog.svelte`)
+10. A swipe down closes a bottom sheet as Back does; a dialog under it stays, with its changes. A sheet taller than half the screen opens at half height, and a tap on the drag handle expands it. (`src/lib/components/Sheet.svelte`)
+11. On an item page, after a Delete the page goes back. An Archived item shows "Archived" under its name. The Undo of Delete or Archive is Restore; the Undo of Restore is Archive.
 
 ## Do's and Don'ts
 

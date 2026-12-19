@@ -66,7 +66,6 @@ set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-# The Dokploy names and calls (dokploy_get, dokploy_post), shared with the staging scripts.
 # shellcheck source=lib/dokploy.sh
 source "$REPO_ROOT/scripts/lib/dokploy.sh"
 DB_NAME=fitally
@@ -109,8 +108,6 @@ die() {
 	exit 1
 }
 
-# need NAME "question" [secret]: make sure that the variable NAME is set. Ask for it
-# if it is not. In a dry run, use a placeholder and ask nothing.
 need() {
 	local name=$1 question=$2 secret=${3:-} value=""
 	if [ -n "${!name:-}" ]; then return; fi
@@ -136,8 +133,6 @@ require_tools() {
 	done
 }
 
-# Print a JSON body with the secret values replaced, for the dry run. An env
-# string shows only its variable names.
 redact() {
 	jq -c 'walk(if type == "object" then with_entries(
 		if .key == "env" and (.value | type) == "string" then
@@ -146,9 +141,6 @@ redact() {
 		else . end) else . end)'
 }
 
-# ---- Dokploy ---------------------------------------------------------------
-
-# get_or_fake PROCEDURE?QUERY FAKE: dokploy_get. In a dry run, print FAKE instead.
 get_or_fake() {
 	local path=$1 fake=$2
 	if [ "$DRY_RUN" = 1 ]; then
@@ -158,8 +150,6 @@ get_or_fake() {
 	dokploy_get "$path"
 }
 
-# post_or_print PROCEDURE JSON [FAKE]: dokploy_post. In a dry run, print the call
-# with the secrets hidden, then print FAKE instead.
 post_or_print() {
 	local path=$1 body=$2 fake=${3:-null}
 	if [ "$DRY_RUN" = 1 ]; then
@@ -170,15 +160,10 @@ post_or_print() {
 	dokploy_post "$path" "$body"
 }
 
-# env_get KEY ENV: print the value of KEY in an env string (KEY=value lines).
 env_get() {
 	printf '%s\n' "$2" | sed -n "s/^$1=//p" | head -n 1
 }
 
-# ---- Cloudflare ------------------------------------------------------------
-
-# cf METHOD PATH [JSON]: call the Cloudflare API with the EU jurisdiction header.
-# Print the body. Fail if Cloudflare reports an error, except a 404 on GET.
 cf() {
 	local method=$1 path=$2 body=${3:-} out status
 	out=$(mktemp)
@@ -234,14 +219,12 @@ setup_bucket() {
 		skip "the lifecycle rule $LIFECYCLE_RULE exists"
 	else
 		act "add the lifecycle rule $LIFECYCLE_RULE"
-		# The PUT replaces all rules, so keep the rules that are there.
 		cf PUT "$bucket_path/$R2_BUCKET/lifecycle" "$(jq -c --arg id "$LIFECYCLE_RULE" --argjson age "$LIFECYCLE_SECONDS" \
 			'{rules: (. + [{id: $id, enabled: true, conditions: {prefix: ""},
 				deleteObjectsTransition: {condition: {type: "Age", maxAge: $age}}}])}' <<<"$rules")" >/dev/null
 	fi
 }
 
-# Make an R2 API token for the bucket only. Set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
 make_r2_token() {
 	if [ "$DRY_RUN" = 1 ]; then
 		act "create an R2 API token for the bucket only: POST /accounts/$CLOUDFLARE_ACCOUNT_ID/tokens (\"$R2_PERMISSION_GROUP\" on ${CLOUDFLARE_ACCOUNT_ID}_eu_$R2_BUCKET)"
@@ -263,9 +246,6 @@ make_r2_token() {
 	R2_SECRET_ACCESS_KEY=$(printf '%s' "$value" | openssl dgst -sha256 -r | cut -d' ' -f1)
 }
 
-# ---- age -------------------------------------------------------------------
-
-# Set AGE_RECIPIENT to the public key. Make the key pair if there is none.
 make_age_key() {
 	if [ -n "${AGE_RECIPIENT:-}" ]; then
 		skip "using AGE_RECIPIENT from the environment"
@@ -303,10 +283,6 @@ make_age_key() {
 	AGE_RECIPIENT=$(age-keygen -y "$key_file")
 }
 
-# ---- Dokploy services ------------------------------------------------------
-
-# Find or make the project. Set PROJECT_ID, PROJECT_JSON, and PRODUCTION_ENV_ID to
-# the ID of the production environment.
 setup_project() {
 	step "Dokploy project $DOKPLOY_PROJECT"
 	local projects project created
@@ -328,7 +304,6 @@ setup_project() {
 	PROJECT_JSON=$project
 }
 
-# Find or make the staging environment of the project. Set STAGING_ENV_ID.
 setup_staging_environment() {
 	step "Dokploy environment $STAGING_ENV"
 	local id
@@ -343,16 +318,12 @@ setup_staging_environment() {
 	STAGING_ENV_ID=$id
 }
 
-# service_id ENV_ID KIND ID_KEY NAME: print the ID of the service NAME of KIND (a
-# key of the environments in project.all) in the environment ENV_ID.
 service_id() {
 	jq -r --arg env "$1" --arg kind "$2" --arg key "$3" --arg n "$4" \
 		'first(.environments[] | select(.environmentId == $env) | .[$kind][]? | select(.name == $n) | .[$key]) // empty' \
 		<<<"$PROJECT_JSON"
 }
 
-# setup_postgres ENV_ID ENV_NAME NAME: find or make the database NAME in the
-# environment ENV_ID. Print its internal URL (for DATABASE_URL).
 setup_postgres() {
 	local env_id=$1 env_name=$2 name=$3 id db
 	step "Dokploy Postgres $name ($env_name)"
@@ -375,12 +346,6 @@ setup_postgres() {
 	jq -r '"postgresql://\(.databaseUser):\(.databasePassword)@\(.appName):5432/\(.databaseName)"' <<<"$db"
 }
 
-# setup_app ENV_ID ENV_NAME NAME DOCKERFILE BRANCH_POLICY: find or make the
-# application NAME in the environment ENV_ID, with GitHub source, a Dockerfile build and
-# auto-deploy off. Set APP_ID, APP_JSON and APP_CHANGED.
-# A new application gets branch main. BRANCH_POLICY says what happens after that:
-#   main          the branch is set back to main
-#   keep-branch   the application keeps the branch that it has
 setup_app() {
 	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 keep_branch owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
 	case "$5" in
@@ -434,8 +399,6 @@ setup_app() {
 	fi
 }
 
-# save_env NAME=VALUE...: add the variables that the application does not have
-# yet. Keep the variables that it has, so a second run changes nothing.
 save_env() {
 	local env added="" pair key
 	env=$(jq -r '.env // ""' <<<"$APP_JSON")
@@ -458,7 +421,6 @@ save_env() {
 	APP_CHANGED=1
 }
 
-# add_domain HOST: give the current application the domain HOST, if it does not have it.
 add_domain() {
 	local host=$1 domains
 	domains=$(get_or_fake "domain.byApplicationId?applicationId=$APP_ID" '[]')
@@ -472,7 +434,6 @@ add_domain() {
 	fi
 }
 
-# has_env KEY: true if the current application already has KEY.
 has_env() {
 	[ -n "$(env_get "$1" "$(jq -r '.env // ""' <<<"$APP_JSON")")" ]
 }
@@ -484,8 +445,6 @@ deploy_if_changed() {
 	fi
 }
 
-# setup_main_app DATABASE_URL: the production app. Set MAIN_APP_ID, and MAIN_APP_ENV
-# to its environment variables.
 setup_main_app() {
 	local database_url=$1
 	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile main
@@ -508,17 +467,8 @@ setup_main_app() {
 	deploy_if_changed
 }
 
-# The settings that only staging gets, never production: they turn on test features.
-# SYNC_FRESH_START lets Devices start fresh after a staging database reset gives a new
-# change log ID. Add a new staging-only setting here, and to stagingOnly in
-# scripts/setup.test.ts.
 STAGING_ONLY_VARS=("SYNC_FRESH_START=1")
 
-# setup_staging_app DATABASE_URL PRODUCTION_ENV: the staging copy of the app. It has
-# its own database, domain and auth secret, the sign-in settings of production
-# (from PRODUCTION_ENV, the environment variables of the production app) and the
-# staging-only settings (STAGING_ONLY_VARS). It keeps the branch that was deployed to
-# it last. Set STAGING_APP_ID.
 setup_staging_app() {
 	local database_url=$1 production_env=$2
 	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile keep-branch
@@ -535,7 +485,6 @@ setup_staging_app() {
 	deploy_if_changed
 }
 
-# setup_backup_service DATABASE_URL: the backup service of production and its schedule.
 setup_backup_service() {
 	local database_url=$1
 	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile main
@@ -546,7 +495,6 @@ setup_backup_service() {
 		make_age_key
 		vars+=("AGE_RECIPIENT=$AGE_RECIPIENT")
 	fi
-	# A token secret is shown only once, so make a new token only if the service has none.
 	if has_env R2_ACCESS_KEY_ID && has_env R2_SECRET_ACCESS_KEY; then
 		skip "the backup service has its R2 API token"
 	else
@@ -582,13 +530,9 @@ find_github_provider() {
 	GITHUB_PROVIDER_ID=$(jq -r '.[0].githubId' <<<"$providers")
 }
 
-# ---- GitHub ----------------------------------------------------------------
-
 setup_github_secrets() {
 	step "GitHub Actions secrets of $GITHUB_REPO"
 	local name
-	# Setting a secret again with the same value changes nothing, so always set them.
-	# Then a new API key or application ID reaches GitHub too.
 	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID; do
 		act "set the secret $name"
 		if [ "$DRY_RUN" = 0 ]; then
@@ -601,8 +545,6 @@ setup_github_secrets() {
 		fi
 	done
 }
-
-# ---- main ------------------------------------------------------------------
 
 main() {
 	[ "$DRY_RUN" = 1 ] && log "Dry run: nothing is called and nothing is written."
@@ -645,7 +587,6 @@ main() {
 	production_db=$(setup_postgres "$PRODUCTION_ENV_ID" production "$DB_SERVICE")
 	setup_main_app "$production_db"
 	setup_backup_service "$production_db"
-	# Staging comes after production, so it can copy production's sign-in settings.
 	setup_staging_environment
 	staging_db=$(setup_postgres "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_DB_SERVICE")
 	setup_staging_app "$staging_db" "$MAIN_APP_ENV"

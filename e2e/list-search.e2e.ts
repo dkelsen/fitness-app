@@ -1,6 +1,3 @@
-// Search on the list pages: All Exercises, a Muscle Group, Added by you
-// and Archived. It searches every Exercise, the page's own first. Signed out, so each test
-// has only the Exercises of its own browser context.
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, closeSearch, searchFor } from './search.js';
 
@@ -26,7 +23,6 @@ test('a Muscle Group page finds its own matches first, then the other Muscle Gro
 	await expect(
 		part(page, 'Elsewhere').getByRole('link', { name: /^Lying Leg Curl/ })
 	).toBeVisible();
-	// It exists, on the Legs page: no add row.
 	await expect(addRow(page)).toHaveCount(0);
 
 	await closeSearch(page);

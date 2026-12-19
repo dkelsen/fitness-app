@@ -1,21 +1,11 @@
 name: Reset staging database
 
-# A manual run from the Actions tab. It replaces the staging database with an empty
-# one and deploys staging again on the branch it had. It gets the staging app ID and
-# the one Dokploy API key. scripts/reset-staging-db.sh stops before any change if that
-# app or its database is not in the staging environment. That check guards against
-# mistakes, not against a branch that changes it (docs/deploy.md, "What a branch can
-# reach").
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# The same group as the staging deploy: a reset and a deploy never run at the same
-# time. GitHub keeps only one waiting run per group, so a staging deploy that starts
-# while this reset waits cancels the reset. Then run the reset again
-# (docs/deploy.md, "Reset the staging database").
 concurrency:
   group: staging
   cancel-in-progress: false

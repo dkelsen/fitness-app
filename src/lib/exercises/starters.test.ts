@@ -1,5 +1,3 @@
-// The starter Exercises, through the Exercise module, with a small sample in place of the
-// real list (the real list has its own tests).
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 import { openStore } from '#lib/sync/store.js';

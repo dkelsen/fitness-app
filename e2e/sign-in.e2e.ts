@@ -52,7 +52,6 @@ test('sign out → confirmation dialog → signed out', async ({ page }) => {
 
 	await expect(signOutDialog(page)).toBeHidden();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
-	// The server ended the auth session too.
 	await page.reload();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
@@ -87,7 +86,6 @@ test('no email-and-password or sign-up route exists', async ({ page, request }) 
 		expect(response.status(), path).toBe(404);
 	}
 	for (const path of ['/sign-up', '/signup', '/register', '/sign-in', '/login']) {
-		// The service worker may answer with the app shell, so check what the page shows.
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' }), path).toBeVisible();
 		await expect(page.getByRole('textbox'), path).toHaveCount(0);

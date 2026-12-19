@@ -6,12 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { variables } from '../src/env';
 import { sandbox, type Sandbox } from './test-sandbox';
 
-// Runs the setup script (scripts/setup.sh) with fake `curl`, `gh` and `age-keygen`
-// first on PATH. The fake `curl` plays Cloudflare and Dokploy: it answers each call
-// from a file named <METHOD>_<last part of the path>[.<applicationId>], and logs the call.
-// A call for the staging environment (env2) or for a postgresId first tries the file
-// <METHOD>_<last part of the path>.env2 or .<postgresId>.
-
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
@@ -38,7 +32,6 @@ const env = {
 const fake = (name: string, script: string) => box.fake(name, script);
 const respond = (name: string, body: unknown) => box.respond(name, body);
 
-// A new Cloudflare account and a new Dokploy server: nothing exists yet.
 async function emptyServers() {
 	await respond('GET_fitally-backups', '404');
 	await respond('GET_lifecycle', { success: true, result: { rules: [{ id: 'abort-multipart' }] } });
@@ -145,8 +138,6 @@ function expectNoSecrets(output: string) {
 	}
 }
 
-// A Dokploy server and a Cloudflare account where setup has run before. `stagingEnv` is
-// the environment of the staging app.
 async function everythingExists(stagingEnv: string) {
 	await emptyServers();
 	await respond('GET_fitally-backups', { success: true, result: {} });
@@ -193,7 +184,6 @@ async function everythingExists(stagingEnv: string) {
 		dockerfile: 'backup.Dockerfile',
 		env: 'DATABASE_URL=x\nR2_ACCOUNT_ID=x\nR2_BUCKET=x\nAGE_RECIPIENT=x\nR2_ACCESS_KEY_ID=x\nR2_SECRET_ACCESS_KEY=x'
 	});
-	// Staging runs the branch that was deployed to it last, not main.
 	await respond('GET_application.one.app3', {
 		...app,
 		branch: 'my-feature',
@@ -227,7 +217,6 @@ describe('setup script', () => {
 
 		const log = await calls();
 		expect(log).toContain('POST https://api.cloudflare.com/client/v4/accounts/acct123/r2/buckets ');
-		// The new lifecycle rule is added next to the rules that are there.
 		expect(log).toContain('"rules":[{"id":"abort-multipart"},{"id":"expire-30d"');
 		expect(log).toContain('com.cloudflare.edge.r2.bucket.acct123_eu_fitally-backups');
 		expect(log).toContain(
@@ -237,7 +226,6 @@ describe('setup script', () => {
 		expect(log).toContain('"applicationId":"app2","autoDeploy":false');
 		expect(log).toContain('"dockerfile":"backup.Dockerfile"');
 		expect(log).toContain('AGE_RECIPIENT=age1testpublic');
-		// The S3 secret is the SHA-256 of the token value (R2 API tokens docs).
 		expect(log).toContain(
 			'R2_SECRET_ACCESS_KEY=e6c02a5742ea9d4de588eb9b9de7bed43dc17011552186bed3e98b2c5958ff4a'
 		);
@@ -258,7 +246,6 @@ describe('setup script', () => {
 		const start = log.findIndex((l) => l.includes('/api/environment.create'));
 		expect(log[start]).toContain('{"name":"staging","projectId":"proj1"}');
 		const staging = log.slice(start).filter((l) => l.startsWith('POST https://dokploy'));
-		// Production is done before staging, and staging calls touch no production service.
 		for (const call of staging) expect(call).not.toMatch(/"(env1|pg1|app1|app2)"/);
 		const env = (line: string) =>
 			(JSON.parse(line.slice(line.indexOf('{'))) as { env: string }).env.split('\n');
@@ -276,7 +263,6 @@ describe('setup script', () => {
 				'SYNC_FRESH_START=1'
 			])
 		);
-		// The Sync check page is gone, and so is its setting, on staging too.
 		expect([...stagingEnv, ...productionEnv].filter((v) => v.startsWith('SYNC_CHECK='))).toEqual(
 			[]
 		);
@@ -287,7 +273,6 @@ describe('setup script', () => {
 		expect(staging).toContainEqual(
 			expect.stringMatching(/postgres\.create .*"environmentId":"env2"/)
 		);
-		// Staging's services have their own names, so the dashboard never mixes them up.
 		expect(staging).toContainEqual(
 			expect.stringMatching(
 				/postgres\.create \{"name":"fitally-staging-db","appName":"fitally-staging-db",/
@@ -311,7 +296,6 @@ describe('setup script', () => {
 		expect(staging).toContainEqual(
 			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
 		);
-		// No backup service and no schedule for staging.
 		expect(staging.filter((l) => l.includes('application.create'))).toHaveLength(1);
 		expect(staging.filter((l) => l.includes('schedule.create'))).toHaveLength(0);
 		expect(log).toContain(
@@ -322,8 +306,6 @@ describe('setup script', () => {
 		expectNoSecrets(stdout + stderr);
 	});
 
-	// Every variable the app or the backup job reads must be set by this script and
-	// listed in .env.example, so a new variable can't be forgotten in production.
 	it('sets every variable that the app and the backup job read', async () => {
 		await emptyServers();
 		await setup();
@@ -335,7 +317,6 @@ describe('setup script', () => {
 			return env.split('\n').map((pair) => pair.split('=')[0]);
 		};
 		const testOnly = ['GOOGLE_FAKE_URL'];
-		// Set on staging, never on production (STAGING_ONLY_VARS in setup.sh).
 		const stagingOnly = ['SYNC_FRESH_START'];
 		const appVars = Object.keys(variables).filter((name) => !testOnly.includes(name));
 		const productionVars = appVars.filter((name) => !stagingOnly.includes(name));
@@ -359,7 +340,6 @@ describe('setup script', () => {
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
 
-		// Only reads: no POST or PUT, no new key, no new token. Only the GitHub secrets are set again.
 		const log = await calls();
 		expect(log).not.toMatch(/^(POST|PUT) /m);
 		expect(log).toContain('gh secret set DOKPLOY_URL');
@@ -370,8 +350,6 @@ describe('setup script', () => {
 		expect(await calls()).not.toContain('age-keygen');
 	});
 
-	// A setting that turns on a test feature, such as a fresh start (SYNC_FRESH_START), is
-	// for staging only. Production must never get it, on a new server or on a rerun.
 	it('adds the staging-only settings to an existing staging app, and never to production', async () => {
 		await everythingExists(
 			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x'
@@ -415,7 +393,6 @@ describe('setup script', () => {
 			env: 'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=prod@example.com\nGOOGLE_CLIENT_ID=prod-id\nGOOGLE_CLIENT_SECRET=prod-secret\nBETTER_AUTH_SECRET=prod-auth'
 		});
 
-		// No terminal and no inputs: the script would fail if it asked.
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
 
 		const line = (await calls())

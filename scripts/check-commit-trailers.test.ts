@@ -5,9 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs scripts/check-commit-trailers.sh in a throwaway git repo. Each test makes
-// commits on a branch off main and checks the verdict.
-
 const script = resolve(import.meta.dirname, 'check-commit-trailers.sh');
 const run = promisify(execFile);
 
@@ -39,7 +36,6 @@ beforeEach(async () => {
 	await git('init', '--quiet', '--initial-branch=main');
 	await git('config', 'user.email', 'test@example.com');
 	await git('config', 'user.name', 'Test');
-	// An AI trailer already on main is not this branch's problem.
 	await commit('base\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>');
 	await git('switch', '--quiet', '-c', 'change');
 });

@@ -1,10 +1,3 @@
-<!--
-	One Exercise's page: its Muscles and how a Set of it is logged. The top app bar has ←,
-	Edit (opens the full-screen edit dialog) and an icon button for the Exercise's one item
-	action (item-action.ts): Delete, Archive or Restore, at once with Undo. No ⋮: M3 avoids
-	an overflow menu when the bar has room for its actions, and it holds two. After a Delete the page
-	goes back. An Archived Exercise says Archived under its name and has no Edit; restore it first.
--->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -30,7 +23,6 @@
 	const exercise = $derived($all?.find((candidate) => candidate.id === page.params.id));
 	const action = $derived(exercise && library && itemAction(library, exercise));
 
-	/** Does the item action; after a Delete, leaves the page, which shows nothing any more. */
 	async function act() {
 		if (!action) return;
 		if ((await action.run()) && action.kind === 'delete') history.back();

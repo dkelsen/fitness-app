@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Claude Code runs this after the agent edits or writes a file (the PostToolUse
-# hook in .claude/settings.json). When the file is DESIGN.md, it runs the
-# DESIGN.md linter. On an error or a warning it exits 2: Claude Code then shows
-# the findings to the agent, and the agent fixes them. Other files: exit 0.
 set -uo pipefail
 
 payload="$(cat)"
 file="$(printf '%s' "$payload" | node -e '
 let s = "";
 process.stdin.on("data", (c) => (s += c)).on("end", () => {
-	try {
-		process.stdout.write(JSON.parse(s).tool_input?.file_path ?? "");
-	} catch {}
+	const parseOrNull = (text) => {
+		try {
+			return JSON.parse(text);
+		} catch {
+			return null;
+		}
+	};
+	process.stdout.write(parseOrNull(s)?.tool_input?.file_path ?? "");
 });
 ')"
 

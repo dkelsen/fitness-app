@@ -1,4 +1,3 @@
-<!-- Home. With no Program yet it says so and shows an empty, faded Cycle grid. -->
 <script lang="ts">
 	import Scaffold from '#lib/components/Scaffold.svelte';
 </script>

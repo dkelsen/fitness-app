@@ -1,10 +1,3 @@
-<!--
-	The navigation bar at the bottom of every page: the top-level destinations from
-	destinations.ts, each an icon with its label. The current one is lime. A tap on the
-	current one scrolls the page to the top. A destination with a badge ('sync-problem':
-	Settings) shows the red dot when changes can't sync, except while the Owner is on it,
-	where the line that says why has it.
--->
 <script lang="ts">
 	import { currentPage, goToPage, type Page } from '#lib/navigation/navigation.js';
 	import { destinations } from '#lib/navigation/destinations.js';
@@ -21,7 +14,6 @@
 		const again = destination === current;
 		await goToPage(destination);
 		if (!again) return;
-		// Reduced motion: jump to the top, no smooth scroll (motion-and-transitions.md rule 7).
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document
 			.getElementById('page-scroll')
@@ -32,7 +24,6 @@
 <nav class="bar" aria-label="Main">
 	{#each destinations as destination (destination.id)}
 		{@const on = current === destination.id}
-		<!-- A badge shows on the destination unless the Owner is on it: there the page says why. -->
 		{@const flagged = !on && destination.badge === 'sync-problem' && syncProblem}
 		<button
 			class:on

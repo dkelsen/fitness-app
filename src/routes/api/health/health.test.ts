@@ -7,7 +7,6 @@ describe('GET /api/health', () => {
 		const response = await GET({} as RequestEvent);
 
 		expect(response.status).toBe(200);
-		// The test build is made with APP_VERSION=test-version (see vite.config.ts).
 		expect(await response.json()).toEqual({ status: 'ok', version: 'test-version' });
 	});
 });

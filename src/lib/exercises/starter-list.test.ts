@@ -1,4 +1,3 @@
-// The real list of starter Exercises (#61, #62). starters.test.ts uses a small sample instead.
 import { describe, expect, it } from 'vitest';
 import { UUID_PATTERN } from '#lib/sync/uuid.js';
 import { isMuscle, muscleGroupOf, type MuscleGroupName, type MuscleKey } from './muscles.js';

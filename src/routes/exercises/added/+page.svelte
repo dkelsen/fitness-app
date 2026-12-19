@@ -1,8 +1,3 @@
-<!--
-	Added by you: the Exercises that are not starter Exercises, A–Z, grouped by first letter.
-	A filter only: the rows look the same as in All Exercises. Search finds every
-	Exercise, these first; the FAB adds one (ExerciseSearch).
--->
 <script lang="ts">
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import { addedByYou, exerciseCount, isStarterId } from '#lib/exercises/browse.js';
@@ -20,7 +15,6 @@
 	});
 
 	const added = $derived(addedByYou($all ?? []));
-	/** The Exercises this page lists. */
 	const onPage = (exercise: Exercise) => !exercise.archived && !isStarterId(exercise.id);
 </script>
 

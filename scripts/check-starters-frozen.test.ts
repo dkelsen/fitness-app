@@ -5,9 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs scripts/check-starters-frozen.sh in a throwaway git repo. The base commit has
-// two shipped starters; each test changes the list on a branch and checks the verdict.
-
 const script = resolve(import.meta.dirname, 'check-starters-frozen.sh');
 const run = promisify(execFile);
 const path = 'src/lib/exercises/starters.shipped.jsonl';

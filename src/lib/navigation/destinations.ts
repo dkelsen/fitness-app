@@ -1,30 +1,16 @@
-/*
- * The app's top-level destinations: the one list the navigation bar, the back rules
- * (navigation.ts) and the page titles read. Nothing else names them. Add, remove or reorder
- * a destination here and every part follows. The navigation bar takes three to five
- * (tabs-and-navigation-bar.md); a sixth goes in a hub page or in the top app bar.
- */
 import { resolve } from '$app/paths';
 
-/** A 24px icon: an outline path drawn with a 2px stroke, or a filled path. */
 export interface Icon {
-	/** The SVG path. */
 	d: string;
-	/** The path's view box; '0 0 24 24' when left out. */
 	viewBox?: string;
-	/** Draw the path filled, not stroked. */
 	filled?: boolean;
 }
 
 export interface Destination {
-	/** The first segment of its path; Home, at '/', is 'home'. */
 	id: string;
-	/** The name in the navigation bar, and the page's title. */
 	label: string;
-	/** The page's resolved path. */
 	href: string;
 	icon: Icon;
-	/** The small dot that asks for attention: 'sync-problem' shows when changes can't sync. */
 	badge?: 'sync-problem';
 }
 
@@ -58,11 +44,6 @@ const list = [
 		label: 'Settings',
 		href: resolve('/settings'),
 		badge: 'sync-problem',
-		/*
-		 * The gear: Material Symbols "settings", Outlined, weight 400, 24px. Source:
-		 * https://fonts.google.com/icons?selected=Material+Symbols+Outlined:settings (Apache
-		 * License 2.0). A filled outline whose line is 2px wide at 24px, as our strokes.
-		 */
 		icon: {
 			viewBox: '0 -960 960 960',
 			filled: true,
@@ -71,19 +52,15 @@ const list = [
 	}
 ] as const satisfies readonly Destination[];
 
-/** A top-level destination's id. */
 export type Page = (typeof list)[number]['id'];
 
-/** The destinations, in the navigation bar's order. */
 export const destinations: readonly (Destination & { id: Page })[] = list;
 
-/** The destination `pathname` is on or under; Home for any path outside them. */
 export function destinationOf(pathname: string): Destination & { id: Page } {
 	const first = pathname.split('/').filter(Boolean)[0] ?? 'home';
 	return destinations.find((destination) => destination.id === first) ?? destinations[0];
 }
 
-/** The destination with `id`. */
 export function destination(id: Page): Destination & { id: Page } {
 	return destinations.find((candidate) => candidate.id === id)!;
 }

@@ -5,10 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs scripts/agent-commit-guard.sh the way Claude Code's PreToolUse hook does:
-// the tool call as JSON on stdin. The guard answers "ask" when a git commit would
-// include a decision or agent-instruction file, and stays silent otherwise.
-
 const script = resolve(import.meta.dirname, 'agent-commit-guard.sh');
 const run = promisify(execFile);
 

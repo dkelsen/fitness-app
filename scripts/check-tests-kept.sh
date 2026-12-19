@@ -1,24 +1,10 @@
 #!/usr/bin/env bash
-# Fail when a change weakens the tests, compared with a base commit.
-#
-#   scripts/check-tests-kept.sh [base]     base defaults to origin/main
-#
-# It looks at every test file (*.test.ts, *.spec.ts, *.e2e.ts) that the change
-# deletes, renames or edits, and fails when a file:
-#   - is deleted,
-#   - has fewer tests (it, test),
-#   - has fewer assertions (expect), or
-#   - has more skipped tests (.skip, .todo, .fixme).
-#
-# Moving assertions into a helper also counts as fewer. When a change weakens the
-# tests on purpose, the owner adds the label "tests-reduced" to the PR, and CI
-# skips this check. See README.md, "How we know it works".
 set -euo pipefail
 
 base="${1:-origin/main}"
 merge_base="$(git merge-base "$base" HEAD)"
 
-count() { # count <extended regex> <file content on stdin>
+count() {
 	{ grep -oE "$1" || true; } | wc -l | tr -d ' '
 }
 tests() { count '\b(it|test)(\.(each|concurrent|only|serial)(\([^)]*\))?)?\('; }

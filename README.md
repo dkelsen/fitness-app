@@ -9,7 +9,7 @@ AI agents (Claude Code) write most of the code. A human owns the decisions and c
 - **Local-first.** Each device keeps a full copy of your data and works without internet. The server only keeps a log of changes and handles sign-in. See [ADR 0001](docs/adr/0001-local-first-sync.md).
 - **Words.** The app, the code and the issues use the terms in [GLOSSARY.md](GLOSSARY.md), for example Program, Workout Day and Prescription.
 - **Stack.** SvelteKit with Svelte 5, Postgres with Drizzle, and Better Auth with Google sign-in for one allowed account.
-- **Deploy.** Every push to `main` that passes all checks deploys to Dokploy. A PR with the label `deploy-staging` deploys to a separate staging app, to try it before the merge. Postgres is backed up every night, encrypted, to Cloudflare R2. See [docs/deploy.md](docs/deploy.md).
+- **Deploy.** Every push to `main` that passes all checks deploys to Dokploy. A PR with the label `deploy-staging` deploys to a separate staging app, to try it before the merge. Postgres is backed up every night, encrypted, to Cloudflare R2. One Docker image runs everywhere: build-time values are fixed into it, and server settings are read when the app starts. See [docs/deploy.md](docs/deploy.md).
 
 | Folder            | What is in it                                                     |
 | ----------------- | ----------------------------------------------------------------- |
@@ -31,6 +31,15 @@ cp .env.example .env   # then fill in the values; each one is explained in the f
 pnpm dev
 ```
 
+### Upgrade Better Auth
+
+Better Auth's tables in `src/lib/server/db/auth-schema.ts` are as its CLI made them for Drizzle and Postgres. Make them again only when you upgrade Better Auth, and keep the change additive (`drizzle/README.md`):
+
+1. Write a throwaway config file that exports `auth = createAuth({...})` from `src/lib/server/auth/auth.ts`. Dummy values are fine.
+2. Run `pnpm dlx auth@<version> generate --config <file> --output <file>`.
+3. Copy the tables into `auth-schema.ts`.
+4. Run `pnpm db:generate`.
+
 ## How we know it works
 
 An agent can say "all tests pass" when they don't. It can also weaken a test until it passes. So we don't trust what the agent reports. We trust checks that run by themselves, and the human reviews only what no check covers.
@@ -40,7 +49,7 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Check                                   | When it runs                              | What it catches                                                                                       |
 | --------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Type check (`pnpm check`)               | Each time the agent stops; CI             | Type errors, wrong Svelte usage                                                                       |
-| Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes                                               |
+| Lint (`pnpm lint`)                      | CI                                        | Formatting, common code mistakes, shell script mistakes, new comments (`CODING_STANDARDS.md`)         |
 | DESIGN.md lint (`pnpm lint:design`)     | Each time the agent edits `DESIGN.md`; CI | Design tokens or components in `DESIGN.md` that break Google's DESIGN.md format, and unused tokens    |
 | Unit tests (`pnpm test:unit`)           | Each time the agent stops; CI             | Server, database, auth and script bugs (Vitest)                                                       |
 | Migrations (`pnpm test:migrations`)     | CI                                        | A schema change that no migration covers yet, or a migration that does not apply                      |
@@ -63,18 +72,18 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 - **The checks stay as they are.** The agent must ask before it edits the files that set up the checks: `stryker.config.json`, `vite.config.ts`, `playwright.config.ts`, `.github/workflows/`, the check scripts and `.claude/settings.json`. When it asks, look at the diff closely.
 - **The human makes the migrations.** The agent must ask before it edits `drizzle/` or runs Drizzle Kit. While a PR is in progress, the tests build their database straight from `src/lib/server/db/schema.ts`, and only `pnpm test:migrations` fails. After you approve the schema, you make the migration as the last commit of the PR (`drizzle/README.md`).
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
-- **Decisions and agent instructions need your OK.** Before the agent commits `GLOSSARY.md`, an ADR, `AGENTS.md`, `CLAUDE.md`, a skill or `.claude/settings.json`, Claude Code asks you (`scripts/agent-commit-guard.sh`). Approve only text you have seen.
+- **Decisions and agent instructions need your OK.** Before the agent commits `GLOSSARY.md`, an ADR, `AGENTS.md`, `CLAUDE.md`, a skill or `.claude/settings.json`, Claude Code asks you (`scripts/agent-commit-guard.sh`). This exists because agents took "move it to the PR" as approval and committed text that you had never seen. Approve only text you have seen.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. CI fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 
-Stryker runs in incremental mode. It keeps its last result in `reports/stryker-incremental.json` and tests again only the bugs in changed code or covered by changed tests. CI keeps this file between runs: a PR starts from its own last run, or else from the last run on `main`. Stryker can't see changes to other files, such as dependencies, configs or shared test helpers. So once a week, CI tests every bug again on `main` (`.github/workflows/mutation-weekly.yml`), and PRs start from that result. To test every bug again on your machine, run `pnpm test:mutation --force`.
+Stryker runs in incremental mode. It keeps its last result in `reports/stryker-incremental.json` and tests again only the bugs in changed code or covered by changed tests. CI keeps this file between runs: a PR starts from its own last run, or else from the last run on `main`. Stryker can't see changes to other files, such as dependencies, configs or shared test helpers. So once a week, CI tests every bug again on `main` (`.github/workflows/mutation-weekly.yml`), and PRs start from that result. After a big change to dependencies or configs, also run `mutation-weekly.yml` by hand from the Actions tab, so that PRs do not reuse stale results. To test every bug again on your machine, run `pnpm test:mutation --force`.
 
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 86%, and the `break` value is 85%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
-**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions (ADR 0001, "Starting records"). To fix a shipped value, write a real change through the change log.
+**Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions ([ADR 0002](docs/adr/0002-starting-records.md)). To fix a shipped value, write a real change through the change log.
 
 ### What a human checks
 
@@ -95,3 +104,8 @@ The checks above can't tell if the code does the right thing. They can only tell
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
 - **GitHub doesn't block a merge when a check fails.** The repo is private on the free GitHub plan, so it can't require checks before a merge. A red PR can still be merged by hand. Merge only when every check is green. GitHub Pro can make the checks required.
 - **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.
+
+## Credits
+
+- The starter Exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (`dist/exercises.json`), in the public domain under the Unlicense. We take only facts from it: the movements and the Muscles they train. The names and Muscles are our own choice, and we added a few Exercises by hand.
+- The Settings icon is Material Symbols ["settings"](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:settings), Outlined, weight 400, 24px, under the Apache License 2.0.

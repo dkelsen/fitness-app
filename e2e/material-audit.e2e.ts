@@ -1,8 +1,3 @@
-// Material 3 behaviour found missing in a check of every page (#67): the keyboard in the
-// ⋮ menu, the full-screen dialog and the sheet; the empty Archived and Added by you lists;
-// 48px targets on the Exercises page and in the add dialog; the M3 list-item rows; and the
-// search hint that names what it searches; the search app bar on /exercises.
-// Signed out, so each test has only its own Exercises.
 import { expect, test, type Page } from '@playwright/test';
 import { addFab, addFromSearch, closeSearch, searchBar, searchField, searchFor } from './search.js';
 
@@ -14,7 +9,6 @@ const focusedName = (page: Page) =>
 const focusIsIn = (page: Page, selector: string) =>
 	page.evaluate((selector) => !!document.activeElement?.closest(selector), selector);
 
-/** Adds an Exercise and stays on its page. */
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
@@ -103,7 +97,6 @@ test('in the secondary Muscle sheet, the primary Muscle is disabled at 38% and t
 				const style = getComputedStyle(el);
 				return { color: style.color, opacity: style.opacity };
 			});
-	// M3: disabled content is on-surface at 38%; a subheader has its own colour.
 	const offText = await off
 		.locator('span')
 		.first()
@@ -113,7 +106,6 @@ test('in the secondary Muscle sheet, the primary Muscle is disabled at 38% and t
 	const item = await look('label.m:not(.off)');
 	expect(heading.color).not.toBe(item.color);
 	expect(heading.color).not.toBe(await off.evaluate((el) => getComputedStyle(el).color));
-	// The primary Muscle sheet uses the same subheaders.
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: /^Primary muscle/ }).click();
 	const primary = page.getByRole('dialog', { name: 'Primary muscle' });
@@ -125,7 +117,6 @@ test('in the secondary Muscle sheet, the primary Muscle is disabled at 38% and t
 	).toBe(heading.color);
 });
 
-/** The divider widths around each list item: [top, bottom] in px, for each item in order. */
 const dividers = (page: Page, selector: string) =>
 	page.locator(selector).evaluateAll((items) =>
 		items.map((item) => {
@@ -137,7 +128,6 @@ const dividers = (page: Page, selector: string) =>
 test('dividers go between list items only: none under the last item of a group', async ({
 	page
 }) => {
-	// A Muscle Group page: each Muscle's rows.
 	await page.goto('/exercises/arms');
 	const section = page.getByRole('main').locator('section').first();
 	await expect(section.locator('.exrow').first()).toBeVisible();
@@ -147,7 +137,6 @@ test('dividers go between list items only: none under the last item of a group',
 	expect(rows.at(-1)![1]).toBe(0);
 	expect(rows.slice(1).every(([top]) => top === 1)).toBe(true);
 
-	// The primary Muscle sheet: the Muscles of each Muscle Group.
 	await page.goto('/exercises');
 	await searchFor(page, 'Audit Divider');
 	await addFromSearch(page, 'Audit Divider').click();
@@ -163,7 +152,6 @@ test('dividers go between list items only: none under the last item of a group',
 	muscles.forEach((item, i) => {
 		const previous = muscles[i - 1];
 		expect(item.bottom, `item ${i}`).toBe(0);
-		// A line only between two Muscles: never after a heading, never before one.
 		expect(item.top, `item ${i}`).toBe(!item.heading && previous && !previous.heading ? 1 : 0);
 	});
 });
@@ -195,12 +183,9 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	await page.goto('/exercises');
 	const bar = page.locator('header.row');
 	await expect(bar.getByRole('button', { name: 'Search Exercises', exact: true })).toBeVisible();
-	// The title is the h1 for screen readers only: the search hint and the navigation bar name the page.
 	const title = page.getByRole('heading', { level: 1, name: 'Exercises' });
 	await expect(title).toBeAttached();
 	expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
-	// M3 search app bar: the 56px bar with M3's 24px unfocused margin above it and at each
-	// side, and 24px of room under it before the content.
 	const pill = (await searchBar(page).boundingBox())!;
 	const width = page.viewportSize()!.width;
 	expect(pill.height).toBe(56);
@@ -209,11 +194,8 @@ test('on /exercises the search bar is the top app bar; a sub-page has its title 
 	expect(width - (pill.x + pill.width)).toBe(24);
 	const content = (await page.locator('main > .content').boundingBox())!;
 	expect(content.y).toBeGreaterThanOrEqual(pill.y + pill.height + 24);
-	// The page margin is M3's 24px too, so the content lines up with the bar.
 	const first = (await page.locator('main > .content > *').first().boundingBox())!;
 	expect(first.x).toBe(pill.x);
-	// Focused search opens as M3's full-screen view: a flat header, the text where the hint
-	// was, and no outline on the field after a tap.
 	const hint = (await searchBar(page).locator('span').boundingBox())!;
 	await searchBar(page).click();
 	const field = searchField(page);
@@ -244,7 +226,6 @@ test('a row is an M3 list item: the name, the Muscle on the line below, and ⋮ 
 	const title = (await row.locator('.name').boundingBox())!;
 	const support = (await row.locator('.support').boundingBox())!;
 	const menu = (await more.boundingBox())!;
-	// Two lines: the name, then the Muscle under it, at the same left edge; ⋮ is centred.
 	expect(title.height).toBeLessThan(30);
 	expect(support.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
 	expect(Math.abs(support.x - title.x)).toBeLessThanOrEqual(1);
@@ -263,12 +244,10 @@ test('a row of three lines (a name that wraps, then the Muscle) puts ⋮ at the 
 	const link = (await row.getByRole('link').boundingBox())!;
 	const title = (await row.locator('.name').boundingBox())!;
 	const support = (await row.locator('.support').boundingBox())!;
-	// The name wraps to two lines; the Muscle is under it, at the same left edge.
 	expect(title.height).toBeGreaterThan(30);
 	expect(support.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
 	expect(Math.abs(support.x - title.x)).toBeLessThanOrEqual(1);
 	expect(link.height).toBeGreaterThanOrEqual(88);
-	// M3: a list item of three or more lines top-aligns its elements.
 	await expect.poll(async () => (await more.boundingBox())!.y - link.y).toBeLessThanOrEqual(1);
 	expect(middle((await more.boundingBox())!)).toBeLessThan(middle(link) - 10);
 });

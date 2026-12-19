@@ -5,12 +5,6 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sandbox, type Sandbox } from './test-sandbox';
 
-// Runs scripts/reset-staging-db.sh with a fake `curl` first on PATH. The fake plays
-// Dokploy and the staging app: it answers each call from a file named
-// <METHOD>_<procedure>[.<id>], where <id> is the applicationId or postgresId of a GET,
-// and logs the call. /api/health of the staging app answers from GET_health. A file
-// with more than one line gives the next line at each call, and keeps the last line.
-
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
@@ -32,13 +26,10 @@ const lines = (...answers: unknown[]) =>
 const ok = (version: string) => ({ status: 'ok', version });
 const before = { deploymentId: 'd1', status: 'done' };
 
-// The deploys of the staging app in Dokploy, newest first, at each call of deployment.all.
 const deployments = (...answers: unknown[][]) =>
 	box.respond('GET_deployment.all.app3', lines(...answers));
-// What staging's /api/health answers at each call.
 const health = (...answers: unknown[]) => box.respond('GET_health', lines(...answers));
 
-// One project with production (env1: app1, pg1) and staging (env2: app3, pg2).
 async function servers() {
 	await box.respond('GET_project.all', [
 		{
@@ -94,7 +85,6 @@ async function servers() {
 	await box.respond('POST_postgres.rebuild', 'true');
 	await box.respond('POST_application.deploy', 'true');
 	await box.respond('GET_domain.byApplicationId.app3', [{ host: 'staging.fit.example.com' }]);
-	// Staging runs abc1234 before and after the reset; the new deploy is d2.
 	await health(ok('abc1234'));
 	await deployments([before], [{ deploymentId: 'd2', status: 'done' }, before]);
 }
@@ -137,7 +127,6 @@ function reset(overrides: Record<string, string> = {}) {
 
 const calls = () => box.calls();
 
-// The stderr of a run that must fail.
 async function stderrOf(running: ReturnType<typeof reset>) {
 	const error = await running.then(
 		() => undefined,
@@ -175,9 +164,7 @@ describe('reset staging database script', () => {
 		const { stderr } = await reset({ POLL_ATTEMPTS: '5' });
 
 		const log = await calls();
-		// One call before the deploy, then one at each check: running, done, done.
 		expect(log.filter((c) => c.includes('deployment.all'))).toHaveLength(4);
-		// One check before the reset, then checks only after the new deploy is done.
 		const checks = log.filter((c) => c.includes('staging.fit.example.com/api/health'));
 		expect(checks).toHaveLength(3);
 		expect(log.findIndex((c) => c.includes('/api/health'))).toBeLessThan(
@@ -214,7 +201,6 @@ describe('reset staging database script', () => {
 		const failed = reset();
 
 		expect(await stderrOf(failed)).toContain('does not answer');
-		// One check before the reset, then POLL_ATTEMPTS checks.
 		expect((await calls()).filter((c) => c.includes('/api/health'))).toHaveLength(4);
 	});
 

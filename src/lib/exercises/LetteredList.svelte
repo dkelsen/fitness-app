@@ -1,7 +1,3 @@
-<!--
-	A list of Exercises grouped under the first letter of each name, in the order given.
-	Pass `dim` for Archived Exercises.
--->
 <script lang="ts">
 	import ExerciseRow from './ExerciseRow.svelte';
 	import { byFirstLetter, type Exercise } from './exercises.js';

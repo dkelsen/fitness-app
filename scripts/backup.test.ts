@@ -5,11 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs the nightly backup job (scripts/backup.sh) with fake `pg_dump`, `age` and
-// `rclone` first on PATH. The fakes stand in for the database, the encryption and
-// R2, so the test touches no network. The fake `age` marks its output with the
-// recipient, and the fake `rclone` stores what it would upload in a folder.
-
 const root = resolve(import.meta.dirname, '..');
 const run = promisify(execFile);
 
@@ -40,7 +35,6 @@ beforeEach(async () => {
 	await fake('pg_dump', `echo "pg_dump $*" >> "${dir}/calls"; echo "DUMP OF $*"`);
 	await fake(
 		'age',
-		// Usage in the job: age --encrypt --recipient <key> --output <file>
 		`echo "age $*" >> "${dir}/calls"
 out=""; rcpt=""
 while [ $# -gt 0 ]; do case "$1" in

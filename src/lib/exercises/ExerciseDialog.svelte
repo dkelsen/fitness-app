@@ -1,21 +1,6 @@
-<!--
-	The add and edit dialog, full screen: a name, Logged as, a required primary Muscle and
-	optional secondary Muscles. Save is never disabled: on Save, each missing or wrong field
-	shows its error under it. A name another Exercise already has shows its error at once.
-	When adding, "Already have it?" shows close matches as the name is typed; it warns but
-	never blocks. When editing, the dialog starts from the stored name: an Exercise shown as
-	"Name (2)" starts as "Name", with the clash message, so the Owner must rename it before
-	saving. When editing an Exercise with logged Sets, Logged as is fixed and not shown. Each
-	Muscle row opens a sheet of Muscles, grouped by Muscle Group, on top of the dialog: radio
-	buttons for the one primary Muscle (a pick closes the sheet), checkboxes for the
-	secondary ones. A Save that fails for a reason no field shows (the Device store refused
-	it) says why in a basic dialog, and the form stays as it was.
--->
 <script lang="ts" module>
-	/** The values kept when Back closed the dialog with changes, for when it opens again. */
 	let kept: { key: string; draft: ExerciseDraft; tried: boolean } | undefined;
 
-	/** The kept values for `key`, once; they are gone after. */
 	function takeKept(key: string) {
 		const found = kept?.key === key ? kept : undefined;
 		kept = undefined;
@@ -50,27 +35,15 @@
 		onopen,
 		growFrom
 	}: {
-		/** The name typed in the field that opened the dialog. */
 		draftName?: string;
-		/** Every other shown Exercise, for the name check. */
 		exercises: readonly Exercise[];
-		/** The Exercise to edit. Without it, the dialog adds a new one. */
 		editing?: Exercise;
-		/** Hides Logged as: the Exercise being edited has logged Sets. */
 		loggedAsFixed?: boolean;
-		/**
-		 * Saves the draft: adds the new Exercise, or edits `editing`, and closes the dialog.
-		 * Gives back why it could not, if it could not.
-		 */
 		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
-		/** Opens a close match's page. Needed when adding. */
 		onopen?: (exercise: Exercise) => void;
-		/** The FAB's box, when the FAB opened the dialog: it grows out of the FAB. */
 		growFrom?: DOMRect;
 	} = $props();
 
-	// The dialog copies its start values once; it is mounted anew each time it opens.
-	// The stored name, not a "(2)" the safety rule shows, so a clash shows its message.
 	// svelte-ignore state_referenced_locally
 	const start: ExerciseDraft = editing
 		? draftOf(editing)
@@ -87,11 +60,8 @@
 	// svelte-ignore state_referenced_locally
 	const title = editing ? 'Edit Exercise' : 'New Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
-	/** Set by Save: from then on every error shows. */
 	let tried = $state(back?.tried ?? false);
-	/** Set while saving and after, so closing the dialog asks nothing. */
 	let saved = false;
-	/** Why the last Save failed, when no field says it: the save-failed dialog shows it. */
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
@@ -100,7 +70,6 @@
 		clash ? NAME_TAKEN : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
-	// "Already have it?" only when adding.
 	const close = $derived(editing ? [] : closeMatches(exercises, name));
 
 	function dirty(): boolean {
@@ -115,7 +84,6 @@
 	}
 
 	function keep() {
-		// From the state itself: it runs after the dialog is gone.
 		kept = {
 			key,
 			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
@@ -128,17 +96,11 @@
 		void openSheet('exercise-muscles');
 	}
 
-	/** The primary Muscle: a radio, so one is always the choice once picked. */
 	function choosePrimary(muscle: MuscleKey) {
 		primaryMuscle = muscle;
 		secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
 	}
 
-	/**
-	 * A tap on a primary Muscle's radio: one pick is the whole choice, so the sheet closes.
-	 * The arrow keys only move the choice (their click has no pointer, `detail` 0), so the
-	 * keyboard can look through the list first, then confirm with Space or Enter.
-	 */
 	function confirmPrimary(event: MouseEvent) {
 		if (event.detail > 0) void closeSheet();
 	}
@@ -163,7 +125,6 @@
 		tried = true;
 		failed = undefined;
 		if (draftProblem(draft, exercises, editing)) {
-			// Focus the first field that says what to fix, once its error shows.
 			await tick();
 			form?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus();
 			return;
@@ -226,7 +187,6 @@
 			<section class="close" aria-labelledby="already">
 				<div class="label" id="already">Already have it?</div>
 				{#each close as match (match.id)}
-					<!-- An M3 list item: the name, then its Muscle (or Archived) as supporting text. -->
 					<button type="button" onclick={() => leaveFor(match)}>
 						<span class="match">{match.name}</span>
 						{#if closeMatchTag(match)}<span class="support">{closeMatchTag(match)}</span>{/if}
@@ -280,7 +240,6 @@
 </FullScreenDialog>
 
 {#if openSheetName() === 'save-failed' && failed}
-	<!-- dialog-and-full-screen-form.md rule 9: a failed Save shows in a basic dialog. -->
 	<BasicDialog
 		headline={editing ? "Couldn't save changes" : "Couldn't add the Exercise"}
 		text={failed}
@@ -290,8 +249,6 @@
 {/if}
 
 {#if openSheetName() === 'exercise-muscles' && picking}
-	<!-- The primary Muscle is one choice: radio buttons. The secondary ones are any number:
-	     checkboxes (selection-controls.md). -->
 	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
 		<div class="label">
 			{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
@@ -371,7 +328,6 @@
 		padding: 8px 0;
 		text-align: left;
 	}
-	/* Dividers go between list items only (DESIGN.md): a line above every item but the first. */
 	.close button + button {
 		border-top: 1px solid var(--line);
 	}
@@ -419,8 +375,6 @@
 	.need {
 		color: var(--accent);
 	}
-	/* A Muscle Group is a list subheader, as on the Muscle Group pages: the label style in
-	   the accent colour, with room above. */
 	.grp {
 		margin: 20px 0 2px;
 		color: var(--accent);
@@ -433,14 +387,12 @@
 		font-size: 17px;
 		cursor: pointer;
 	}
-	/* Only between two Muscles of one group: the last of a group has no line. */
 	.m + .m {
 		border-top: 1px solid var(--line);
 	}
 	.m > span:first-child {
 		flex: 1;
 	}
-	/* M3 disabled: the text and the control in on-surface at 38%. */
 	.m.off {
 		cursor: default;
 	}
@@ -454,9 +406,6 @@
 	.text .support {
 		font-size: 14px;
 	}
-	/* Our look for the controls: a ring for a radio, a rounded box for a checkbox. The
-	   control alone shows the choice, in the accent colour; the label keeps the text colour,
-	   so a chosen Muscle never looks like a Muscle Group subheader. */
 	.m input {
 		appearance: none;
 		flex: none;

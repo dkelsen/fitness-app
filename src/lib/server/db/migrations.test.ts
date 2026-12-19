@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { schema } from './index.js';
 import { createMigratedDb, createTestDb } from './pglite.js';
 
-/** Every `table.column` in the public schema, plus each table on its own as `table`. */
 async function tablesAndColumns(client: PGlite): Promise<string[]> {
 	const result = await client.query<{ table_name: string; column_name: string }>(
 		`select table_name, column_name from information_schema.columns where table_schema = 'public'`
@@ -29,7 +28,6 @@ describe('migrations', () => {
 		} finally {
 			await close();
 		}
-		// Starting PGlite takes seconds while other test files keep the CPU busy.
 	}, 15_000);
 
 	it('every table in the schema has a migration', async () => {
@@ -55,9 +53,6 @@ describe('migrations', () => {
 	}, 15_000);
 
 	it('leave nothing of the schema for push to do', async () => {
-		// Push compares the whole schema (tables, columns, types, defaults, nullability,
-		// indexes, constraints) with a database that has only the migrations. What it would
-		// do is a preview of the migration that is still missing.
 		const migrated = await createMigratedDb();
 		try {
 			const { statementsToExecute } = await pushSchema(schema, drizzle(migrated.client));

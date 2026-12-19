@@ -1,4 +1,3 @@
-// Two Devices and one server: the store's API only (write, remove, reads, sync).
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import type { Shown, Store } from './store.js';
@@ -16,7 +15,6 @@ afterAll(async () => {
 	await world?.close();
 });
 
-/** The note with `id` as the Device shows it, or undefined. */
 async function noteOn(device: Store, id: string) {
 	return (await device.read('note')).find((record) => record.id === id);
 }
@@ -42,7 +40,6 @@ describe('two Devices and one server', () => {
 		await laptop.write('note', id, { text: 'from the laptop, 5 s later' });
 		await phone.write('note', id, { text: 'from the phone' });
 
-		// The laptop's change reaches the server first, so the phone's is the newer arrival.
 		await laptop.sync();
 		await phone.sync();
 		await laptop.sync();

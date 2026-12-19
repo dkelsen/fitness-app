@@ -1,10 +1,3 @@
-<!--
-	A sheet that slides up from the bottom over a dimmed page.
-	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
-	openSheetName() === name. It closes on Back, a tap on the dimmed page, a swipe down, and
-	the drag handle, and on Esc. Focus moves into it while it is open, and Tab stays inside. A sheet taller than half the screen opens at half height; the handle,
-	or a swipe up, then expands it. The handle is a button, so a keyboard can use it too.
--->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
@@ -13,17 +6,13 @@
 
 	let { label, children }: { label: string; children: Snippet } = $props();
 
-	/** How far (px) a press must move before it is a drag and not a tap. */
 	const SLOP = 8;
-	/** A swipe faster than this (px/ms) closes or expands, however short. */
 	const FLING = 0.5;
 
 	let sheet = $state<HTMLDivElement>();
 	let body = $state<HTMLDivElement>();
-	/** Whether the content is taller than half the screen, so the sheet can expand. */
 	let tall = $state(false);
 	let expanded = $state(false);
-	/** How far the sheet is dragged down (px); negative when dragged up. */
 	let offset = $state(0);
 	let dragging = $state(false);
 	let closing = $state(false);
@@ -37,11 +26,8 @@
 		return () => observer.disconnect();
 	});
 
-	// Focus moves into the sheet when it opens, and back to what had it when it closes
-	// (touch-targets-and-accessibility.md rule 9).
 	onMount(() => takeFocus(sheet));
 
-	/** Esc closes the sheet; Tab stays inside it. */
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
@@ -49,7 +35,6 @@
 		} else if (sheet) keepTabInside(event, sheet);
 	}
 
-	/** Slides the sheet out (with reduced motion, fades it), then closes it as Back would. */
 	async function close() {
 		if (closing) return;
 		closing = true;
@@ -60,23 +45,19 @@
 		await closeSheet();
 	}
 
-	/** The handle: expands a half-height sheet, else closes it. */
 	function handle() {
 		if (tall && !expanded) expanded = true;
 		else void close();
 	}
 
 	let press: { id: number; y: number; time: number } | undefined;
-	/** Set after a drag, so the click that follows it does not press a button. */
 	let swallowClick = false;
 
 	function down(event: PointerEvent) {
 		if (event.button !== 0 || closing) return;
-		// Inside a list that scrolls, the finger scrolls the list (touch-action: pan-y).
 		const scroller = (event.target as Element).closest('.content');
 		if (scroller && scroller.scrollTop > 0) return;
 		press = { id: event.pointerId, y: event.clientY, time: event.timeStamp };
-		// On the window, so the drag goes on wherever the pointer goes.
 		addEventListener('pointermove', move);
 		addEventListener('pointerup', up);
 		addEventListener('pointercancel', cancel);
@@ -94,10 +75,8 @@
 		if (!dragging) {
 			if (Math.abs(dy) < SLOP) return;
 			dragging = true;
-			// Keeps the drag going when the pointer leaves the window.
 			sheet?.setPointerCapture(event.pointerId);
 		}
-		// Up only as far as the sheet can grow.
 		offset = tall && !expanded ? Math.max(dy, -innerHeight * 0.4) : Math.max(dy, 0);
 	}
 
@@ -187,15 +166,11 @@
 		background: var(--raised);
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
-		/* Clear of the home indicator (the bottom safe area). */
 		padding: 0 var(--page-margin) calc(24px + var(--safe-bottom));
-		/* M3: a sheet is part of the screen, so it moves on the standard spatial spring
-		   (500ms). It leaves faster, speeding up (motion-and-transitions.md rules 6, 8, 9). */
 		animation: up var(--motion-spatial-default) var(--motion-spatial);
 		transition:
 			transform var(--motion-spatial-default) var(--motion-spatial),
 			max-height var(--motion-spatial-default) var(--motion-spatial);
-		/* The sheet follows the finger; a tall sheet's content still scrolls (see .content). */
 		touch-action: none;
 	}
 	.sheet.tall:not(.expanded) {
@@ -227,7 +202,6 @@
 		min-height: 0;
 		overflow-y: auto;
 	}
-	/* A tall sheet's content scrolls; drag it by the handle. */
 	.tall .content {
 		touch-action: pan-y;
 	}
@@ -241,8 +215,6 @@
 			opacity: 0;
 		}
 	}
-	/* Reduced motion: the sheet fades in and does not slide (motion-and-transitions.md rule 7).
-	   A drag still moves it with the finger. */
 	@media (prefers-reduced-motion: reduce) {
 		.scrim {
 			animation: fade var(--motion-reduced-duration) linear;

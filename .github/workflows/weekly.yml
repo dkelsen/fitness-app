@@ -3,7 +3,6 @@ name: Weekly deep checks
 on:
   schedule:
     - cron: '0 3 * * 1'
-    - cron: '0 3 1 * *'
   workflow_dispatch:
     inputs:
       force:
@@ -40,9 +39,10 @@ jobs:
           restore-keys: stryker-main-
       - id: stryker
         env:
-          FORCE: ${{ inputs.force || github.event.schedule == '0 3 1 * *' }}
+          FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
         run: |
-          if [[ $FORCE == true ]]; then
+          if [[ $FORCE == true ]] || { [[ $EVENT == schedule ]] && (( 10#$(date -u +%d) <= 7 )); }; then
             pnpm test:mutation --force
           else
             pnpm test:mutation

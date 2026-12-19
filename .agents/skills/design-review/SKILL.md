@@ -1,25 +1,25 @@
 ---
-name: prototype-review
-description: Review a UI prototype before the Owner sees it. A fresh subagent plays it on a phone-sized screen and checks it against DESIGN.md and the material-behaviour rules. Use each time you build or change a UI prototype, before you hand it over.
+name: design-review
+description: Review UI before the Owner sees it. A fresh subagent plays it on a phone-sized screen and checks it against DESIGN.md and the material-behaviour rules. Use each time you build or change a UI prototype, and before you hand over any other UI change.
 ---
 
-# Prototype review
+# Design review
 
-A **prototype review** is a fresh subagent that plays the prototype as the Owner will, on a phone-sized screen. It reports each place where the prototype breaks a written rule or does not feel like a native Android app. It runs before the Owner sees the prototype. Then the Owner's feedback can be about the design question, not about slips that the rules already cover.
+A **design review** is a fresh subagent that plays the UI as the Owner will, on a phone-sized screen. It reports each place where the UI breaks a written rule or does not feel like a native Android app. It runs before the Owner sees the UI: always for a prototype, and for any other UI change. Then the Owner's feedback can be about the design question, not about slips that the rules already cover.
 
 A fresh subagent reviews and the builder fixes. The builder sees what it meant to build; a fresh reviewer sees only what is on the screen.
 
 ## Steps
 
 1. **Review.** Start the dev server (`pnpm dev`) if it is not running. Start a new general-purpose subagent. Give it:
-   - the URL of each variant, with its `?variant=` key,
-   - the design question the prototype answers,
-   - the files the prototype adds or changes,
+   - the URL of each page to review, and for a prototype each `?variant=` key,
+   - what the UI is for: the design question of a prototype, or the issue of a change,
+   - the files that the work adds or changes,
    - the [reviewer brief](#reviewer-brief), in full.
 
-   Give it no opinion about the prototype. The step is done when the subagent returns its report.
+   Give it no opinion about the UI. The step is done when the subagent returns its report.
 
-2. **Fix.** Fix each **Rule** finding by following the rule it cites. Fix a **Feel** finding when the fix is clear. Keep the other Feel findings for the hand-over. If a rule seems wrong for this prototype, keep the finding for the Owner and leave the rule as it is.
+2. **Fix.** Fix each **Rule** finding by following the rule it cites. Fix a **Feel** finding when the fix is clear. Keep the other Feel findings for the hand-over. If a rule seems wrong for this UI, keep the finding for the Owner and leave the rule as it is.
 
 3. **Review again.** Do step 1 again with a new subagent. Stop when a review returns no Rule finding, or after 3 reviews.
 
@@ -33,11 +33,11 @@ A fresh subagent reviews and the builder fixes. The builder sees what it meant t
 
 ## Reviewer brief
 
-> You review a UI prototype of FitAlly. FitAlly is a PWA that must look and feel like a native Android app. It follows Material 3 (M3) behaviour and has its own look. You did not build the prototype. Find each thing the Owner would otherwise have to point out.
+> You review UI of FitAlly, a prototype or a change. FitAlly is a PWA that must look and feel like a native Android app. It follows Material 3 (M3) behaviour and has its own look. You did not build it. Find each thing the Owner would otherwise have to point out.
 >
-> **Read** `DESIGN.md`, `GLOSSARY.md` and `.agents/skills/material-behaviour/SKILL.md`. Then read the pattern file for each element that the prototype shows (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`), and always `touch-targets-and-accessibility.md`, `back-navigation.md` and `motion-and-transitions.md`. List `src/lib/components/`. Open one existing page near the prototype, to compare.
+> **Read** `DESIGN.md`, `GLOSSARY.md` and `.agents/skills/material-behaviour/SKILL.md`. Then read the pattern file for each element that the UI shows (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`), and always `touch-targets-and-accessibility.md`, `back-navigation.md` and `motion-and-transitions.md`. List `src/lib/components/`. Open one existing page near the new UI, to compare.
 >
-> **Play** the prototype. Write a Playwright script in `test-results/prototype-review/` (the folder is not in git) that imports `chromium` from `@playwright/test`, and run it with `node`. Use the phone from `playwright.config.ts`: 412 × 915, touch on. Take a screenshot of each state and look at it. In each variant, do all of these:
+> **Play** the UI. Write a Playwright script in `test-results/design-review/` (the folder is not in git) that imports `chromium` from `@playwright/test`, and run it with `node`. Use the phone from `playwright.config.ts`: 412 × 915, touch on. Take a screenshot of each state and look at it. On each page and in each variant, do all of these:
 >
 > - Use each control: tap, and also long-press, swipe and drag where the element takes them.
 > - Go Back (`page.goBack()`) from each layer: menu, sheet, dialog, search, sub-page.
@@ -53,7 +53,7 @@ A fresh subagent reviews and the builder fixes. The builder sees what it meant t
 > - Consistency: an action that the app has on other pages works the same here: same component, same place, same words, same Undo. One word for one thing, and `GLOSSARY.md` terms with a capital letter.
 > - Native feel: Back closes the top layer first; each tap target is 48 px or more; nothing needs hover; the keyboard and the `NavBar` cover no field or action; motion uses the motion tokens; nothing jumps when data loads.
 > - Content: no text tells the Owner how to use the UI; an empty state shows a title only; a dialog body states consequences only.
-> - Dead ends: each control does something, or the prototype marks it as a stub.
+> - Dead ends: each control does something, or a prototype marks it as a stub.
 >
 > **Report** a table, worst finding first, one line per row:
 >

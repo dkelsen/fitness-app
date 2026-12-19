@@ -13,16 +13,41 @@ skips() { count '\.(skip|todo|fixme)\('; }
 
 feature_tests() {
 	awk '
-		/^[[:space:]]*(Scenario|Scenario Outline|Scenario Template|Example):/ { n++; examples = 0; next }
+		/^[[:space:]]*(Scenario Outline|Scenario Template):/ { examples = 0; next }
+		/^[[:space:]]*(Scenario|Example):/ { n++; examples = 0; next }
 		/^[[:space:]]*(Examples|Scenarios):/ { examples = 1; header = 1; next }
 		examples && /^[[:space:]]*\|/ { if (header) header = 0; else n++; next }
-		/^[[:space:]]*(#|$)/ { next }
+		/^[[:space:]]*(#|@|$)/ { next }
 		{ examples = 0 }
 		END { print n + 0 }
 	'
 }
-feature_asserts() { echo 0; }
-feature_skips() { count '(^|[[:space:]])@(skip|todo|wip|fails|failing)\b'; }
+scenario_asserts() {
+	awk '
+		/^[[:space:]]*(Feature|Rule|Background|Scenario|Scenario Outline|Scenario Template|Example):/ {
+			name = $0
+			sub(/^[^:]*:[[:space:]]*/, "", name)
+			sub(/[[:space:]]+$/, "", name)
+			if (!(name in n)) { order[++count] = name; n[name] = 0 }
+			checking = 0
+			next
+		}
+		/^[[:space:]]*Then[[:space:]]/ { n[name]++; checking = 1; next }
+		/^[[:space:]]*(And|But|\*)[[:space:]]/ { if (checking) n[name]++; next }
+		/^[[:space:]]*(Given|When)[[:space:]]/ { checking = 0 }
+		END { for (i = 1; i <= count; i++) printf "%s\t%d\n", order[i], n[order[i]] }
+	'
+}
+feature_asserts() { scenario_asserts | awk -F '\t' '{ n += $2 } END { print n + 0 }'; }
+feature_skips() {
+	{ grep -ioE '(^|[[:space:]])@(skip|todo|wip|fails|failing|should-fail)\b' || true; } | wc -l | tr -d ' '
+}
+lost_scenario_asserts() {
+	awk -F '\t' '
+		NR == FNR { before[$1] = $2; next }
+		($1 in before) && $2 < before[$1] { printf "asserts in \"%s\" went from %d to %d\n", $1, before[$1], $2 }
+	' <(scenario_asserts <<<"$1") <(scenario_asserts <<<"$2")
+}
 
 problems=()
 while IFS=$'\t' read -r status old new; do
@@ -48,6 +73,11 @@ while IFS=$'\t' read -r status old new; do
 			problems+=("$path: $kind went from $b to $a")
 		fi
 	done
+	if [[ $path == *.feature ]]; then
+		while IFS= read -r lost; do
+			problems+=("$path: $lost")
+		done < <(lost_scenario_asserts "$before" "$after")
+	fi
 done < <(git diff --name-status -M "$merge_base" -- '*.test.ts' '*.spec.ts' '*.e2e.ts' '*.steps.ts' '*.feature')
 
 if ((${#problems[@]})); then

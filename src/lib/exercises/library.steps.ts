@@ -143,11 +143,25 @@ When('the Owner edits {string} to:', async (world: World, name: string, table: D
 When(
 	'the Owner {command} {string}',
 	async (world: World, command: keyof typeof COMMANDS, name: string) => {
+		const id = await idOf(world, name);
+		const exercise = await world.exercises.find(id);
+		world.offered = exercise && {
+			name: exercise.name,
+			action: world.exercises.actionFor(exercise)
+		};
 		world.action = COMMANDS[command];
 		world.before = await world.store.read(EXERCISE.name);
-		world.result = await world.exercises[COMMAND_OF[world.action as keyof typeof COMMAND_OF]](
-			await idOf(world, name)
-		);
+		world.result = await world.exercises[COMMAND_OF[world.action as keyof typeof COMMAND_OF]](id);
+	}
+);
+
+Then(
+	'{string} offered {item action} before the {action}',
+	(world: World, name: string, offered: string, action: string) => {
+		expect({ offered: world.offered, action: world.action }).toEqual({
+			offered: { name, action: offered.toLowerCase() },
+			action
+		});
 	}
 );
 

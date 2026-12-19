@@ -20,7 +20,7 @@ When('the Owner presses Undo in the snackbar', async () => {
 });
 
 Then(
-	/^the item action was (Delete|Archive|Restore), (marked|not marked) as dangerous$/,
+	/^the item action (Delete|Archive|Restore) ran, (marked|not marked) as dangerous$/,
 	(world: World, label: string, marked: string) => {
 		expect({ ...world.itemAction, run: undefined }).toMatchObject({
 			label,

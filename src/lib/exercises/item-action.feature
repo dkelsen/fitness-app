@@ -6,7 +6,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
       | name       | primary Muscle |
       | Belt Squat | quads          |
     When the Owner uses the item action of "Belt Squat"
-    Then the item action was Delete, marked as dangerous
+    Then the item action Delete ran, marked as dangerous
     And the snackbar says "Belt Squat deleted"
     And the list is empty
 
@@ -28,7 +28,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
       | Belt Squat | quads          |
     And "Belt Squat" is used
     When the Owner uses the item action of "Belt Squat"
-    Then the item action was Archive, not marked as dangerous
+    Then the item action Archive ran, not marked as dangerous
     And the snackbar says "Belt Squat archived"
     And the list shows, in this order:
       | name       | Archived |
@@ -52,7 +52,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
       | name       | primary Muscle | Archived |
       | Belt Squat | quads          | yes      |
     When the Owner uses the item action of "Belt Squat"
-    Then the item action was Restore, not marked as dangerous
+    Then the item action Restore ran, not marked as dangerous
     And the snackbar says "Belt Squat restored"
     And the list shows, in this order:
       | name       | Archived |

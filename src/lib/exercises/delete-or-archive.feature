@@ -7,7 +7,8 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | Belt Squat | quads          |
       | Hack Squat | quads          |
     When the Owner deletes "Belt Squat"
-    Then the delete is saved
+    Then "Belt Squat" offered Delete before the delete
+    And the delete is saved
     And the list shows, in this order:
       | name       |
       | Hack Squat |

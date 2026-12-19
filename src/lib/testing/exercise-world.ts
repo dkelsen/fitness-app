@@ -42,6 +42,7 @@ export interface ExerciseWorld {
 	others: Exercise[];
 	draft: ExerciseDraft;
 	action: string;
+	offered: { name: string; action: string } | undefined;
 	result: unknown;
 	waiting: number;
 	ids: Map<string, string>;

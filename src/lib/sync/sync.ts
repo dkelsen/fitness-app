@@ -68,7 +68,7 @@ export async function syncOnce(
 		async () => [
 			(await db.getMeta('lastSeq')) ?? 0,
 			await db.getMeta('changeLogId'),
-			await db.outbox().toArray()
+			await db.outbox().sortBy('clock')
 		]
 	);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));
@@ -140,7 +140,7 @@ async function sendAllAgain(db: DeviceDb, restoreNumber: number): Promise<void> 
 
 async function startFresh(db: DeviceDb, answer: SyncResponse): Promise<void> {
 	await db.transaction('rw', db.tables, async () => {
-		await db.rebuildFrom(await db.outbox().toArray());
+		await db.rebuildFrom(await db.outbox().sortBy('clock'));
 		await db.setMeta('lastSeq', 0);
 		await db.setMeta('restoreNumber', answer.restoreNumber);
 		await db.setMeta('changeLogId', answer.changeLogId);

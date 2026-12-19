@@ -40,10 +40,7 @@ export default defineConfig({
 					include: onlyMigrations
 						? [migrationTests]
 						: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
-					exclude: [
-						'src/**/*.svelte.{test,spec}.{js,ts}',
-						...(onlyMigrations ? [] : [migrationTests])
-					]
+					exclude: onlyMigrations ? [] : [migrationTests]
 				}
 			},
 			{

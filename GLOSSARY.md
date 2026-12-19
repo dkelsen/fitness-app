@@ -107,3 +107,21 @@ _Avoid_: Session, login, log in
 
 **Sync Engine**:
 The code that stores records on a **Device**, logs every change to a record, sends and receives those changes through the server, and resolves conflicts when two **Devices** change the same record.
+
+## Testing
+
+**Feature**:
+A user-facing capability that one spec describes.
+_Avoid_: Epic, story
+
+**Feature File**:
+One `.feature` file for one business rule, with its **Scenarios**.
+_Avoid_: Spec file, Gherkin file
+
+**Scenario**:
+One Given/When/Then example of a business rule.
+_Avoid_: Test case, acceptance criterion
+
+**Journey**:
+One Playwright test that follows the **Owner** through a **Feature** in a real browser, to prove the parts are wired together. It is one per spec.
+_Avoid_: User flow, E2E test, critical user journey

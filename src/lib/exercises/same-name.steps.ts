@@ -1,101 +1,34 @@
-import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { AfterAll, DataTable, Given, Then, When, defineParameterType } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { openStore, type Store } from '#lib/sync/store.js';
-import { createSyncWorld, type SyncWorld } from '../testing/sync-world.js';
+import type { Store } from '#lib/sync/store.js';
+import {
+	FIRST,
+	FOURTH,
+	SECOND,
+	THIRD,
+	alias,
+	bothSync,
+	device,
+	openLibrary,
+	openOneStore,
+	shownAs,
+	type ExerciseWorld as World
+} from '../testing/exercise-world.js';
+import type { IDBFactory } from 'fake-indexeddb';
 import {
 	EXERCISE,
 	NAME_TAKEN,
 	draftOf,
 	draftProblem,
-	exerciseLibrary,
 	exerciseSafetyRule,
-	isReferredTo,
 	sameName,
-	type Exercise,
 	type ExerciseDraft
 } from './exercises.js';
 
-const [FIRST, SECOND, THIRD, FOURTH] = [
-	'0193b3a0-0000-7000-8000-0000000000f4',
-	'0193b3a0-0000-7000-8000-0000000000f3',
-	'0193b3a0-0000-7000-8000-0000000000f2',
-	'0193b3a0-0000-7000-8000-0000000000f1'
-];
-
-const ordinals: Record<string, string> = {
-	first: FIRST,
-	second: SECOND,
-	third: THIRD,
-	fourth: FOURTH
-};
-
-defineParameterType({
-	name: 'ordinal',
-	regexp: /first|second|third|fourth/,
-	transformer: (ordinal: string) => ordinals[ordinal]
-});
-
-defineParameterType({ name: 'device', regexp: /phone|laptop/ });
-
-defineParameterType({
-	name: 'action',
-	regexp: /add|save|rename/
-});
-
 const plank = { primaryMuscle: 'abs', secondaryMuscles: [], timed: true, archived: false };
-
-type Library = ReturnType<typeof exerciseLibrary>;
-
-interface Device {
-	store: Store;
-	exercises: Library;
-	added: string;
-}
-
-interface World {
-	store: Store;
-	exercises: Library;
-	indexedDB: IDBFactory;
-	shown: Exercise;
-	others: Exercise[];
-	draft: ExerciseDraft;
-	action: string;
-	result: unknown;
-	withRule: unknown[];
-	withoutRule: unknown[];
-	devices: Record<string, Device>;
-	aliases: Map<string, string>;
-}
-
-const refusedAsTaken = { ok: false, problem: NAME_TAKEN };
-
-function openOneStore(indexedDB: IDBFactory, safetyRules = {}) {
-	return openStore({
-		indexedDB,
-		IDBKeyRange,
-		recordTypes: [{ ...EXERCISE, starting: [] }],
-		fetch: () => Promise.reject(new Error('offline')),
-		safetyRules
-	});
-}
-
-async function openLibrary(world: World, referred: ReadonlySet<string> = new Set()) {
-	world.indexedDB = new IDBFactory();
-	world.store = await openOneStore(world.indexedDB, {
-		exercise: exerciseSafetyRule((id) => referred.has(id))
-	});
-	world.exercises = exerciseLibrary(world.store, { isReferredTo: (id) => referred.has(id) });
-}
 
 function addNamed(store: Store, id: string, name: string, fields: object = {}) {
 	return store.write(EXERCISE.name, id, { name, ...plank, ...fields });
-}
-
-async function shownAs(world: World, name: string) {
-	const shown = (await world.exercises.list()).find((exercise) => exercise.name === name);
-	if (!shown) throw new Error(`no Exercise is shown as ${name}`);
-	return shown;
 }
 
 async function startEditing(world: World, id: string) {
@@ -121,25 +54,6 @@ async function storedNames(indexedDB: IDBFactory, safetyRules = {}) {
 
 const sameNameRule = { exercise: exerciseSafetyRule(() => false) };
 
-let syncWorld: SyncWorld | undefined;
-
-AfterAll(async () => {
-	await syncWorld?.close();
-	syncWorld = undefined;
-});
-
-const at = (time: string) => Date.parse(`2030-03-17T${time}Z`);
-
-function alias(world: World, name: string): string {
-	world.aliases ??= new Map();
-	const numbered = /^(.*) \((\d+)\)$/.exec(name);
-	if (numbered) return `${alias(world, numbered[1])} (${numbered[2]})`;
-	if (!world.aliases.has(name)) {
-		world.aliases.set(name, `${name} ${crypto.randomUUID().slice(0, 8)}`);
-	}
-	return world.aliases.get(name)!;
-}
-
 const draftNamed = (name: string): ExerciseDraft => ({
 	name,
 	primaryMuscle: 'abs',
@@ -147,27 +61,12 @@ const draftNamed = (name: string): ExerciseDraft => ({
 	timed: true
 });
 
-async function addsOffline(world: World, device: string, name: string, time: string) {
-	syncWorld ??= await createSyncWorld({ recordTypes: [EXERCISE] });
-	const store = await syncWorld.device({
-		now: () => at(time),
-		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(isReferredTo) }
-	});
-	const exercises = exerciseLibrary(store);
-	const added = await exercises.add(draftNamed(alias(world, name)));
-	if (!added.ok) throw new Error(`could not add ${name}`);
-	world.devices ??= {};
-	world.devices[device] = { store, exercises, added: added.id };
+async function addsOffline(world: World, name: string, plain: string, time: string) {
+	const added = await device(world, name, time);
+	const result = await added.exercises.add(draftNamed(alias(world, plain)));
+	if (!result.ok) throw new Error(`could not add ${plain}`);
+	added.added = result.id;
 }
-
-async function bothSync(world: World) {
-	const { phone, laptop } = world.devices;
-	await phone.store.sync();
-	await laptop.store.sync();
-	await phone.store.sync();
-}
-
-Given('an empty library', (world: World) => openLibrary(world));
 
 Given('two Exercises are added as {string}', async (world: World, name: string) => {
 	await openLibrary(world);
@@ -187,7 +86,8 @@ Given(
 Given(
 	'four Exercises are added as {string}: an unused first, an Archived second, a used third and a fourth',
 	async (world: World, name: string) => {
-		await openLibrary(world, new Set([THIRD]));
+		world.referred = new Set([THIRD]);
+		await openLibrary(world);
 		await addNamed(world.store, FIRST, name);
 		await addNamed(world.store, SECOND, name, { archived: true });
 		await addNamed(world.store, THIRD, name);
@@ -293,24 +193,6 @@ When(
 	}
 );
 
-Then('the list shows, in this order:', async (world: World, table: DataTable) => {
-	const rows = table.hashes();
-	const listed = (await world.exercises.list()).map(({ id, name, storedName, archived }) => ({
-		id,
-		name,
-		storedName,
-		...('Archived' in rows[0] ? { archived } : {})
-	}));
-	expect(listed).toEqual(
-		rows.map((row) => ({
-			id: ordinals[row.Exercise],
-			name: row['shown as'],
-			storedName: row['stored as'] || undefined,
-			...('Archived' in row ? { archived: row.Archived === 'yes' } : {})
-		}))
-	);
-});
-
 Then(
 	'the stored names are still {string}, {string}, {string} and {string}',
 	async (world: World, ...names: string[]) => {
@@ -330,17 +212,6 @@ Then(
 		expect(rule === 'with' ? world.withRule : world.withoutRule).toEqual(names);
 	}
 );
-
-Then('the {action} is saved', (world: World, action: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({ action, result: { ok: true } });
-});
-
-Then('the {action} is refused because the name is taken', (world: World, action: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({
-		action,
-		result: refusedAsTaken
-	});
-});
 
 Then('the list shows two empty names with no stored name', async (world: World) => {
 	expect((await world.exercises.list()).map(({ name, storedName }) => [name, storedName])).toEqual([

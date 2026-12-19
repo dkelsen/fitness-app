@@ -9,19 +9,19 @@ description: This repo's trunk-based branching rules. Use before committing, bra
 
 Where a change lands depends on what it is and whether it has already been **reviewed**:
 
-| Change                                                                                                                             | Where it lands                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Decisions: `GLOSSARY.md`, `docs/adr/`, specs                                                                                       | After the human approves the diff: in a PR, or on a spec branch (below).   |
-| Agent instructions (`AGENTS.md`, `CLAUDE.md`, skills, `skills-lock.json`, `.claude/settings*`), made with the human in the session | After the human approves the diff: in a PR, or on a spec branch (below).   |
-| Agent instructions changed by an agent on its own initiative                                                                       | PR path.                                                                     |
-| Implementation: code, config, migrations                                                                                           | PR path.                                                                     |
-| Research findings and prototypes                                                                                                   | Throwaway branch, pushed, never merged (e.g. wayfinder's `research/<name>`). |
+| Change                                                                                                                                           | Where it lands                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Decisions (`GLOSSARY.md`, `docs/adr/`, specs) and agent instructions (`AGENTS.md`, `CLAUDE.md`, skills, `skills-lock.json`, `.claude/settings*`) | PR path, or the spec branch (below). The human reviews the diff in the PR.   |
+| Implementation: code, config, migrations                                                                                                         | PR path.                                                                     |
+| Research findings and prototypes                                                                                                                 | Throwaway branch, pushed, never merged (e.g. wayfinder's `research/<name>`). |
 
-**Spec branch**: a decision or instruction that comes from planning a spec lands on that spec's feature branch, with the spec's code, so it reaches `main` with the code it describes. Create the branch if the work hasn't started. The human picks a PR or the spec branch; when unsure, ask.
+**Spec branch**: a decision or instruction that comes from planning a spec lands on that spec's feature branch, with the spec's code, so it reaches `main` with the code it describes. Create the branch if the work hasn't started. The human picks the PR path or the spec branch; when unsure, ask.
 
-**Approval** covers the exact text the human saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first. A hook (`scripts/agent-commit-guard.sh`) asks the human before any commit that includes these files.
+**Approval**: when the human asks to see text before a commit, their approval covers the exact text they saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first. A hook (`scripts/agent-commit-guard.sh`) asks the human before any commit that includes decision or agent-instruction files.
 
 **PR path**: short-lived branch → PR → approved review **and** green CI → merge → delete the branch. CI runs the automated checks; the review is a separate approval. A PR merges only when both pass.
+
+**One PR per issue**: put all work for an issue in one PR.
 
 Branch names and commit messages follow the `conventional-git` skill.
 

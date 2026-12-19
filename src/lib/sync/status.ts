@@ -28,7 +28,7 @@ export function syncedLine(status: SyncStatus, now: number): string {
 }
 
 export function syncedNote(status: SyncStatus): string | undefined {
-	return status.state === 'offline' ? 'OFFLINE, TRIES AGAIN LATER' : undefined;
+	return status.state === 'offline' ? 'Offline, tries again later' : undefined;
 }
 
 export function waitingLine(waiting: number): string {

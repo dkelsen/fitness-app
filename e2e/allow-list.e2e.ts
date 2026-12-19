@@ -8,11 +8,11 @@ test('sign in with the allowed email in different capitals → signed in', async
 	await signIn(page, 'Owner@Example.COM');
 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Signed in with Google', { exact: true })).toBeVisible();
 });
 
 const deniedSheet = (page: Page) =>
-	page.getByRole('alertdialog', { name: "Can't sign in with this account" });
+	page.getByRole('alertdialog', { name: 'Use another Google account?' });
 
 async function signInWithAnotherAccount(page: Page) {
 	await signIn(page, 'someone.else@example.com');

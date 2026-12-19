@@ -44,7 +44,7 @@ test('Settings shows the signed-out account and the way to sign in', async ({ pa
 
 	const account = page.getByRole('region', { name: 'Account & sync' });
 	await expect(account.getByText('Not signed in', { exact: true })).toBeVisible();
-	await expect(account.getByText('YOUR DATA STAYS ON THIS DEVICE', { exact: true })).toBeVisible();
+	await expect(account.getByText('Your data stays on this device', { exact: true })).toBeVisible();
 	await expect(account.getByText('LOCAL', { exact: true })).toBeVisible();
 	await expect(account.getByRole('button', { name: 'Sign in with Google to sync' })).toBeVisible();
 });
@@ -55,7 +55,7 @@ test('Settings shows the version and build date', async ({ page }) => {
 	const about = page.getByRole('region', { name: 'About' });
 	await expect(about.getByText('Version', { exact: true })).toBeVisible();
 	await expect(about.getByText('e2e1234', { exact: true })).toBeVisible();
-	await expect(about.getByText('BUILT 9 DEC 2026', { exact: true })).toBeVisible();
+	await expect(about.getByText('Built 9 Dec 2026', { exact: true })).toBeVisible();
 });
 
 for (const path of ['/', '/programs', '/exercises', '/history', '/settings']) {

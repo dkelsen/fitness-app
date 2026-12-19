@@ -20,7 +20,7 @@ test('signed in, offline and reload → still shown as signed in', async ({ page
 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 	await expect(account(page).getByText('ON', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Signed in with Google', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toHaveCount(0);
 });
 
@@ -37,7 +37,7 @@ test('signed out, offline and reload → shown as signed out', async ({ page }) 
 
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
-	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toHaveCount(0);
+	await expect(account(page).getByText('Signed in with Google', { exact: true })).toHaveCount(0);
 });
 
 test('the server says signed out → the device forgets the auth session', async ({ page }) => {

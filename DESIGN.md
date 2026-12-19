@@ -262,7 +262,7 @@ No sync failure is silent. Settings shows the sync state (`src/lib/sync/status.t
 | `idle`    | The last sync worked, or none has run yet.                                     | "Last synced …", or "Not synced yet".                                                     |
 | `syncing` | A sync runs now.                                                               | "Syncing…", with the number of changes pulled so far.                                     |
 | `sign-in` | Signed out, or the server refused the Auth Session (401) or the account (403). | "Sign in to sync". Changes wait in the outbox.                                            |
-| `offline` | The server could not be reached, or failed (5xx).                              | "OFFLINE, TRIES AGAIN LATER". This is not an error the Owner must handle.                 |
+| `offline` | The server could not be reached, or failed (5xx).                              | "Offline, tries again later". This is not an error the Owner must handle.                 |
 | `error`   | Any other failure, such as a 400 or an answer that sync can't read.            | "Sync stopped because of an error". Changes wait, and the next sync that works clears it. |
 
 Settings also shows how many changes wait to be sent. When changes wait and the state is `sign-in` or `error`, Settings in the navigation bar shows a dot.

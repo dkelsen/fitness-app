@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   changes:
-    name: Code changed
+    name: Detect code changes
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -41,7 +41,7 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
   checks:
-    name: svelte-check, lint, Vitest
+    name: Type check, lint and unit tests
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -87,7 +87,7 @@ jobs:
         run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
 
   e2e:
-    name: Playwright (Firefox)
+    name: End-to-end tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -100,21 +100,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: playwright
-        run: |
-          set -o pipefail
-          version="$(pnpm exec playwright --version | awk '{print $2}')"
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - id: browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps firefox
-      - if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps firefox
+      - run: pnpm exec playwright install --with-deps firefox
       - run: pnpm test:e2e --project=firefox
       - if: failure()
         uses: actions/upload-artifact@v7

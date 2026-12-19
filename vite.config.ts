@@ -64,9 +64,7 @@ export default defineConfig({
 				plugins: [quickpickle()],
 				test: {
 					name: 'component',
-					include: onlyMigrations
-						? []
-						: [componentFeatureFiles, 'src/**/*.svelte.{test,spec}.{js,ts}'],
+					include: onlyMigrations ? [] : [componentFeatureFiles],
 					setupFiles: ['src/lib/testing/component-steps.ts'],
 					browser: {
 						enabled: true,

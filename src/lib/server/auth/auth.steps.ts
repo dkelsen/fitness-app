@@ -5,7 +5,8 @@ import {
 	startFakeGoogle,
 	type FakeGoogle
 } from '../../../../e2e/fake-google/server.js';
-import { createTestDb, type TestDb } from '../db/pglite.js';
+import type { TestDb } from '../db/pglite.js';
+import { freshTestDb } from '../../testing/fresh-db.js';
 import { createAuth, type Auth } from './auth.js';
 import { redirectGoogleApis } from './google.js';
 import type { DeviceWorld as World } from '../../testing/device-world.js';
@@ -14,26 +15,37 @@ const ORIGIN = 'http://localhost';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-let running: { google: FakeGoogle; undoRedirect: () => void; testDb: TestDb } | undefined;
+interface AuthServer {
+	google: FakeGoogle;
+	undoRedirect: () => void;
+	testDb: TestDb;
+}
+
+let running: Promise<AuthServer> | undefined;
+
+async function startAuthServer(): Promise<AuthServer> {
+	const google = await startFakeGoogle();
+	return { google, undoRedirect: redirectGoogleApis(google.url), testDb: await freshTestDb() };
+}
+
+export function authServer(): Promise<AuthServer> {
+	running ??= startAuthServer();
+	return running;
+}
 
 AfterAll(async () => {
-	running?.undoRedirect();
-	await running?.google.close();
-	await running?.testDb.close();
+	const closing = running;
 	running = undefined;
+	const stopped = await closing;
+	stopped?.undoRedirect();
+	await stopped?.google.close();
+	await stopped?.testDb.close();
 });
 
 async function authFor(allowedEmail: string): Promise<Auth> {
-	if (!running) {
-		const google = await startFakeGoogle();
-		running = {
-			google,
-			undoRedirect: redirectGoogleApis(google.url),
-			testDb: await createTestDb()
-		};
-	}
+	const { testDb } = await authServer();
 	return createAuth({
-		db: running.testDb.db,
+		db: testDb.db,
 		baseURL: ORIGIN,
 		secret: 'a-test-secret-that-is-long-enough-for-better-auth',
 		googleClientId: 'test-client-id',
@@ -118,11 +130,11 @@ Then('the sign-in gives an Auth Session', (world: World) => {
 });
 
 Then('there is no account for {string}', async (world: World, email: string) => {
-	const rows = (
-		await running!.testDb.client.query('select id from "user" where lower(email) = lower($1)', [
-			email
-		])
-	).rows;
+	const { testDb } = await authServer();
+	const { rows } = await testDb.client.query(
+		'select id from "user" where lower(email) = lower($1)',
+		[email]
+	);
 	expect(rows).toHaveLength(0);
 });
 

@@ -116,16 +116,17 @@ export function draftFrom(fields: Record<string, string>): ExerciseDraft {
 	};
 }
 
-let syncWorld: SyncWorld | undefined;
+let syncWorld: Promise<SyncWorld> | undefined;
 
-export async function sharedSyncWorld() {
-	syncWorld ??= await createSyncWorld({ recordTypes: [EXERCISE] });
+export function sharedSyncWorld(): Promise<SyncWorld> {
+	syncWorld ??= createSyncWorld({ recordTypes: [EXERCISE] });
 	return syncWorld;
 }
 
 export async function closeSyncWorld() {
-	await syncWorld?.close();
+	const closing = syncWorld;
 	syncWorld = undefined;
+	await (await closing)?.close();
 }
 
 export const at = (time: string) => Date.parse(`2030-03-17T${time}Z`);

@@ -54,18 +54,22 @@ let tick = Date.now();
 
 export const nextId = () => newId(++tick);
 
-let shared: SyncWorld | undefined;
+let shared: Promise<SyncWorld> | undefined;
+
+export function sharedServer(): Promise<SyncWorld> {
+	shared ??= createSyncWorld({ recordTypes: RECORD_TYPES });
+	return shared;
+}
 
 export async function closeSharedServer() {
-	await shared?.close();
+	const closing = shared;
 	shared = undefined;
+	await (await closing)?.close();
 }
 
 export async function server(world: DeviceWorld): Promise<SyncWorld> {
-	if (world.server) return world.server;
-	shared ??= await createSyncWorld({ recordTypes: RECORD_TYPES });
-	world.server = shared;
-	return shared;
+	world.server ??= await sharedServer();
+	return world.server;
 }
 
 export async function newServer(

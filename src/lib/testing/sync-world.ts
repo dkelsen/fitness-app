@@ -7,7 +7,8 @@ import {
 } from '../../../e2e/fake-google/server.js';
 import { createAuth, type Auth } from '../server/auth/auth.js';
 import { redirectGoogleApis } from '../server/auth/google.js';
-import { createTestDb, type TestDb } from '../server/db/pglite.js';
+import type { TestDb } from '../server/db/pglite.js';
+import { freshTestDb } from './fresh-db.js';
 import { createSyncHandler } from '../server/sync/sync.js';
 import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
 import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
@@ -80,7 +81,7 @@ export async function createSyncWorld(
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
 	const undoRedirect = redirectGoogleApis(google.url);
-	const testDb: TestDb = await createTestDb();
+	const testDb: TestDb = await freshTestDb();
 	const auth: Auth = createAuth({
 		db: testDb.db,
 		baseURL: ORIGIN,

@@ -66,25 +66,35 @@ async function synced(world: World, name: string) {
 	return device;
 }
 
-let logged: { server: SyncWorld; ids: string[] } | undefined;
+interface Logged {
+	server: SyncWorld;
+	ids: string[];
+}
+
+let logged: Promise<Logged> | undefined;
+
+async function serverWithLog(count: number, label: string): Promise<Logged> {
+	const created = await createSyncWorld({ recordTypes: [ROW_TYPE] });
+	const writer = await created.device();
+	const ids = await writeRows(writer, count, label);
+	await writer.sync();
+	return { server: created, ids };
+}
 
 AfterAll(async () => {
-	await logged?.server.close();
+	const closing = logged;
 	logged = undefined;
+	await (await closing)?.server.close();
 });
 
 Given(
 	'the server log holds 3,500 changes: {int} records of 10 fields, {string}',
 	async (world: World, count: number, label: string) => {
-		if (!logged) {
-			const created = await createSyncWorld({ recordTypes: [ROW_TYPE] });
-			const writer = await created.device();
-			logged = { server: created, ids: await writeRows(writer, count, label) };
-			await writer.sync();
-		}
-		world.server = logged.server;
+		logged ??= serverWithLog(count, label);
+		const log = await logged;
+		world.server = log.server;
 		world.recordTypes = [ROW_TYPE];
-		rows(world)[label] = logged.ids;
+		rows(world)[label] = log.ids;
 	}
 );
 

@@ -46,11 +46,10 @@ export default defineConfig({
 			{
 				extends: './vite.config.ts',
 				define: { __APP_VERSION__: JSON.stringify('test-version'), __E2E_BUILD__: 'false' },
-				plugins: [quickpickle({ stepTimeout: 30_000 })],
+				plugins: [quickpickle()],
 				test: {
 					name: 'features',
 					environment: 'node',
-					testTimeout: 60_000,
 					include: onlyMigrations ? [] : [featureFiles],
 					exclude: [componentFeatureFiles],
 					setupFiles: ['src/lib/testing/steps.ts']

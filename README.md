@@ -59,11 +59,11 @@ An agent can say "all tests pass" when they don't. It can also weaken a test unt
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                               | A change that deletes tests, removes assertions or skips tests                                     |
 | Starters frozen (`pnpm test:starters`)  | CI, on each PR                               | A change that edits or removes a starter Exercise that has shipped                                 |
 
-"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). Mutation testing doesn't run on PRs, because it takes 40 minutes or more.
+"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept runs only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). It also runs at 03:00 UTC on the 1st of each month. Mutation testing doesn't run on PRs, because it takes 70 to 150 minutes.
 
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working. A second hook (`scripts/design-review-check.sh`) checks if the UI changed since the last design review that passed. If it did, the agent must run the `design-review` skill first. This hook blocks only once in a row, so the agent can still stop to ask you a question.
 
-Nothing deploys to production unless every CI check passes. A merge that changes only docs or agent files doesn't deploy. A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.
+Nothing deploys to production unless every CI check passes. A merge that changes only docs or agent files doesn't deploy. So if a deploy fails, a later docs-only push doesn't fix it: re-run the newest CI run on `main` that changed app code ([deploy.md](docs/deploy.md), step 4). A staging deploy does not wait for the checks: staging has its own database, and its data can be lost.
 
 ### What keeps the agent from going around the checks
 
@@ -78,7 +78,7 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. The run fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 
-Stryker runs in incremental mode. It keeps its last result in `reports/stryker-incremental.json` and tests again only the bugs in changed code or covered by changed tests. The weekly run on `main` (`.github/workflows/weekly.yml`) keeps this file between runs and starts from its last result. Stryker can't see changes to other files, such as dependencies, configs or shared test helpers. After a big change to dependencies or configs, run `weekly.yml` by hand from the Actions tab and turn on the `force` input. Then it tests every bug again. To test every bug again on your machine, run `pnpm test:mutation --force`.
+Stryker runs in incremental mode. It keeps its last result in `reports/stryker-incremental.json` and tests again only the bugs in changed code or covered by changed tests. The weekly run on `main` (`.github/workflows/weekly.yml`) keeps this file between runs and starts from its last result. On the 1st of each month it tests every bug again. Stryker can't see changes to other files, such as dependencies, configs or shared test helpers. After a big change to dependencies or configs, run `weekly.yml` by hand from the Actions tab and turn on the `force` input. Then it tests every bug again. To test every bug again on your machine, run `pnpm test:mutation --force`.
 
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 86%, and the `break` value is 85%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 
@@ -91,7 +91,7 @@ The `break` value is a ratchet. It starts just below the score we have, and goes
 The checks above can't tell if the code does the right thing. They can only tell if it does what the tests say. So the human checks these:
 
 1. **The spec.** What to build, and what "done" means. Each feature starts as a GitHub issue of type Spec. This is where the human's time is worth the most.
-2. **The test names.** In each PR, read the names of the new tests. Together, they must describe the behaviour in the spec. You don't need to read the code if the tests are right and the mutation score is good.
+2. **The test names.** In each PR, read the names of the new tests. Together, they must describe the behaviour in the spec. You don't need to read the code if the tests are right and the mutation score is good. PR CI doesn't show the score: read it in the agent's final report (`docs/agents/verify.md`) and in the latest weekly run.
 3. **The risky areas, line by line.** A bug here can lose data:
    - sync and conflict rules,
    - the database schema (`src/lib/server/db/schema.ts`), before you generate its migration,

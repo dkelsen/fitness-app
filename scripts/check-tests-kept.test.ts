@@ -198,7 +198,8 @@ describe('check-tests-kept.sh', () => {
 		'@should-fail',
 		'@SKIP',
 		'@Wip',
-		'@Should-Fail'
+		'@Should-Fail',
+		'@slow@skip'
 	])('fails when a scenario is tagged %s', async (tag) => {
 		await writeFile(
 			join(dir, 'adding.feature'),
@@ -296,5 +297,18 @@ describe('check-tests-kept.sh', () => {
 
 		expect(code).toBe(1);
 		expect(output).toContain('adding.feature: tests went from 3 to 2');
+	});
+
+	it.each(['"""', '```'])('does not count a Then line inside a %s doc string', async (fence) => {
+		const withText = feature.replace(
+			'    Then the sum is 3\n',
+			`    Then the sum is 3\n    And the note reads:\n      ${fence}\n      Then add 1\n      ${fence}\n`
+		);
+		await writeFile(join(dir, 'adding.feature'), withText);
+		await git('commit', '--quiet', '-am', 'note');
+		await git('branch', '--quiet', '-f', 'main', 'HEAD');
+		await writeFile(join(dir, 'adding.feature'), withText.replace('      Then add 1\n', ''));
+
+		expect((await check()).code).toBe(0);
 	});
 });

@@ -24,6 +24,15 @@ feature_tests() {
 }
 scenario_asserts() {
 	awk '
+		/^[[:space:]]*("""|```)/ {
+			marker = $0
+			sub(/^[[:space:]]*/, "", marker)
+			marker = substr(marker, 1, 3)
+			if (fence == "") fence = marker
+			else if (fence == marker) fence = ""
+			next
+		}
+		fence != "" { next }
 		/^[[:space:]]*(Feature|Rule|Background|Scenario|Scenario Outline|Scenario Template|Example):/ {
 			name = $0
 			sub(/^[^:]*:[[:space:]]*/, "", name)
@@ -40,7 +49,8 @@ scenario_asserts() {
 }
 feature_asserts() { scenario_asserts | awk -F '\t' '{ n += $2 } END { print n + 0 }'; }
 feature_skips() {
-	{ grep -ioE '(^|[[:space:]])@(skip|todo|wip|fails|failing|should-fail)\b' || true; } | wc -l | tr -d ' '
+	{ grep -E '^[[:space:]]*@' || true; } | sed 's/#.*//' | tr -s ' \t@' '\n' |
+		{ grep -ixcE 'skip|todo|wip|fails|failing|should-fail' || true; }
 }
 lost_scenario_asserts() {
 	awk -F '\t' '

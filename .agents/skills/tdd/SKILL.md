@@ -23,7 +23,7 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 ## Test levels
 
-Write each test at the **lowest level that sees the result**. Each level tests one thing.
+Write each test at the **lowest level that sees the result**. Each level tests one thing. Level and seam are two axes: pick the level first; within that level, test at the highest seam.
 
 | Tag          | Runs in                                                  | Use it for                                                                             |
 | ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |

@@ -31,22 +31,29 @@
 	}
 </script>
 
+{#snippet storage()}
+	{#if refused}
+		<Row label="This browser may clear your data" />
+	{/if}
+{/snippet}
+
 <Scaffold title="Settings">
 	<Group title="Account & sync">
 		{#if authSession.email}
-			<SignedIn email={authSession.email} onsignout={() => void openSheet('signout')} />
+			<SignedIn email={authSession.email} onsignout={() => void openSheet('signout')}>
+				{@render storage()}
+			</SignedIn>
 		{:else}
-			<SignedOut onsignin={() => void signIn()} />
+			<SignedOut onsignin={() => void signIn()}>
+				{@render storage()}
+			</SignedOut>
 		{/if}
 	</Group>
 
 	<Group title="About">
-		<Row label="Version" note="BUILT {builtOn}">
+		<Row label="Version" note="Built {builtOn}">
 			<span class="version">{version}</span>
 		</Row>
-		{#if refused}
-			<Row label="Storage: this browser may clear data" muted />
-		{/if}
 	</Group>
 </Scaffold>
 
@@ -62,7 +69,7 @@
 
 {#if openSheetName() === 'denied'}
 	<BasicDialog
-		headline="Can't sign in with this account"
+		headline="Use another Google account?"
 		text="This Google account isn't allowed. Your data stays on this device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>

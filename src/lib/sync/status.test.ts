@@ -115,7 +115,7 @@ describe('the waiting line', () => {
 
 describe('the note under the last sync', () => {
 	it('says sync tries again later while offline, and nothing otherwise', () => {
-		expect(syncedNote(status({ state: 'offline' }))).toBe('OFFLINE, TRIES AGAIN LATER');
+		expect(syncedNote(status({ state: 'offline' }))).toBe('Offline, tries again later');
 		for (const state of ['idle', 'syncing', 'sign-in', 'error'] as const)
 			expect(syncedNote(status({ state }))).toBeUndefined();
 	});

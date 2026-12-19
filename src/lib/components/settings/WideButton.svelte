@@ -23,7 +23,7 @@
 		gap: 8px;
 		width: 100%;
 		padding: 14px;
-		border: 1px solid var(--line);
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		font-size: 16px;
 		font-weight: 500;

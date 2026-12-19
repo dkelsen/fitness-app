@@ -213,7 +213,7 @@ test('"Use another account" on the denied dialog opens Google again and can sign
 	page
 }) => {
 	await signIn(page, 'someone.else@example.com');
-	const denied = page.getByRole('alertdialog', { name: "Can't sign in with this account" });
+	const denied = page.getByRole('alertdialog', { name: 'Use another Google account?' });
 	await expect(denied).toBeVisible();
 	await pickGoogleAccount(page.context(), { email: OWNER_EMAIL });
 

@@ -75,7 +75,9 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	await page.reload();
 
 	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('OFFLINE, TRIES AGAIN LATER')).toBeVisible();
+	await expect(
+		account(page).getByText('Offline, tries again later', { exact: true })
+	).toBeVisible();
 	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
 	await expect(settingsWithoutDot(page)).toBeVisible();
 	await expect(settingsWithDot(page)).toHaveCount(0);
@@ -85,19 +87,20 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 });
 
-test('signed out, Settings says "Sign in to sync" with the changes waiting, and the navigation bar shows a dot', async ({
+test('signed out, Settings counts the changes waiting only when there are some, and the navigation bar shows a dot', async ({
 	page
 }) => {
 	await page.goto('/settings');
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('ALL CHANGES SYNCED', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('All changes synced', { exact: true })).toHaveCount(0);
+	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
 	await expect(settingsWithoutDot(page)).toBeVisible();
 
 	await addWaitingChange(page);
 	await page.reload();
 
 	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('1 CHANGE WAITING', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
 
 	await page.goto('/');
 	await expect(settingsWithDot(page)).toBeVisible();
@@ -117,7 +120,7 @@ test('the dot on Settings in the navigation bar leads to the line that explains 
 
 	const explained = account(page)
 		.locator('.row')
-		.filter({ has: page.getByText('Sign in to sync', { exact: true }) });
+		.filter({ has: page.getByText('1 change waiting', { exact: true }) });
 	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
 	await expect(dot(page)).toHaveCount(1);
 	await expect(settingsWithoutDot(page)).toBeVisible();
@@ -137,16 +140,18 @@ test('with nothing to fix, the navigation bar and Settings show no dot', async (
 	await expect(dot(page)).toHaveCount(0);
 });
 
-test('the storage row shows when the browser refuses to keep the data', async ({ page }) => {
+test('the storage row shows under Account & sync when the browser refuses to keep the data', async ({
+	page
+}) => {
 	await browserKeepsData(page, false);
 	await page.goto('/settings');
 
 	await expect(
-		about(page).getByText('Storage: this browser may clear data', { exact: true })
+		account(page).getByText('This browser may clear your data', { exact: true })
 	).toBeVisible();
 	await page.reload();
 	await expect(
-		about(page).getByText('Storage: this browser may clear data', { exact: true })
+		account(page).getByText('This browser may clear your data', { exact: true })
 	).toBeVisible();
 });
 
@@ -156,5 +161,5 @@ test('the storage row does not show when the browser keeps the data', async ({ p
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(about(page).getByText('Version', { exact: true })).toBeVisible();
-	await expect(page.getByText('Storage: this browser may clear data')).toHaveCount(0);
+	await expect(page.getByText('This browser may clear your data')).toHaveCount(0);
 });

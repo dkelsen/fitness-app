@@ -5,24 +5,25 @@
 	let {
 		label,
 		note,
-		muted = false,
 		dot = false,
 		children
 	}: {
 		label: string;
 		note?: string;
-		muted?: boolean;
 		dot?: boolean;
 		children?: Snippet;
 	} = $props();
+
+	let height = $state(0);
+	const tall = $derived(height >= 88);
 </script>
 
-<div class="row settings-row">
-	<div>
-		<span class:muted class="label">
+<div class="row settings-row" class:tall bind:clientHeight={height}>
+	<div class="text">
+		<span class="title">
 			{label}{#if dot}<Dot />{/if}
 		</span>
-		{#if note}<small>{note}</small>{/if}
+		{#if note}<span class="support">{note}</span>{/if}
 	</div>
 	{@render children?.()}
 </div>
@@ -31,25 +32,33 @@
 	.row {
 		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
+		align-items: center;
 		gap: 12px;
-		padding: 16px 0;
+		min-height: 48px;
+		padding: 12px 0;
+	}
+	.tall {
+		align-items: flex-start;
 	}
 	:global(.settings-row + .settings-row) {
 		border-top: 1px solid var(--line);
 	}
-	.label {
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.title {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
+		font-size: 17px;
+		font-weight: 500;
+		overflow-wrap: anywhere;
 	}
-	.muted {
-		color: var(--muted);
-	}
-	small {
-		display: block;
-		margin-top: 2px;
-		font: 12px var(--font-num);
+	.support {
+		font-size: 14px;
 		color: var(--muted);
 	}
 </style>

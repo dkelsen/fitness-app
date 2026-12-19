@@ -8,7 +8,7 @@ test('sign in → Settings shows the email and is the current destination', asyn
 	await signIn(page);
 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-	await expect(account(page).getByText('SIGNED IN WITH GOOGLE', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('Signed in with Google', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('ON', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();

@@ -6,16 +6,12 @@
 </script>
 
 <section aria-labelledby={id}>
-	<h2 {id}>{title}</h2>
+	<h2 class="label" {id}>{title}</h2>
 	{@render children()}
 </section>
 
 <style>
 	h2 {
 		margin: 28px 0 0;
-		font: 11px var(--font-num);
-		color: var(--muted);
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
 	}
 </style>

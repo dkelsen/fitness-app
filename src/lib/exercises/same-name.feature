@@ -121,7 +121,7 @@ Feature: The same name shows "Name (2)" on the later Exercise
 
   @nominal @sync
   Scenario: Renaming one removes the "(2)" on both Devices
-    Given the laptop shows its "Plank" as "Plank (2)" after both Devices added "Plank" offline
+    Given the phone added "Plank" offline at 10:00:00 and the laptop at 10:00:05, so the laptop shows "Plank (2)"
     When the laptop renames "Plank (2)" to "Weighted Plank"
     And both Devices sync
     Then the rename is saved

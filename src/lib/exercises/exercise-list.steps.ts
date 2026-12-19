@@ -1,6 +1,6 @@
-import { DataTable, DocString, Given, Then, When } from 'quickpickle';
+import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { listOf, namesOf, type ExerciseWorld } from '../testing/exercise-world.js';
+import { listOf, loggedAs, namesOf, text, type ExerciseWorld } from '../testing/exercise-world.js';
 import { EXERCISE, byFirstLetter, nameContains, type Exercise } from './exercises.js';
 import { idOf } from './library.steps.js';
 
@@ -12,18 +12,49 @@ interface World extends ExerciseWorld {
 	kept: Exercise[];
 }
 
+const SYNCED_FIELDS: Record<string, [string, (cell: string) => unknown]> = {
+	name: ['name', (cell) => cell],
+	'primary Muscle': ['primaryMuscle', (cell) => cell],
+	'secondary Muscles': ['secondaryMuscles', listOf],
+	'Logged as': [
+		'timed',
+		(cell) => (cell === 'weight × reps' || cell === 'seconds held' ? loggedAs(cell) : cell)
+	],
+	Archived: ['archived', (cell) => cell === 'yes']
+};
+
+function syncedValue(cell: string, read: (cell: string) => unknown) {
+	const number = /^the number (.+)$/.exec(cell);
+	if (number) return Number(number[1]);
+	const typed = /^the text (".*")$/.exec(cell);
+	if (typed) return text(typed[1]);
+	return read(cell);
+}
+
 When(
-	'a synced record arrives for the {ordinal} Exercise:',
-	(world: World, id: string, record: DocString) =>
-		world.store.write(EXERCISE.name, id, JSON.parse(String(record)) as Record<string, unknown>)
+	'a synced record arrives for the {ordinal} Exercise, with only:',
+	(world: World, id: string, table: DataTable) =>
+		world.store.write(
+			EXERCISE.name,
+			id,
+			Object.fromEntries(
+				Object.entries(table.rowsHash()).map(([field, cell]) => {
+					const [key, read] = SYNCED_FIELDS[field];
+					return [key, syncedValue(cell, read)];
+				})
+			)
+		)
 );
 
-When('the Owner looks up {string} and an unknown id', async (world: World, name: string) => {
-	world.found = [
-		await world.exercises.find(await idOf(world, name)),
-		await world.exercises.find('0193b3a0-0000-7000-8000-000000000000')
-	];
-});
+When(
+	'the Owner looks up {string} and an Exercise that is not on this Device',
+	async (world: World, name: string) => {
+		world.found = [
+			await world.exercises.find(await idOf(world, name)),
+			await world.exercises.find(crypto.randomUUID())
+		];
+	}
+);
 
 Then('the look-up finds {string} and nothing', (world: World, name: string) => {
 	expect(world.found).toEqual([expect.objectContaining({ name }), undefined]);

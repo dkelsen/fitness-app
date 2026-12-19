@@ -111,10 +111,10 @@ Given(
 );
 
 Given(
-	'the laptop shows its {string} as {string} after both Devices added {string} offline',
-	async (world: World, name: string, shown: string) => {
-		await addsOffline(world, 'laptop', name, '10:00:05');
-		await addsOffline(world, 'phone', name, '10:00:00');
+	'the phone added {string} offline at {word} and the laptop at {word}, so the laptop shows {string}',
+	async (world: World, name: string, phoneTime: string, laptopTime: string, shown: string) => {
+		await addsOffline(world, 'laptop', name, laptopTime);
+		await addsOffline(world, 'phone', name, phoneTime);
 		await bothSync(world);
 		const { laptop } = world.devices;
 		expect((await laptop.exercises.find(laptop.added))?.name).toBe(alias(world, shown));

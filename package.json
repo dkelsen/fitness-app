@@ -34,6 +34,9 @@
 		"db:generate": "drizzle-kit generate"
 	},
 	"devDependencies": {
+		"@cucumber/cucumber-expressions": "^18.1.0",
+		"@cucumber/gherkin": "^32.2.0",
+		"@cucumber/messages": "^27.2.0",
 		"@electric-sql/pglite": "^0.6.3",
 		"@electric-sql/pglite-socket": "^0.3.3",
 		"@eslint/js": "^10.0.1",

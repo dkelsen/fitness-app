@@ -54,8 +54,17 @@ feature_skips() {
 }
 lost_scenario_asserts() {
 	awk -F '\t' '
-		NR == FNR { before[$1] = $2; next }
+		NR == FNR { before[$1] = $2; order[++count] = $1; next }
+		{ after[$1] = $2 }
 		($1 in before) && $2 < before[$1] { printf "asserts in \"%s\" went from %d to %d\n", $1, before[$1], $2 }
+		END {
+			for (i = 1; i <= count; i++) {
+				name = order[i]
+				if (!(name in after) && before[name] > 0) {
+					printf "Scenario \"%s\" was renamed or removed: asserts went from %d to 0\n", name, before[name]
+				}
+			}
+		}
 	' <(scenario_asserts <<<"$1") <(scenario_asserts <<<"$2")
 }
 

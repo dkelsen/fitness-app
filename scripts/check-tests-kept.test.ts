@@ -311,4 +311,27 @@ describe('check-tests-kept.sh', () => {
 
 		expect((await check()).code).toBe(0);
 	});
+
+	it('fails when a scenario is renamed', async () => {
+		await writeFile(
+			join(dir, 'adding.feature'),
+			feature.replace('Scenario: Two small numbers', 'Scenario: Two tiny numbers')
+		);
+
+		const { code, output } = await check();
+
+		expect(code).toBe(1);
+		expect(output).toContain(
+			'adding.feature: Scenario "Two small numbers" was renamed or removed: asserts went from 1 to 0'
+		);
+	});
+
+	it('passes when a scenario keeps its name and its steps change', async () => {
+		await writeFile(
+			join(dir, 'adding.feature'),
+			feature.replace('Given the numbers 1 and 2', 'Given the numbers 2 and 1')
+		);
+
+		expect((await check()).code).toBe(0);
+	});
 });

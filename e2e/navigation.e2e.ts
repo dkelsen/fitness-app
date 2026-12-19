@@ -88,6 +88,24 @@ test('back with a dialog open closes it and the page stays', async ({ page }) =>
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
+test('close a sheet, then pick another page → back lands on Home as a full page', async ({
+	page
+}) => {
+	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
+	await page.goto('/');
+	await pick(page, 'Exercises');
+	await addFab(page).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await pick(page, 'Programs');
+
+	await page.goBack();
+
+	await expect(page).toHaveURL('/');
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Programs' })).toHaveCount(0);
+});
+
 test('picking the current page adds no history entry', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Settings');

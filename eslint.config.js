@@ -39,7 +39,28 @@ export default defineConfig(
 		plugins: { local: { rules: { 'no-comments': noComments } } },
 		rules: {
 			'local/no-comments': 'error',
-			'no-empty': ['error', { allowEmptyCatch: true }]
+			'no-empty': 'error'
+		}
+	},
+	{
+		files: ['src/routes/**/*.{ts,js,svelte}'],
+		ignores: ['src/routes/**/*.{test,spec}.{ts,js}'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '(^#|/)lib/sync/(?!status\\.js$)',
+							message: 'Pages reach synced data only through #lib/device-store.js.'
+						},
+						{
+							regex: '^dexie(/|$)',
+							message: 'Pages reach synced data only through #lib/device-store.js.'
+						}
+					]
+				}
+			]
 		}
 	}
 );

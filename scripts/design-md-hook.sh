@@ -5,9 +5,14 @@ payload="$(cat)"
 file="$(printf '%s' "$payload" | node -e '
 let s = "";
 process.stdin.on("data", (c) => (s += c)).on("end", () => {
-	try {
-		process.stdout.write(JSON.parse(s).tool_input?.file_path ?? "");
-	} catch {}
+	const parseOrNull = (text) => {
+		try {
+			return JSON.parse(text);
+		} catch {
+			return null;
+		}
+	};
+	process.stdout.write(parseOrNull(s)?.tool_input?.file_path ?? "");
 });
 ')"
 

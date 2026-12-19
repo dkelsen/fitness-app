@@ -63,3 +63,19 @@ describe('a Device whose log holds old note changes', () => {
 		}
 	});
 });
+
+describe('the schema version', () => {
+	it('goes up with every change to the record types: raise schemaVersion, then update this list', () => {
+		const shape = recordTypes.map(({ name, fields }) => ({ name, fields }));
+
+		expect({ schemaVersion, recordTypes: shape }).toEqual({
+			schemaVersion: 4,
+			recordTypes: [
+				{
+					name: 'exercise',
+					fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived']
+				}
+			]
+		});
+	});
+});

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 
@@ -67,9 +68,8 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 }) => {
 	await signIn(page);
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	await page.context().unrouteAll();
 	await waitForServiceWorker(page);
-	await page.context().setOffline(true);
+	await goOffline(page.context());
 
 	await addWaitingChange(page);
 	await page.reload();

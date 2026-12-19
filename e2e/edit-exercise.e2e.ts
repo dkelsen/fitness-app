@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { addFromSearch, searchFor } from './search.js';
 
@@ -179,8 +180,7 @@ test('two Devices show the same Exercise after one was offline and both edited i
 		await b.goto(a.url());
 		await expect(title(b, name)).toBeVisible();
 
-		await contexts[1].unrouteAll();
-		await contexts[1].setOffline(true);
+		await goOffline(contexts[1]);
 
 		sent = syncSending(a, renamedOnA);
 		await openEdit(a);

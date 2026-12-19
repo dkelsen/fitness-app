@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
+import { goOffline } from './offline.js';
 import { waitForServiceWorker } from './service-worker.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
 
 async function reloadOffline(page: Page) {
-	await page.context().unrouteAll();
 	await waitForServiceWorker(page);
-	await page.context().setOffline(true);
+	await goOffline(page.context());
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 }

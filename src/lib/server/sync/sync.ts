@@ -1,5 +1,5 @@
 import { asc, gt, sql } from 'drizzle-orm';
-import type { LoggedChange, SyncResponse } from '../../sync/protocol.js';
+import type { Change, LoggedChange, SyncResponse } from '../../sync/protocol.js';
 import { isAllowedEmail } from '../auth/allowed-email.js';
 import type { Auth } from '../auth/auth.js';
 import { schema, type Db } from '../db/index.js';
@@ -18,6 +18,13 @@ export const MAX_CHANGES_OUT = 1000;
 
 const APPEND_LOCK = 340_001;
 
+export async function appendInSeqOrder(db: Db, changes: Change[]): Promise<void> {
+	await db.transaction(async (tx) => {
+		await tx.execute(sql`select pg_advisory_xact_lock(${APPEND_LOCK})`);
+		await tx.insert(changeLog).values(changes).onConflictDoNothing({ target: changeLog.changeId });
+	});
+}
+
 export function createSyncHandler({ db, auth, allowedEmail, freshStart = false }: SyncOptions) {
 	return async (request: Request): Promise<Response> => {
 		const authSession = await auth.api.getSession({ headers: request.headers });
@@ -33,13 +40,7 @@ export function createSyncHandler({ db, auth, allowedEmail, freshStart = false }
 		const forThisLog =
 			checked.changeLogId === undefined || checked.changeLogId === meta.changeLogId;
 		if (changes.length > 0 && forThisLog) {
-			await db.transaction(async (tx) => {
-				await tx.execute(sql`select pg_advisory_xact_lock(${APPEND_LOCK})`);
-				await tx
-					.insert(changeLog)
-					.values(changes)
-					.onConflictDoNothing({ target: changeLog.changeId });
-			});
+			await appendInSeqOrder(db, changes);
 		}
 
 		const rows: LoggedChange[] = await db

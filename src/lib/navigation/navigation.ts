@@ -50,13 +50,16 @@ export async function climbToOpenedPage(): Promise<void> {
 	await goto(target.pathname + target.search + target.hash);
 }
 
+async function replaceInNextTaskForFirefox(url: string): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve));
+	location.replace(url);
+}
+
 export async function leaveAppFor(url: string): Promise<void> {
 	const steps = openSheets().length + levelOf(page.url.pathname);
-	if (steps > 0) {
-		await traverse(-steps);
-		await new Promise((resolve) => setTimeout(resolve));
-	}
-	location.replace(url);
+	if (steps === 0) return location.replace(url);
+	await traverse(-steps);
+	await replaceInNextTaskForFirefox(url);
 }
 
 export function currentPage(): Page {

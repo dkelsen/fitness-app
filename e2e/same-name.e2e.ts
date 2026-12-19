@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 import { addFromSearch, searchBar, searchFor, searchView } from './search.js';
@@ -44,8 +45,7 @@ test('the same name added on two Devices shows "(2)" on the later one, until it 
 			await expect(searchBar(page)).toBeVisible();
 		}
 
-		await contexts[1].unrouteAll();
-		await contexts[1].setOffline(true);
+		await goOffline(contexts[1]);
 
 		const sentByA = syncSending(a, name);
 		await addFromField(a, name);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goOffline } from './offline.js';
 import { VERSION_BUILDS } from './global-setup.js';
 import { freePort, serve } from './serve.js';
 import { waitForServiceWorker } from './service-worker.js';
@@ -16,7 +17,7 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 	await page.goto('/');
 	await waitForServiceWorker(page);
 
-	await context.setOffline(true);
+	await goOffline(context);
 	await page.reload();
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();

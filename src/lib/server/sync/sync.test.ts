@@ -9,7 +9,7 @@ import { createAuth, type Auth } from '../auth/auth.js';
 import { redirectGoogleApis } from '../auth/google.js';
 import { createTestDb, type TestDb } from '../db/pglite.js';
 import { RESTORE_NUMBER_SQL } from '../../testing/restore-number.js';
-import { createSyncHandler } from './sync.js';
+import { appendInSeqOrder, createSyncHandler } from './sync.js';
 
 const ORIGIN = 'http://localhost';
 const OWNER_EMAIL = 'owner@example.com';
@@ -141,6 +141,30 @@ describe('POST /api/sync', () => {
 		const pulled = await syncOk({ deviceId: LAPTOP, since: start.nextSeq, changes: [] });
 
 		expect(pulled.changes.map((c) => c.changeId)).toEqual([first.changeId, second.changeId]);
+	});
+
+	it('gives changes from two Devices that push at the same time one seq each, in order, with no gap', async () => {
+		const start = await pullAll();
+		const fromPhone = Array.from({ length: 20 }, (_, i) => change(PHONE, `p${i}`, i));
+		const fromLaptop = Array.from({ length: 20 }, (_, i) => change(LAPTOP, `l${i}`, i));
+
+		await Promise.all([
+			appendInSeqOrder(testDb.db, fromPhone),
+			appendInSeqOrder(testDb.db, fromLaptop)
+		]);
+		const pulled = await pullAll(start.nextSeq);
+
+		const seqs = pulled.changes.map((c) => c.seq);
+		const first = seqs[0];
+		expect(seqs).toEqual(seqs.map((_, i) => first + i));
+		expect(new Set(pulled.changes.map((c) => c.changeId)).size).toBe(40);
+		for (const batch of [fromPhone, fromLaptop]) {
+			const ids = batch.map((c) => c.changeId);
+			const stored = pulled.changes.filter((c) => ids.includes(c.changeId));
+			expect(stored.map(withoutSeq)).toEqual(batch);
+			const batchSeqs = stored.map((c) => c.seq);
+			expect(batchSeqs).toEqual(batchSeqs.map((_, i) => batchSeqs[0] + i));
+		}
 	});
 
 	it('carries the restore number in every sync response, and the restore script raises it', async () => {

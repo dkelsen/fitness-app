@@ -25,4 +25,5 @@ try {
 
 if (!migrated) process.exit(1);
 
-await import(new URL('../build/index.js', import.meta.url).href);
+const builtServerNotTypeChecked = new URL('../build/index.js', import.meta.url);
+await import(builtServerNotTypeChecked.href);

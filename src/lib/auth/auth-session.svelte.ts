@@ -13,12 +13,19 @@ function readCachedEmail(): string | null {
 	}
 }
 
-function setEmail(value: string | null) {
-	email = value;
+function rememberEmail(value: string | null): boolean {
 	try {
 		if (value === null) localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
 		else localStorage.setItem(AUTH_SESSION_STORAGE_KEY, value);
-	} catch {}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+function setEmail(value: string | null) {
+	email = value;
+	rememberEmail(value);
 }
 
 let email = $state<string | null>(readCachedEmail());
@@ -33,11 +40,9 @@ export const authSession = {
 };
 
 export async function refreshAuthSession(): Promise<void> {
-	try {
-		const { data, error } = await client.getSession();
-		if (error) return;
-		setEmail(data?.user.email ?? null);
-	} catch {}
+	const answer = await client.getSession().catch(() => null);
+	if (!answer || answer.error) return;
+	setEmail(answer.data?.user.email ?? null);
 }
 
 export async function signIn(): Promise<void> {

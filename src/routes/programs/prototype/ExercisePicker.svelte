@@ -19,7 +19,6 @@
 		addPrescription,
 		removePrescription,
 		snack,
-		type ProtoExercise,
 		type WorkoutDay
 	} from './data.svelte.js';
 
@@ -32,9 +31,17 @@
 	let added = $state<Record<string, string>>({});
 	const count = $derived(Object.keys(added).length);
 
-	// Back from the Muscle Group step lands on the Muscle Groups.
+	// Back from the Muscle Group step lands on the Muscle Groups, with no chip on.
 	$effect(() => {
-		if (!isSheetOpen('proto-pick-group')) group = null;
+		if (isSheetOpen('proto-pick-group')) return;
+		group = null;
+		only = null;
+	});
+
+	// New text starts with no chip on.
+	$effect(() => {
+		void query;
+		only = null;
 	});
 
 	const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
@@ -50,7 +57,9 @@
 			items: found.filter((e) => e.equipment === name).sort((a, b) => a.name.localeCompare(b.name))
 		})).filter((g) => g.items.length)
 	);
-	const shown = $derived(only ? byEquipment.filter((g) => g.name === only) : byEquipment);
+	/** The chip that is on, if its equipment is still among the results. */
+	const on = $derived(byEquipment.some((g) => g.name === only) ? only : null);
+	const shown = $derived(on ? byEquipment.filter((g) => g.name === on) : byEquipment);
 
 	function pickGroup(name: MuscleGroupName) {
 		group = name;
@@ -68,19 +77,6 @@
 			added[id] = addPrescription(day, id).id;
 		}
 	}
-
-	/** The name with the searched words in bold. */
-	function marked(e: ProtoExercise): { text: string; hit: boolean }[] {
-		if (!words.length) return [{ text: e.name, hit: false }];
-		const re = new RegExp(
-			`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
-			'gi'
-		);
-		return e.name
-			.split(re)
-			.filter(Boolean)
-			.map((text) => ({ text, hit: words.includes(text.toLowerCase()) }));
-	}
 </script>
 
 <SearchView
@@ -88,26 +84,37 @@
 	bind:query
 	onclose={() => void closeSheet()}
 >
-	<p class="label lead" aria-live="polite">
+	<p class="label top" aria-live="polite">
 		{day.name}{count ? ` · ${count} added` : ''}{group ? ` · ${group}` : ''}
 	</p>
 	{#if browsing}
-		{#each MUSCLE_GROUPS as g (g.name)}
-			<button class="grp" onclick={() => pickGroup(g.name)}>
-				{g.name}<span class="n">{exercises.filter((e) => e.group === g.name).length}</span>
-			</button>
-		{/each}
+		<div class="groups">
+			{#each MUSCLE_GROUPS as g (g.name)}
+				<button class="grp" onclick={() => pickGroup(g.name)}>
+					{g.name}<span class="n">{exercises.filter((e) => e.group === g.name).length}</span>
+				</button>
+			{/each}
+		</div>
 	{:else}
+		{#if words.length}
+			<div role="status">
+				{#if found.length}
+					<div class="label sec">{found.length} found</div>
+				{:else}
+					<p class="empty">No Exercise matches “{query.trim()}”</p>
+				{/if}
+			</div>
+		{/if}
 		{#if byEquipment.length > 1}
 			<div class="chips" role="group" aria-label="Equipment">
 				{#each byEquipment as g (g.name)}
 					<button
-						class:on={only === g.name}
-						aria-pressed={only === g.name}
-						onclick={() => (only = only === g.name ? null : g.name)}
+						class:on={on === g.name}
+						aria-pressed={on === g.name}
+						onclick={() => (only = on === g.name ? null : g.name)}
 					>
 						<span class="pill">
-							{#if only === g.name}
+							{#if on === g.name}
 								<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
 									<path d="M5 12l5 5L20 7" />
 								</svg>
@@ -120,14 +127,12 @@
 		{/if}
 		{#each shown as g (g.name)}
 			<section aria-labelledby="eq-{g.name}">
-				<h2 class="label eq" id="eq-{g.name}">{g.name}</h2>
+				<h2 class="label sec" id="eq-{g.name}">{g.name} · {g.items.length}</h2>
 				{#each g.items as e (e.id)}
 					<label class="row">
-						<span class="name" class:searching={words.length > 0}>
-							{#each marked(e) as part, k (k)}{#if part.hit}<b>
-										{part.text}
-									</b>{:else}{part.text}{/if}{/each}
-							{#if e.timed}<span class="support">Timed</span>{/if}
+						<span class="text">
+							<span class="name">{e.name}</span>
+							<span class="support">{e.muscle}</span>
 						</span>
 						<input type="checkbox" checked={!!added[e.id]} onchange={() => toggle(e.id)} />
 					</label>
@@ -135,7 +140,6 @@
 			</section>
 		{/each}
 		{#if !found.length}
-			<p class="none">No Exercises match</p>
 			<button
 				class="text-btn"
 				onclick={() =>
@@ -148,8 +152,17 @@
 </SearchView>
 
 <style>
-	.lead {
-		margin: 8px 0 4px;
+	/* Where real search puts its first line ("13 found"). */
+	.top {
+		margin: 20px 0 0;
+	}
+	.sec {
+		margin: 20px 0 0;
+		color: var(--accent);
+	}
+	/* As the Muscle Groups on the Exercises home. */
+	.groups {
+		margin-top: 8px;
 	}
 	.grp {
 		display: flex;
@@ -164,8 +177,8 @@
 		text-align: left;
 	}
 	.n {
-		font: 400 14px var(--font-num);
-		color: var(--muted);
+		font: 600 14px var(--font-num);
+		color: var(--accent);
 	}
 	/* M3 filter chips: a 32px chip to see, a 48px target to tap. One row that scrolls. */
 	.chips {
@@ -214,36 +227,29 @@
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
-	/* A list subheader, as the Muscle Groups in the Exercise dialog. */
-	.eq {
-		margin: 20px 0 2px;
-		color: var(--accent);
-	}
 	.row {
 		display: flex;
 		align-items: center;
 		gap: 16px;
 		min-height: 56px;
-		padding: 8px 0;
+		padding: 12px 0;
 		cursor: pointer;
 	}
 	.row + .row {
 		border-top: 1px solid var(--line);
 	}
-	.name {
+	/* As an Exercise row: the name, then its primary Muscle. */
+	.text {
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
+		gap: 2px;
+	}
+	.name {
 		font-size: 17px;
+		font-weight: 500;
 		overflow-wrap: anywhere;
-	}
-	.name.searching {
-		color: var(--muted);
-	}
-	.name b {
-		color: var(--ink);
-		font-weight: 600;
 	}
 	.support {
 		font-size: 14px;
@@ -275,17 +281,21 @@
 		border-width: 0 2px 2px 0;
 		transform: rotate(45deg);
 	}
-	.none {
-		margin: 28px 0 8px;
-		font-size: 20px;
+	/* The empty state and "Add “…”" of real search (ExerciseSearch). */
+	.empty {
+		margin: 0;
+		padding: 40px 0 8px;
+		text-align: center;
+		font-size: 18px;
 		font-weight: 700;
 	}
 	.text-btn {
+		display: block;
 		min-height: 48px;
-		padding: 0 12px;
-		margin-left: -12px;
+		margin: 12px auto 0;
+		padding: 0 16px;
+		border-radius: var(--radius);
 		color: var(--accent);
-		font-size: 14px;
-		font-weight: 500;
+		font-weight: 700;
 	}
 </style>

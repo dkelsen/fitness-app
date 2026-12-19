@@ -72,7 +72,7 @@
 		gap: 6px;
 	}
 	input {
-		font: 500 17px var(--font-ui);
+		font: 500 22px var(--font-ui);
 		color: var(--ink);
 		background: var(--surface);
 		border: 1px solid var(--line);

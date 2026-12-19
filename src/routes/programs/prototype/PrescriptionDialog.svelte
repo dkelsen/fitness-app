@@ -53,9 +53,15 @@
 	}
 </script>
 
-<FullScreenDialog name="proto-presc" title={ex.name} {dirty} keep={() => {}} onsave={save}>
+<FullScreenDialog
+	name="proto-presc"
+	title={ex.name}
+	subtitle={ex.timed ? `${ex.muscle} · Seconds held` : ex.muscle}
+	{dirty}
+	keep={() => {}}
+	onsave={save}
+>
 	<div class="body">
-		<p class="label">{ex.timed ? 'Timed · ' : ''}{ex.muscle}</p>
 		<NumberField
 			label="Sets"
 			suffix="sets"
@@ -95,21 +101,18 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.body > .label {
-		margin: 0;
-	}
 	.field {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
 	}
 	input {
-		font: 17px var(--font-ui);
+		font: 500 22px var(--font-ui);
 		color: var(--ink);
 		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		padding: 14px 12px;
+		padding: 12px;
 	}
 	input:focus {
 		outline: none;

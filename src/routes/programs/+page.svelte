@@ -43,6 +43,7 @@
 
 <Scaffold title="Programs" {fab}>
 	{#if active.length}
+		<div class="label">{active.length} Program{active.length === 1 ? '' : 's'}</div>
 		{#each active as prog (prog.id)}
 			<div class="item" animate:flip={{ duration: 200 }}>
 				<ProgramRow {prog} />

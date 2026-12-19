@@ -12,6 +12,7 @@
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
 	import {
 		ACTION_LABEL,
+		daysLine,
 		duplicate,
 		locked,
 		programAction,
@@ -39,7 +40,7 @@
 			<span class="name">{prog.name}</span>
 			<span class="support">
 				{#if locked(prog)}<span class="run">Cycle running ·</span>{/if}
-				{prog.days.length} Workout Days · {prog.perWeek} per week
+				{daysLine(prog)}
 			</span>
 		</a>
 		<OverflowMenu name={`row-menu:${prog.id}`} label={`More actions for ${prog.name}`} {items} />

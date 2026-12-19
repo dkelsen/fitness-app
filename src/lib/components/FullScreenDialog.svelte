@@ -1,7 +1,7 @@
 <!--
-	A full-screen dialog for a create or edit form: ✕ at the top left, the title, and the
-	save verb at the top right. Focus moves into it and Tab stays inside; Esc acts as ✕.
-	Save is never disabled: the form shows its errors on Save.
+	A full-screen dialog for a create or edit form: ✕ at the top left, the title (with an
+	optional subtitle), and the save verb at the top right. Focus moves into it and Tab stays
+	inside; Esc acts as ✕. Save is never disabled: the form shows its errors on Save.
 	Open it with openSheet(name) and render it while isSheetOpen(name), so a sheet can open
 	on top of it. With unsaved changes, ✕ and Back ask "Discard changes?" first. Back
 	removes the dialog before it can ask, so the dialog calls `keep` to keep the form's
@@ -27,6 +27,7 @@
 	let {
 		name,
 		title,
+		subtitle,
 		save = 'Save',
 		dirty,
 		keep,
@@ -37,6 +38,8 @@
 		/** The sheet name it opens with. */
 		name: Sheet;
 		title: string;
+		/** A short line under the title: what the form is about. */
+		subtitle?: string;
 		/** The verb at the top right. */
 		save?: string;
 		/** Whether the form has changes that are not saved. */
@@ -135,7 +138,10 @@
 >
 	<header>
 		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
-		<h2 id="{name}-title">{title}</h2>
+		<div class="title">
+			<h2 id="{name}-title">{title}</h2>
+			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
 	<div class="body">
@@ -178,11 +184,17 @@
 		padding: calc(8px + var(--safe-top)) 8px 8px 4px;
 		border-bottom: 1px solid var(--line);
 	}
-	h2 {
+	.title {
 		flex: 1;
+		min-width: 0;
+	}
+	h2 {
 		margin: 0;
 		font-size: 20px;
 		font-weight: 700;
+	}
+	.subtitle {
+		margin: 2px 0 0;
 	}
 	button {
 		min-width: 48px;

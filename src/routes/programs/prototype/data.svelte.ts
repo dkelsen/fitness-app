@@ -55,6 +55,11 @@ export const exercises: ProtoExercise[] = STARTER_EXERCISES.map((record) => ({
 	timed: record.fields.timed as boolean
 }));
 
+/** A Program's Workout Days and Workout Days per week, as its row and its page say them. */
+export function daysLine(prog: Program): string {
+	return `${prog.days.length} Workout Days · ${prog.perWeek} per week`;
+}
+
 export function exercise(id: string): ProtoExercise {
 	return exercises.find((e) => e.id === id) ?? exercises[0];
 }

@@ -56,11 +56,12 @@
 		}}
 	>
 		<div class="field">
-			<label class="label" for="program-name">Name</label>
+			<label class="label" for="program-name">Name <span aria-hidden="true">*</span></label>
 			<input
 				id="program-name"
 				bind:value={draft.name}
 				autocomplete="off"
+				required
 				aria-invalid={!!errors.name}
 				aria-describedby={errors.name ? 'program-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
@@ -83,6 +84,7 @@
 				error={errors.perWeek}
 			/>
 		{/if}
+		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
 
@@ -116,5 +118,10 @@
 		margin: 0;
 		font-size: 14px;
 		color: var(--danger);
+	}
+	.hint {
+		margin: 0;
+		font-size: 13px;
+		color: var(--muted);
 	}
 </style>

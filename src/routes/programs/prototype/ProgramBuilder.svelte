@@ -1,8 +1,9 @@
 <!--
 	PROTOTYPE (issue #12), the Program builder: one Program's page.
-	- The app bar: ←, the Program's name with Workout Days per week under it, then Edit (the
-	  full-screen dialog: name, Workout Days per week) and the Program's one remove action
-	  (Delete, Archive or Restore), as on an Exercise's page.
+	- The app bar: ←, the Program's name with "Program" under it, then Edit (the full-screen
+	  dialog: name, Workout Days per week) and the Program's one remove action (Delete,
+	  Archive or Restore), as on an Exercise's page. Under it, the Program's facts in the
+	  words of its row on Programs.
 	- Under it, the Workout Days as tabs that scroll sideways, and + to add one. Each Workout
 	  Day has a ⋮ menu: Rename, Move left, Move right, Delete.
 	- The chosen Workout Day as rows that read like a printed plan (A, B1, B2…). A tap edits a
@@ -30,6 +31,7 @@
 	import {
 		ACTION_LABEL,
 		addDay,
+		daysLine,
 		exercise,
 		labels,
 		linkedToNext,
@@ -60,11 +62,7 @@
 	const readonly = $derived(prog.archived);
 	const action = $derived(programAction(prog));
 
-	const subtitle = $derived(
-		prog.archived
-			? 'Archived'
-			: `${prog.perWeek} Workout Days per week${isLocked ? ' · Cycle running' : ''}`
-	);
+	const subtitle = $derived(prog.archived ? 'Archived Program' : 'Program');
 
 	/* ---------- The Program: Edit and the remove action ---------- */
 
@@ -223,6 +221,10 @@
 </script>
 
 <Scaffold title={prog.name} {subtitle} back actions={!readonly || action ? actions : undefined}>
+	<p class="facts">
+		{#if isLocked}<span class="run">Cycle running ·</span>{/if}
+		{daysLine(prog)}
+	</p>
 	<div class="tabs-row">
 		<div class="tabs" role="tablist" aria-label="Workout Days" bind:this={tabList}>
 			{#each prog.days as d, i (d.id)}
@@ -288,9 +290,9 @@
 							<button class="open" disabled={readonly} onclick={() => edit(i)}>
 								<span class="letter">{letters[i]}</span>
 								<span class="text">
-									<span class="name">{ex.name}</span>
+									<span class="name" class:dim={readonly}>{ex.name}</span>
 									<span class="support">
-										<span class="num">{item.sets} × {range(item)}</span>{#if item.note}&nbsp;· {item.note}{/if}
+										{item.sets} × {range(item)}{#if item.note}&nbsp;· {item.note}{/if}
 									</span>
 								</span>
 							</button>
@@ -387,6 +389,15 @@
 {/if}
 
 <style>
+	/* The Program's facts, in the words of its row on Programs. */
+	.facts {
+		margin: 0 0 12px;
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.run {
+		color: var(--accent);
+	}
 	/* M3 primary tabs that scroll, edge to edge under the app bar, with + at the end. */
 	.tabs-row {
 		display: flex;
@@ -431,10 +442,12 @@
 	[role='tab']:focus-visible {
 		outline-offset: -2px;
 	}
+	/* The ⋮'s 48px height, kept when it is hidden, so the header does not jump. */
 	.dayhead {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		min-height: 48px;
 		margin: 8px -12px 0 0;
 	}
 	.dayhead .label {
@@ -493,9 +506,8 @@
 		font-size: 14px;
 		color: var(--muted);
 	}
-	.num {
-		font-family: var(--font-num);
-		color: var(--ink);
+	.name.dim {
+		color: var(--muted);
 	}
 	.grip {
 		flex: none;

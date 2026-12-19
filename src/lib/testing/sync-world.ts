@@ -34,7 +34,7 @@ export interface SyncWorld {
 	device(options?: DeviceOptions): Promise<Store>;
 	update(device: Store, options?: DeviceOptions): Promise<Store>;
 	signIn(email: string): Promise<string>;
-	fetchAs(cookie: string, options?: { allowedEmail?: string }): Fetch;
+	fetchAs(cookie: string, options?: { allowedEmail?: string; freshStart?: boolean }): Fetch;
 	backup(): Promise<Backup>;
 	restore(backup: Backup): Promise<void>;
 	resetLog(): Promise<void>;
@@ -117,13 +117,11 @@ export async function createSyncWorld(
 			.join('; ');
 	}
 
-	function fetchAs(cookie: string, { allowedEmail = OWNER_EMAIL } = {}): Fetch {
-		const handle = createSyncHandler({
-			db: testDb.db,
-			auth,
-			allowedEmail,
-			freshStart: options.freshStart
-		});
+	function fetchAs(
+		cookie: string,
+		{ allowedEmail = OWNER_EMAIL, freshStart = options.freshStart } = {}
+	): Fetch {
+		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail, freshStart });
 		return async (input, init = {}) => {
 			const url = new URL(input, ORIGIN);
 			if (url.pathname !== '/api/sync' || init.method !== 'POST')

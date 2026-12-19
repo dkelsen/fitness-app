@@ -364,7 +364,7 @@ const KNOWS: Record<string, RecordType[]> = {
 };
 
 Given(
-	/^the (phone|laptop) (?:runs app (v\d), which )?knows (.+)$/,
+	/^the (phone|laptop) (?:runs app (v\d), which )?knows (Exercises and Programs|only Exercises|the name and timed of an Exercise|only the name of an Exercise)$/,
 	async (world: World, device: string, version: string | undefined, knows: string) => {
 		if (device === 'laptop') world.newer = KNOWS[knows];
 		await deviceOf(world, device, {

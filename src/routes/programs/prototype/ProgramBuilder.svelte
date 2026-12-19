@@ -17,6 +17,7 @@
 -->
 <script lang="ts">
 	import { flip } from 'svelte/animate';
+	import { exerciseCount } from '#lib/exercises/browse.js';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
@@ -251,7 +252,7 @@
 
 	{#if day}
 		<div class="dayhead" role="tabpanel" aria-label={day.name}>
-			<p class="label">{day.items.length} Exercises</p>
+			<p class="label">{exerciseCount(day.items.length)}</p>
 			{#if !readonly}
 				<OverflowMenu
 					name={`row-menu:day-${day.id}`}

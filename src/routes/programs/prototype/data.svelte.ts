@@ -57,7 +57,7 @@ export const exercises: ProtoExercise[] = STARTER_EXERCISES.map((record) => ({
 
 /** A Program's Workout Days and Workout Days per week, as its row and its page say them. */
 export function daysLine(prog: Program): string {
-	return `${prog.days.length} Workout Days · ${prog.perWeek} per week`;
+	return `${prog.days.length} Workout Day${prog.days.length === 1 ? '' : 's'} · ${prog.perWeek} per week`;
 }
 
 export function exercise(id: string): ProtoExercise {

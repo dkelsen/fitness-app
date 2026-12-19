@@ -25,12 +25,12 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 Write each test at the **lowest level that sees the result**. Each level tests one thing. Level and seam are two axes: pick the level first; within that level, test at the highest seam.
 
-| Tag          | Runs in                                                  | Use it for                                                                             |
-| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                         |
-| `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                  | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore  |
-| `@component` | Vitest browser mode with `vitest-browser-svelte`         | Logic in a Svelte component: sheet states, error text, what a button does              |
-| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one wiring journey per spec |
+| Tag          | Runs in                                                  | Use it for                                                                            |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                        |
+| `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                  | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore |
+| `@component` | Vitest browser mode with `vitest-browser-svelte`         | Logic in a Svelte component: sheet states, error text, what a button does             |
+| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one Journey per Feature    |
 
 Choose the level:
 
@@ -39,13 +39,13 @@ Choose the level:
 3. Is the result in a component (text, focus, a button's effect)? → `@component`.
 4. Does it exist only in a real browser or build? → `@browser`. Read [e2e.md](e2e.md) first.
 
-The first test of a ticket is its acceptance scenario (the `atdd` skill). The loop below then adds tests at lower seams until the scenario passes.
+The first test of a ticket is its acceptance Scenario (the `atdd` skill). The loop below then adds tests at lower seams until the Scenario passes.
 
 ## Seams: where tests go
 
 A **seam** is the public boundary you test at: the interface where you observe behaviour without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** The approved scenarios and the ticket are the agreed seams. Ask the human only for a new seam; a subagent reports it to the main session instead. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at pre-agreed seams.** The approved Scenarios and the ticket are the agreed seams. Ask the human only for a new seam; a subagent reports it to the main session instead. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
 
 For a new seam, ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
 

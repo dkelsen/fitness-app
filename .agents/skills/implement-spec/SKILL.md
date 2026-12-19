@@ -28,7 +28,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - calls the Skill tool with `atdd` to write the ticket's scenario tests and show them failing in one commit (the **RED commit**), before any code;
+   - calls the Skill tool with `atdd` to write the ticket's Scenario tests and show them failing in one commit (the **RED commit**), before any code;
    - then calls the Skill tool with `tdd` to make them pass;
    - reports the RED commit's SHA;
    - merges the integration branch tip into its own branch before reporting done

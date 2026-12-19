@@ -12,15 +12,15 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one. Pick the test level with the `tdd` level guide (the lowest level that sees the result); within that level, test at the highest seam.
+2. Sketch out the seams at which you're going to test the Feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one. Pick the test level with the `tdd` level guide (the lowest level that sees the result); within that level, test at the highest seam.
 
 Check with the user that these seams match their expectations.
 
-3. Call the Skill tool with `atdd` to write and review the acceptance scenarios: one feature file per business rule.
+3. Call the Skill tool with `atdd` to write and review the acceptance Scenarios: one Feature File per business rule.
 
 4. Write the spec using the template below, then publish it to the project issue tracker.
 
-5. Ask the owner to approve the acceptance scenarios in the issue. This is the first human gate: tickets wait for it. After the owner approves, apply the `ready-for-agent` triage label - no need for additional triage.
+5. Ask the Owner to approve the acceptance Scenarios in the issue. This is the first human gate: tickets wait for it. After the Owner approves, apply the `ready-for-agent` triage label - no need for additional triage.
 
 <spec-template>
 
@@ -42,11 +42,11 @@ A LONG, numbered list of user stories. Each user story should be in the format o
 1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
 </user-story-example>
 
-This list of user stories should be extremely extensive and cover all aspects of the feature.
+This list of user stories should be extremely extensive and cover all aspects of the Feature.
 
 ## Acceptance Scenarios
 
-One Gherkin block per business rule, written with the `atdd` skill. Head each block with a `###` heading: the rule ID (the feature file's name). Each scenario has one branch tag and one level tag, and uses concrete data.
+One Gherkin block per business rule, written with the `atdd` skill. Head each block with a `###` heading: the rule ID (the Feature File's name). Each Scenario has one branch tag and one level tag, and uses concrete data.
 
 <scenario-example>
 
@@ -94,6 +94,6 @@ A description of the things that are out of scope for this spec.
 
 ## Further Notes
 
-Any further notes about the feature.
+Any further notes about the Feature.
 
 </spec-template>

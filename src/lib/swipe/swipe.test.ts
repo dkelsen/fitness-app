@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { direction, fullSwipeAt, settle } from './swipe.js';
+
+describe('fullSwipeAt', () => {
+	it('is 60% of the row on a wide row', () => {
+		expect(fullSwipeAt(350, 88)).toBe(210);
+	});
+
+	it('is 48px past the open position when that is further', () => {
+		expect(fullSwipeAt(200, 88)).toBe(136);
+	});
+});
+
+describe('settle', () => {
+	it('does the action past the full-swipe point', () => {
+		expect(settle(210, 350, 88)).toBe('full');
+		expect(settle(300, 350, 88)).toBe('full');
+	});
+
+	it('stays open past half the open width, short of the full-swipe point', () => {
+		expect(settle(45, 350, 88)).toBe('open');
+		expect(settle(209, 350, 88)).toBe('open');
+	});
+
+	it('closes short of half the open width', () => {
+		expect(settle(43, 350, 88)).toBe('closed');
+		expect(settle(0, 350, 88)).toBe('closed');
+	});
+});
+
+describe('direction', () => {
+	it('waits until the finger moves 10px', () => {
+		expect(direction(-9, 0)).toBeUndefined();
+		expect(direction(0, 9)).toBeUndefined();
+	});
+
+	it('is sideways when the move is mostly sideways', () => {
+		expect(direction(-12, 4)).toBe('sideways');
+		expect(direction(12, -4)).toBe('sideways');
+	});
+
+	it('is a scroll when the move is as much up or down as sideways', () => {
+		expect(direction(-10, 10)).toBe('scroll');
+		expect(direction(3, -14)).toBe('scroll');
+	});
+});

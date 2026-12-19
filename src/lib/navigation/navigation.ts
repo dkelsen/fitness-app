@@ -2,43 +2,48 @@
  * The app's history model. Every move between pages and every sheet goes through here,
  * so the browser's back (the Android back gesture) always follows the same rules:
  *
- * - Home is the root (level 0). The other menu pages (Programs, Exercises, History,
- *   Settings) sit one level above it (level 1).
+ * - Home is the root (level 0). The other top-level destinations (destinations.ts) sit
+ *   one level above it (level 1).
  * - Picking a page in the menu replaces level 1, so back from any of them lands on Home.
  * - Deeper pages push one entry per level: /programs/a/b is level 3. Reach them with
  *   ordinary links (SvelteKit pushes an entry for each).
- * - A sheet pushes one entry on top of its page, so back closes it.
+ * - A sheet, a dialog or a menu pushes one entry on top of its page, so back closes it.
+ *   One can open on top of another (a sheet over a full-screen dialog): each has its own
+ *   entry, and back closes the topmost first.
  * - Home is always the app's first history entry, so back from Home leaves the app.
  *   When the app opens at another page (a link, a missing page, or the return from
  *   Google's sign-in), it first puts Home and each level between under that page (see
  *   startAtHome).
  *
- * A page's level is the number of segments in its path. A sheet lives in `page.state`.
+ * A page's level is the number of segments in its path. The open surfaces live in
+ * `page.state.sheets`, the topmost last.
  */
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-export type Page = 'home' | 'programs' | 'exercises' | 'history' | 'settings';
+import { destination, destinationOf, type Page } from './destinations.js';
+
+export type { Page };
 
 /**
- * The sheets: the menu, the sign-out and sign-in denied messages on Settings, the add
- * sheet on Exercises, and the edit sheet and the Delete confirm on an Exercise's page.
+ * The temporary surfaces: the sign-out and sign-in denied messages on Settings, focused
+ * search on the Exercises pages, the add
+ * and edit dialogs for an Exercise with their Muscle sheet, their "Discard changes?"
+ * confirm and their failed-Save dialog (`save-failed`), the ⋮ menu on an Exercise's page, and the ⋮ menu on a list row
+ * (`row-menu:` and the row's id).
  */
 export type Sheet =
-	'menu' | 'signout' | 'denied' | 'exercise-add' | 'exercise-edit' | 'exercise-delete'
-	| 'proto-pick'
-	| 'proto-presc'
-	| 'proto-discard'
-	| 'proto-days' | 'proto-item' | 'proto-rename';
-
-export const pages: Record<Page, { title: string; path: string }> = {
-	home: { title: 'Home', path: resolve('/') },
-	programs: { title: 'Programs', path: resolve('/programs') },
-	exercises: { title: 'Exercises', path: resolve('/exercises') },
-	history: { title: 'History', path: resolve('/history') },
-	settings: { title: 'Settings', path: resolve('/settings') }
-};
+	| 'signout'
+	| 'denied'
+	| 'search'
+	| 'exercise-add'
+	| 'exercise-edit'
+	| 'exercise-muscles'
+	| 'exercise-menu'
+	| 'save-failed'
+	| `row-menu:${string}`
+	| 'discard';
 
 function levelOf(pathname: string): number {
 	return pathname.split('/').filter(Boolean).length;
@@ -92,7 +97,7 @@ export async function climbToOpenedPage(): Promise<void> {
  * fresh history and back from it does not return to the other site.
  */
 export async function leaveAppFor(url: string): Promise<void> {
-	const steps = (page.state.sheet ? 1 : 0) + levelOf(page.url.pathname);
+	const steps = openSheets().length + levelOf(page.url.pathname);
 	if (steps > 0) {
 		await traverse(-steps);
 		// Firefox adds a new entry instead of replacing one when the replace starts in the
@@ -104,26 +109,70 @@ export async function leaveAppFor(url: string): Promise<void> {
 
 /** The menu page the current page is, or is under. */
 export function currentPage(): Page {
-	const first = page.url.pathname.split('/').filter(Boolean)[0] ?? 'home';
-	return first in pages ? (first as Page) : 'home';
+	return destinationOf(page.url.pathname).id;
 }
 
-/** The sheet that is open, if any. */
+/** The open surfaces, the topmost last. */
+function openSheets(): Sheet[] {
+	return page.state.sheets ?? [];
+}
+
+/** The topmost open sheet, if any. */
 export function openSheetName(): Sheet | undefined {
-	return page.state.sheet;
+	return openSheets().at(-1);
 }
 
-/** Opens a sheet on top of the current page. Back closes it. */
-export async function openSheet(name: Sheet): Promise<void> {
-	if (page.state.sheet === name) return;
+/** Whether `name` is open, on top or under another sheet. */
+export function isSheetOpen(name: Sheet): boolean {
+	return openSheets().includes(name);
+}
+
+/** Pushes one history entry with `sheets` open on the current page. */
+async function pushSheets(sheets: Sheet[]): Promise<void> {
 	// An empty URL keeps the current page; only the state changes.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page needs no resolving
-	await goto('', { state: { sheet: name }, shallow: true });
+	await goto('', { state: { sheets }, shallow: true });
 }
 
-/** Closes the open sheet, as back would. */
+/** Opens a sheet on top of the current page and any open sheet. Back closes it. */
+export async function openSheet(name: Sheet): Promise<void> {
+	if (openSheetName() === name) return;
+	await pushSheets([...openSheets(), name]);
+}
+
+/** Closes the topmost sheet, as back would. */
 export async function closeSheet(): Promise<void> {
-	if (page.state.sheet) await traverse(-1);
+	if (openSheets().length) await traverse(-1);
+}
+
+/** Closes `name` and every sheet on top of it. */
+export async function closeSheetsFrom(name: Sheet): Promise<void> {
+	const at = openSheets().indexOf(name);
+	if (at >= 0) await traverse(at - openSheets().length);
+}
+
+/**
+ * Opens `name` again with `confirm` on top, as two entries, so back from the confirm
+ * returns to `name`. For a dialog that back closed while it had unsaved changes.
+ */
+export async function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
+	const below = openSheets();
+	await pushSheets([...below, name]);
+	await pushSheets([...below, name, confirm]);
+}
+
+/** The menu page goToPage went back to, until that page asks (cameByMenuTo). */
+let cameByMenu: string | undefined;
+
+/**
+ * Whether the app landed on `pathname` by going back to it from the menu, not by Back. Asks
+ * once: the answer is cleared. A page that reopens a surface on Back (search after a result)
+ * uses it to show its first state instead, as a menu pick should.
+ */
+export function cameByMenuTo(pathname: string): boolean {
+	const came = cameByMenu === pathname;
+	cameByMenu = undefined;
+	return came;
 }
 
 /**
@@ -131,15 +180,18 @@ export async function closeSheet(): Promise<void> {
  * page you are already on adds no history entry.
  */
 export async function goToPage(name: Page): Promise<void> {
-	const target = pages[name].path;
+	const target = destination(name).href;
 	const level = levelOf(target);
 	const pageLevel = levelOf(page.url.pathname);
-	// Always leave the sheet's entry by going back: replacing it confuses SvelteKit, which
+	// Always leave the sheets' entries by going back: replacing it confuses SvelteKit, which
 	// then treats a later back onto the page below as a shallow (state-only) change.
-	const steps = (page.state.sheet ? 1 : 0) + Math.max(0, pageLevel - level);
-	if (steps > 0) await traverse(-steps);
+	const steps = openSheets().length + Math.max(0, pageLevel - level);
+	if (steps > 0) {
+		cameByMenu = target;
+		await traverse(-steps);
+	}
 	if (location.pathname === target) return;
 	// On Home, push the page. At level 1, replace it.
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- `pages` holds resolved paths
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

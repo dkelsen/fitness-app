@@ -8,6 +8,9 @@
 	--bg: #0e0f11;
 	--surface: #17191d;
 	--raised: #1f2227;
+	/* The top app bar once the page scrolls under it (M3 surface container): it stands out
+	   from --bg as much as M3's dark surface container does from its surface (1.14:1). */
+	--surface-container: #1b1d22;
 	--ink: #ededed;
 	--muted: #8b8f98;
 	--dim: #4a4e57;
@@ -21,4 +24,28 @@
 	/* Space Grotesk for text; JetBrains Mono for numbers and small labels. */
 	--font-ui: 'Space Grotesk', sans-serif;
 	--font-num: 'JetBrains Mono', monospace;
+
+	/*
+	 * Motion: M3's standard springs as CSS curves (motion-and-transitions.md rule 9).
+	 * Spatial curves move things (position, size, corners); effects curves change colour
+	 * or opacity, with no overshoot. Exit: a part that leaves the screen speeds up and
+	 * takes less time than it took to enter (M3 emphasized accelerate, 200ms).
+	 * Read them from script with motionMs() (#lib/components/motion.ts).
+	 */
+	--motion-spatial: cubic-bezier(0.27, 1.06, 0.18, 1);
+	--motion-spatial-fast: 350ms;
+	--motion-spatial-default: 500ms;
+	--motion-spatial-slow: 750ms;
+	--motion-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
+	--motion-effects-fast-duration: 150ms;
+	--motion-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+	--motion-effects-duration: 200ms;
+	--motion-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);
+	/* M3 fade through: the old page fades out, then the new one fades in (300ms in all). */
+	--motion-fade-out-duration: 90ms;
+	--motion-fade-in-duration: 210ms;
+	--motion-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+	--motion-exit-duration: 200ms;
+	/* Reduced motion: a short fade in place of any slide. */
+	--motion-reduced-duration: 150ms;
 }

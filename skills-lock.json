@@ -84,13 +84,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "simple-english": {
-      "commit": "300432a9e4c473229a7049ab61b8ca2522d9214c",
-      "computedHash": "6e790385d3462e7d02270ca86db479a22d69f8a87fa16afeb85343ff42ff18af",
-      "skillPath": "skills/simple-english/SKILL.md",
-      "source": "AminBlg/SimpleEnglish",
-      "sourceType": "github"
-    },
     "tdd": {
       "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
       "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",

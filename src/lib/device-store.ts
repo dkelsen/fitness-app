@@ -32,7 +32,7 @@ export async function refreshAuthSessionAndSync(): Promise<void> {
 	if (authSession.signedIn) await (await deviceStore()).sync();
 }
 
-/** The sync status of the Device store, for Settings and the ≡ dot. Opens the store. */
+/** The sync status of the Device store, for Settings and the Settings dot in the navigation bar. Opens the store. */
 export const syncStatus: Readable<SyncStatus> = readable<SyncStatus>(
 	{ state: 'idle', waiting: 0, lastSyncedAt: undefined },
 	(set) => {

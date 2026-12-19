@@ -4,6 +4,7 @@
 // only it writes.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
+import { addFromSearch, searchFor } from './search.js';
 
 /** The next sync of `page` that the server accepts and that sends `text`. */
 const syncSending = (page: Page, text: string) =>
@@ -22,12 +23,15 @@ async function signInAndWait(page: Page) {
 /** Adds the Exercise `name` from the Exercises page, with "Side delts" as its primary Muscle. */
 async function addExercise(page: Page, name: string) {
 	await page.goto('/exercises');
-	await page.getByRole('searchbox', { name: 'Search or add' }).fill(name);
-	await page.getByRole('button', { name: `+ Add “${name}” as a new Exercise` }).click();
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
 	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
 	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await sheet.getByRole('button', { name: 'Side delts', exact: true }).click();
-	await sheet.getByRole('button', { name: 'Add Exercise' }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('radio', { name: 'Side delts', exact: true })
+		.click();
+	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 

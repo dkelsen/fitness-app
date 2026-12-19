@@ -1,0 +1,273 @@
+---
+version: alpha
+name: FitAlly
+description: A dark, mobile-first, local-first workout tracker (a PWA built with SvelteKit and Svelte 5).
+colors:
+  primary: '#c6f432'
+  bg: '#0e0f11'
+  surface: '#17191d'
+  raised: '#1f2227'
+  surface-container: '#1b1d22'
+  ink: '#ededed'
+  muted: '#8b8f98'
+  dim: '#4a4e57'
+  line: '#2a2d33'
+  accent: '#c6f432'
+  accent-ink: '#0e0f11'
+  danger: '#ff5d5d'
+  scrim: '#000000aa'
+typography:
+  display:
+    fontFamily: Space Grotesk
+    fontSize: 34px
+    fontWeight: 700
+    lineHeight: 39px
+    letterSpacing: -0.03em
+  headline:
+    fontFamily: Space Grotesk
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: -0.01em
+  app-bar-title:
+    fontFamily: Space Grotesk
+    fontSize: 22px
+    fontWeight: 700
+    lineHeight: 1.2
+  card-title:
+    fontFamily: Space Grotesk
+    fontSize: 20px
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: -0.02em
+  list-headline:
+    fontFamily: Space Grotesk
+    fontSize: 17px
+    fontWeight: 500
+  body:
+    fontFamily: Space Grotesk
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.4
+  button:
+    fontFamily: Space Grotesk
+    fontSize: 16px
+    fontWeight: 500
+  button-strong:
+    fontFamily: Space Grotesk
+    fontSize: 16px
+    fontWeight: 700
+  button-small:
+    fontFamily: Space Grotesk
+    fontSize: 14px
+    fontWeight: 500
+  label:
+    fontFamily: JetBrains Mono
+    fontSize: 12px
+    letterSpacing: 0.1em
+rounded:
+  md: 6px
+  sheet: 12px
+spacing:
+  xs: 8px
+  sm: 12px
+  md: 20px
+  page: 24px
+  lg: 28px
+motion:
+  sheet-enter:
+    duration: 500ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
+  full-screen-enter:
+    duration: 750ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
+  exit:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.3, 0, 0.8, 0.15)
+  fade:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.34, 0.8, 0.34, 1)
+  search-enter:
+    duration: 350ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.27, 1.06, 0.18, 1)
+  reduced:
+    duration: 150ms
+    delay: 0ms
+    timingFunction: linear
+components:
+  page:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+  divider:
+    backgroundColor: '{colors.line}'
+    height: 1px
+  button-primary:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+    typography: '{typography.button-strong}'
+    rounded: '{rounded.md}'
+    padding: 14px
+  button-secondary:
+    textColor: '{colors.ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 14px
+  button-danger:
+    textColor: '{colors.danger}'
+    typography: '{typography.button-small}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
+  sheet:
+    backgroundColor: '{colors.raised}'
+    rounded: '{rounded.sheet}'
+    padding: 0 24px 24px
+  sheet-scrim:
+    backgroundColor: '{colors.scrim}'
+  dialog:
+    backgroundColor: '{colors.raised}'
+    rounded: '{rounded.sheet}'
+    padding: 24px 24px 16px
+  dialog-button:
+    textColor: '{colors.accent}'
+    typography: '{typography.button-small}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
+  sheet-grab:
+    backgroundColor: '{colors.muted}'
+    rounded: 2px
+    width: 40px
+    height: 4px
+  top-app-bar:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+    typography: '{typography.app-bar-title}'
+    height: 64px
+    padding: 0 4px
+  top-app-bar-scrolled:
+    backgroundColor: '{colors.surface-container}'
+    textColor: '{colors.ink}'
+  selection-control:
+    textColor: '{colors.muted}'
+    rounded: 4px
+    size: 20px
+  selection-control-on:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+  nav-bar:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.muted}'
+    height: 76px
+  nav-bar-active:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.accent}'
+    rounded: 16px
+  snackbar:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+  menu:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+  menu-item-disabled:
+    textColor: '{colors.dim}'
+  search-bar:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.muted}'
+    rounded: 28px
+    height: 56px
+    padding: 0 16px
+  search-view:
+    backgroundColor: '{colors.bg}'
+    textColor: '{colors.ink}'
+  fab:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+    rounded: 16px
+    size: 56px
+  empty-card:
+    textColor: '{colors.muted}'
+    typography: '{typography.card-title}'
+    rounded: '{rounded.md}'
+    padding: 28px 20px
+---
+
+# FitAlly design
+
+The look of FitAlly and the rules for how it behaves. The front matter tokens copy `src/lib/styles/tokens.css`, `src/lib/styles/global.css` and the shared components; if they differ, the code is correct and this file must change. Domain terms (Program, Workout Day, Exercise, Prescription, Superset, Cycle, Archived) mean what `GLOSSARY.md` says.
+
+Behaviour follows Material 3 (M3) strictly: read the `material-behaviour` skill (`.agents/skills/material-behaviour/`; file names below are in that folder). The look (colours, type, shapes, tokens) is our own, built in our own components, with no component library. A rule marked **App rule** differs from or adds to M3 by the Owner's choice; keep it.
+
+## Overview
+
+A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
+
+## Colors
+
+Use the custom properties (`var(--accent)`). Hard-code no colour.
+
+| Token               | Use                                                                            |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `bg`                | Page background, and the top app bar at the top of the page.                   |
+| `surface`           | Cards and rows on the page.                                                    |
+| `surface-container` | The top app bar once the page scrolls under it.                                |
+| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                       |
+| `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`). |
+| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.     |
+
+## Typography
+
+One title per page: the `TopAppBar` `h1`. A `.lead` line in `muted` may follow it at the top of the content with a fact about the page, such as a count.
+
+## Layout
+
+- Mobile first: one hand, phone upright.
+- Page sides use `--page-margin` (24px). Sheets, full-screen dialogs and the search view use it too. Between sections 28px (`lg`). Between items in a row or stack 8px or 12px (`xs`, `sm`).
+- Place anything from the shell variables in `global.css`, never from a fixed number.
+- A sub-page's search bar sits at the top of its content, right under the top app bar.
+- A page's one create action is a FAB at the lower right, 16px above the `NavBar`. Other main actions go near the bottom, where the thumb is.
+
+## Shell
+
+- Each page renders one `Scaffold`. A page sets no outer padding or height of its own.
+- Use the search app bar only on a page where search is the main function (the Exercises home).
+- Leading: ← on every sub-page; it does what system Back does (`history.back()`). The history model keeps the parent under every sub-page, also one the app opened at. A top-level page has no leading button (`app-bar-and-actions.md` rule 7).
+- The top-level destinations are a single list (`src/lib/navigation/destinations.ts`); nothing else names them. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
+- A global action that is no destination (such as an account) is a trailing `IconButton` on the top-level pages.
+
+## Elevation & Depth
+
+No shadows. Depth comes from background colour: `bg`, then `surface`, then `raised`. A sheet or dialog also dims the page with `scrim`.
+
+## Voice & Content
+
+- Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
+- **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"). A dialog body states consequences only.
+
+## Components
+
+Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
+
+## Interaction rules
+
+1. The Exercises pages have a FAB, "Add Exercise". The Archived page cannot create, so it has no FAB.
+2. **App rule:** an item that other records can refer to (an Exercise) has one remove action: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. Never two remove actions, and never a disabled one (this replaces `list-swipe-and-item-menu.md` rule 11 for remove actions). It acts at once with Undo, the same in the swipe, every ⋮ menu and the item page (`src/lib/exercises/item-action.ts`). (`delete-and-undo.md`)
+3. An item page's app bar holds Edit and the item's one remove action as `IconButton`s, Edit first, and no ⋮. Edit opens the full-screen edit dialog. No Edit button on the page; an Archived item has no Edit. (`app-bar-and-actions.md` rules 8–10)
+4. A Save that fails for a reason no field shows opens a `BasicDialog` over the form; the form keeps what was typed. (`dialog-and-full-screen-form.md` rule 9)
+5. Back from a search result's page opens search again with the same text. With no exact match, search offers a text button "Add “…”" that opens the add form with the name filled in.
+6. The primary Muscle is a radio button; the secondary Muscles are checkboxes. (`selection-controls.md`)
+7. **App rule:** where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`tabs-and-navigation-bar.md` rule 12)
+8. Dividers go between list items only; the last item of a list or group has none. Draw the line above each item but the first (`.item + .item { border-top: … }`). M3: "Limit dividers". (`src/lib/exercises/ExerciseRow.svelte`)
+9. A selected list item shows its selection through its control (and an optional selected container), never by recolouring its label. The radio or checkbox fills in `accent`; the label stays `ink`, so it never looks like an `accent` group subheader. (`selection-controls.md`, `src/lib/exercises/ExerciseDialog.svelte`)
+
+## Do's and Don'ts
+
+- Do use one `accent` button per screen, for the main action.
+- Do use `danger` for destructive buttons. Don't use it for an action that keeps the data, such as Sign out.
+- Do use a token for every motion; read it from script with `motionMs()`.

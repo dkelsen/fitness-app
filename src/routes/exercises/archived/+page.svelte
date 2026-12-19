@@ -1,10 +1,11 @@
 <!--
-	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Open one
-	to restore it. The field searches every Exercise, these first, and adds none
-	(ExerciseSearch).
+	Archived: the Archived Exercises, A–Z, grouped by first letter, with dimmed names. Restore one
+	with a swipe or its ⋮ menu. Search finds every Exercise, these first. No FAB: this page
+	adds none (ExerciseSearch).
 -->
 <script lang="ts">
-	import { archivedExercises, exerciseCount } from '#lib/exercises/browse.js';
+	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import { archivedExercises } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import LetteredList from '#lib/exercises/LetteredList.svelte';
 	import { onMount } from 'svelte';
@@ -23,11 +24,10 @@
 	const onPage = (exercise: Exercise) => exercise.archived;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false}>
-	<div class="label">Exercises</div>
-	<h1 class="title">Archived</h1>
-	<p class="lead">
-		{exerciseCount(archived.length)}. Hidden when picking Exercises; open one to restore it.
-	</p>
-	<LetteredList exercises={archived} dim />
+<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false} title="Archived" back>
+	{#if $all && archived.length}
+		<LetteredList exercises={archived} dim />
+	{:else if $all}
+		<EmptyCard title="No Archived Exercises" />
+	{/if}
 </ExerciseSearch>

@@ -4,7 +4,7 @@ import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
 
-test('sign in → Settings shows the email and the menu shows SIGNED IN', async ({ page }) => {
+test('sign in → Settings shows the email and is the current destination', async ({ page }) => {
 	await signIn(page);
 
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
@@ -14,13 +14,11 @@ test('sign in → Settings shows the email and the menu shows SIGNED IN', async 
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await expect(account(page).getByRole('button', { name: 'Sign out' })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Menu', exact: true }).click();
-	await expect(
-		page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings' })
-	).toContainText('SIGNED IN');
-	await expect(
-		page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Settings' })
-	).not.toContainText('NOT SIGNED IN');
+	const settings = page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Settings' });
+	await expect(settings).toHaveAttribute('aria-current', 'page');
+	await expect(account(page).getByText('Not signed in', { exact: true })).toHaveCount(0);
 });
 
 test('sign in → back lands on Home, and back again leaves the app', async ({ page }) => {
@@ -36,23 +34,23 @@ test('sign in → back lands on Home, and back again leaves the app', async ({ p
 	await expect(page).toHaveURL(ELSEWHERE);
 });
 
-const signOutSheet = (page: Page) => page.getByRole('dialog', { name: 'Sign out?' });
+const signOutDialog = (page: Page) => page.getByRole('alertdialog', { name: 'Sign out?' });
 
-async function openSignOutSheet(page: Page) {
+async function openSignOutDialog(page: Page) {
 	await signIn(page);
 	await account(page).getByRole('button', { name: 'Sign out' }).click();
-	await expect(signOutSheet(page)).toBeVisible();
-	await expect(signOutSheet(page)).toContainText(
+	await expect(signOutDialog(page)).toBeVisible();
+	await expect(signOutDialog(page)).toContainText(
 		'Your data stays on this device. It stops syncing until you sign in again.'
 	);
 }
 
-test('sign out → confirmation sheet → signed out', async ({ page }) => {
-	await openSignOutSheet(page);
+test('sign out → confirmation dialog → signed out', async ({ page }) => {
+	await openSignOutDialog(page);
 
-	await signOutSheet(page).getByRole('button', { name: 'Sign out' }).click();
+	await signOutDialog(page).getByRole('button', { name: 'Sign out' }).click();
 
-	await expect(signOutSheet(page)).toBeHidden();
+	await expect(signOutDialog(page)).toBeHidden();
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
 	// The server ended the auth session too.
 	await page.reload();
@@ -60,23 +58,23 @@ test('sign out → confirmation sheet → signed out', async ({ page }) => {
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
 });
 
-test('Cancel on the sign-out sheet keeps the auth session', async ({ page }) => {
-	await openSignOutSheet(page);
+test('Cancel on the sign-out dialog keeps the auth session', async ({ page }) => {
+	await openSignOutDialog(page);
 
-	await signOutSheet(page).getByRole('button', { name: 'Cancel' }).click();
+	await signOutDialog(page).getByRole('button', { name: 'Cancel' }).click();
 
-	await expect(signOutSheet(page)).toBeHidden();
+	await expect(signOutDialog(page)).toBeHidden();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 	await page.reload();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 });
 
-test('back with the sign-out sheet open closes it and Settings stays', async ({ page }) => {
-	await openSignOutSheet(page);
+test('back with the sign-out dialog open closes it and Settings stays', async ({ page }) => {
+	await openSignOutDialog(page);
 
 	await page.goBack();
 
-	await expect(signOutSheet(page)).toBeHidden();
+	await expect(signOutDialog(page)).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 });
@@ -109,4 +107,19 @@ test('every page works signed out, with no redirect to sign in', async ({ page }
 		await expect(page).toHaveURL(path);
 	}
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
+});
+
+test('the sign-out dialog takes focus, its buttons are 48px tall, and Cancel gives focus back', async ({
+	page
+}) => {
+	await openSignOutDialog(page);
+	await expect(signOutDialog(page)).toBeFocused();
+	for (const name of ['Cancel', 'Sign out']) {
+		const box = await signOutDialog(page).getByRole('button', { name, exact: true }).boundingBox();
+		expect(box!.height).toBeGreaterThanOrEqual(48);
+	}
+
+	await signOutDialog(page).getByRole('button', { name: 'Cancel' }).click();
+
+	await expect(account(page).getByRole('button', { name: 'Sign out' })).toBeFocused();
 });

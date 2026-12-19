@@ -1,10 +1,7 @@
-<main>
-	<div class="label">Test only</div>
-	<h1 class="title">Deep page</h1>
-</main>
+<script lang="ts">
+	import Scaffold from '#lib/components/Scaffold.svelte';
+</script>
 
-<style>
-	main {
-		padding: 24px 20px 20px;
-	}
-</style>
+<Scaffold title="Deep page" subtitle="Test only" back>
+	<p class="lead">A page one level under Programs, for the navigation tests.</p>
+</Scaffold>

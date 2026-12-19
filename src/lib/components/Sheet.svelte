@@ -1,164 +1,166 @@
 <!--
 	A sheet that slides up from the bottom over a dimmed page.
 	Open it with openSheet(name) from #lib/navigation/navigation.js and render it while
-	openSheetName() === name. Back, a tap on the dimmed page, or dragging the sheet down
-	closes it.
-
-	PROTOTYPE (issue #12): drag to close. The sheet takes every touch gesture itself
-	(touch-action: none), so a downward drag no longer reaches the page and triggers the
-	browser's pull-to-refresh. A list inside that should scroll sets data-scroll.
-
-	`expandable` (M3 bottom sheets: "the initial vertical position of modal bottom sheets is
-	capped at 50% of the screen height"): the sheet opens at half the height you can see.
-	Drag it up, tap the handle (or Enter on it), or focus a field in it to expand it to full
-	height. Drag down to go back to half, or from half to close. The handle toggles the two
-	heights. Content lays out in a column: give the part that scrolls flex: 1 and data-scroll.
+	openSheetName() === name. It closes on Back, a tap on the dimmed page, a swipe down, and
+	the drag handle, and on Esc. Focus moves into it while it is open, and Tab stays inside. A sheet taller than half the screen opens at half height; the handle,
+	or a swipe up, then expands it. The handle is a button, so a keyboard can use it too.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { keepTabInside, takeFocus } from './focus.js';
+	import { motionMs } from './motion.js';
 
-	let {
-		label,
-		expandable = false,
-		children
-	}: { label: string; expandable?: boolean; children: Snippet } = $props();
+	let { label, children }: { label: string; children: Snippet } = $props();
 
-	let dy = $state(0);
-	/** Expandable only: at full height (else half). */
-	let full = $state(false);
-	/** Expandable only: the height in px while a drag sizes the sheet. */
-	let live = $state<number | null>(null);
-	let el = $state<HTMLElement>();
+	/** How far (px) a press must move before it is a drag and not a tap. */
+	const SLOP = 8;
+	/** A swipe faster than this (px/ms) closes or expands, however short. */
+	const FLING = 0.5;
 
-	const seen = () => window.visualViewport?.height ?? window.innerHeight;
+	let sheet = $state<HTMLDivElement>();
+	let body = $state<HTMLDivElement>();
+	/** Whether the content is taller than half the screen, so the sheet can expand. */
+	let tall = $state(false);
+	let expanded = $state(false);
+	/** How far the sheet is dragged down (px); negative when dragged up. */
+	let offset = $state(0);
+	let dragging = $state(false);
+	let closing = $state(false);
 
-	function shut() {
-		settling = true;
-		live = null;
-		dy = window.innerHeight;
-		setTimeout(() => void closeSheet(), 160);
+	$effect(() => {
+		if (!body) return;
+		const measure = () => (tall = !!body && body.scrollHeight > innerHeight * 0.5);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(body);
+		return () => observer.disconnect();
+	});
+
+	// Focus moves into the sheet when it opens, and back to what had it when it closes
+	// (touch-targets-and-accessibility.md rule 9).
+	onMount(() => takeFocus(sheet));
+
+	/** Esc closes the sheet; Tab stays inside it. */
+	function keydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			void close();
+		} else if (sheet) keepTabInside(event, sheet);
 	}
 
-	/** Drag in an expandable sheet: the sheet grows and shrinks with the finger. */
-	function resize(e: PointerEvent) {
-		const y0 = e.clientY;
-		const t0 = performance.now();
-		const h0 = el?.getBoundingClientRect().height ?? 0;
-		const max = seen() - 24;
-		const half = seen() / 2;
-		const wasFull = full;
-		moved = false;
-		settling = false;
-
-		const move = (ev: PointerEvent) => {
-			const d = ev.clientY - y0;
-			if (Math.abs(d) > 6) moved = true;
-			if (moved) live = Math.max(0, Math.min(max, h0 - d));
-		};
-		const up = (ev: PointerEvent) => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', up);
-			window.removeEventListener('pointercancel', up);
-			if (!moved || live === null) return;
-			const speed = (ev.clientY - y0) / Math.max(1, performance.now() - t0);
-			const h = live;
-			settling = true;
-			if (speed < -0.5) full = true;
-			else if (speed > 0.6) {
-				if (wasFull && h > half * 0.6) full = false;
-				else return shut();
-			} else if (h < half * 0.6) return shut();
-			else full = h > (half + max) / 2;
-			live = null;
-		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
-		window.addEventListener('pointercancel', up);
+	/** Slides the sheet out (with reduced motion, fades it), then closes it as Back would. */
+	async function close() {
+		if (closing) return;
+		closing = true;
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			offset = sheet?.offsetHeight ?? 0;
+		}
+		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
+		await closeSheet();
 	}
 
+	/** The handle: expands a half-height sheet, else closes it. */
 	function handle() {
-		if (!expandable) return void closeSheet();
-		settling = true;
-		full = !full;
+		if (tall && !expanded) expanded = true;
+		else void close();
 	}
 
-	function focused(e: FocusEvent) {
-		if (!expandable || full) return;
-		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-			settling = true;
-			full = true;
+	let press: { id: number; y: number; time: number } | undefined;
+	/** Set after a drag, so the click that follows it does not press a button. */
+	let swallowClick = false;
+
+	function down(event: PointerEvent) {
+		if (event.button !== 0 || closing) return;
+		// Inside a list that scrolls, the finger scrolls the list (touch-action: pan-y).
+		const scroller = (event.target as Element).closest('.content');
+		if (scroller && scroller.scrollTop > 0) return;
+		press = { id: event.pointerId, y: event.clientY, time: event.timeStamp };
+		// On the window, so the drag goes on wherever the pointer goes.
+		addEventListener('pointermove', move);
+		addEventListener('pointerup', up);
+		addEventListener('pointercancel', cancel);
+	}
+
+	function stopListening() {
+		removeEventListener('pointermove', move);
+		removeEventListener('pointerup', up);
+		removeEventListener('pointercancel', cancel);
+	}
+
+	function move(event: PointerEvent) {
+		if (!press || event.pointerId !== press.id) return;
+		const dy = event.clientY - press.y;
+		if (!dragging) {
+			if (Math.abs(dy) < SLOP) return;
+			dragging = true;
+			// Keeps the drag going when the pointer leaves the window.
+			sheet?.setPointerCapture(event.pointerId);
 		}
-	}
-	let settling = $state(false);
-	let moved = false;
-
-	function down(e: PointerEvent) {
-		if (e.button !== 0) return;
-		if ((e.target as HTMLElement).closest('[data-scroll]')) return;
-		if (expandable) return resize(e);
-		const y0 = e.clientY;
-		const t0 = performance.now();
-		moved = false;
-		settling = false;
-
-		const move = (ev: PointerEvent) => {
-			const d = Math.max(0, ev.clientY - y0);
-			if (d > 6) moved = true;
-			if (moved) dy = d;
-		};
-		const up = (ev: PointerEvent) => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', up);
-			window.removeEventListener('pointercancel', up);
-			if (!moved) return;
-			const speed = (ev.clientY - y0) / Math.max(1, performance.now() - t0);
-			settling = true;
-			if (dy > 100 || speed > 0.6) {
-				dy = window.innerHeight;
-				setTimeout(() => void closeSheet(), 160);
-			} else dy = 0;
-		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
-		window.addEventListener('pointercancel', up);
+		// Up only as far as the sheet can grow.
+		offset = tall && !expanded ? Math.max(dy, -innerHeight * 0.4) : Math.max(dy, 0);
 	}
 
-	/** A drag ends with a click on whatever was under the finger: ignore that one. */
-	function click(e: MouseEvent) {
-		if (moved) {
-			e.stopPropagation();
-			e.preventDefault();
-			moved = false;
+	function up(event: PointerEvent) {
+		if (!press || event.pointerId !== press.id) return;
+		const speed = (event.clientY - press.y) / Math.max(1, event.timeStamp - press.time);
+		press = undefined;
+		stopListening();
+		if (!dragging) return;
+		dragging = false;
+		swallowClick = true;
+		setTimeout(() => (swallowClick = false));
+		const height = sheet?.offsetHeight ?? 1;
+		if (offset > height / 3 || speed > FLING) {
+			void close();
+			return;
 		}
+		if (tall && !expanded && (offset < -48 || speed < -FLING)) expanded = true;
+		offset = 0;
+	}
+
+	function cancel() {
+		stopListening();
+		press = undefined;
+		dragging = false;
+		offset = 0;
+	}
+
+	function click(event: MouseEvent) {
+		if (!swallowClick) return;
+		event.stopPropagation();
+		event.preventDefault();
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => closeSheet()}></button>
+<button class="scrim" class:closing aria-label="Close" tabindex="-1" onclick={() => void close()}
+></button>
 <div
 	class="sheet"
-	class:settling
-	class:expandable
-	class:full
-	bind:this={el}
+	class:expanded
+	class:tall
+	class:dragging
+	class:closing
 	role="dialog"
 	aria-modal="true"
 	aria-label={label}
 	tabindex="-1"
-	style:transform={dy ? `translateY(${dy}px)` : undefined}
-	style:height={live !== null ? `${live}px` : undefined}
+	bind:this={sheet}
+	style:transform={offset ? `translateY(${offset}px)` : undefined}
 	onpointerdown={down}
-	onfocusin={focused}
-	ontransitionend={() => (settling = false)}
 	onclickcapture={click}
+	onkeydown={keydown}
 >
 	<button
 		class="grab"
-		aria-label={expandable ? (full ? `Collapse ${label}` : `Expand ${label}`) : `Close ${label}`}
-		aria-expanded={expandable ? full : undefined}
+		aria-label={tall && !expanded ? 'Expand sheet' : 'Close sheet'}
 		onclick={handle}
-	></button>
-	{@render children()}
+	>
+		<span></span>
+	</button>
+	<div class="content" bind:this={body}>
+		{@render children()}
+	</div>
 </div>
 
 <style>
@@ -166,90 +168,68 @@
 		position: fixed;
 		inset: 0;
 		background: #000a;
-		animation: fade 0.15s;
+		animation: fade var(--motion-effects-duration) var(--motion-effects);
+		transition: opacity var(--motion-exit-duration) var(--motion-effects);
 		z-index: 10;
-		touch-action: none;
 	}
-	/* Sits on top of the keyboard or a bottom toolbar (--vv-bottom, from #lib/viewport) and is
-	   never taller than the part of the screen you can see: if the content is taller (a
-	   keyboard is open), the sheet scrolls. */
+	.scrim.closing {
+		opacity: 0;
+	}
 	.sheet {
 		position: fixed;
 		left: 0;
 		right: 0;
-		bottom: var(--vv-bottom, 0px);
-		max-height: calc(var(--vv-height, 100dvh) - 24px);
-		overflow-y: auto;
+		bottom: 0;
 		z-index: 11;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - 48px - var(--safe-top));
 		background: var(--raised);
 		border-top: 1px solid var(--line);
 		border-radius: 12px 12px 0 0;
-		padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-		animation: up 0.18s ease-out;
-		touch-action: none;
-		overscroll-behavior: contain;
-	}
-	/* While a field has focus the keyboard is open and the sheet may need to scroll. */
-	.sheet:focus-within {
-		touch-action: pan-y;
-	}
-	.sheet.settling {
+		/* Clear of the home indicator (the bottom safe area). */
+		padding: 0 var(--page-margin) calc(24px + var(--safe-bottom));
+		/* M3: a sheet is part of the screen, so it moves on the standard spatial spring
+		   (500ms). It leaves faster, speeding up (motion-and-transitions.md rules 6, 8, 9). */
+		animation: up var(--motion-spatial-default) var(--motion-spatial);
 		transition:
-			transform 0.16s ease-out,
-			height 0.2s ease-out;
-	}
-	/* Half the height you can see, or all of it but a strip of page at the top. */
-	.sheet.expandable {
-		display: flex;
-		flex-direction: column;
-		height: calc(var(--vv-height, 100dvh) * 0.5);
-		overflow: hidden;
-		padding-bottom: env(safe-area-inset-bottom, 0px);
-	}
-	.sheet.expandable.full {
-		height: calc(var(--vv-height, 100dvh) - 24px);
-	}
-	.sheet.expandable:focus-within {
+			transform var(--motion-spatial-default) var(--motion-spatial),
+			max-height var(--motion-spatial-default) var(--motion-spatial);
+		/* The sheet follows the finger; a tall sheet's content still scrolls (see .content). */
 		touch-action: none;
 	}
-	.sheet.expandable > :global(*) {
-		flex: none;
+	.sheet.tall:not(.expanded) {
+		max-height: 50dvh;
 	}
-	.sheet.expandable > :global([data-scroll]) {
-		flex: 1;
-		min-height: 0;
+	.sheet.dragging {
+		transition: none;
 	}
-	.sheet :global([data-scroll]) {
-		touch-action: pan-y;
-		overscroll-behavior: contain;
+	.sheet.closing {
+		transition: transform var(--motion-exit-duration) var(--motion-exit);
 	}
-	/* The drag handle: 40 × 4px to see, 48px tall to tap. A tap closes the sheet. */
 	.grab {
-		display: block;
 		flex: none;
-		width: 64px;
-		height: 24px;
-		margin: -10px auto 2px;
-		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		align-self: center;
+		width: 48px;
+		height: 48px;
+		margin-bottom: -10px;
 	}
-	.grab::after {
-		content: '';
-		position: absolute;
-		left: 12px;
-		right: 12px;
-		top: 10px;
+	.grab span {
+		width: 40px;
 		height: 4px;
 		border-radius: 2px;
-		background: var(--dim);
+		background: var(--muted);
 	}
-	.grab::before {
-		content: '';
-		position: absolute;
-		inset: -12px 0;
+	.content {
+		min-height: 0;
+		overflow-y: auto;
 	}
-	.grab:focus-visible {
-		outline: 2px solid var(--accent);
-		border-radius: var(--radius);
+	/* A tall sheet's content scrolls; drag it by the handle. */
+	.tall .content {
+		touch-action: pan-y;
 	}
 	@keyframes up {
 		from {
@@ -259,6 +239,22 @@
 	@keyframes fade {
 		from {
 			opacity: 0;
+		}
+	}
+	/* Reduced motion: the sheet fades in and does not slide (motion-and-transitions.md rule 7).
+	   A drag still moves it with the finger. */
+	@media (prefers-reduced-motion: reduce) {
+		.scrim {
+			animation: fade var(--motion-reduced-duration) linear;
+			transition: opacity var(--motion-reduced-duration) linear;
+		}
+		.sheet {
+			animation: fade var(--motion-reduced-duration) linear;
+			transition: none;
+		}
+		.sheet.closing {
+			opacity: 0;
+			transition: opacity var(--motion-reduced-duration) linear;
 		}
 	}
 </style>

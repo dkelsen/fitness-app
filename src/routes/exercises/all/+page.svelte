@@ -1,6 +1,6 @@
 <!--
-	All Exercises: every Exercise that is not Archived, A–Z, grouped by first letter. The
-	field searches every Exercise, these first (ExerciseSearch).
+	All Exercises: every Exercise that is not Archived, A–Z, grouped by first letter.
+	Search finds every Exercise, these first; the FAB adds one (ExerciseSearch).
 -->
 <script lang="ts">
 	import { allExercises, exerciseCount } from '#lib/exercises/browse.js';
@@ -22,9 +22,9 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage}>
-	<div class="label">Exercises</div>
-	<h1 class="title">All Exercises</h1>
-	<p class="lead">{exerciseCount(shown.length)}</p>
-	<LetteredList exercises={shown} />
+<ExerciseSearch exercises={$all ?? []} {onPage} title="All Exercises" back>
+	{#if $all}
+		<p class="lead">{exerciseCount(shown.length)}</p>
+		<LetteredList exercises={shown} />
+	{/if}
 </ExerciseSearch>

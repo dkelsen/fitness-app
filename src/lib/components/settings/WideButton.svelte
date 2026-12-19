@@ -1,6 +1,7 @@
 <!--
 	A full-width button under a Settings group's rows, or under the error page's text.
-	`primary` is the lime one (sign in, Go to Home), `danger` the red-text one (sign out).
+	`primary` is the lime one (sign in, Go to Home). `outlined` has only a line: for an action
+	that loses nothing, such as sign out (red is only for an action that destroys data).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -9,7 +10,7 @@
 		variant,
 		onclick,
 		children
-	}: { variant: 'primary' | 'danger'; onclick?: () => void; children: Snippet } = $props();
+	}: { variant: 'primary' | 'outlined'; onclick?: () => void; children: Snippet } = $props();
 </script>
 
 <div class="wrap">
@@ -38,8 +39,5 @@
 		border-color: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;
-	}
-	.danger {
-		color: var(--danger);
 	}
 </style>

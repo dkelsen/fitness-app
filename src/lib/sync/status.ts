@@ -1,4 +1,4 @@
-// What Settings ("Account & sync") and the ≡ dot show for the sync status. Pure functions,
+// What Settings ("Account & sync") and the navigation bar dot show for the sync status. Pure functions,
 // so the words and the rules are tested here; the components only place them.
 import type { SyncStatus } from './auto-sync.js';
 
@@ -26,7 +26,7 @@ export function alertLine(status: SyncStatus, signedIn: boolean): string | undef
 }
 
 /**
- * Whether ≡ shows a dot: changes are waiting and can't go up until the Owner acts (signs in,
+ * Whether Settings in the navigation bar shows a dot: changes are waiting and can't go up until the Owner acts (signs in,
  * or sees the error). Only being offline shows no dot: those changes go up by themselves.
  */
 export function showsDot(status: SyncStatus, signedIn: boolean): boolean {

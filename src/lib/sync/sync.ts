@@ -68,7 +68,7 @@ export async function syncOnce(
 		async () => [
 			(await db.getMeta('lastSeq')) ?? 0,
 			await db.getMeta('changeLogId'),
-			await db.outbox().toArray()
+			await db.outbox().sortBy('clock')
 		]
 	);
 	const waiting = inOutbox.filter((change) => !skip.has(change.changeId));

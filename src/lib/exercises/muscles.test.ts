@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	MUSCLE_GROUPS,
+	MUSCLE_KEYS,
 	MUSCLES,
 	isMuscle,
 	muscleGroupOf,
@@ -56,6 +57,36 @@ describe('the Muscle list', () => {
 		expect(isMuscle('neck')).toBe(false);
 		expect(isMuscle('constructor')).toBe(false);
 		expect(isMuscle(undefined)).toBe(false);
+	});
+});
+
+describe('stored Muscle keys', () => {
+	const KEYS_EXERCISES_MAY_HAVE_STORED = [
+		'chest',
+		'upper-chest',
+		'lats',
+		'upper-back',
+		'traps',
+		'lower-back',
+		'front-delts',
+		'side-delts',
+		'rear-delts',
+		'biceps',
+		'triceps',
+		'forearms',
+		'quads',
+		'hamstrings',
+		'glutes',
+		'calves',
+		'adductors',
+		'abductors',
+		'abs',
+		'obliques'
+	];
+
+	it('keeps every Muscle key that Exercises may have stored: never rename or remove one', () => {
+		expect(MUSCLE_KEYS).toEqual(expect.arrayContaining(KEYS_EXERCISES_MAY_HAVE_STORED));
+		expect(KEYS_EXERCISES_MAY_HAVE_STORED.filter((key) => !isMuscle(key))).toEqual([]);
 	});
 });
 

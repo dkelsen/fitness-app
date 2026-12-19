@@ -26,6 +26,7 @@ Feature: Two Exercises never have the same name, ignoring case and extra spaces
     Given the library holds:
       | name       | primary Muscle | Archived |
       | Belt Squat | quads          | yes      |
+    And nothing uses "Belt Squat" any more
     When the Owner adds an Exercise:
       | name              | Belt Squat    |
       | primary Muscle    | quads         |

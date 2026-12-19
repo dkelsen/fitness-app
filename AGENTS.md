@@ -9,6 +9,10 @@ These rules apply to replies, PR bodies, commit messages and docs.
 - Make longer text easy to scan: a list for three or more parallel points, numbered steps for a sequence, a table to compare, and a code block for anything to copy. Write short text as plain prose.
 - Give error text, warnings and confirmations before a destructive action in full.
 
+## Orchestrate
+
+The main session is the orchestrator. It plans the task, gives each piece of work to a subagent, passes feedback between subagents and the human, and checks the results. It makes a small change itself, about two lines that need no thought. A subagent does each change that needs reasoning. One subagent implements; a fresh subagent reviews.
+
 ## Verify your work
 
 Before you change code or tests, read `docs/agents/verify.md`.

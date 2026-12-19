@@ -7,6 +7,7 @@ const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
 const e2eBuild = process.env.E2E_BUILD === '1';
 const migrationTests = 'src/lib/server/db/migrations.test.ts';
 const onlyMigrations = process.env.TEST_MIGRATIONS === '1';
+const featureTests = 'src/**/*.feature.test.ts';
 
 export default defineConfig({
 	define: {
@@ -38,8 +39,20 @@ export default defineConfig({
 						: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
 					exclude: [
 						'src/**/*.svelte.{test,spec}.{js,ts}',
+						featureTests,
 						...(onlyMigrations ? [] : [migrationTests])
 					]
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				define: { __APP_VERSION__: JSON.stringify('test-version'), __E2E_BUILD__: 'false' },
+				test: {
+					name: 'features',
+					environment: 'node',
+					include: onlyMigrations ? [] : [featureTests],
+					expect: { requireAssertions: false },
+					setupFiles: ['src/lib/testing/then-steps-assert.ts']
 				}
 			}
 		]

@@ -34,6 +34,6 @@ Feature: The app asks the browser once to keep the data, and says whether it kee
     Then the app says nothing about keeping the data
 
     Examples:
-      | browser                      |
-      | no storage manager           |
+      | browser                          |
+      | no storage manager               |
       | a storage manager that can't ask |

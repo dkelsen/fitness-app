@@ -11,10 +11,10 @@ Feature: While the server can't be reached, sync stops quietly and sends the cha
     And the sync state is "idle"
 
     Examples:
-      | failure                         |
+      | failure                                   |
       | the server answers every request with 500 |
       | the server answers every request with 503 |
-      | the server cannot be reached    |
+      | the server cannot be reached              |
 
   @violation @sync
   Scenario Outline: The phone shows no error and keeps the waiting change after <failure>
@@ -28,6 +28,6 @@ Feature: While the server can't be reached, sync stops quietly and sends the cha
       | name | Written while the server was away |
 
     Examples:
-      | failure           |
-      | a network error   |
-      | the status 502    |
+      | failure         |
+      | a network error |
+      | the status 502  |

@@ -20,6 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 After(() => {
 	vi.useRealTimers();
+	return Promise.resolve();
 });
 
 let counter = Math.floor(Math.random() * 2 ** 32);

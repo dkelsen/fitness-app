@@ -11,8 +11,8 @@ Feature: Sync stops with an error on an answer it can't use, and keeps the chang
     And the sync state is "idle"
 
     Examples:
-      | failure                         |
+      | failure                                   |
       | the server answers every request with 400 |
       | the server answers every request with 404 |
       | the server answers every request with 413 |
-      | the answer cannot be read       |
+      | the answer cannot be read                 |

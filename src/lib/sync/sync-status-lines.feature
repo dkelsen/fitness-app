@@ -7,15 +7,15 @@ Feature: The sync status says when the last sync ended, how many changes wait, a
     Then it says "<line>"
 
     Examples:
-      | ago              | line                   |
-      | 0 ms             | Last synced just now   |
-      | 59,999 ms        | Last synced just now   |
-      | 60,000 ms        | Last synced 1 min ago  |
-      | 3,599,999 ms     | Last synced 59 min ago |
-      | 3,600,000 ms     | Last synced 1 h ago    |
-      | 86,399,999 ms    | Last synced 23 h ago   |
-      | 86,400,000 ms    | Last synced 1 day ago  |
-      | 172,799,999 ms   | Last synced 1 day ago  |
+      | ago              | line                    |
+      | 0 ms             | Last synced just now    |
+      | 59,999 ms        | Last synced just now    |
+      | 60,000 ms        | Last synced 1 min ago   |
+      | 3,599,999 ms     | Last synced 59 min ago  |
+      | 3,600,000 ms     | Last synced 1 h ago     |
+      | 86,399,999 ms    | Last synced 23 h ago    |
+      | 86,400,000 ms    | Last synced 1 day ago   |
+      | 172,799,999 ms   | Last synced 1 day ago   |
       | 3,456,000,000 ms | Last synced 40 days ago |
 
   @limit @domain

@@ -43,12 +43,12 @@ Feature: Sync runs by itself: on launch, 2 seconds after a change, when the app 
   Scenario: The app syncs every 5 minutes while it shows, and not while it is hidden
     Given the app runs on a Device
     When these things happen, the server has these requests:
-      | what happens            | requests |
-      | 299,999 ms pass         | 1        |
-      | 1 ms passes             | 2        |
-      | 300,000 ms pass         | 3        |
-      | the app is hidden       | 3        |
-      | 3,600,000 ms pass       | 3        |
-      | the app shows again     | 4        |
-      | 300,000 ms pass         | 5        |
+      | what happens        | requests |
+      | 299,999 ms pass     | 1        |
+      | 1 ms passes         | 2        |
+      | 300,000 ms pass     | 3        |
+      | the app is hidden   | 3        |
+      | 3,600,000 ms pass   | 3        |
+      | the app shows again | 4        |
+      | 300,000 ms pass     | 5        |
     Then the server had those requests after each thing

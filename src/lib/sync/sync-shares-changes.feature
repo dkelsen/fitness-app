@@ -38,12 +38,12 @@ Feature: A change on one Device shows on every Device after they sync
     Given a Device with no connection
     And the ids of "Bench" and "Squat" were made in this order
     When the Device writes, in this order:
-      | record          | fields               |
-      | Exercise Squat  | name: Squat          |
-      | Exercise Bench  | name: Bench          |
-      | Exercise Bench  | name: Bench 5x5      |
-      | Set Bench       | reps: 5, weight: 100 |
-      | Set Bench       | reps: 4              |
+      | record         | fields               |
+      | Exercise Squat | name: Squat          |
+      | Exercise Bench | name: Bench          |
+      | Exercise Bench | name: Bench 5x5      |
+      | Set Bench      | reps: 5, weight: 100 |
+      | Set Bench      | reps: 4              |
     Then the Device shows the Exercises, in this order:
       | record | name      |
       | Bench  | Bench 5x5 |

@@ -1,7 +1,7 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import type { RenderResult } from 'vitest-browser-svelte';
-import { textContrastOf } from '../testing/contrast.js';
+import { wcagTextContrastOnBackground } from '../testing/contrast.js';
 import type ExerciseDialog from './ExerciseDialog.svelte';
 
 interface World {
@@ -32,7 +32,7 @@ Then(
 			(span) => span.textContent?.trim() === `${text} ›`
 		);
 		expect(value, `"${text} ›" in the button`).toBeDefined();
-		expect(textContrastOf(value!)).toBeGreaterThanOrEqual(4.5);
+		expect(wcagTextContrastOnBackground(value!)).toBeGreaterThanOrEqual(4.5);
 	}
 );
 

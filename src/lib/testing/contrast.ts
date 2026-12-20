@@ -21,8 +21,7 @@ const backgroundOf = (element: Element): string => {
 	return getComputedStyle(document.body).backgroundColor;
 };
 
-// WCAG 2 contrast ratio of the element's text colour on the first opaque background behind it.
-export function textContrastOf(element: Element): number {
+export function wcagTextContrastOnBackground(element: Element): number {
 	const [light, dark] = [
 		luminance(getComputedStyle(element).color),
 		luminance(backgroundOf(element))

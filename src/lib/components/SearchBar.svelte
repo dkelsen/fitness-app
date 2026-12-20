@@ -1,14 +1,15 @@
 <script lang="ts">
-	let {
-		hint,
-		onclick
-	}: {
-		hint: string;
-		onclick: (bar: HTMLButtonElement) => void;
-	} = $props();
+	import type { SearchAction } from './search-action.js';
+
+	let { hint, onclick, attach }: SearchAction = $props();
 </script>
 
-<button class="searchbar" aria-haspopup="dialog" onclick={(event) => onclick(event.currentTarget)}>
+<button
+	class="searchbar"
+	aria-haspopup="dialog"
+	{@attach attach}
+	onclick={(event) => onclick(event.currentTarget)}
+>
 	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 		<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
 	</svg>

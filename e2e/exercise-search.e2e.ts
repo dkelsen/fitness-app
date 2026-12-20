@@ -47,6 +47,12 @@ test('typing shows results, ✕ clears the text, and Back closes search', async 
 	await expect(searchBar(page)).toBeFocused();
 
 	await searchBar(page).click();
+	await page.keyboard.type('row');
+	await page.goBack();
+	await expect(searchBar(page)).toBeFocused();
+	expect(await searchBar(page).evaluate((bar) => bar.matches(':focus-visible'))).toBe(false);
+
+	await searchBar(page).click();
 	await expect(searchField(page)).toHaveValue('');
 	await page.keyboard.press('Escape');
 	await expect(searchView(page)).toHaveCount(0);
@@ -82,6 +88,7 @@ test('Back from a result returns to search with the same text, then to the page'
 	await page.goBack();
 	await expect(searchView(page)).toHaveCount(0);
 	await expect(page).toHaveURL(/\/exercises$/);
+	await expect(searchBar(page)).toBeFocused();
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });

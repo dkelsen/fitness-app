@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { SearchAction } from './search-action.js';
 	import Snackbar from './Snackbar.svelte';
 	import TopAppBar from './TopAppBar.svelte';
 
@@ -18,7 +19,7 @@
 		subtitle?: string;
 		back?: boolean;
 		actions?: Snippet;
-		search?: { hint: string; onclick: (bar: HTMLButtonElement) => void };
+		search?: SearchAction;
 		variant?: 'small' | 'medium' | 'search';
 		fab?: Snippet;
 		inert?: boolean;

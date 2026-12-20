@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
+	import type { SearchAction } from './search-action.js';
 	import SearchBar from './SearchBar.svelte';
 
 	let {
@@ -15,7 +16,7 @@
 		subtitle?: string;
 		back?: boolean;
 		actions?: Snippet;
-		search?: { hint: string; onclick: (bar: HTMLButtonElement) => void };
+		search?: SearchAction;
 		variant?: 'small' | 'medium' | 'search';
 	} = $props();
 
@@ -65,6 +66,7 @@
 			<SearchBar
 				hint={search?.hint ?? `Search ${title}`}
 				onclick={(bar: HTMLButtonElement) => search?.onclick(bar)}
+				attach={search?.attach}
 			/>
 		</div>
 	{/if}

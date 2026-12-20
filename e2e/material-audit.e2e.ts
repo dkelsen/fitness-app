@@ -48,6 +48,7 @@ test('the full-screen dialog takes focus, keeps Tab inside, closes on Esc and gi
 	await edit.click();
 	const dialog = page.getByRole('dialog', { name: 'Edit Exercise' });
 	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
 	expect(await focusIsIn(page, '[role=dialog]')).toBe(true);
 	for (let i = 0; i < 15; i++) await page.keyboard.press('Tab');
 	expect(await focusIsIn(page, '[role=dialog]')).toBe(true);

@@ -44,7 +44,7 @@
 
 	onMount(() => {
 		const path = location.pathname;
-		const giveBack = takeFocus(box);
+		const giveBack = takeFocus(box, { first: true });
 		if (from && box) grow(box, from);
 		return () => {
 			giveBack();

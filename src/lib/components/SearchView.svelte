@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
-	import { keepTabInside } from './focus.js';
+	import { giveFocus, keepTabInside } from './focus.js';
 	import { motionMs } from './motion.js';
 
 	let {
@@ -9,6 +9,7 @@
 		query = $bindable(''),
 		focus = true,
 		from,
+		returnTo,
 		onclose,
 		children
 	}: {
@@ -16,6 +17,7 @@
 		query?: string;
 		focus?: boolean;
 		from?: DOMRect;
+		returnTo?: () => HTMLElement | undefined;
 		onclose: () => void;
 		children: Snippet;
 	} = $props();
@@ -31,7 +33,11 @@
 		else box?.focus();
 		return () => {
 			void tick().then(() => {
-				if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+				const back =
+					opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+						? opener
+						: returnTo?.();
+				if (back) giveFocus(back);
 			});
 		};
 	});

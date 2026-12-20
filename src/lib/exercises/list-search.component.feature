@@ -1,0 +1,57 @@
+Feature: The search on a list page opens over the page, keeps its text on the way back, and opens a result
+
+  @nominal @component
+  Scenario: Escape closes the search, and the search opens again
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner presses Escape
+    Then the search is closed
+    And when the Owner searches for "deck", the search says "1 found"
+
+  @nominal @component
+  Scenario: A result opens its Exercise page and closes the search
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner opens the result "Pec Deck"
+    Then the app opened the page of "Pec Deck"
+
+  @nominal @component
+  Scenario: Back from a result opens the search again with the same text
+    Given the Owner came back to the All page from a result of the search "pec deck", next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    Then the search is open with "pec deck"
+    And the search says "1 found"
+  @nominal @component
+  Scenario: Added by you shows its own matches first and finds the starters elsewhere
+    Given the Owner added "Zercher Curl" and is on the Added by you page
+    When the Owner searches for "curl"
+    Then the search part "On this page" shows "Zercher Curl"
+    And the search part "Elsewhere" shows "Barbell Curl"
+
+  @violation @component
+  Scenario: Archived has search but no Add
+    Given the Owner is on the Archived list page
+    When the Owner searches for "Nothing Like This"
+    Then the search says "No Exercise matches “Nothing Like This”"
+    And the search offers no Add
+
+  @nominal @component
+  Scenario: All Exercises adds a new Exercise from its search and opens its page
+    Given the Owner is on the All Exercises list page
+    When the Owner adds "Landmine Curl" from search with primary Muscle "Biceps"
+    Then the "New Exercise" sheet is closed
+    And the app went to the page of "Landmine Curl"
+
+  @nominal @component
+  Scenario: Exercises in the navigation bar from a result lands on the page, not on the search
+    Given the Owner opened the result "Dumbbell Incline Bench Press" of the search "db incline bench" on the Exercises page, next to:
+      | name                         | stored as | primary Muscle |
+      | Dumbbell Incline Bench Press |           | chest          |
+    When the Owner picks Exercises in the navigation bar, and the Exercises page opens
+    Then the app is on "/exercises" with the search closed
+    And after a reload of the page, the search stays closed

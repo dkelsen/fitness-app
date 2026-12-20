@@ -62,7 +62,7 @@ When(
 	}
 );
 
-When('the Owner taps the row', async (world: World) => {
+When('the Owner taps the button in the row', async (world: World) => {
 	await world.screen.getByRole('button', { name: world.name, exact: true }).click();
 });
 

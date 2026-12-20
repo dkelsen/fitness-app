@@ -1,0 +1,186 @@
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { get } from 'svelte/store';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { SyncingStore } from './sync/auto-sync.js';
+
+const ORIGIN = 'http://fitally.test';
+
+let opened: SyncingStore | undefined;
+
+afterEach(() => {
+	opened?.close();
+	opened = undefined;
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
+const json = (body: unknown) =>
+	new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+
+const sessionOf = (email: string | null) =>
+	email ? { user: { id: 'owner', email, name: 'Owner' }, session: { id: 'auth-session' } } : null;
+
+async function launch(signedInAs: string | null, serverSays: string | null = signedInAs) {
+	const items = new Map<string, string>();
+	if (signedInAs) items.set('fitally.session.email', signedInAs);
+	const paths: string[] = [];
+	const window = new EventTarget();
+	vi.stubEnv('BETTER_AUTH_URL', ORIGIN);
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => void items.set(key, value),
+		removeItem: (key: string) => void items.delete(key)
+	});
+	vi.stubGlobal('indexedDB', new IDBFactory());
+	vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+	vi.stubGlobal('window', window);
+	vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+	vi.stubGlobal('fetch', (url: string | URL | Request) => {
+		const path = new URL(url instanceof Request ? url.url : url, ORIGIN).pathname;
+		paths.push(path);
+		if (path === '/api/auth/get-session') return Promise.resolve(json(sessionOf(serverSays)));
+		return Promise.resolve(new Response(null, { status: 401 }));
+	});
+	vi.resetModules();
+	const { deviceStore, refreshAuthSessionAndSync } = await import('./device-store.js');
+	return {
+		open: async () => (opened = await deviceStore()),
+		window,
+		refreshAuthSessionAndSync,
+		syncs: () => paths.filter((path) => path === '/api/sync')
+	};
+}
+
+it('signed out, the app sends no sync, even when the connection returns', async () => {
+	const { open, window, syncs } = await launch(null);
+	const store = await open();
+
+	window.dispatchEvent(new Event('online'));
+	await store.sync();
+
+	expect(syncs()).toEqual([]);
+	expect(get(store.syncState)).toBe('sign-in');
+});
+
+it('signed in, the app sends a sync', async () => {
+	const { open, syncs } = await launch('owner@example.com');
+	const store = await open();
+
+	await store.sync();
+
+	expect(syncs().length).toBeGreaterThan(0);
+});
+
+it('on launch, when the server says signed out, the app sends no sync', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch(null, null);
+
+	await refreshAuthSessionAndSync();
+	const store = await open();
+	await store.sync();
+
+	expect(syncs()).toEqual([]);
+	expect(get(store.syncState)).toBe('sign-in');
+});
+
+it('on launch, when the server says signed in, the app sends a sync', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch(null, 'owner@example.com');
+
+	await refreshAuthSessionAndSync();
+	await open();
+
+	expect(syncs().length).toBeGreaterThan(0);
+});
+
+function browserThatKeepsData(grants: boolean) {
+	const items = new Map<string, string>();
+	let kept = false;
+	const asked: boolean[] = [];
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => void items.set(key, value),
+		removeItem: (key: string) => void items.delete(key)
+	});
+	vi.stubGlobal('navigator', {
+		storage: {
+			persisted: () => Promise.resolve(kept),
+			persist: () => {
+				asked.push(grants);
+				return Promise.resolve((kept = grants));
+			}
+		}
+	});
+	return {
+		asked,
+		launch: async () => {
+			vi.resetModules();
+			const { keepDeviceData } = await import('./device-store.js');
+			return keepDeviceData();
+		}
+	};
+}
+
+it('when the browser refuses to keep the data, the app says so on each launch and asks once', async () => {
+	const browser = browserThatKeepsData(false);
+
+	expect(await browser.launch()).toBe(false);
+	expect(await browser.launch()).toBe(false);
+
+	expect(browser.asked).toEqual([false]);
+});
+
+it('when the browser keeps the data, the app says so on each launch and asks once', async () => {
+	const browser = browserThatKeepsData(true);
+
+	expect(await browser.launch()).toBe(true);
+	expect(await browser.launch()).toBe(true);
+
+	expect(browser.asked).toEqual([true]);
+});
+
+it('after resetDeviceStore the app opens a new device store and asks the browser again', async () => {
+	const browser = browserThatKeepsData(false);
+	await launch(null);
+	const { deviceStore, keepDeviceData, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceStore();
+	await keepDeviceData();
+	localStorage.removeItem('fitally.storage.asked');
+
+	await resetDeviceStore();
+
+	expect(await deviceStore()).not.toBe(first);
+	await keepDeviceData();
+	expect(browser.asked).toEqual([false, false]);
+	opened = await deviceStore();
+});
+
+it('a device store asked for during a reset opens only after the old one has closed', async () => {
+	await launch(null);
+	const { deviceStore, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceStore();
+	const { DeviceDb } = await import('./sync/database.js');
+	const closing = vi.spyOn(first, 'close');
+	const opening = vi.spyOn(DeviceDb.prototype, 'deviceId');
+
+	const resetting = resetDeviceStore();
+	const second = deviceStore();
+	await resetting;
+	opened = await second;
+
+	expect(opened).not.toBe(first);
+	expect(closing).toHaveBeenCalledOnce();
+	expect(opening).toHaveBeenCalledOnce();
+	expect(closing.mock.invocationCallOrder[0]).toBeLessThan(opening.mock.invocationCallOrder[0]);
+});
+
+it('rows share one Exercise library per device store, and a new store gets a new library', async () => {
+	await launch(null);
+	const { deviceExercises, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceExercises();
+
+	expect(await deviceExercises()).toBe(first);
+	await resetDeviceStore();
+
+	expect(await deviceExercises()).not.toBe(first);
+	opened = await (await import('./device-store.js')).deviceStore();
+});

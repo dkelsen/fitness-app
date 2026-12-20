@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: This repo's trunk-based branching rules. Use before committing, branching, pushing, or opening a PR.
+description: This repo's trunk-based branching rules. Use before committing, branching, creating a worktree, pushing, or opening a PR.
 ---
 
 # Git workflow
@@ -24,6 +24,10 @@ Where a change lands depends on what it is and whether it has already been **rev
 **One PR per issue**: put all work for an issue in one PR.
 
 **Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/software-factory.md`, "What stops a bad change"). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
+
+**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
+
+**Work again in a finished worktree**: the script checks a running process only by its current directory. It does not see a session that edits files by absolute path. So before you work again in a worktree whose PR is merged or closed, run `git worktree lock <path>`. The script keeps a locked worktree. When you finish, run `git worktree unlock <path>`.
 
 Branch names and commit messages follow the `conventional-git` skill.
 

@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
-import { addFromSearch, searchFor } from './search.js';
+import { addExercise } from './exercises.js';
 
 const syncSending = (page: Page, text: string) =>
 	page.waitForResponse(
@@ -13,20 +13,6 @@ const syncSending = (page: Page, text: string) =>
 async function signInAndWait(page: Page) {
 	await signIn(page);
 	await expect(page.getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-}
-
-async function addExercise(page: Page, name: string) {
-	await page.goto('/exercises');
-	await searchFor(page, name);
-	await addFromSearch(page, name).click();
-	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
-	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await page
-		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('radio', { name: 'Side delts', exact: true })
-		.click();
-	await sheet.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
 const row = (page: Page, name: string) =>
@@ -55,18 +41,4 @@ test('an Exercise added on one Device shows on the other', async ({ browser }, t
 	} finally {
 		await Promise.all(contexts.map((context) => context.close()));
 	}
-});
-
-test('the old Sync check URL shows not found', async ({ page }) => {
-	await page.goto('/sync-check');
-
-	await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1, name: 'Sync check' })).toHaveCount(0);
-});
-
-test('the old Sync check endpoint is gone', async ({ request }) => {
-	const response = await request.get('/api/sync-check');
-
-	expect(response.headers()['content-type']).not.toContain('application/json');
-	expect(await response.text()).not.toContain('"on"');
 });

@@ -1,0 +1,25 @@
+Feature: The full-screen Exercise dialog holds the focus, guards changes and has 48-pixel targets
+
+  @nominal @component
+  Scenario: The Edit dialog takes the focus, keeps Tab inside, closes on Esc and gives the focus back to Edit
+    Given the Owner is on the page of "Barbell Bench Press"
+    When the Owner presses Edit
+    Then the focus is in the "Edit Exercise" dialog
+    And "Close" in the "Edit Exercise" dialog has the focus
+    And the focus stays in the "Edit Exercise" dialog after each of 15 Tabs and a Shift+Tab
+    And after Esc the "Edit Exercise" dialog is closed and Edit has the focus
+
+  @violation @component
+  Scenario: Esc on the Edit dialog with a changed name asks "Discard changes?"
+    Given the Owner is on the page of "Barbell Bench Press"
+    And the Owner presses Edit
+    And the Owner changes the Name to "Barbell Bench Press 2"
+    When the Owner presses Esc in the dialog
+    Then the "Discard changes?" dialog opens
+    And "Keep editing" in the "Discard changes?" dialog has the focus
+
+  @nominal @component
+  Scenario: In the New Exercise dialog, Logged as and each "Already have it?" match are 48 pixels tall
+    Given the Owner adds a new Exercise named "Hack" next to "Hack Squat", whose primary Muscle is "Quads"
+    Then "Weight × reps" and "Seconds held" are at least 48 pixels tall
+    And the "Already have it?" match "Hack Squat" says "Quads" and is at least 48 pixels tall

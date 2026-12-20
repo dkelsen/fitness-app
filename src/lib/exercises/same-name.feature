@@ -112,6 +112,12 @@ Feature: The same name shows "Name (2)" on the later Exercise
     Then the name "Plank" clashes with the second
     And the name "Side Plank" clashes with nothing
 
+  @nominal @domain
+  Scenario: Search finds "Plank (2)" by its shown name
+    Given two Exercises are added as "Plank"
+    When the Owner searches for "Plank (2)"
+    Then the search finds "Plank (2)"
+
   @nominal @sync
   Scenario: Two Devices add "Plank" offline
     Given the laptop adds "Plank" offline at 10:00:05

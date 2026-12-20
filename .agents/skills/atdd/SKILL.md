@@ -70,7 +70,7 @@ A Scenario fails when one of its steps has no definition (`Undefined. Implement 
 
 A Feature File with `@sync` Scenarios needs an entry in `src/lib/testing/feature-setups.ts`. The entry says which server the file uses and if its Scenarios are slow. A file with an entry gets 10 s per step and 15 s per Scenario, or 30 s and 60 s when it is slow. Other files get 3 s and 5 s. The run fails when a file with `@sync` Scenarios has no entry, and when an entry names a file that does not exist.
 
-`src/lib/exercises/same-name.steps.ts` is the example to copy. For a component, copy `src/lib/exercises/same-name.component.steps.ts`: it renders the component with `render` from `vitest-browser-svelte`, passes its props, fakes callbacks such as `onsave` with `vi.fn()`, and finds elements by role, label and text, never by CSS class.
+`src/lib/exercises/same-name.steps.ts` is the example to copy. For a component, copy `src/lib/exercises/same-name.component.steps.ts`; for pages and Back, copy `src/lib/navigation/back-stack.component.steps.ts` (the `tdd` skill, `component.md`). The first renders the component with `render` from `vitest-browser-svelte`, passes its props, fakes callbacks such as `onsave` with `vi.fn()`, and finds elements by role, label and text, never by CSS class.
 
 Write the step bodies so the code reads like the step:
 

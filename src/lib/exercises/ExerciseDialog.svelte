@@ -1,13 +1,3 @@
-<script lang="ts" module>
-	let kept: { key: string; draft: ExerciseDraft; tried: boolean } | undefined;
-
-	function takeKept(key: string) {
-		const found = kept?.key === key ? kept : undefined;
-		kept = undefined;
-		return found;
-	}
-</script>
-
 <script lang="ts">
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
@@ -23,6 +13,7 @@
 		type Exercise,
 		type ExerciseDraft
 	} from './exercises.js';
+	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
 	import { closeMatchTag, closeMatches } from './search.js';
 
@@ -50,7 +41,7 @@
 		: { name: draftName, primaryMuscle: undefined, secondaryMuscles: [], timed: false };
 	// svelte-ignore state_referenced_locally
 	const key = editing?.id ?? 'new';
-	const back = takeKept(key);
+	const back = takeKeptDraft(key);
 	const from = back?.draft ?? start;
 
 	let name = $state(from.name);
@@ -84,11 +75,11 @@
 	}
 
 	function keep() {
-		kept = {
+		keepDraft({
 			key,
 			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
 			tried
-		};
+		});
 	}
 
 	function pick(which: 'primary' | 'secondary') {

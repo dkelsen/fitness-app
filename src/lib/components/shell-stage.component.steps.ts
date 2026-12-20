@@ -21,7 +21,7 @@ const fab = () => document.querySelector<HTMLElement>('button[aria-label="Add Ex
 async function stage(world: World, searching: boolean) {
 	await page.viewport(412, 915);
 	closeSnackbar();
-	resetRouter();
+	await resetRouter();
 	world.searchClosed = 0;
 	world.rowOpened = 0;
 	world.undone = 0;

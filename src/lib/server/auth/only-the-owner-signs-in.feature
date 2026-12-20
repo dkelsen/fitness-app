@@ -47,3 +47,15 @@ Feature: Only the Owner can sign in, and only with Google
       | POST   | /send-verification-email |
       | GET    | /verify-email            |
       | POST   | /change-email            |
+
+  @violation @domain
+  Scenario Outline: There is no page to sign up, or to sign in with an email: <path>
+    Then the app has no page at <path>
+
+    Examples:
+      | path      |
+      | /sign-up  |
+      | /signup   |
+      | /register |
+      | /sign-in  |
+      | /login    |

@@ -8,6 +8,7 @@ import {
 import type { TestDb } from '../db/pglite.js';
 import { freshTestDb } from '../../testing/fresh-db.js';
 import { createAuth, type Auth } from './auth.js';
+import { NOT_FOUND_ROUTE, routesServing } from '../../testing/routes.js';
 import type { DeviceWorld as World } from '../../testing/device-world.js';
 
 const ORIGIN = 'http://localhost';
@@ -199,4 +200,8 @@ When(
 
 Then('the Auth Session still holds', (world: World) => {
 	expect(world.end).not.toBeNull();
+});
+
+Then(/^the app has no page at (\/\S*)$/, (_world: World, path: string) => {
+	expect(routesServing(path)).toEqual([NOT_FOUND_ROUTE]);
 });

@@ -14,9 +14,6 @@ export async function searchFor(page: Page, text: string) {
 	await searchField(page).fill(text);
 }
 
-export const closeSearch = (page: Page) =>
-	searchView(page).getByRole('button', { name: 'Back', exact: true }).click();
-
 export const addFromSearch = (page: Page, name?: string) =>
 	searchView(page).getByRole(
 		'button',

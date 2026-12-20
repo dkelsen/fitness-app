@@ -9,6 +9,7 @@
 	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import { back } from '#lib/navigation/browser-history.js';
 	import { ACTION_ICONS, itemAction } from '#lib/exercises/item-action.js';
 
 	let library = $state<ExerciseLibrary>();
@@ -25,10 +26,8 @@
 
 	async function act() {
 		if (!action) return;
-		if ((await action.run()) && action.kind === 'delete') history.back();
+		if ((await action.run()) && action.kind === 'delete') await back();
 	}
-
-	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
 
 	async function startEditing(id: string) {
 		if (!library) return;
@@ -89,7 +88,7 @@
 	<ExerciseDialog
 		editing={exercise}
 		{loggedAsFixed}
-		exercises={others}
+		exercises={$all ?? []}
 		onsave={(draft: ExerciseDraft) => save(exercise.id, draft)}
 	/>
 {/if}

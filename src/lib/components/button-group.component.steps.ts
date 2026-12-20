@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { commands } from 'vitest/browser';
 import { wcagBoundaryContrastOnBackground } from '#lib/testing/contrast.js';
 import { boxOf } from '#lib/testing/measure.js';
 import ButtonGroup from './ButtonGroup.svelte';
@@ -8,6 +9,7 @@ import ButtonGroup from './ButtonGroup.svelte';
 interface World {
 	screen: RenderResult<typeof ButtonGroup>;
 	label: string;
+	press?: Promise<void>;
 }
 
 const MIN_TARGET_PX = 48;
@@ -100,5 +102,53 @@ Then('the button group is as wide as its surface', (world: World) => {
 Then('each button in the group is at least 48 px high', (world: World) => {
 	for (const each of buttons(world)) {
 		expect(boxOf(each).height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+	}
+});
+
+Then('each button label in the group is 16 px at weight 500', (world: World) => {
+	for (const each of buttons(world)) {
+		const style = getComputedStyle(each);
+		expect([style.fontSize, style.fontWeight], each.textContent ?? '').toEqual(['16px', '500']);
+	}
+});
+
+const HOLD_MS = 600;
+
+When('the Owner holds a press on {string}', (world: World, name: string) => {
+	world.press = commands.dragDown(button(world, name).selector, 0, HOLD_MS);
+});
+
+const stateLayerOf = (element: Element) =>
+	(['::before', '::after'] as const)
+		.map((pseudo) => getComputedStyle(element, pseudo))
+		.find((style) => style.content !== 'none' && style.content !== 'normal');
+
+Then(
+	'{string} shows a state layer at about 10% opacity in its own shape, with no motion',
+	async (world: World, name: string) => {
+		const element = button(world, name).element();
+		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0.1');
+		const layer = stateLayerOf(element)!;
+		expect(
+			[
+				layer.borderTopLeftRadius,
+				layer.borderTopRightRadius,
+				layer.borderBottomRightRadius,
+				layer.borderBottomLeftRadius
+			],
+			'shape'
+		).toEqual(cornersOf(element));
+		expect(layer.transitionDuration, 'motion').toBe('0s');
+		await world.press;
+		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0');
+	}
+);
+
+Then("no button in the group shows the browser's tap highlight", (world: World) => {
+	for (const each of buttons(world)) {
+		expect(
+			getComputedStyle(each).getPropertyValue('-webkit-tap-highlight-color'),
+			each.textContent ?? ''
+		).toBe('rgba(0, 0, 0, 0)');
 	}
 });

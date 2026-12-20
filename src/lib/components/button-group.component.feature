@@ -23,3 +23,15 @@ Feature: A connected button group shows one choice at a time by its shape and fi
     Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
     Then the button group is as wide as its surface
     And each button in the group is at least 48 px high
+
+  @nominal @component
+  Scenario: Each button label is in the button type, 16 px at weight 500
+    Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
+    Then each button label in the group is 16 px at weight 500
+
+  @nominal @component
+  Scenario: A press shows a state layer in the button's own shape, and no browser tap highlight
+    Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
+    When the Owner holds a press on "Seconds held"
+    Then "Seconds held" shows a state layer at about 10% opacity in its own shape, with no motion
+    And no button in the group shows the browser's tap highlight

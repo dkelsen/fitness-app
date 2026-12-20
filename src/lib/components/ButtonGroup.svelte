@@ -37,6 +37,8 @@
 		width: 100%;
 	}
 	button {
+		position: relative;
+		isolation: isolate;
 		flex: 1;
 		min-height: var(--height);
 		padding: 10px;
@@ -44,11 +46,27 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--muted);
+		font-weight: 500;
+		-webkit-tap-highlight-color: transparent;
 		transition:
 			border-radius var(--motion-spatial-fast) var(--motion-spatial),
 			border-color var(--motion-effects-duration) var(--motion-effects),
 			background-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
+	}
+	button::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -1px;
+		border-radius: inherit;
+		background: currentColor;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	button:active::after {
+		opacity: 0.1;
 	}
 	button:first-child {
 		border-radius: var(--full) var(--radius) var(--radius) var(--full);
@@ -68,6 +86,9 @@
 				border-color var(--motion-reduced-duration) linear,
 				background-color var(--motion-reduced-duration) linear,
 				color var(--motion-reduced-duration) linear;
+		}
+		button::after {
+			transition: none;
 		}
 	}
 </style>

@@ -159,7 +159,7 @@ test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async
 	await page.goto('/exercises/added');
 
 	await more(page).click();
-	await expect(menu(page)).toBeVisible();
+	await expect(page.getByRole('menu', { name: `More actions for ${name}` })).toBeVisible();
 	await page.goBack();
 	await expect(menu(page)).toBeHidden();
 	await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();

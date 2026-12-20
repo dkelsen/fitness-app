@@ -15,6 +15,7 @@
 		items,
 		label = 'More actions'
 	}: { name: Sheet; items: MenuItem[]; label?: string } = $props();
+	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
 	const open = $derived(openSheetName() === name);
@@ -72,6 +73,7 @@
 
 <button
 	class="more"
+	id="{id}-more"
 	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={open}
@@ -88,6 +90,7 @@
 		class="menu"
 		class:above
 		role="menu"
+		aria-labelledby="{id}-more"
 		tabindex="-1"
 		style:top="{top}px"
 		style:right="{right}px"
@@ -129,7 +132,7 @@
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background: var(--raised);
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
 	}
 	.menu.above {
 		animation-name: expand-up;

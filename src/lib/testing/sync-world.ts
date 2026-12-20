@@ -7,7 +7,8 @@ import {
 } from '../../../e2e/fake-google/server.js';
 import { createAuth, type Auth } from '../server/auth/auth.js';
 import { redirectGoogleApis } from '../server/auth/google.js';
-import { createTestDb, type TestDb } from '../server/db/pglite.js';
+import type { TestDb } from '../server/db/pglite.js';
+import { freshTestDb, type DataDir } from './fresh-db.js';
 import { createSyncHandler } from '../server/sync/sync.js';
 import type { SyncRequest, SyncResponse } from '../sync/protocol.js';
 import { openStore, type RecordType, type Store, type StoreOptions } from '../sync/store.js';
@@ -34,12 +35,14 @@ export interface SyncWorld {
 	device(options?: DeviceOptions): Promise<Store>;
 	update(device: Store, options?: DeviceOptions): Promise<Store>;
 	signIn(email: string): Promise<string>;
-	fetchAs(cookie: string, options?: { allowedEmail?: string }): Fetch;
+	fetchAs(cookie: string, options?: { allowedEmail?: string; freshStart?: boolean }): Fetch;
 	backup(): Promise<Backup>;
 	restore(backup: Backup): Promise<void>;
 	resetLog(): Promise<void>;
+	sql<Row>(text: string, params?: unknown[]): Promise<Row[]>;
 	ownerCookie: string;
 	ownerFetch: Fetch;
+	dataDir(): Promise<DataDir>;
 	close(): Promise<void>;
 }
 
@@ -75,11 +78,12 @@ export async function createSyncWorld(
 		recordTypes?: RecordType[];
 		freshStart?: boolean;
 		safetyRules?: StoreOptions['safetyRules'];
+		dataDir?: DataDir;
 	} = {}
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
 	const undoRedirect = redirectGoogleApis(google.url);
-	const testDb: TestDb = await createTestDb();
+	const testDb: TestDb = await freshTestDb(options.dataDir);
 	const auth: Auth = createAuth({
 		db: testDb.db,
 		baseURL: ORIGIN,
@@ -116,13 +120,11 @@ export async function createSyncWorld(
 			.join('; ');
 	}
 
-	function fetchAs(cookie: string, { allowedEmail = OWNER_EMAIL } = {}): Fetch {
-		const handle = createSyncHandler({
-			db: testDb.db,
-			auth,
-			allowedEmail,
-			freshStart: options.freshStart
-		});
+	function fetchAs(
+		cookie: string,
+		{ allowedEmail = OWNER_EMAIL, freshStart = options.freshStart } = {}
+	): Fetch {
+		const handle = createSyncHandler({ db: testDb.db, auth, allowedEmail, freshStart });
 		return async (input, init = {}) => {
 			const url = new URL(input, ORIGIN);
 			if (url.pathname !== '/api/sync' || init.method !== 'POST')
@@ -176,6 +178,10 @@ export async function createSyncWorld(
 			await client.query('delete from change_log');
 			await client.query("select setval('change_log_seq_seq', 1, false)");
 			await client.query('delete from sync_meta');
+		},
+		dataDir: () => testDb.client.dumpDataDir('none'),
+		async sql<Row>(text: string, params: unknown[] = []) {
+			return (await testDb.client.query<Row>(text, params)).rows;
 		},
 		async close() {
 			for (const store of stores) store.close();

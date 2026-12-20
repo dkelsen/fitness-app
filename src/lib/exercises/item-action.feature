@@ -1,0 +1,70 @@
+Feature: Each Exercise has one item action, which acts at once and can be undone
+
+  @nominal @domain
+  Scenario: An Exercise that nothing uses is deleted at once by its item action
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    When the Owner uses the item action of "Belt Squat"
+    Then the item action Delete ran, marked as dangerous
+    And the snackbar says "Belt Squat deleted"
+    And the list is empty
+
+  @nominal @domain
+  Scenario: Undo brings a deleted Exercise back
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    And the Owner uses the item action of "Belt Squat"
+    When the Owner presses Undo in the snackbar
+    Then the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | no       |
+
+  @nominal @domain
+  Scenario: An Exercise that something uses is archived at once by its item action
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    And "Belt Squat" is used
+    When the Owner uses the item action of "Belt Squat"
+    Then the item action Archive ran, not marked as dangerous
+    And the snackbar says "Belt Squat archived"
+    And the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | yes      |
+
+  @nominal @domain
+  Scenario: Undo restores an archived Exercise
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    And "Belt Squat" is used
+    And the Owner uses the item action of "Belt Squat"
+    When the Owner presses Undo in the snackbar
+    Then the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | no       |
+
+  @nominal @domain
+  Scenario: An Archived Exercise is restored at once by its item action
+    Given the library holds:
+      | name       | primary Muscle | Archived |
+      | Belt Squat | quads          | yes      |
+    When the Owner uses the item action of "Belt Squat"
+    Then the item action Restore ran, not marked as dangerous
+    And the snackbar says "Belt Squat restored"
+    And the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | no       |
+
+  @nominal @domain
+  Scenario: Undo archives a restored Exercise again
+    Given the library holds:
+      | name       | primary Muscle | Archived |
+      | Belt Squat | quads          | yes      |
+    And the Owner uses the item action of "Belt Squat"
+    When the Owner presses Undo in the snackbar
+    Then the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | yes      |

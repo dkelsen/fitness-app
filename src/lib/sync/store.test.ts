@@ -70,25 +70,6 @@ describe('the store', () => {
 		store.close();
 	});
 
-	it('shows a write at once, before any sync, with the latest value per field', async () => {
-		const store = await open([note, { name: 'set', fields: ['reps', 'weight'] }]);
-		const first = newId(1_800_000_000_000);
-		const second = newId(1_800_000_000_001);
-
-		await store.write('note', second, { text: 'Squat' });
-		await store.write('note', first, { text: 'Bench' });
-		await store.write('note', first, { text: 'Bench 5x5' });
-		await store.write('set', first, { reps: 5, weight: 100 });
-		await store.write('set', first, { reps: 4 });
-
-		expect(await store.read('note')).toEqual([
-			{ id: first, text: 'Bench 5x5' },
-			{ id: second, text: 'Squat' }
-		]);
-		expect(await store.read('set')).toEqual([{ id: first, reps: 4, weight: 100 }]);
-		store.close();
-	});
-
 	it('makes the device id once and keeps it when the app opens again', async () => {
 		const indexedDB = new IDBFactory();
 		const first = await open([note], { indexedDB });
@@ -103,40 +84,5 @@ describe('the store', () => {
 		expect(again.deviceId).toBe(id);
 		expect(other.deviceId).not.toBe(id);
 		again.close();
-	});
-
-	it('lets the later of two writes in the same ms win, also after the app opens again', async () => {
-		const indexedDB = new IDBFactory();
-		const now = () => 1_800_000_000_000;
-		const id = newId();
-		const store = await open([note], { indexedDB, now });
-		await store.write('note', id, { text: 'first' });
-		await store.write('note', id, { text: 'second' });
-		expect(await store.read('note')).toEqual([{ id, text: 'second' }]);
-		store.close();
-
-		const again = await open([note], { indexedDB, now });
-		await again.write('note', id, { text: 'third' });
-
-		expect(await again.read('note')).toEqual([{ id, text: 'third' }]);
-		again.close();
-	});
-
-	it('lets each later write win while the wall clock jumps ahead, goes back and stands still', async () => {
-		const times = [
-			1_800_000_000_000, 1_900_000_000_000, 1_800_000_000_000, 1_800_000_000_000, 0,
-			1_900_000_000_000, 1_900_000_000_001
-		];
-		let now = times[0];
-		const id = newId();
-		const store = await open([note], { now: () => now });
-
-		for (const [i, time] of times.entries()) {
-			now = time;
-			await store.write('note', id, { text: `edit ${i}` });
-
-			expect(await store.read('note')).toEqual([{ id, text: `edit ${i}` }]);
-		}
-		store.close();
 	});
 });

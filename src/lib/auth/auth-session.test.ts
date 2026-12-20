@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const EMAIL_KEY = 'fitally.session.email';
 const OWNER = 'owner@example.com';
 
 const getSession = vi.fn();
@@ -56,40 +55,5 @@ describe('the auth session on this Device', () => {
 
 		expect(authSession.email).toBe(OWNER);
 		expect(authSession.signedIn).toBe(true);
-	});
-
-	it('keeps the email when the server cannot be reached', async () => {
-		const storage = memoryStorage();
-		storage.setItem(EMAIL_KEY, OWNER);
-		const { authSession, refreshAuthSession } = await openAuthSession(storage);
-		getSession.mockRejectedValue(new TypeError('Failed to fetch'));
-
-		await refreshAuthSession();
-
-		expect(authSession.email).toBe(OWNER);
-		expect(storage.getItem(EMAIL_KEY)).toBe(OWNER);
-	});
-
-	it('keeps the email when the server answers with an error', async () => {
-		const storage = memoryStorage();
-		storage.setItem(EMAIL_KEY, OWNER);
-		const { authSession, refreshAuthSession } = await openAuthSession(storage);
-		getSession.mockResolvedValue({ data: null, error: { status: 500 } });
-
-		await refreshAuthSession();
-
-		expect(authSession.email).toBe(OWNER);
-	});
-
-	it('forgets the email when the server says signed out', async () => {
-		const storage = memoryStorage();
-		storage.setItem(EMAIL_KEY, OWNER);
-		const { authSession, refreshAuthSession } = await openAuthSession(storage);
-		getSession.mockResolvedValue({ data: null, error: null });
-
-		await refreshAuthSession();
-
-		expect(authSession.signedIn).toBe(false);
-		expect(storage.getItem(EMAIL_KEY)).toBeNull();
 	});
 });

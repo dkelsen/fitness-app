@@ -53,6 +53,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
       - run: pnpm lint
       - run: pnpm lint:design
@@ -100,6 +107,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-firefox
       - run: pnpm exec playwright install --with-deps firefox
       - run: pnpm test:e2e --project=firefox
       - if: failure()
@@ -140,6 +153,16 @@ jobs:
           cache: pnpm
       - if: steps.files.outputs.list != ''
         run: pnpm install --frozen-lockfile
+      - if: steps.files.outputs.list != ''
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - if: steps.files.outputs.list != ''
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - if: steps.files.outputs.list != ''
+        run: pnpm exec playwright install --with-deps chromium
       - if: steps.files.outputs.list != ''
         env:
           FILES: ${{ steps.files.outputs.list }}

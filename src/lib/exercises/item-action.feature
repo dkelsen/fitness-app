@@ -68,3 +68,17 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |
+
+  @violation @domain
+  Scenario: An item action that no longer fits says why, and the Exercise stays
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    And the Owner opened the item action of "Belt Squat"
+    And "Belt Squat" is used
+    When the Owner runs that item action
+    Then the item action did not run
+    And the snackbar says "Something refers to this Exercise, so it can be archived but not deleted."
+    And the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | no       |

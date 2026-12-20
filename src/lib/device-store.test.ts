@@ -92,6 +92,17 @@ it('on launch, when the server says signed in, the app sends a sync', async () =
 	expect(syncs().length).toBeGreaterThan(0);
 });
 
+it('on launch with a cached email whose session has ended, the app sends no sync', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch('owner@example.com', null);
+
+	const store = await open();
+	await refreshAuthSessionAndSync();
+	await store.sync();
+
+	expect(syncs()).toEqual([]);
+	expect(get(store.syncState)).toBe('sign-in');
+});
+
 function browserThatKeepsData(grants: boolean) {
 	const items = new Map<string, string>();
 	let kept = false;

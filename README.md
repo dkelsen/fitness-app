@@ -31,6 +31,8 @@ cp .env.example .env   # then fill in the values; each one is explained in the f
 pnpm dev
 ```
 
+The end-to-end tests (`pnpm test:e2e`) need Docker running. They start Postgres 18 in a container (`scripts/e2e-db.ts`).
+
 ### Upgrade Better Auth
 
 Better Auth's tables in `src/lib/server/db/auth-schema.ts` are as its CLI made them for Drizzle and Postgres. Make them again only when you upgrade Better Auth, and keep the change additive (`drizzle/README.md`):

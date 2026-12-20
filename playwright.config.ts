@@ -31,8 +31,7 @@ export default defineConfig({
 			reuseExistingServer: false
 		},
 		{
-			command:
-				'pnpm build && pglite-server --db=memory:// --port=0 --max-connections=10 --include-database-url --run "node scripts/start.js"',
+			command: 'pnpm build && node scripts/e2e-db.ts node scripts/start.js',
 			port,
 			env: {
 				PORT: String(port),
@@ -44,9 +43,9 @@ export default defineConfig({
 				GOOGLE_CLIENT_ID: 'test-client-id',
 				GOOGLE_CLIENT_SECRET: 'test-client-secret',
 				BETTER_AUTH_SECRET: 'e2e-secret-that-is-at-least-32-characters-long',
-				ALLOWED_EMAIL: OWNER_EMAIL,
-				PGMAX: '1'
+				ALLOWED_EMAIL: OWNER_EMAIL
 			},
+			gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
 			reuseExistingServer: false
 		}
 	]

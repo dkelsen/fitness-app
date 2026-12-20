@@ -5,6 +5,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
+	import { motionMs } from './motion.js';
 
 	let {
 		label,
@@ -56,7 +57,7 @@
 		offset = width();
 		open = false;
 		if (!(await run())) close();
-		else setTimeout(close, 250);
+		else setTimeout(close, motionMs('--motion-spatial-fast'));
 	}
 
 	function down(event: PointerEvent) {

@@ -43,7 +43,7 @@ async function openPage(world: World, screen: Component) {
 
 async function searchFor(world: World, text: string) {
 	await searchBar(world).click();
-	await searchField(world).fill(text);
+	await userEvent.keyboard(text);
 }
 
 const moreButton = (world: World, name: string) =>
@@ -636,7 +636,9 @@ When('the Owner deletes {string} with its item action', async (world: World) => 
 });
 
 Then('the snackbar never covers the {string} button in the first 300 ms', async (world: World) => {
-	expect(await world.worstOverlap).toBeLessThanOrEqual(0);
+	const worst = await world.worstOverlap;
+	expect(worst).toBeGreaterThan(-Infinity);
+	expect(worst).toBeLessThanOrEqual(0);
 });
 
 Then('the open menu is named after {string}', async (world: World, name: string) => {

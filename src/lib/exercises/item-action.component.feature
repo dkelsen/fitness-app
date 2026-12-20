@@ -42,6 +42,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the app went back to "/exercises"
     And the snackbar says "Pendulum Squat" deleted
     And "Pendulum Squat" is gone from the Device
+    And searching the Exercises page for "Pendulum Squat" offers Add "Pendulum Squat"
 
   @nominal @component
   Scenario: The bar of an unused Exercise has Edit before Delete, and no ⋮ or Archive

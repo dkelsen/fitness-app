@@ -616,3 +616,20 @@ Then('the ⋮ button of {string} has the focus', async (world: World, name: stri
 Then('the app went back to {string}', async (_world: World, path: string) => {
 	await expect.poll(() => router.url.pathname).toBe(path);
 });
+
+Then(
+	'searching the Exercises page for {string} offers Add {string}',
+	async (world: World, typed: string, name: string) => {
+		world.screen.unmount();
+		await openPage(world, ExercisesPage);
+		await searchFor(world, aliasOf(world, typed));
+		await expect
+			.element(
+				searchView(world).getByRole('button', {
+					name: `Add “${aliasOf(world, name)}”`,
+					exact: true
+				})
+			)
+			.toBeVisible();
+	}
+);

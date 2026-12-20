@@ -50,7 +50,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the bar shows Edit before Delete, both at least 48 px wide, above the title
     And the bar has no "More actions" and no "Archive"
 
-  @limit @component
+  @limit @motion @component
   Scenario: The Undo message stays until the Owner acts, above the Add Exercise button
     Given the Owner is on the All Exercises list page with "Sissy Squat"
     When the Owner deletes "Sissy Squat" with its item action and 4.5 s pass

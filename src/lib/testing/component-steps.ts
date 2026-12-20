@@ -1,5 +1,6 @@
 import { After, Before } from 'quickpickle';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
@@ -8,9 +9,20 @@ import { resetRouter } from './fake-router.svelte.js';
 vi.mock('$app/state', () => import('./fake-router.svelte.js'));
 vi.mock('$app/navigation', () => import('./fake-router.svelte.js'));
 
+const noReducedMotion = document.createElement('style');
+noReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';
+document.head.append(noReducedMotion);
+
 import.meta.glob('/src/**/*.component.steps.ts', { eager: true });
 
 Before(() => resetRouter());
+
+Before('@motion', async () => {
+	await commands.emulateMotion('no-preference');
+	expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(false);
+});
+
+After('@motion', () => commands.emulateMotion('reduce'));
 
 function deleteDeviceDatabase(): Promise<void> {
 	return new Promise((resolve, reject) => {

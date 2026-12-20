@@ -8,6 +8,7 @@ import {
 	startFakeAuthServer,
 	stopFakeAuthServer
 } from './src/lib/testing/fake-auth-server.commands.js';
+import { emulateMotion } from './src/lib/testing/motion.commands.js';
 import { dragDown } from './src/lib/testing/pointer.commands.js';
 
 const appVersion = process.env.APP_VERSION || 'dev';
@@ -72,9 +73,15 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: playwright(),
+						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
 						instances: [{ browser: 'chromium' }],
-						commands: { startFakeAuthServer, fakeAuthServerRequests, stopFakeAuthServer, dragDown }
+						commands: {
+							startFakeAuthServer,
+							fakeAuthServerRequests,
+							stopFakeAuthServer,
+							dragDown,
+							emulateMotion
+						}
 					}
 				}
 			}

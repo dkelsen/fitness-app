@@ -3,7 +3,6 @@ import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import '../testing/component-timeouts.js';
 import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';

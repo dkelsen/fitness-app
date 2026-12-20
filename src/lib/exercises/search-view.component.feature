@@ -30,7 +30,7 @@ Feature: Search opens full screen from the search bar at the top of a list page
     And the search does not say "Nothing found"
     And the search offers "Add “Zottman Twist”"
 
-  @nominal @component
+  @nominal @motion @component
   Scenario: "Add “…”" opens the add sheet with the searched name filled in
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
     When the Owner taps "Add “Zottman Twist”" in the search

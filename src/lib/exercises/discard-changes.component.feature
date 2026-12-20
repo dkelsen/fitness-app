@@ -1,6 +1,6 @@
 Feature: Closing a changed sheet asks "Discard changes?" first
 
-  @nominal @component
+  @nominal @motion @component
   Scenario: ✕ with no changes closes the edit sheet at once
     Given the Owner is on the page of "Leg Curl", primary Muscle "hamstrings", with the edit sheet open
     When the Owner taps ✕ on the edit sheet

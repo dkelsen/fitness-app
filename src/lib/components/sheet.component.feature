@@ -7,7 +7,7 @@ Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet 
     When the Owner drags "Primary muscle · pick one" down by 30 pixels and holds it for 150 ms
     Then the "Primary muscle" sheet springs back and stays open
 
-  @nominal @component
+  @nominal @motion @component
   Scenario: A swipe down on the drag handle closes the sheet, and the dialog under it keeps the Name
     Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
     And the Owner changes the Name to "Sheet Test Row Typed"

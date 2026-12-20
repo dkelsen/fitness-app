@@ -23,7 +23,8 @@
 
 	function focusin(event: FocusEvent) {
 		const from = event.relatedTarget;
-		if (from instanceof HTMLElement && !box?.contains(from)) before = from;
+		if (from instanceof HTMLElement && from !== document.body && !box?.contains(from))
+			before = from;
 	}
 	function giveFocusBack() {
 		if (!box?.contains(document.activeElement)) return;

@@ -49,7 +49,7 @@ test('a snackbar shown in the search view moves above the FAB that appears when 
 	const fab = await addFab(page).elementHandle();
 	expect(
 		await message.evaluate(
-			(box, fab) => !!(box.compareDocumentPosition(fab!) & Node.DOCUMENT_POSITION_FOLLOWING),
+			(box, fab) => !!(box.compareDocumentPosition(fab) & Node.DOCUMENT_POSITION_FOLLOWING),
 			fab
 		)
 	).toBe(true);

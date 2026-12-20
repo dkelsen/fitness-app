@@ -1,6 +1,6 @@
 # Verify your work
 
-Read `README.md`, "How we know it works", for the checks and what they cover.
+Read `docs/software-factory.md`, "What stops a bad change", for the checks and what they cover.
 
 - Report evidence: the command you ran and its result, not only "tests pass".
 - A test that conflicts with the spec is a question for the human. Stop and report it, and keep the test as it is.

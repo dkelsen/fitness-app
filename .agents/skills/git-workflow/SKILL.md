@@ -23,7 +23,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (README, "Owner approval"). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
+**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/software-factory.md`, "What stops a bad change"). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
 
 Branch names and commit messages follow the `conventional-git` skill.
 

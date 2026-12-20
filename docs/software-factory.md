@@ -207,12 +207,12 @@ Nothing deploys to production unless every CI check passes. A merge that changes
 
 Two GitHub rulesets guard `main`:
 
-| Ruleset                        | What it does                                                                                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it.                                                                                                                                 |
-| main: checks must pass         | A PR merges only when these checks pass: Detect code changes; Type check, lint and unit tests; End-to-end tests; Mutation testing (changed files); No AI trailers in commits; Shipped starters unchanged; No tests lost. |
+| Ruleset                        | What it does                                                                                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it.                                                                                                                                                   |
+| main: checks must pass         | A PR merges only when these checks pass: Detect code changes; Type check, lint and unit tests; End-to-end tests; Mutation testing (changed files); No AI trailers in commits; Shipped starters unchanged; No tests lost; `owner-approval`. |
 
-The `owner-approval` status is not on that list. So GitHub doesn't block a merge when it fails: check that it is green before you merge.
+Because `owner-approval` is required, a PR that changes a sensitive file can't merge until the Owner adds the `owner-approved` label.
 
 ### What keeps the agent from going around the checks
 
@@ -254,7 +254,6 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 - The mutation score covers only `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/`, without the generated `auth-schema.ts`. Navigation, the device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
-- **GitHub doesn't require the `owner-approval` status.** A PR with a red Owner approval can still be merged by hand. Merge only when every check is green.
 - **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.
 
 ## What the Owner does
@@ -268,7 +267,7 @@ The Owner's time goes where no check can help: deciding what is right.
 | PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files            |
 | Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR |
 | Migration | Makes the database migration as the last commit of the PR, after approving the schema                      |
-| Merge     | Merges when every check is green, including `owner-approval`                                               |
+| Merge     | Merges when every check is green                                                                           |
 
 ## Branches
 

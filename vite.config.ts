@@ -8,6 +8,7 @@ import {
 	startFakeAuthServer,
 	stopFakeAuthServer
 } from './src/lib/testing/fake-auth-server.commands.js';
+import { dragDown } from './src/lib/testing/pointer.commands.js';
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
@@ -73,7 +74,7 @@ export default defineConfig({
 						headless: true,
 						provider: playwright(),
 						instances: [{ browser: 'chromium' }],
-						commands: { startFakeAuthServer, fakeAuthServerRequests, stopFakeAuthServer }
+						commands: { startFakeAuthServer, fakeAuthServerRequests, stopFakeAuthServer, dragDown }
 					}
 				}
 			}

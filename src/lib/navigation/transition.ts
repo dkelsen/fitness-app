@@ -1,4 +1,5 @@
 import type { onNavigate } from '$app/navigation';
+import { muscleGroupOfSlug } from '#lib/exercises/muscles.js';
 import { destinationOf } from './destinations.js';
 
 type OnNavigate = Parameters<Parameters<typeof onNavigate>[0]>[0];
@@ -7,8 +8,22 @@ export type PageTransition = 'fade' | 'forward' | 'back';
 
 let runs = 0;
 
+const EXERCISE_LISTS = ['all', 'added', 'archived'];
+
+function isExercisePage(segments: string[]): boolean {
+	const [top, page] = segments;
+	return (
+		segments.length === 2 &&
+		top === 'exercises' &&
+		!EXERCISE_LISTS.includes(page) &&
+		!muscleGroupOfSlug(page)
+	);
+}
+
 function levelOf(pathname: string): number {
-	return pathname.split('/').filter(Boolean).length;
+	const segments = pathname.split('/').filter(Boolean);
+	const belowItsList = isExercisePage(segments) ? 1 : 0;
+	return segments.length + belowItsList;
 }
 
 export function pageTransition(from: string, to: string): PageTransition | undefined {

@@ -22,6 +22,27 @@ describe('the transition between two pages', () => {
 		expect(pageTransition('/exercises/all', '/exercises/archived')).toBe('fade');
 	});
 
+	it('slides forward from a list to an Exercise page, and back again', () => {
+		for (const list of [
+			'/exercises/all',
+			'/exercises/added',
+			'/exercises/archived',
+			'/exercises/legs'
+		]) {
+			expect(pageTransition(list, '/exercises/abc')).toBe('forward');
+			expect(pageTransition('/exercises/abc', list)).toBe('back');
+		}
+	});
+
+	it('slides forward from the Exercises page, where search opens, to an Exercise page', () => {
+		expect(pageTransition('/exercises', '/exercises/abc')).toBe('forward');
+		expect(pageTransition('/exercises/abc', '/exercises')).toBe('back');
+	});
+
+	it('fades between two Exercise pages', () => {
+		expect(pageTransition('/exercises/abc', '/exercises/def')).toBe('fade');
+	});
+
 	it('does nothing when the page stays the same', () => {
 		expect(pageTransition('/exercises', '/exercises')).toBeUndefined();
 	});

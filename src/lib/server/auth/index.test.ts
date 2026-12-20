@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
 	signInOverHttp,
 	startFakeGoogle,
@@ -27,15 +27,21 @@ vi.mock(import('../db/index.js'), async (importOriginal) => ({
 }));
 
 let google: FakeGoogle;
-const realFetch = globalThis.fetch;
 const googleRequests: string[] = [];
 let googleAnswersAsTheFake = false;
+let productionEnv: typeof env;
 
 beforeAll(async () => {
 	google = await startFakeGoogle();
 	env.GOOGLE_FAKE_URL = google.url;
+	productionEnv = { ...env };
 	database.testDb = await createTestDb();
-	const noInternetFetch = vi.mocked(globalThis.fetch).getMockImplementation() ?? realFetch;
+	const noInternetFetch = vi.mocked(globalThis.fetch).getMockImplementation?.();
+	if (!noInternetFetch) {
+		throw new Error(
+			'The no-internet fetch guard is missing: fetch is not a mock. Add src/lib/testing/no-internet.ts to setupFiles.'
+		);
+	}
 	vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
 		if (/^https:\/\/[^/]*\.googleapis\.com\//.test(url)) {
@@ -72,7 +78,9 @@ it('a production build ignores GOOGLE_FAKE_URL and asks the real Google', async 
 	expect(auth.options.rateLimit?.enabled).toBe(true);
 });
 
-const productionEnv = { ...env };
+beforeEach(() => {
+	expect(env.GOOGLE_FAKE_URL).toBe(google.url);
+});
 
 afterEach(() => {
 	Object.assign(env, productionEnv);

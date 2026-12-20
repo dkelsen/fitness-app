@@ -41,13 +41,13 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 	let again = false;
 
 	async function runSync(): Promise<boolean> {
-		if (options.ready) await options.ready();
-		if (!options.signedIn()) {
-			state.set('sign-in');
-			return false;
-		}
-		state.set('syncing');
 		try {
+			if (options.ready) await options.ready();
+			if (!options.signedIn()) {
+				state.set('sign-in');
+				return false;
+			}
+			state.set('syncing');
 			await store.sync();
 			state.set('idle');
 			return true;

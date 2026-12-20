@@ -1,8 +1,9 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { get } from 'svelte/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeTimers, type FakeTimers } from '../testing/fake-timers.js';
 import { fakePage, fakeServer } from '../testing/fake-sync-server.js';
+import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import { autoSync, type SyncingStore } from './auto-sync.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
@@ -157,5 +158,31 @@ describe('sync waits until the app is ready', () => {
 
 		expect(server.requests).toHaveLength(0);
 		expect(get(device.syncState)).toBe('sign-in');
+	});
+});
+
+describe('when getting ready fails', () => {
+	let world: SyncWorld;
+
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [note] });
+	});
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
+	it('sends no sync and shows the error', async () => {
+		const server = recording(world.ownerFetch);
+		const store = await world.device({ fetch: server.fetch });
+		device = autoSync(store, {
+			signedIn: () => true,
+			ready: () => Promise.reject(new Error('Auth Session refresh failed'))
+		});
+
+		await device.sync();
+
+		expect(server.exchanges).toHaveLength(0);
+		expect(get(device.syncState)).toBe('error');
 	});
 });

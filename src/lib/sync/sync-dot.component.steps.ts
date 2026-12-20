@@ -12,17 +12,16 @@ import SettingsPage from '../../routes/settings/+page.svelte';
 const DOT = "Changes can't sync";
 const nav = () => page.getByRole('navigation', { name: 'Main' });
 
-let serverSaysSignedOut = false;
+let fakeAuthServerRunning = false;
 
-async function signedOut() {
-	expect(authSession.signedIn).toBe(false);
-	serverSaysSignedOut = true;
+async function serverSaysSignedOut() {
+	fakeAuthServerRunning = true;
 	await commands.startFakeAuthServer(null);
 }
 
 After(async () => {
-	if (!serverSaysSignedOut) return;
-	serverSaysSignedOut = false;
+	if (!fakeAuthServerRunning) return;
+	fakeAuthServerRunning = false;
 	await commands.stopFakeAuthServer();
 });
 
@@ -40,7 +39,8 @@ async function statusReaches(reached: (status: SyncStatus) => boolean) {
 Given(
 	'the Owner is signed out, and adds the Exercise {string}',
 	async (_world: unknown, name: string) => {
-		await signedOut();
+		expect(authSession.signedIn).toBe(false);
+		await serverSaysSignedOut();
 		const added = await (
 			await deviceExercises()
 		).add({
@@ -105,7 +105,8 @@ Then('going back names it {string} again', async (_world: unknown, name: string)
 });
 
 Given('the Owner is signed out, and no change waits on this Device', async () => {
-	await signedOut();
+	expect(authSession.signedIn).toBe(false);
+	await serverSaysSignedOut();
 	await statusReaches((status) => status.state === 'sign-in');
 });
 

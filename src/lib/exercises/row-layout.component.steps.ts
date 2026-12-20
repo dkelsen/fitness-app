@@ -13,8 +13,8 @@ interface World {
 	rows: Element[];
 }
 
-After((world: World) => {
-	world.margins?.remove();
+After(async (world: World) => {
+	await Promise.resolve(world.margins?.remove());
 });
 
 const exercise = (name: string, primaryMuscle: MuscleKey = 'biceps'): Exercise => ({

@@ -69,11 +69,11 @@ const glyphRects = (element: Element) => {
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		const text = node.textContent ?? '';
 		for (let at = 0; at < text.length; at++) {
-			if (!text[at]!.trim()) continue;
+			if (!text[at].trim()) continue;
 			const range = document.createRange();
 			range.setStart(node, at);
 			range.setEnd(node, at + 1);
-			rects.push({ char: text[at]!, rect: range.getBoundingClientRect() });
+			rects.push({ char: text[at], rect: range.getBoundingClientRect() });
 		}
 	}
 	return rects;

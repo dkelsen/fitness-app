@@ -214,7 +214,7 @@ Given(
 
 Then(
 	'the Exercise page shows {string}, {string} and {string}, in that order',
-	async (world: World, ...labels: string[]) => {
+	(world: World, ...labels: string[]) => {
 		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
 			term.textContent?.trim()
 		);
@@ -227,7 +227,7 @@ Then('each field on the Exercise page is 12 px below the one above', (world: Wor
 	const terms = [...main(world).element().querySelectorAll('dt')].slice(1);
 	expect(terms.length).toBeGreaterThan(0);
 	terms.forEach((term, at) => {
-		const gap = term.getBoundingClientRect().top - values[at]!.getBoundingClientRect().bottom;
+		const gap = term.getBoundingClientRect().top - values[at].getBoundingClientRect().bottom;
 		expect(gap, term.textContent ?? '').toBe(12);
 	});
 });

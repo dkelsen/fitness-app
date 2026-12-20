@@ -225,10 +225,12 @@ Nothing deploys to production unless every CI check passes. A merge that changes
 
 Two GitHub rulesets guard `main`:
 
-| Ruleset                        | What it does                                                                                                                                                                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it.                                                                                                                                                   |
-| main: checks must pass         | A PR merges only when these checks pass: Detect code changes; Type check, lint and unit tests; End-to-end tests; Mutation testing (changed files); No AI trailers in commits; Shipped starters unchanged; No tests lost; `owner-approval`. |
+| Ruleset                        | What it does                                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it.                                                                                     |
+| main: checks must pass         | A PR merges only when these checks pass: Quick checks; Type check, lint and unit tests; End-to-end tests; Mutation testing (changed files); No tests lost; `owner-approval`. |
+
+Quick checks is one CI job that detects code changes, runs No AI trailers and Starters frozen, and lists the files to mutate. One job costs fewer CI minutes than four.
 
 Because `owner-approval` is required, a PR that changes a sensitive file can't merge until the Owner adds the `owner-approved` label.
 

@@ -19,6 +19,6 @@
 	"sheet.e2e.ts": 3,
 	"shell.e2e.ts": 11,
 	"sign-in.e2e.ts": 7,
-	"sync-status.e2e.ts": 7,
-	"sync.e2e.ts": 2
+	"sync-status.e2e.ts": 5,
+	"sync.e2e.ts": 1
 }

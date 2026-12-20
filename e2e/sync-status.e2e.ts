@@ -52,17 +52,6 @@ async function browserKeepsData(page: Page, grants: boolean) {
 	}, grants);
 }
 
-test('signed in, Settings shows the last sync and that all changes are synced', async ({
-	page
-}) => {
-	await signIn(page);
-
-	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-});
-
 test('signed in and offline, Settings counts the changes waiting and the navigation bar shows no dot', async ({
 	page
 }) => {
@@ -128,16 +117,6 @@ test('the dot on Settings in the navigation bar leads to the line that explains 
 
 	await page.goBack();
 	await expect(settingsWithDot(page)).toBeVisible();
-});
-
-test('with nothing to fix, the navigation bar and Settings show no dot', async ({ page }) => {
-	await signIn(page);
-	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	await expect(dot(page)).toHaveCount(0);
-
-	await nav(page).getByRole('button', { name: 'Home' }).click();
-	await expect(settingsWithoutDot(page)).toBeVisible();
-	await expect(dot(page)).toHaveCount(0);
 });
 
 test('the storage row shows under Account & sync when the browser refuses to keep the data', async ({

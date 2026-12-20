@@ -25,7 +25,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/software-factory.md`, "What stops a bad change"). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
 
-**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes each clean worktree whose PR is merged or closed, with its local branch, and prints why it keeps the rest. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
+**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
 
 Branch names and commit messages follow the `conventional-git` skill.
 

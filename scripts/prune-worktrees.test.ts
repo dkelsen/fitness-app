@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { realpath, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sandbox, type Sandbox } from './test-sandbox';
 
 const script = resolve(import.meta.dirname, 'prune-worktrees.sh');
@@ -12,6 +12,7 @@ const run = promisify(execFile);
 let box: Sandbox;
 let repo: string;
 let origin: string;
+let realGit: string;
 
 async function git(cwd: string, ...args: string[]) {
 	const { stdout } = await run('git', args, { cwd });
@@ -22,8 +23,10 @@ function pathOf(branch: string) {
 	return join(repo, '.claude', 'worktrees', branch.replaceAll('/', '-'));
 }
 
-async function worktree(branch: string, { commit = true, push = true } = {}) {
-	const path = pathOf(branch);
+async function worktree(
+	branch: string,
+	{ commit = true, push = true, path = pathOf(branch) } = {}
+) {
 	await git(repo, 'worktree', 'add', '--quiet', '-b', branch, path, 'origin/main');
 	if (commit) {
 		await writeFile(join(path, `${branch.replaceAll('/', '-')}.txt`), 'work\n');
@@ -34,15 +37,27 @@ async function worktree(branch: string, { commit = true, push = true } = {}) {
 	return path;
 }
 
-async function pr(branch: string, state: 'OPEN' | 'MERGED' | 'CLOSED', head?: string) {
-	const oid = head ?? (await git(repo, 'rev-parse', branch));
-	await box.respond(branch.replaceAll('/', '_'), `${state} ${oid}\n`);
+function hoursAgo(hours: number) {
+	return new Date(Date.now() - hours * 3_600_000).toISOString().replace(/\.\d+Z$/, 'Z');
+}
+
+async function prLine(
+	branch: string,
+	state: 'OPEN' | 'MERGED' | 'CLOSED',
+	{ head = '', owner = 'dkelsen', closedAt = state === 'OPEN' ? 'null' : hoursAgo(48) } = {}
+) {
+	const oid = head || (await git(repo, 'rev-parse', branch));
+	return `${state} ${oid} ${owner} ${closedAt}\n`;
+}
+
+async function pr(...args: Parameters<typeof prLine>) {
+	await box.respond(args[0].replaceAll('/', '_'), await prLine(...args));
 }
 
 async function prune(...args: string[]) {
 	const { stdout } = await run('bash', [script, ...args], {
 		cwd: repo,
-		env: { PATH: `${box.bin}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin`, HOME: box.dir }
+		env: { PATH: `${box.bin}:/usr/bin:/bin`, HOME: box.dir }
 	});
 	return stdout;
 }
@@ -50,6 +65,10 @@ async function prune(...args: string[]) {
 function line(output: string, branch: string) {
 	return output.split('\n').find((l) => l.includes(`(${branch})`));
 }
+
+beforeAll(async () => {
+	realGit = (await run('bash', ['-c', 'command -v git'])).stdout.trim();
+});
 
 beforeEach(async () => {
 	box = await sandbox('fitally-prune-worktrees-');
@@ -60,18 +79,32 @@ beforeEach(async () => {
 	await run('git', ['clone', '--quiet', origin, repo]);
 	await git(repo, 'config', 'user.email', 'test@example.com');
 	await git(repo, 'config', 'user.name', 'Test');
-	await writeFile(join(repo, '.gitignore'), '.claude/\n');
+	await writeFile(join(repo, '.gitignore'), '.claude/\nnode_modules/\n.env\n');
 	await git(repo, 'add', '.');
 	await git(repo, 'commit', '--quiet', '-m', 'base');
 	await git(repo, 'push', '--quiet', 'origin', 'main');
 	await box.fake(
 		'gh',
-		`while [ $# -gt 0 ]; do [ "$1" = --head ] && branch=$2; shift; done
+		`if [ "$1" = repo ]; then echo dkelsen; exit 0; fi
+while [ $# -gt 0 ]; do [ "$1" = --head ] && branch=$2; shift; done
 echo "gh pr list $branch" >> "${box.dir}/calls"
 file="${box.responses}/\${branch//\\//_}"
 [ -f "$file" ] || exit 0
 [ "$(cat "$file")" = fail ] && exit 1
 cat "$file"`
+	);
+	await box.fake(
+		'lsof',
+		`file="${box.responses}/lsof"
+[ -f "$file" ] || exit 0
+[ "$(cat "$file")" = fail ] && exit 1
+cat "$file"`
+	);
+	await box.fake(
+		'git',
+		`file="${box.responses}/git-fail"
+if [ -f "$file" ] && [[ " $* " == *" $(cat "$file") "* ]]; then exit 128; fi
+exec "${realGit}" "$@"`
 	);
 });
 
@@ -106,7 +139,7 @@ describe('prune-worktrees.sh --dry-run', () => {
 		await worktree('feat/busy');
 		await box.respond(
 			'feat_busy',
-			`MERGED ${await git(repo, 'rev-parse', 'feat/busy')}\nOPEN ${await git(repo, 'rev-parse', 'feat/busy')}\n`
+			(await prLine('feat/busy', 'MERGED')) + (await prLine('feat/busy', 'OPEN'))
 		);
 
 		const output = await prune('--dry-run');
@@ -173,7 +206,7 @@ describe('prune-worktrees.sh --dry-run', () => {
 
 	it('keeps a new worktree that reuses the name of a merged branch', async () => {
 		await worktree('feat/again', { commit: false, push: false });
-		await pr('feat/again', 'MERGED', 'a'.repeat(40));
+		await pr('feat/again', 'MERGED', { head: 'a'.repeat(40) });
 
 		const output = await prune('--dry-run');
 
@@ -227,6 +260,118 @@ describe('prune-worktrees.sh --dry-run', () => {
 		expect(await box.calls()).toEqual([]);
 	});
 
+	it('keeps a worktree with an ignored file that is not build output', async () => {
+		const path = await worktree('feat/secret');
+		await pr('feat/secret', 'MERGED');
+		await writeFile(join(path, '.env'), 'TOKEN=x\n');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/secret')).toBe(
+			`kept ${path} (feat/secret): ignored file that is not build output: .env`
+		);
+	});
+
+	it('would remove a worktree whose only ignored files are build output', async () => {
+		const path = await worktree('feat/built');
+		await pr('feat/built', 'MERGED');
+		await mkdir(join(path, 'node_modules', 'pkg'), { recursive: true });
+		await writeFile(join(path, 'node_modules', 'pkg', 'index.js'), '\n');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/built')).toBe(`would remove ${path} (feat/built): PR merged`);
+	});
+
+	it('keeps a worktree that a running process works in, but not one whose name only starts the same', async () => {
+		const busy = await worktree('feat/live');
+		await pr('feat/live', 'MERGED');
+		const near = await worktree('feat/live-not');
+		await pr('feat/live-not', 'MERGED');
+		await box.respond('lsof', `p123\nfcwd\nn${busy}/src\np456\nfcwd\nn${near}x\n`);
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/live')).toBe(
+			`kept ${busy} (feat/live): a running process works in it`
+		);
+		expect(line(output, 'feat/live-not')).toBe(`would remove ${near} (feat/live-not): PR merged`);
+	});
+
+	it('keeps every worktree when it cannot list running processes', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await box.respond('lsof', 'fail');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/done')).toBe(
+			`kept ${path} (feat/done): could not list running processes`
+		);
+	});
+
+	it('keeps a worktree when git status fails', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await box.respond('git-fail', 'status');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/done')).toBe(`kept ${path} (feat/done): git failed`);
+	});
+
+	it('keeps a worktree with a closed PR when git cannot tell if its commits are pushed', async () => {
+		const path = await worktree('feat/dropped');
+		await pr('feat/dropped', 'CLOSED');
+		await box.respond('git-fail', 'rev-list');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/dropped')).toBe(`kept ${path} (feat/dropped): git failed`);
+	});
+
+	it('keeps every worktree when gh is missing', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await rm(join(box.bin, 'gh'));
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/done')).toBe(
+			`kept ${path} (feat/done): could not read the PR from GitHub`
+		);
+	});
+
+	it('would remove a worktree whose path has spaces', async () => {
+		const path = join(repo, '.claude', 'worktrees', 'with a space');
+		await worktree('feat/spaced', { path });
+		await pr('feat/spaced', 'MERGED');
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/spaced')).toBe(`would remove ${path} (feat/spaced): PR merged`);
+	});
+
+	it('keeps a worktree whose PR merged less than 24 hours ago', async () => {
+		const path = await worktree('feat/fresh');
+		await pr('feat/fresh', 'MERGED', { closedAt: hoursAgo(1) });
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/fresh')).toBe(
+			`kept ${path} (feat/fresh): PR closed less than 24 hours ago`
+		);
+	});
+
+	it('ignores a PR from a fork with the same branch name', async () => {
+		const path = await worktree('feat/forked');
+		await pr('feat/forked', 'MERGED', { owner: 'someone-else' });
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/forked')).toBe(`kept ${path} (feat/forked): no PR`);
+	});
+
 	it('changes nothing', async () => {
 		const path = await worktree('feat/done');
 		await pr('feat/done', 'MERGED');
@@ -253,6 +398,33 @@ describe('prune-worktrees.sh', () => {
 		expect(await git(origin, 'branch', '--list', 'feat/done')).toContain('feat/done');
 		expect(existsSync(busy)).toBe(true);
 		expect(await git(repo, 'worktree', 'list')).not.toContain('feat/done');
+	});
+
+	it('removes a worktree whose PR is closed and whose commits are pushed', async () => {
+		const path = await worktree('feat/dropped');
+		await pr('feat/dropped', 'CLOSED');
+
+		const output = await prune();
+
+		expect(line(output, 'feat/dropped')).toBe(`removed ${path} (feat/dropped): PR closed`);
+		expect(existsSync(path)).toBe(false);
+		expect(await git(repo, 'branch', '--list', 'feat/dropped')).toBe('');
+		expect(await git(origin, 'branch', '--list', 'feat/dropped')).toContain('feat/dropped');
+	});
+
+	it('reports a branch that git cannot delete, and goes on to the next', async () => {
+		const first = await worktree('feat/first');
+		await pr('feat/first', 'MERGED');
+		const second = await worktree('feat/second');
+		await pr('feat/second', 'MERGED');
+		await box.respond('git-fail', 'feat/first');
+
+		const output = await prune();
+
+		expect(line(output, 'feat/first')).toBe(
+			`removed ${first} (feat/first): PR merged, but git could not delete the local branch`
+		);
+		expect(line(output, 'feat/second')).toBe(`removed ${second} (feat/second): PR merged`);
 	});
 
 	it('keeps a worktree that git cannot remove, and goes on to the next', async () => {

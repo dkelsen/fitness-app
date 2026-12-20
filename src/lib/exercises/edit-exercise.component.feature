@@ -16,3 +16,9 @@ Feature: An edit changes only what the Owner changed
     And the Owner turns on Seconds held and saves
     Then the "Edit Exercise" sheet is closed
     And the Exercise page shows "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"
+
+  @nominal @component
+  Scenario: The Exercise page shows its fields in the order of the edit sheet, 12 px apart
+    Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
+    Then the Exercise page shows "Logged as", "Primary Muscle" and "Secondary Muscle(s)", in that order
+    And each field on the Exercise page is 12 px below the one above

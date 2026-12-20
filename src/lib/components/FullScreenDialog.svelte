@@ -202,9 +202,6 @@
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
-		.grows {
-			animation: none;
-		}
 		.dialog.leaving {
 			animation: fade-out var(--motion-reduced-duration) linear both;
 		}

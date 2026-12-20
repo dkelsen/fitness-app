@@ -152,3 +152,15 @@ it('after resetDeviceStore the app opens a new device store and asks the browser
 	expect(browser.asked).toEqual([false, false]);
 	opened = await deviceStore();
 });
+
+it('rows share one Exercise library per device store, and a new store gets a new library', async () => {
+	await launch(null);
+	const { deviceExercises, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceExercises();
+
+	expect(await deviceExercises()).toBe(first);
+	await resetDeviceStore();
+
+	expect(await deviceExercises()).not.toBe(first);
+	opened = await (await import('./device-store.js')).deviceStore();
+});

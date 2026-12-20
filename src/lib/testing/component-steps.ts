@@ -1,4 +1,9 @@
 import { Before } from 'quickpickle';
+import { vi } from 'vitest';
+import '#lib/styles/global.css';
+
+vi.mock('$app/state', () => import('./fake-router.svelte.js'));
+vi.mock('$app/navigation', () => import('./fake-router.svelte.js'));
 
 import.meta.glob('/src/**/*.component.steps.ts', { eager: true });
 

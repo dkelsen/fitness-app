@@ -1,0 +1,13 @@
+Feature: The Exercise sheet shows each value and choice clearly, not by a faint colour or by colour only
+
+  @nominal @component
+  Scenario: "None" for the secondary Muscles has text contrast
+    Given the Owner edits "Look Pulldown" next to "Look Row"
+    Then the secondary Muscles show "None" with a contrast of at least 4.5:1
+
+  @nominal @component
+  Scenario: The Logged as choice shows by its shape, not by colour only
+    Given the Owner edits "Look Pulldown" next to "Look Row"
+    Then "Weight × reps" is pressed, with a different shape from "Seconds held"
+    When the Owner taps "Seconds held" in Logged as
+    Then "Seconds held" is pressed, with a different shape from "Weight × reps"

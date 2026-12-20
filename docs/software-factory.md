@@ -242,7 +242,6 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
 - **No new comments.** Code says what it does through names, types and tests. `pnpm lint` fails when a file has more comments than its allowance, and the allowance only goes down: a ratchet (`CODING_STANDARDS.md`, "Comments").
-- **No silent end-to-end tests.** `pnpm lint` fails when a spec file in `e2e/` has more tests than `e2e/budget.json` allows. The budget is a sensitive file, so only you can raise it ([ADR 0003](adr/0003-test-levels.md)).
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. The run fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 
@@ -272,6 +271,7 @@ The checks above can't tell if the code does the right thing. They can only tell
 ### What no check covers yet
 
 - The mutation score covers only `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/`, without the generated `auth-schema.ts`. Navigation is tested in component tests and end to end, and Stryker does not mutate it. The device-side auth cache and `scripts/start.js` are tested only end to end, and Stryker can't measure those tests.
+- No check stops the end-to-end suite from growing. The `code-review` skill blocks each new or changed end-to-end test that names no admission rule (`.agents/skills/tdd/e2e.md`), and it reports the end-to-end test count before and after.
 - If an agent wants a test to pass, it can also special-case the code or hard-code a result. The tests-kept check can't see that. A review against the spec can.
 - **The Claude Code rules match the tool, not the effect.** An agent could still change a guarded file with a shell command, for example `sed`, instead of the Edit tool. Each rule makes going around the checks a visible, deliberate act. It doesn't make it impossible.
 

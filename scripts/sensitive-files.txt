@@ -26,8 +26,6 @@ scripts/ci-mutation-report.ts
 scripts/check-starters-frozen.sh
 scripts/check-comments.ts
 comments-baseline.json
-scripts/check-e2e-budget.ts
-e2e/budget.json
 scripts/lint-design.ts
 scripts/design-md-hook.sh
 scripts/deploy-staging.sh

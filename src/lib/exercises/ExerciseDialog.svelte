@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
@@ -16,6 +17,11 @@
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
 	import { closeMatchTag, closeMatches } from './search.js';
+
+	const LOGGED_AS_OPTIONS = [
+		{ value: false, label: 'Weight × reps' },
+		{ value: true, label: 'Seconds held' }
+	];
 
 	let {
 		draftName = '',
@@ -188,19 +194,7 @@
 
 		{#if !loggedAsFixed}
 			<div class="label">Logged as</div>
-			<div class="seg" role="group" aria-label="Logged as">
-				<button
-					type="button"
-					class:on={!timed}
-					aria-pressed={!timed}
-					onclick={() => (timed = false)}
-				>
-					Weight × reps
-				</button>
-				<button type="button" class:on={timed} aria-pressed={timed} onclick={() => (timed = true)}>
-					Seconds held
-				</button>
-			</div>
+			<ButtonGroup label="Logged as" options={LOGGED_AS_OPTIONS} bind:value={timed} />
 		{/if}
 
 		<div class="rows">
@@ -328,40 +322,6 @@
 	.close .support {
 		font-size: 14px;
 		color: var(--muted);
-	}
-	.seg {
-		display: flex;
-		gap: 2px;
-	}
-	.seg button {
-		flex: 1;
-		min-height: 48px;
-		padding: 10px;
-		border-radius: 8px;
-		background: var(--surface);
-		color: var(--muted);
-		transition:
-			border-radius var(--motion-spatial-fast) var(--motion-spatial),
-			background-color var(--motion-effects-duration) var(--motion-effects),
-			color var(--motion-effects-duration) var(--motion-effects);
-	}
-	.seg button:first-child {
-		border-radius: 24px 8px 8px 24px;
-	}
-	.seg button:last-child {
-		border-radius: 8px 24px 24px 8px;
-	}
-	.seg button.on {
-		border-radius: 24px;
-		background: var(--raised);
-		color: var(--accent);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.seg button {
-			transition:
-				background-color var(--motion-reduced-duration) linear,
-				color var(--motion-reduced-duration) linear;
-		}
 	}
 	.pick {
 		display: flex;

@@ -6,7 +6,7 @@ import { authSession } from '#lib/auth/auth-session.svelte.js';
 import NavBar from '#lib/components/NavBar.svelte';
 import { deviceExercises, deviceStore } from '#lib/device-store.js';
 import { destinations } from '#lib/navigation/destinations.js';
-import { page as router } from '#lib/testing/fake-router.svelte.js';
+import { navigations, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import SettingsPage from '../../routes/settings/+page.svelte';
 
 const DOT = "Changes can't sync";
@@ -42,8 +42,7 @@ Given(
 
 When('the Owner is on the {word} page', async (_world: unknown, label: string) => {
 	const destination = destinations.find((destination) => destination.label === label)!;
-	router.url = new URL(destination.href, location.origin);
-	router.state = {};
+	await resetRouter(destination.href);
 	await render(NavBar);
 	if (label === 'Settings') await render(SettingsPage);
 });
@@ -72,3 +71,16 @@ Then('the page shows {int} dot', async (_world: unknown, count: number) => {
 	await expect.element(page.getByRole('img', { name: DOT }).first()).toBeVisible();
 	expect(page.getByRole('img', { name: DOT }).elements()).toHaveLength(count);
 });
+
+Then(
+	'pressing Settings goes to the Settings page, where the navigation bar names it {string}',
+	async (_world: unknown, name: string) => {
+		await nav()
+			.getByRole('button', { name: /^Settings/ })
+			.click();
+		expect(navigations.at(-1)).toBe(destinations.find((d) => d.label === 'Settings')!.href);
+		await expect
+			.element(nav().getByRole('button', { name: /^Settings/ }))
+			.toHaveAccessibleName(name);
+	}
+);

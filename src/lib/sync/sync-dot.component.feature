@@ -6,6 +6,7 @@ Feature: The navigation bar shows a dot when changes wait and sync needs the Own
     When the Owner is on the Home page
     Then the navigation bar names Settings "Settings, changes can't sync"
     And no other destination in the navigation bar says changes can't sync
+    And pressing Settings goes to the Settings page, where the navigation bar names it "Settings"
 
   @limit @component
   Scenario: Signed out with an Exercise added, on Settings the dot shows on the line that explains it and not in the navigation bar

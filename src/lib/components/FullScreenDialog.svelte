@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { motionMs } from './motion.js';
@@ -48,10 +48,10 @@
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
-			setTimeout(() => {
+			void tick().then(() => {
 				if (location.pathname !== path || isSheetOpen(name)) return;
 				keep();
-				void reopenWithConfirm(name, 'discard');
+				return reopenWithConfirm(name, 'discard');
 			});
 		};
 	});

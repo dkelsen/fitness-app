@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { keepTabInside } from './focus.js';
 	import { motionMs } from './motion.js';
 
@@ -29,7 +29,7 @@
 		if (focus) input?.focus();
 		else box?.focus();
 		return () => {
-			setTimeout(() => {
+			void tick().then(() => {
 				if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
 			});
 		};

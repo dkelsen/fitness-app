@@ -108,3 +108,54 @@ describe('sync runs by itself', () => {
 		expect(get(device.syncState)).toBe('offline');
 	});
 });
+
+describe('sync waits until the app is ready', () => {
+	async function startWaiting(signedIn: () => boolean) {
+		const server = fakeServer();
+		const page = fakePage();
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: (url, init) => server.fetch(url, init)
+		});
+		let setReady = () => {};
+		const ready = new Promise<void>((resolve) => (setReady = resolve));
+		device = autoSync(store, {
+			signedIn,
+			ready: () => ready,
+			timers: fakeTimers(),
+			window: page.window,
+			document: page.document
+		});
+		return { server, page, device, setReady };
+	}
+
+	it('sends no sync before it is ready, then sends it', async () => {
+		const { server, page, device, setReady } = await startWaiting(() => true);
+
+		page.goOnline();
+		const asked = device.sync();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(server.requests).toHaveLength(0);
+
+		setReady();
+		await asked;
+
+		expect(server.requests.length).toBeGreaterThan(0);
+		expect(get(device.syncState)).toBe('idle');
+	});
+
+	it('when signed out once ready, sends no sync and asks to sign in', async () => {
+		let signedIn = true;
+		const { server, device, setReady } = await startWaiting(() => signedIn);
+
+		const asked = device.sync();
+		signedIn = false;
+		setReady();
+		await asked;
+
+		expect(server.requests).toHaveLength(0);
+		expect(get(device.syncState)).toBe('sign-in');
+	});
+});

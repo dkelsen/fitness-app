@@ -1,6 +1,6 @@
-import { Given, Then, When } from 'quickpickle';
+import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page } from 'vitest/browser';
+import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { authSession } from '#lib/auth/auth-session.svelte.js';
 import NavBar from '#lib/components/NavBar.svelte';
@@ -11,6 +11,20 @@ import SettingsPage from '../../routes/settings/+page.svelte';
 
 const DOT = "Changes can't sync";
 const nav = () => page.getByRole('navigation', { name: 'Main' });
+
+let serverSaysSignedOut = false;
+
+async function signedOut() {
+	expect(authSession.signedIn).toBe(false);
+	serverSaysSignedOut = true;
+	await commands.startFakeAuthServer(null);
+}
+
+After(async () => {
+	if (!serverSaysSignedOut) return;
+	serverSaysSignedOut = false;
+	await commands.stopFakeAuthServer();
+});
 
 async function statusReaches(reached: (status: SyncStatus) => boolean) {
 	const store = await deviceStore();
@@ -26,7 +40,7 @@ async function statusReaches(reached: (status: SyncStatus) => boolean) {
 Given(
 	'the Owner is signed out, and adds the Exercise {string}',
 	async (_world: unknown, name: string) => {
-		expect(authSession.signedIn).toBe(false);
+		await signedOut();
 		const added = await (
 			await deviceExercises()
 		).add({
@@ -91,7 +105,7 @@ Then('going back names it {string} again', async (_world: unknown, name: string)
 });
 
 Given('the Owner is signed out, and no change waits on this Device', async () => {
-	expect(authSession.signedIn).toBe(false);
+	await signedOut();
 	await statusReaches((status) => status.state === 'sign-in');
 });
 

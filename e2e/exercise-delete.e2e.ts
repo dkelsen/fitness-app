@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFab, addFromSearch, closeSearch, searchFor } from './search.js';
+import { addFab, addFromSearch, closeSearch, searchFor, searchView } from './search.js';
 
 const more = (page: Page) => page.getByRole('button', { name: /^More actions/ });
 const del = (page: Page) =>
@@ -20,6 +20,33 @@ async function addExercise(page: Page, name: string) {
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
+
+test('a snackbar shown in the search view moves above the FAB that appears when the search closes', async ({
+	page
+}) => {
+	const name = `Hack Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, name);
+	await page.goto('/exercises');
+	await searchFor(page, name);
+	await searchView(page)
+		.getByRole('button', { name: `More actions for ${name}` })
+		.click();
+	await menu(page).getByRole('menuitem', { name: 'Delete' }).click();
+	const message = page.getByRole('status').filter({ hasText: `${name} deleted` });
+	await expect(message).toBeVisible();
+	await expect(addFab(page)).toHaveCount(0);
+
+	await closeSearch(page);
+
+	await expect(addFab(page)).toBeVisible();
+	await expect
+		.poll(async () => {
+			const box = (await message.boundingBox())!;
+			const dock = (await addFab(page).boundingBox())!;
+			return dock.y - (box.y + box.height);
+		})
+		.toBeGreaterThanOrEqual(0);
+});
 
 test('deletes an Exercise at once from the bar: it shows nowhere and its name is free', async ({
 	page

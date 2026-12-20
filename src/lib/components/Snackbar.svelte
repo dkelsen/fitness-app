@@ -1,22 +1,15 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import {
 		closeSnackbar,
 		currentSnackbar,
 		runSnackbarAction
 	} from '#lib/snackbar/snackbar.svelte.js';
+	import { fabHeight } from './fab.svelte.js';
 
 	const message = $derived(currentSnackbar());
-	let fab = $state(0);
+	const fab = $derived(fabHeight() ? fabHeight() + 16 : 0);
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
-
-	$effect(() => {
-		void page.url.pathname;
-		void message;
-		const element = document.querySelector('[data-fab]');
-		fab = element ? element.getBoundingClientRect().height + 16 : 0;
-	});
 
 	function down(event: PointerEvent) {
 		if ((event.target as Element).closest('button')) return;

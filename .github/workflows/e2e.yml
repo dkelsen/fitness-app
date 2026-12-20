@@ -11,6 +11,10 @@ on:
         description: The ref to check out. Empty means the ref of the calling run.
         type: string
         default: ''
+      run:
+        description: Run the tests. False skips the job, but the check still appears.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -18,6 +22,7 @@ permissions:
 jobs:
   e2e:
     name: ${{ inputs.browser }}
+    if: inputs.run
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

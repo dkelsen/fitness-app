@@ -89,10 +89,11 @@ jobs:
   e2e:
     name: End-to-end tests
     needs: quick
-    if: ${{ !cancelled() && needs.quick.outputs.code == 'true' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/e2e.yml
     with:
       browser: firefox
+      run: ${{ needs.quick.outputs.code == 'true' }}
 
   mutation:
     name: Mutation testing (changed files)

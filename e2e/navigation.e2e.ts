@@ -14,7 +14,7 @@ async function pick(page: Page, name: string) {
 	await expect(title(page, name)).toBeVisible();
 }
 
-test('opened at a sub-page, the climb from Home plays no page motion, picking History from there and Back lands on Home, and Back again leaves the app', async ({
+test('opened at a sub-page, the page shows with no motion; History, then Back lands on Home, and Back again leaves the app', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);

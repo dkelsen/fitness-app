@@ -120,14 +120,15 @@ Given(
 );
 
 Given(
-	'the Owner went from {string} to the page of a new Exercise',
-	async (_world: World, from: string) => {
+	'the Owner went from the {string} group at {string} to the page of a new Exercise',
+	async (_world: World, _title: string, from: string) => {
 		const name = `Back Curl ${crypto.randomUUID().slice(0, 6)}`;
 		const id = await addToDevice(name, 'biceps');
 		await resetRouter(from);
 		await goto(`/exercises/${id}`);
-		router.params = { id };
-		await render(ExercisePage, {}, { wrapper: AppShell });
+		router.params = { id, group: from.split('/').at(-1)! };
+		const pages = { [from]: GroupPage, [`/exercises/${id}`]: ExercisePage };
+		await render(RoutedPages, { pages }, { wrapper: AppShell });
 		await expect
 			.element(page.getByRole('heading', { level: 1, name, exact: true }))
 			.toBeInTheDocument();
@@ -157,3 +158,9 @@ Then(
 		expect(title(gone).elements()).toHaveLength(0);
 	}
 );
+
+Then('the {string} page shows', async (_world: World, title: string) => {
+	await expect
+		.element(page.getByRole('heading', { level: 1, name: title, exact: true }))
+		.toBeVisible();
+});

@@ -104,7 +104,8 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
 
   @nominal @component
   Scenario: ← on an Exercise page goes back to the page it came from, and is 48 pixels square
-    Given the Owner went from "/exercises/arms" to the page of a new Exercise
+    Given the Owner went from the "Arms" group at "/exercises/arms" to the page of a new Exercise
     Then ← in the top app bar is at least 48 pixels wide and tall
     When the Owner taps ← in the top app bar
     Then the app is on "/exercises/arms"
+    And the "Arms" page shows

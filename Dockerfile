@@ -7,7 +7,6 @@ WORKDIR /app
 FROM base AS build
 RUN apk add --no-cache git
 COPY package.json pnpm-lock.yaml .npmrc ./
-COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
 ARG APP_VERSION=""
@@ -20,7 +19,6 @@ RUN APP_VERSION="${APP_VERSION:-$(git rev-parse --short=7 HEAD)}" \
 
 FROM base AS prod-deps
 COPY package.json pnpm-lock.yaml .npmrc ./
-COPY patches ./patches
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM node:24-alpine AS runtime

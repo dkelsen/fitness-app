@@ -75,10 +75,5 @@
 		"dexie": "^4.4.7",
 		"drizzle-orm": "^0.45.4",
 		"postgres": "^4.3.0"
-	},
-	"pnpm": {
-		"patchedDependencies": {
-			"@electric-sql/pglite-socket@0.3.3": "patches/@electric-sql__pglite-socket@0.3.3.patch"
-		}
 	}
 }

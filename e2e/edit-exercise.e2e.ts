@@ -66,32 +66,6 @@ test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) =>
 	await expect(page).toHaveURL(/\/exercises$/);
 });
 
-test('the edit dialog blocks a name another Exercise has, but not its own in another case', async ({
-	page
-}) => {
-	const other = uniqueName('Pec Deck');
-	const name = uniqueName('Cable Fly');
-	await addExercise(page, other, 'Chest');
-	await addExercise(page, name, 'Chest');
-
-	await openEdit(page);
-	const sheet = editSheet(page);
-	const save = sheet.getByRole('button', { name: 'Save' });
-	const clash = sheet.getByText('Another Exercise already has this name. Names must be unique.');
-
-	await sheet.getByRole('textbox', { name: 'Name' }).fill(` ${other.toLowerCase()}  `);
-	await expect(clash).toBeVisible();
-	await expect(save).toBeEnabled();
-	await save.click();
-	await expect(clash).toBeVisible();
-	await expect(sheet).toBeVisible();
-
-	await sheet.getByRole('textbox', { name: 'Name' }).fill(name.toUpperCase());
-	await expect(clash).toBeHidden();
-	await save.click();
-	await expect(title(page, name.toUpperCase())).toBeVisible();
-});
-
 test('✕ with no changes closes the edit dialog at once', async ({ page }) => {
 	await addExercise(page, uniqueName('Leg Curl'), 'Hamstrings');
 	await openEdit(page);

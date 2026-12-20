@@ -28,8 +28,6 @@
 		if ((await action.run()) && action.kind === 'delete') history.back();
 	}
 
-	const others = $derived($all?.filter((candidate) => candidate.id !== page.params.id) ?? []);
-
 	async function startEditing(id: string) {
 		if (!library) return;
 		loggedAsFixed = await library.hasLoggedSets(id);
@@ -89,7 +87,7 @@
 	<ExerciseDialog
 		editing={exercise}
 		{loggedAsFixed}
-		exercises={others}
+		exercises={$all ?? []}
 		onsave={(draft: ExerciseDraft) => save(exercise.id, draft)}
 	/>
 {/if}

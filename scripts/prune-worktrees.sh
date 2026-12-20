@@ -101,7 +101,7 @@ decide() {
 }
 
 handle() {
-	local path="$1" tip="$2" branch="$3" locked="$4" prunable="$5" first="$6" verdict
+	local path="$1" tip="$2" branch="$3" locked="$4" prunable="$5" first="$6" verdict real
 	if [[ -n $first ]]; then
 		report kept "$path" "$branch" "main checkout"
 		return
@@ -110,7 +110,11 @@ handle() {
 		report removed "$path" "$branch" "directory is gone"
 		return
 	fi
-	if [[ "$(cd "$path" && pwd -P)" == "$current" ]]; then
+	if ! real="$(cd "$path" && pwd -P)"; then
+		report kept "$path" "$branch" "could not resolve its path"
+		return
+	fi
+	if [[ $real == "$current" ]]; then
 		report kept "$path" "$branch" "current worktree"
 		return
 	fi
@@ -126,7 +130,7 @@ handle() {
 		report kept "$path" "$branch" "could not list running processes"
 		return
 	fi
-	if in_use "$path"; then
+	if in_use "$real"; then
 		report kept "$path" "$branch" "a running process works in it"
 		return
 	fi

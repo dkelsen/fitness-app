@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -296,6 +296,21 @@ describe('prune-worktrees.sh --dry-run', () => {
 			`kept ${busy} (feat/live): a running process works in it`
 		);
 		expect(line(output, 'feat/live-not')).toBe(`would remove ${near} (feat/live-not): PR merged`);
+	});
+
+	it('keeps a busy worktree whose folder became a symlink after git made it', async () => {
+		const base = await realpath(box.dir);
+		const path = await worktree('feat/linked', { path: join(base, 'trees', 'feat-linked') });
+		await pr('feat/linked', 'MERGED');
+		await rename(join(base, 'trees'), join(base, 'moved'));
+		await symlink(join(base, 'moved'), join(base, 'trees'));
+		await box.respond('lsof', `p123\nfcwd\nn${join(base, 'moved', 'feat-linked')}/src\n`);
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/linked')).toBe(
+			`kept ${path} (feat/linked): a running process works in it`
+		);
 	});
 
 	it('keeps every worktree when it cannot list running processes', async () => {

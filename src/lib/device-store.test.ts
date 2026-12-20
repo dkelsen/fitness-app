@@ -14,7 +14,13 @@ afterEach(() => {
 	vi.unstubAllEnvs();
 });
 
-async function launch(signedInAs: string | null) {
+const json = (body: unknown) =>
+	new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+
+const sessionOf = (email: string | null) =>
+	email ? { user: { id: 'owner', email, name: 'Owner' }, session: { id: 'auth-session' } } : null;
+
+async function launch(signedInAs: string | null, serverSays: string | null = signedInAs) {
 	const items = new Map<string, string>();
 	if (signedInAs) items.set('fitally.session.email', signedInAs);
 	const paths: string[] = [];
@@ -30,17 +36,24 @@ async function launch(signedInAs: string | null) {
 	vi.stubGlobal('window', window);
 	vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
 	vi.stubGlobal('fetch', (url: string | URL | Request) => {
-		paths.push(new URL(url instanceof Request ? url.url : url, ORIGIN).pathname);
+		const path = new URL(url instanceof Request ? url.url : url, ORIGIN).pathname;
+		paths.push(path);
+		if (path === '/api/auth/get-session') return Promise.resolve(json(sessionOf(serverSays)));
 		return Promise.resolve(new Response(null, { status: 401 }));
 	});
 	vi.resetModules();
-	const { deviceStore } = await import('./device-store.js');
-	opened = await deviceStore();
-	return { store: opened, window, syncs: () => paths.filter((path) => path === '/api/sync') };
+	const { deviceStore, refreshAuthSessionAndSync } = await import('./device-store.js');
+	return {
+		open: async () => (opened = await deviceStore()),
+		window,
+		refreshAuthSessionAndSync,
+		syncs: () => paths.filter((path) => path === '/api/sync')
+	};
 }
 
 it('signed out, the app sends no sync, even when the connection returns', async () => {
-	const { store, window, syncs } = await launch(null);
+	const { open, window, syncs } = await launch(null);
+	const store = await open();
 
 	window.dispatchEvent(new Event('online'));
 	await store.sync();
@@ -50,9 +63,30 @@ it('signed out, the app sends no sync, even when the connection returns', async 
 });
 
 it('signed in, the app sends a sync', async () => {
-	const { store, syncs } = await launch('owner@example.com');
+	const { open, syncs } = await launch('owner@example.com');
+	const store = await open();
 
 	await store.sync();
+
+	expect(syncs().length).toBeGreaterThan(0);
+});
+
+it('on launch, when the server says signed out, the app sends no sync', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch(null, null);
+
+	await refreshAuthSessionAndSync();
+	const store = await open();
+	await store.sync();
+
+	expect(syncs()).toEqual([]);
+	expect(get(store.syncState)).toBe('sign-in');
+});
+
+it('on launch, when the server says signed in, the app sends a sync', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch(null, 'owner@example.com');
+
+	await refreshAuthSessionAndSync();
+	await open();
 
 	expect(syncs().length).toBeGreaterThan(0);
 });

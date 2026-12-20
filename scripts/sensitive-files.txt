@@ -28,6 +28,7 @@ scripts/check-comments.ts
 comments-baseline.json
 scripts/lint-design.ts
 scripts/design-md-hook.sh
+scripts/prune-worktrees.sh
 scripts/deploy-staging.sh
 scripts/reset-staging-db.sh
 scripts/lib/*

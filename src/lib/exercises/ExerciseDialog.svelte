@@ -238,7 +238,7 @@
 {#if openSheetName() === 'exercise-muscles' && picking}
 	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
 		<div class="label">
-			{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
+			{picking === 'primary' ? 'Primary muscle' : 'Secondary muscle(s)'}
 		</div>
 		<div
 			class="list"

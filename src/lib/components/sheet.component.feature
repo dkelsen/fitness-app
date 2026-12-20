@@ -4,7 +4,7 @@ Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet 
   Scenario: A short, slow drag on a sheet lets it spring back
     Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
     And the Owner opened the "Primary muscle" sheet and it has settled
-    When the Owner drags "Primary muscle · pick one" down by 30 pixels and holds it for 150 ms
+    When the Owner drags "Primary muscle" down by 30 pixels and holds it for 150 ms
     Then the "Primary muscle" sheet springs back and stays open
 
   @nominal @motion @component

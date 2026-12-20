@@ -91,10 +91,10 @@ jobs:
   e2e:
     name: End-to-end tests
     needs: changes
-    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       browser: firefox
+      run: ${{ needs.changes.outputs.code == 'true' }}
 
   mutation:
     name: Mutation testing (changed files)

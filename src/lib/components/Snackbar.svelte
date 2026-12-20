@@ -77,7 +77,7 @@
 	}
 </script>
 
-<div class="host" class:animate style:bottom="calc({floor} + 8px)">
+<div class="host" class:animate aria-live="polite" style:bottom="calc({floor} + 8px)">
 	{#if message}
 		{#key message.id}
 			<div

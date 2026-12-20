@@ -1,4 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -94,7 +95,10 @@ describe('e2e database', () => {
 	});
 
 	it('stops with a clear message when Docker is not installed', async () => {
-		const error = await failure(e2eDb(app(logApp), { PATH: '/usr/bin:/bin' }));
+		const noDocker = join(box.dir, 'no-docker');
+		await mkdir(noDocker);
+
+		const error = await failure(e2eDb(app(logApp), { PATH: noDocker }));
 
 		expect(error.code).toBe(1);
 		expect(error.stderr).toContain('E2E needs Docker. Start Docker and run again.');

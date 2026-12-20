@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
+import { placeOf, twoFrames } from '#lib/testing/measure.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
@@ -394,10 +395,6 @@ Then('the navigation bar shows Exercises as the current page', async (world: Wor
 const fab = (world: World) =>
 	world.screen.getByRole('button', { name: 'Add Exercise', exact: true });
 const tooltip = (world: World, text: string) => world.screen.getByText(text, { exact: true });
-const box = (element: Element) => {
-	const { x, y, width, height } = element.getBoundingClientRect();
-	return { x, y, width, height };
-};
 
 Given(
 	'the Owner is on the All Exercises list page, pointing at the {string} button',
@@ -440,14 +437,14 @@ When('the Owner tabs to the {string} button', async (world: World, label: string
 
 When('the Owner scrolls the page down {int} px', async (world: World, px: number) => {
 	await expect.element(fab(world)).toBeVisible();
-	world.fabBox = box(fab(world).element());
+	world.fabBox = placeOf(fab(world).element());
 	const scroller = document.getElementById('page-scroll')!;
 	await vi.waitFor(() =>
 		expect(scroller.scrollHeight - scroller.clientHeight).toBeGreaterThanOrEqual(px)
 	);
 	scroller.scrollBy(0, px);
 	expect(scroller.scrollTop).toBe(px);
-	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	await twoFrames();
 });
 
 When('the Owner taps the {string} button', async (world: World, label: string) => {
@@ -481,7 +478,7 @@ Then('the tooltip is gone', async (world: World) => {
 });
 
 Then('the {string} button has not moved', (world: World, label: string) => {
-	expect(box(world.screen.getByRole('button', { name: label, exact: true }).element())).toEqual(
+	expect(placeOf(world.screen.getByRole('button', { name: label, exact: true }).element())).toEqual(
 		world.fabBox
 	);
 });
@@ -501,8 +498,6 @@ Then('the {string} button shows', async (world: World, label: string) => {
 });
 
 const snackbar = (world: World) => world.screen.getByRole('status').filter({ hasText: 'deleted' });
-const settleFrames = () =>
-	new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 async function deleteWithItemAction(world: World) {
 	const library = await deviceExercises();
@@ -515,7 +510,7 @@ async function openAllWith(world: World, name: string) {
 	world.deleting = await addToDevice(aliasOf(world, name), 'quads');
 	await openPage(world, AllPage);
 	await expect.element(fab(world)).toBeVisible();
-	world.fabBox = box(fab(world).element());
+	world.fabBox = placeOf(fab(world).element());
 }
 
 Given(
@@ -623,7 +618,7 @@ Then('the Added by you list shows {string}', async (world: World, name: string) 
 });
 
 Then('the app stayed on the page', async (world: World) => {
-	await settleFrames();
+	await twoFrames();
 	expect(navigations).toEqual([]);
 	expect(router.url.href).toBe(world.startUrl);
 });

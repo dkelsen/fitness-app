@@ -1,22 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addFromSearch, searchFor } from './search.js';
+import { addExercise } from './exercises.js';
 
 const snackbar = (page: Page) => page.getByRole('status');
 const link = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
 const row = (page: Page, name: string) => page.locator('.exrow', { has: link(page, name) });
 
 async function addAndList(page: Page, name: string) {
-	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
-	await page.goto('/exercises');
-	await searchFor(page, name);
-	await addFromSearch(page, name).click();
-	await dialog.getByRole('button', { name: /^Primary muscle/ }).click();
-	await page
-		.getByRole('dialog', { name: 'Primary muscle' })
-		.getByRole('radio', { name: 'Quads', exact: true })
-		.click();
-	await dialog.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await addExercise(page, name, 'Quads');
 	await page.goto('/exercises/added');
 	await expect(link(page, name)).toBeVisible();
 	await expect(row(page, name).getByRole('button', { name: /^More actions/ })).toBeVisible();

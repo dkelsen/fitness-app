@@ -4,6 +4,7 @@ import { expect, vi, type Mock } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import SwipeRow from './SwipeRow.svelte';
+import { nextFrame } from '#lib/testing/measure.js';
 
 interface World {
 	row: RenderResult<typeof SwipeRow>;
@@ -35,8 +36,6 @@ async function renderRow(world: World, name: string, action: string) {
 	});
 	link(world).element().addEventListener('click', world.followed);
 }
-
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function pointer(target: Element, type: string, x: number, y: number) {
 	target.dispatchEvent(
@@ -72,12 +71,12 @@ async function drag(
 			pointer(front(world), 'pointermove', x + px, y + py);
 		}
 		at = [dx, dy];
-		await frame();
+		await nextFrame();
 		await during?.(leg);
 	}
 	pointer(front(world), 'pointerup', x + at[0], y + at[1]);
 	front(world).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-	await frame();
+	await nextFrame();
 }
 
 Given(
@@ -153,7 +152,7 @@ Then('the action ran once', async (world: World) => {
 });
 
 Then('the action has not run', async (world: World) => {
-	await frame();
+	await nextFrame();
 	expect(world.run).not.toHaveBeenCalled();
 });
 

@@ -5,3 +5,16 @@ export const middleOf = (box: DOMRect): number => box.y + box.height / 2;
 export const heightOf = (element: Element): number => boxOf(element).height;
 
 export const colorOf = (element: Element): string => getComputedStyle(element).color;
+
+export const placeOf = (element: Element) => {
+	const { x, y, width, height } = boxOf(element);
+	return { x, y, width, height };
+};
+
+export const nextFrame = (): Promise<number> =>
+	new Promise((resolve) => requestAnimationFrame(resolve));
+
+export const twoFrames = async (): Promise<void> => {
+	await nextFrame();
+	await nextFrame();
+};

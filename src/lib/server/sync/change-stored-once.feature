@@ -1,4 +1,3 @@
-@shared-server
 Feature: The server keeps each change once, however often a Device sends it
 
   @nominal @sync

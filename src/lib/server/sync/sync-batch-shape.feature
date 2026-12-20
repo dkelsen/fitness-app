@@ -1,4 +1,3 @@
-@shared-server
 Feature: The server stores a batch only when every change in it is well formed
 
   @violation @sync

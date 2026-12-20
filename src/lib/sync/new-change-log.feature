@@ -1,4 +1,3 @@
-@own-server
 Feature: A Device that finds a new change log on the server starts again only when a fresh start is allowed
 
   @nominal @sync

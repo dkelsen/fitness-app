@@ -1,4 +1,3 @@
-@shared-exercise-server
 Feature: A deleted Exercise that something still uses shows as Archived
 
   @nominal @domain

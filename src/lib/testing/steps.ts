@@ -1,7 +1,11 @@
 import { Before, BeforeAll, type QuickPickleWorld } from 'quickpickle';
+import { existsSync } from 'node:fs';
 import { vi } from 'vitest';
-import { newServer, type DeviceWorld } from './device-world.js';
+import { authServer } from '../server/auth/auth.steps.js';
+import { newServer, sharedServer, type DeviceWorld } from './device-world.js';
+import { sharedSyncWorld } from './exercise-world.js';
 import { featureFile } from './feature-file.js';
+import { FEATURE_SETUPS, type ServerSetup } from './feature-setups.js';
 import { migratedDataDir } from './fresh-db.js';
 
 import.meta.glob(['/src/**/*.steps.ts', '!/src/**/*.component.steps.ts'], { eager: true });
@@ -10,40 +14,51 @@ Before('@component', () => {
 	throw new Error('Put @component Scenarios in <rule>.component.feature.');
 });
 
-const SHARED_SERVER_TAGS = ['@shared-server', '@shared-exercise-server', '@shared-auth-server'];
-const SERVER_PER_SCENARIO_TAGS = ['@server-per-scenario', '@own-server'];
-const SERVER_TAGS = [...SHARED_SERVER_TAGS, ...SERVER_PER_SCENARIO_TAGS];
+const START: Record<ServerSetup, () => Promise<unknown>> = {
+	'shared server': sharedServer,
+	'shared Exercise server': sharedSyncWorld,
+	'shared sign-in server': authServer,
+	'server per scenario': migratedDataDir,
+	'server made in the steps': migratedDataDir
+};
 
-const feature = featureFile();
-const has = (tags: string[]) => feature.tags.some((tag) => tags.includes(tag));
-
-if (feature.syncs && feature.tags.filter((tag) => SERVER_TAGS.includes(tag)).length !== 1) {
+const stale = Object.keys(FEATURE_SETUPS).filter((path) => !existsSync(path));
+if (stale.length) {
 	throw new Error(
-		`Give a Feature File with @sync Scenarios one of these tags on its Feature line: ${SERVER_TAGS.join(', ')}.`
+		`Remove from src/lib/testing/feature-setups.ts the files that do not exist: ${stale.join(', ')}.`
 	);
 }
 
-if (has(SERVER_TAGS)) vi.setConfig({ hookTimeout: 60_000 });
+const feature = featureFile();
+const setup = FEATURE_SETUPS[feature.path];
 
-if (has(SERVER_PER_SCENARIO_TAGS)) {
-	vi.setConfig({ testTimeout: 15_000 });
-	BeforeAll(async () => {
-		await migratedDataDir();
-	});
+if (feature.syncs && !setup) {
+	throw new Error(
+		`Add ${feature.path} to src/lib/testing/feature-setups.ts: it has @sync Scenarios.`
+	);
+}
+
+const stepTimeout = (ms: number) =>
 	Before((world: QuickPickleWorld) => {
-		world.info.config.stepTimeout = 10_000;
+		world.info.config.stepTimeout = ms;
 		return Promise.resolve();
+	});
+
+if (setup) {
+	vi.setConfig({ hookTimeout: 60_000, testTimeout: 15_000 });
+	stepTimeout(10_000);
+	BeforeAll(async () => {
+		await START[setup.server]();
 	});
 }
 
-Before('@server-per-scenario', async (world: DeviceWorld) => {
-	await newServer(world);
-});
-
-if (feature.tags.includes('@slow')) {
-	vi.setConfig({ testTimeout: 60_000 });
-	Before((world: QuickPickleWorld) => {
-		world.info.config.stepTimeout = 30_000;
-		return Promise.resolve();
+if (setup?.server === 'server per scenario') {
+	Before(async (world: DeviceWorld) => {
+		await newServer(world);
 	});
+}
+
+if (setup?.slow) {
+	vi.setConfig({ testTimeout: 60_000 });
+	stepTimeout(30_000);
 }

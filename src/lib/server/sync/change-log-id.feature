@@ -1,4 +1,3 @@
-@shared-server
 Feature: Every sync answer carries the server's change log ID, which stays the same
 
   @nominal @sync

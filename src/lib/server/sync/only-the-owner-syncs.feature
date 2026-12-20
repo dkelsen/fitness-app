@@ -1,4 +1,3 @@
-@shared-server
 Feature: Only the Owner's Devices with a valid Auth Session can sync
 
   @violation @sync

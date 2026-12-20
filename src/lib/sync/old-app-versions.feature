@@ -1,4 +1,3 @@
-@shared-server
 Feature: A Device on an older app keeps what it can't show, and shows it after an update
 
   @nominal @sync

@@ -1,4 +1,3 @@
-@shared-server
 Feature: The server hands out the changes in the order it stored them
 
   @nominal @sync

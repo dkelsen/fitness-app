@@ -1,4 +1,3 @@
-@shared-server
 Feature: When one Device adds to a list and another reorders it, both changes are kept
 
   @nominal @sync

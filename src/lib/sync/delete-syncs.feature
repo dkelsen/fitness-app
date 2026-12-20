@@ -1,4 +1,3 @@
-@shared-server
 Feature: A delete on one Device deletes the record on every Device
 
   @nominal @sync

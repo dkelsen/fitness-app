@@ -1,4 +1,3 @@
-@shared-server
 Feature: Sync waits for the Owner to sign in, and keeps the changes until then
 
   @violation @domain

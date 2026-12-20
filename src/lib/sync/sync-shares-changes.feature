@@ -1,4 +1,3 @@
-@shared-server
 Feature: A change on one Device shows on every Device after they sync
 
   @nominal @sync

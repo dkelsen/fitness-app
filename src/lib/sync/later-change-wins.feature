@@ -1,4 +1,3 @@
-@shared-server
 Feature: When two Devices change the same field, the later change wins on both
 
   @nominal @sync

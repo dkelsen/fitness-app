@@ -1,4 +1,3 @@
-@own-server @slow
 Feature: A new Device catches up on the log in pages of 1000 changes
 
   Background:

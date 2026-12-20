@@ -51,6 +51,7 @@
 	<SwipeRow
 		class="exrow"
 		label={action.label}
+		name={exercise.name}
 		icon={ACTION_ICONS[action.kind]}
 		danger={action.danger}
 		run={action.run}

@@ -56,7 +56,7 @@ test('a short swipe opens the row on its Delete; a tap on the row closes it and 
 
 	await drag(page, row(page, name), -70);
 
-	const action = row(page, name).getByRole('button', { name: 'Delete', exact: true });
+	const action = row(page, name).getByRole('button', { name: `Delete ${name}`, exact: true });
 	await expect(action).toBeVisible();
 	await expect(front(page, name)).toHaveCSS('transform', /matrix/);
 	await link(page, name).click();

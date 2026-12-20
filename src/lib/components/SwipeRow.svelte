@@ -9,6 +9,7 @@
 
 	let {
 		label,
+		name,
 		icon,
 		danger = false,
 		run,
@@ -16,6 +17,7 @@
 		children
 	}: {
 		label: string;
+		name: string;
 		icon: string;
 		danger?: boolean;
 		run: () => Promise<boolean>;
@@ -62,6 +64,7 @@
 
 	function down(event: PointerEvent) {
 		if (event.button !== 0) return;
+		swallowClick = false;
 		start = { x: event.clientX, y: event.clientY, from: offset, pointer: event.pointerId };
 		way = undefined;
 	}
@@ -106,10 +109,17 @@
 </script>
 
 <div class="swipe {className}" bind:this={row}>
-	<div class="behind" class:danger class:armed style:width="{Math.max(offset, OPEN)}px">
+	<div
+		class="behind"
+		class:danger
+		class:armed
+		class:idle={offset === 0 && !dragging}
+		style:width="{Math.max(offset, OPEN)}px"
+	>
 		<button
 			tabindex={open ? 0 : -1}
 			aria-hidden={!open}
+			aria-label="{label} {name}"
 			onclick={() => void act()}
 			style:width="{OPEN}px"
 		>
@@ -156,8 +166,14 @@
 		background: color-mix(in srgb, var(--tone) 30%, var(--bg));
 		color: var(--ink);
 		transition:
-			background-color 0.15s,
-			color 0.15s;
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
+			color var(--motion-effects-fast-duration) var(--motion-effects-fast),
+			visibility 0s;
+	}
+	.behind.idle {
+		visibility: hidden;
+		transition-property: background-color, color, visibility;
+		transition-delay: 0s, 0s, var(--motion-spatial-fast);
 	}
 	.behind.danger {
 		--tone: var(--danger);
@@ -184,7 +200,7 @@
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-		transition: transform 0.15s;
+		transition: transform var(--motion-spatial-fast) var(--motion-spatial);
 	}
 	.armed svg {
 		transform: scale(1.25);
@@ -193,9 +209,22 @@
 		position: relative;
 		background: var(--bg);
 		touch-action: pan-y;
-		transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+		transition: transform var(--motion-spatial-fast) var(--motion-spatial);
 	}
 	.front.dragging {
 		transition: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.front,
+		.behind svg {
+			transition: none;
+		}
+		.behind {
+			transition-duration: var(--motion-reduced-duration), var(--motion-reduced-duration), 0s;
+			transition-timing-function: linear;
+		}
+		.behind.idle {
+			transition-delay: 0s;
+		}
 	}
 </style>

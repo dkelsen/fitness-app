@@ -136,3 +136,19 @@ it('when the browser keeps the data, the app says so on each launch and asks onc
 
 	expect(browser.asked).toEqual([true]);
 });
+
+it('after resetDeviceStore the app opens a new device store and asks the browser again', async () => {
+	const browser = browserThatKeepsData(false);
+	await launch(null);
+	const { deviceStore, keepDeviceData, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceStore();
+	await keepDeviceData();
+	localStorage.removeItem('fitally.storage.asked');
+
+	await resetDeviceStore();
+
+	expect(await deviceStore()).not.toBe(first);
+	await keepDeviceData();
+	expect(browser.asked).toEqual([false, false]);
+	opened = await deviceStore();
+});

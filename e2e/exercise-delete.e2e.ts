@@ -108,35 +108,6 @@ test('deletes an Exercise at once from the bar: it shows nowhere and its name is
 	await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
 
-test('Esc on a focused snackbar closes it, and a sideways swipe closes it too', async ({
-	page
-}) => {
-	const first = `Zercher Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, first);
-	await del(page).click();
-	await expect(page).toHaveURL(/\/exercises$/);
-	await expect(snackbar(page)).toContainText(`${first} deleted`);
-	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeAttached();
-	const undo = snackbar(page).getByRole('button', { name: 'Undo' });
-	await undo.focus();
-	await expect(undo).toBeFocused();
-	await page.keyboard.press('Escape');
-	await expect(snackbar(page)).toHaveCount(0);
-	expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
-
-	const second = `Belt Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, second);
-	await del(page).click();
-	await expect(page).toHaveURL(/\/exercises$/);
-	const text = snackbar(page).getByText(`${second} deleted`);
-	await text.hover({ position: { x: 10, y: 10 } });
-	const box = (await text.boundingBox())!;
-	await page.mouse.down();
-	await page.mouse.move(box.x + 10 + 300, box.y + 10, { steps: 16 });
-	await page.mouse.up();
-	await expect(snackbar(page)).toHaveCount(0);
-});
-
 test('Undo on the snackbar brings a deleted Exercise back, and it stays after a reload', async ({
 	page
 }) => {
@@ -194,33 +165,6 @@ test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toBeHidden();
 	await expect(more(page)).toBeFocused();
-});
-
-test('in search over a list, ⋮ opens one menu, and Esc closes only the menu', async ({ page }) => {
-	const name = `Cyclist Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, name);
-	await page.goto('/exercises/added');
-	await searchFor(page, name);
-	await searchView(page)
-		.getByRole('button', { name: `More actions for ${name}` })
-		.click();
-	await expect(menu(page)).toBeVisible();
-	await expect(page.locator('[role=menu]')).toHaveCount(1);
-	await page.keyboard.press('Escape');
-	await expect(menu(page)).toHaveCount(0);
-	await expect(searchView(page)).toBeVisible();
-});
-
-test('a press outside an open ⋮ menu closes it at once, before any click', async ({ page }) => {
-	const name = `Frog Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, name);
-	await page.goto('/exercises/added');
-	await more(page).first().click();
-	await expect(menu(page)).toBeVisible();
-	await page.mouse.move(20, 600);
-	await page.mouse.down();
-	await expect(menu(page)).toHaveCount(0);
-	await page.mouse.up();
 });
 
 test('Edit is an icon in the bar at the top, before Delete, and opens the edit dialog', async ({

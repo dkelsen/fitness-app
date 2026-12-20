@@ -43,6 +43,21 @@
 		wasOpen = open;
 	});
 
+	function closeOnPress() {
+		const swallow = (event: Event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			stop();
+		};
+		const stop = () => {
+			removeEventListener('click', swallow, true);
+			removeEventListener('pointerdown', stop, true);
+		};
+		addEventListener('click', swallow, true);
+		addEventListener('pointerdown', stop, true);
+		void closeSheet();
+	}
+
 	function toggle() {
 		if (open) void closeSheet();
 		else void openSheet(sheet);
@@ -75,7 +90,7 @@
 </script>
 
 <button
-	class="more"
+	class="more state-layer"
 	id="{id}-more"
 	aria-label={label}
 	aria-haspopup="menu"
@@ -87,11 +102,7 @@
 </button>
 
 {#if open}
-	<button
-		class="outside"
-		aria-label="Close menu"
-		tabindex="-1"
-		onpointerdown={() => void closeSheet()}
+	<button class="outside" aria-label="Close menu" tabindex="-1" onpointerdown={closeOnPress}
 	></button>
 	<div
 		class="menu"
@@ -126,11 +137,6 @@
 		border-radius: 24px;
 		font-size: 22px;
 		color: var(--ink);
-		transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
-	}
-	.more:active,
-	.more[aria-expanded='true'] {
-		background: var(--state-pressed);
 	}
 	.outside {
 		position: fixed;

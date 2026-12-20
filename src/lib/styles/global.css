@@ -68,6 +68,14 @@ a {
 	margin: 0 0 28px;
 }
 
+.state-layer {
+	transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+}
+.state-layer:active,
+.state-layer[aria-expanded='true'] {
+	background: var(--state-pressed);
+}
+
 .visually-hidden {
 	position: absolute;
 	width: 1px;

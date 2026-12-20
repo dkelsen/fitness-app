@@ -109,12 +109,41 @@ test('the row ⋮ menu has the same one action: Delete, at once with Undo', asyn
 	await expect(snackbar(page)).toContainText(`${name} deleted`);
 	await expect(link(page, name)).toHaveCount(0);
 	await expect(page).toHaveURL(/\/exercises\/added$/);
-	expect(
-		await page.evaluate(() => {
-			const at = document.activeElement;
-			return at?.tagName === 'MAIN' || !!at?.matches('.exrow a');
-		})
-	).toBe(true);
+});
+
+test('Delete by keyboard from ⋮ puts the focus on the next row as the row leaves', async ({
+	page
+}) => {
+	const base = unique('Keys Squat');
+	const [first, second] = [`${base} 1`, `${base} 2`];
+	await addAndList(page, first);
+	await addAndList(page, second);
+	await row(page, first)
+		.getByRole('button', { name: `More actions for ${first}` })
+		.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+	const focusOnceGone = page.evaluate(
+		(name) =>
+			new Promise<string>((resolve) => {
+				const check = () => {
+					const there = [...document.querySelectorAll('a')].some((a) =>
+						a.textContent?.trim().startsWith(name)
+					);
+					if (there) requestAnimationFrame(check);
+					else
+						requestAnimationFrame(() => {
+							const at = document.activeElement;
+							resolve(at?.tagName === 'A' ? (at.textContent ?? '') : `<${at?.tagName}>`);
+						});
+				};
+				check();
+			}),
+		first
+	);
+	await page.keyboard.press('Enter');
+	expect(await focusOnceGone).toContain(second);
+	await expect(link(page, second)).toBeFocused();
 });
 
 test('the ⋮ menu of a row at rest is not clipped by the row', async ({ page }) => {

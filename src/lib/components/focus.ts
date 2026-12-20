@@ -18,18 +18,20 @@ export function giveFocus(element: HTMLElement): void {
 	element.focus({ focusVisible: keyboard });
 }
 
-function gone(item: Element, root: Element): Promise<void> {
-	return new Promise((resolve) => {
-		const done = () => {
-			observer.disconnect();
-			clearTimeout(timer);
-			resolve();
-		};
-		const observer = new MutationObserver(() => !item.isConnected && done());
-		const timer = setTimeout(done, 1000);
-		observer.observe(root, { childList: true, subtree: true });
-		if (!item.isConnected) done();
+function whenGone(item: Element, root: Element, then: () => void): void {
+	const stop = () => {
+		observer.disconnect();
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+	};
+	const observer = new MutationObserver(() => {
+		if (item.isConnected) return;
+		stop();
+		then();
 	});
+	observer.observe(root, { childList: true, subtree: true });
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
 }
 
 export async function keepFocusNear(
@@ -45,14 +47,17 @@ export async function keepFocusNear(
 		.filter((href) => href !== undefined && href !== null);
 	const removed = await remove();
 	if (!removed) return removed;
-	await gone(item, region ?? document.body);
-	const now = document.activeElement;
-	if (now && now !== document.body && now.isConnected) return removed;
-	const link = near
-		.map((href) => region?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
-		.find((element) => element);
-	const target = link ?? region;
-	if (target) giveFocus(target);
+	const moveFocus = () => {
+		const now = document.activeElement;
+		if (now && now !== document.body && now.isConnected) return;
+		const link = near
+			.map((href) => region?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
+			.find((element) => element);
+		const target = link ?? region;
+		if (target) giveFocus(target);
+	};
+	if (item.isConnected) whenGone(item, region ?? document.body, moveFocus);
+	else moveFocus();
 	return removed;
 }
 

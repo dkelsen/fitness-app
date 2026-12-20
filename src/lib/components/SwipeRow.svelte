@@ -217,6 +217,9 @@
 	.front.dragging {
 		transition: none;
 	}
+	.front.dragging :global(.state-layer) {
+		background: none;
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.front,
 		.behind svg {

@@ -83,7 +83,7 @@
 			<div
 				class="snackbar"
 				class:settled={message.id === settled}
-				role="status"
+				role="presentation"
 				style:transform={offset ? `translateX(${offset}px)` : undefined}
 				style:opacity={offset ? 1 - Math.min(1, Math.abs(offset) / 300) : undefined}
 				onpointerdown={down}
@@ -94,19 +94,21 @@
 				bind:this={box}
 				{@attach dockSnackbar}
 			>
-				<span class="text">
-					<span class="subject">{parts.subject}</span>{#if parts.outcome}<span class="outcome">
-							{parts.outcome}
-						</span>{/if}
-				</span>
-				{#if message.action}
-					<button class="action" onclick={act} onkeydown={escape}>
-						{message.action.label}
+				<div class="message" role="status">
+					<span class="text">
+						<span class="subject">{parts.subject}</span>{#if parts.outcome}<span class="outcome">
+								{parts.outcome}
+							</span>{/if}
+					</span>
+					{#if message.action}
+						<button class="action" onclick={act} onkeydown={escape}>
+							{message.action.label}
+						</button>
+					{/if}
+					<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
+						✕
 					</button>
-				{/if}
-				<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
-					✕
-				</button>
+				</div>
 			</div>
 		{/key}
 	{/if}
@@ -128,6 +130,13 @@
 	}
 	.snackbar {
 		pointer-events: auto;
+		touch-action: pan-y;
+		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	.snackbar.settled {
+		animation: none;
+	}
+	.message {
 		display: flex;
 		align-items: center;
 		gap: 8px;
@@ -137,11 +146,6 @@
 		border: 1px solid var(--line);
 		background: var(--raised);
 		color: var(--ink);
-		touch-action: pan-y;
-		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
-	}
-	.snackbar.settled {
-		animation: none;
 	}
 	.text {
 		flex: 1;

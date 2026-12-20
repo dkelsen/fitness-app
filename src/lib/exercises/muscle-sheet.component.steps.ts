@@ -40,12 +40,10 @@ async function closed(world: World, which: Which) {
 	await expect.element(sheet(world, which)).not.toBeInTheDocument();
 }
 
-let edits = 0;
-
 async function edit(world: World, name: string, primaryMuscle?: MuscleKey) {
 	world.screen = await render(ExerciseDialog, {
 		editing: {
-			id: `muscle-sheet-${++edits}`,
+			id: 'muscle-sheet',
 			name,
 			primaryMuscle,
 			secondaryMuscles: [],
@@ -195,7 +193,7 @@ Then(
 );
 
 Given('the Owner presses Tab {int} times', async (_world: World, times: number) => {
-	for (let i = 0; i < times; i++) await userEvent.keyboard('{Tab}');
+	await userEvent.keyboard('{Tab}'.repeat(times));
 });
 
 Given('the focus is still in the secondary Muscle sheet', (world: World) => {

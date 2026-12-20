@@ -22,8 +22,7 @@ const discard = (world: World) =>
 	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
 
 async function openExercisePage(world: World, name: string, primaryMuscle: string, from?: string) {
-	await new Promise((resolve) => setTimeout(resolve));
-	await resetRouter(from);
+	if (from) await resetRouter(from);
 	world.suffix = crypto.randomUUID().slice(0, 8);
 	const id = await addToDevice(aliasOf(world, name), primaryMuscle as MuscleKey);
 	if (from) await goto(`/exercises/${id}`);

@@ -4,6 +4,7 @@ import { commands } from 'vitest/browser';
 import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
+import { resetKeptDrafts } from '#lib/exercises/kept-draft.js';
 import { resetRouter } from './fake-router.svelte.js';
 
 vi.mock('$app/state', () => import('./fake-router.svelte.js'));
@@ -14,8 +15,6 @@ noReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';
 document.head.append(noReducedMotion);
 
 import.meta.glob('/src/**/*.component.steps.ts', { eager: true });
-
-Before(() => resetRouter());
 
 Before('@motion', async () => {
 	await commands.emulateMotion('no-preference');
@@ -43,6 +42,8 @@ Before(async () => {
 After(async () => {
 	cleanup();
 	await new Promise((resolve) => setTimeout(resolve));
+	resetKeptDrafts();
+	await resetRouter();
 });
 
 Before('not @component', () => {

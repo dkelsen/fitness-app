@@ -59,7 +59,7 @@
 		offset = width();
 		open = false;
 		if (!(await run())) close();
-		else setTimeout(close, motionMs('--motion-spatial-fast'));
+		else setTimeout(() => row?.isConnected && close(), motionMs('--motion-spatial-fast'));
 	}
 
 	function down(event: PointerEvent) {

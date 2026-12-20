@@ -8,27 +8,32 @@ interface World {
 	screen: RenderResult<typeof SwipeRow>;
 	taps: number;
 	name: string;
+	runs: number;
+	left: number;
 }
 
 Given('a swipeable row {string}', async (world: World, name: string) => {
 	world.taps = 0;
 	world.name = name;
+	world.runs = 0;
 	world.screen = await render(SwipeRow, {
 		label: 'Delete',
 		name,
 		icon: 'M6 6l12 12',
 		danger: true,
-		run: () => Promise.resolve(true),
+		run: () => {
+			world.runs++;
+			return Promise.resolve(true);
+		},
 		children: createRawSnippet(() => ({
 			render: () => `<button style="display:block;width:100%;height:56px">${name}</button>`
 		}))
 	});
-	world.screen
-		.getByRole('button', { name, exact: true })
-		.element()
-		.addEventListener('click', () => {
-			world.taps++;
-		});
+	const row = world.screen.getByRole('button', { name, exact: true }).element();
+	world.left = row.getBoundingClientRect().left;
+	row.addEventListener('click', () => {
+		world.taps++;
+	});
 });
 
 When(
@@ -67,4 +72,15 @@ Then("the row's tap ran once", (world: World) => {
 
 Then('the row shows the button {string}', async (world: World, name: string) => {
 	await expect.element(world.screen.getByRole('button', { name, exact: true })).toBeVisible();
+});
+
+Then("the row's action ran", (world: World) => {
+	expect(world.runs).toBe(1);
+});
+
+Then('the row comes back to its place', async (world: World) => {
+	const row = world.screen.getByRole('button', { name: world.name, exact: true }).element();
+	await expect
+		.poll(() => row.getBoundingClientRect().left, { timeout: 2000 })
+		.toBeCloseTo(world.left, 0);
 });

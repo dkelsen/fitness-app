@@ -4,7 +4,8 @@ import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
-import { addToDevice, idOnDevice } from '../testing/exercise-screens.js';
+import { itemAction } from './item-action.js';
+import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
 import InAppShell from '../testing/InAppShell.svelte';
@@ -14,14 +15,15 @@ import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
 
-interface World {
+interface World extends AliasWorld {
 	search: RenderResult<typeof InAppShell>;
 	screen: RenderResult<typeof InAppShell>;
 	bar: DOMRect;
 	firstGroup: DOMRect;
 	fabBox: { x: number; y: number; width: number; height: number };
 	tipBeforeTime: number;
-	aliases: Record<string, string>;
+	deleting: string;
+	startUrl: string;
 }
 
 const HINT = 'Search Exercises';
@@ -30,6 +32,7 @@ const searchView = (world: World) => world.search.getByRole('dialog', { name: HI
 const searchField = (world: World) => searchView(world).getByRole('searchbox', { name: HINT });
 
 async function openPage(world: World, screen: Component) {
+	world.startUrl = router.url.href;
 	world.search = await render(InAppShell, { screen });
 	world.screen = world.search;
 	await expect.element(searchBar(world)).toBeVisible();
@@ -40,7 +43,8 @@ async function searchFor(world: World, text: string) {
 	await searchField(world).fill(text);
 }
 
-const shownName = (world: World, name: string) => world.aliases?.[name] ?? name;
+const moreButton = (world: World, name: string) =>
+	world.screen.getByRole('button', { name: `More actions for ${aliasOf(world, name)}` });
 
 Given('the Owner is on the Exercises list page', async (world: World) => {
 	await openPage(world, ExercisesPage);
@@ -63,16 +67,26 @@ Given('the Owner is on the Archived list page', async (world: World) => {
 	await openPage(world, ArchivedPage);
 });
 
+async function openAddedWith(world: World, name: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.aliased = [name];
+	await addToDevice(aliasOf(world, name), 'biceps');
+	await openPage(world, AddedPage);
+}
+
 Given(
 	'the Owner added {string} and is on the Added by you page',
 	async (world: World, name: string) => {
-		const alias = `${name} ${crypto.randomUUID().slice(0, 8)}`;
-		world.aliases = { [name]: alias };
-		const added = await (
-			await deviceExercises()
-		).add({ name: alias, primaryMuscle: 'biceps', secondaryMuscles: [], timed: false });
-		if (!added.ok) throw new Error(added.problem);
-		await openPage(world, AddedPage);
+		await openAddedWith(world, name);
+	}
+);
+
+Given(
+	'the Owner added {string} and is on the Added by you page, with its ⋮ menu open',
+	async (world: World, name: string) => {
+		await openAddedWith(world, name);
+		await moreButton(world, name).click();
+		await expect.element(world.screen.getByRole('menu')).toBeVisible();
 	}
 );
 
@@ -145,7 +159,7 @@ Then('{string} shows {string}', async (world: World, part: string, name: string)
 		.element(
 			world.search
 				.getByRole('region', { name: part, exact: true })
-				.getByRole('link', { name: new RegExp(`^${shownName(world, name)}`) })
+				.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
 		)
 		.toBeVisible();
 });
@@ -458,4 +472,144 @@ Then('the {string} button shows', async (world: World, label: string) => {
 	await expect
 		.element(world.screen.getByRole('button', { name: label, exact: true }))
 		.toBeVisible();
+});
+
+const snackbar = (world: World) => world.screen.getByRole('status').filter({ hasText: 'deleted' });
+const settleFrames = () =>
+	new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+async function deleteWithItemAction(world: World) {
+	const library = await deviceExercises();
+	const exercise = (await library.find(world.deleting))!;
+	expect(await itemAction(library, exercise).run()).toBe(true);
+}
+
+async function openAllWith(world: World, name: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.deleting = await addToDevice(aliasOf(world, name), 'quads');
+	await openPage(world, AllPage);
+	await expect.element(fab(world)).toBeVisible();
+	world.fabBox = box(fab(world).element());
+}
+
+Given(
+	'the Owner is on the All Exercises list page with {string}',
+	async (world: World, name: string) => {
+		await openAllWith(world, name);
+	}
+);
+
+Given(
+	'the Owner is on the All Exercises list page and deleted {string} with its item action',
+	async (world: World, name: string) => {
+		await openAllWith(world, name);
+		await deleteWithItemAction(world);
+	}
+);
+
+When(
+	'the Owner deletes {string} with its item action and {float} s pass',
+	async (world: World, _name: string, seconds: number) => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			await deleteWithItemAction(world);
+			vi.advanceTimersByTime(seconds * 1000);
+			flushSync();
+		} finally {
+			vi.useRealTimers();
+		}
+	}
+);
+
+When(
+	'the Owner picks {string} in the ⋮ menu of {string}',
+	async (world: World, item: string, name: string) => {
+		await moreButton(world, name).click();
+		await world.screen.getByRole('menu').getByRole('menuitem', { name: item }).click();
+	}
+);
+
+When('the Owner presses Escape in the menu', async () => {
+	await userEvent.keyboard('{Escape}');
+});
+
+When('the Owner taps Undo in the snackbar', async (world: World) => {
+	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
+});
+
+Then('the snackbar says {string} deleted', async (world: World, name: string) => {
+	await expect.element(snackbar(world)).toBeVisible();
+	expect(snackbar(world).element().querySelector('span')?.textContent).toBe(
+		`${aliasOf(world, name)} deleted`
+	);
+});
+
+Then('the snackbar still offers Undo', async (world: World) => {
+	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
+Then(
+	'the snackbar sits above the {string} button and the navigation bar',
+	async (world: World, label: string) => {
+		await expect.element(snackbar(world)).toBeVisible();
+		const message = snackbar(world).element().getBoundingClientRect();
+		const button = world.screen
+			.getByRole('button', { name: label, exact: true })
+			.element()
+			.getBoundingClientRect();
+		const nav = world.screen
+			.getByRole('navigation', { name: 'Main' })
+			.element()
+			.getBoundingClientRect();
+		expect(message.bottom).toBeLessThanOrEqual(button.top);
+		expect(message.bottom).toBeLessThanOrEqual(nav.top);
+	}
+);
+
+Then('the {string} button is not animating', (world: World, label: string) => {
+	expect(
+		world.screen.getByRole('button', { name: label, exact: true }).element().getAnimations()
+	).toEqual([]);
+});
+
+Then('the snackbar is gone', async (world: World) => {
+	await expect.element(world.screen.getByRole('status')).not.toBeInTheDocument();
+});
+
+Then('{string} is on the Device again', async (world: World, name: string) => {
+	await vi.waitFor(async () => expect(await idOnDevice(aliasOf(world, name))).toBeDefined());
+});
+
+Then('{string} is gone from the Device', async (world: World, name: string) => {
+	await vi.waitFor(async () => expect(await idOnDevice(aliasOf(world, name))).toBeUndefined());
+});
+
+Then('the page no longer lists {string}', async (world: World, name: string) => {
+	await expect
+		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
+		.not.toBeInTheDocument();
+});
+
+Then('the page lists {string}', async (world: World, name: string) => {
+	await expect
+		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
+		.toBeVisible();
+});
+
+Then('the app stayed on the page', async (world: World) => {
+	await settleFrames();
+	expect(navigations).toEqual([]);
+	expect(router.url.href).toBe(world.startUrl);
+});
+
+Then('the menu is closed', async (world: World) => {
+	await expect.element(world.screen.getByRole('menu')).not.toBeInTheDocument();
+});
+
+Then('the ⋮ button of {string} has the focus', async (world: World, name: string) => {
+	await expect.element(moreButton(world, name)).toHaveFocus();
+});
+
+Then('the app went back to {string}', async (_world: World, path: string) => {
+	await expect.poll(() => router.url.pathname).toBe(path);
 });

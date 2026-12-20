@@ -46,18 +46,3 @@ test('a full swipe deletes the row at once; Undo brings it back', async ({ page 
 	await snackbar(page).getByRole('button', { name: 'Undo' }).click();
 	await expect(link(page, name)).toBeVisible();
 });
-
-test('the row ⋮ menu has the same one action: Delete, at once with Undo', async ({ page }) => {
-	const name = unique('Menu Squat');
-	await addAndList(page, name);
-
-	await row(page, name)
-		.getByRole('button', { name: `More actions for ${name}` })
-		.click();
-	await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText(['Delete']);
-	await page.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
-
-	await expect(snackbar(page)).toContainText(`${name} deleted`);
-	await expect(link(page, name)).toHaveCount(0);
-	await expect(page).toHaveURL(/\/exercises\/added$/);
-});

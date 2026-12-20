@@ -1,16 +1,10 @@
-<script lang="ts" module>
-	import type { ExerciseLibrary } from './exercises.js';
-	import { deviceExercises } from '#lib/device-store.js';
-
-	let shared: Promise<ExerciseLibrary> | undefined;
-</script>
-
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
-	import type { Exercise } from './exercises.js';
+	import { deviceExercises } from '#lib/device-store.js';
+	import type { Exercise, ExerciseLibrary } from './exercises.js';
 	import { ACTION_ICONS, itemAction } from './item-action.js';
 	import { muscleName } from './muscles.js';
 
@@ -22,8 +16,7 @@
 
 	let library = $state<ExerciseLibrary>();
 	onMount(async () => {
-		shared ??= deviceExercises();
-		library = await shared;
+		library = await deviceExercises();
 	});
 
 	const action = $derived(library && itemAction(library, exercise));

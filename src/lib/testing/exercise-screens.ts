@@ -3,10 +3,13 @@ import type { MuscleKey } from '#lib/exercises/muscles.js';
 
 export interface AliasWorld {
 	suffix?: string;
+	aliased?: string[];
 }
 
 export const aliasOf = (world: AliasWorld, name: string) =>
-	world.suffix ? `${name} ${world.suffix}` : name;
+	world.suffix && (!world.aliased || world.aliased.includes(name))
+		? `${name} ${world.suffix}`
+		: name;
 
 export async function addToDevice(
 	name: string,

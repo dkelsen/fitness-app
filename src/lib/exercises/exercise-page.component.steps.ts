@@ -4,7 +4,7 @@ import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import '../testing/component-timeouts.js';
-import { page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import InAppShell from '../testing/InAppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import type { MuscleKey } from './muscles.js';
@@ -22,9 +22,9 @@ const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /m
 const discard = (world: World) =>
 	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
 
-async function openExercisePage(world: World, name: string, primaryMuscle: string) {
+async function openExercisePage(world: World, name: string, primaryMuscle: string, from?: string) {
 	await new Promise((resolve) => setTimeout(resolve));
-	await resetRouter();
+	await resetRouter(from);
 	world.suffix = crypto.randomUUID().slice(0, 8);
 	const added = await (
 		await deviceExercises()
@@ -35,6 +35,7 @@ async function openExercisePage(world: World, name: string, primaryMuscle: strin
 		timed: false
 	});
 	if (!added.ok) throw new Error(added.problem);
+	if (from) await goto(`/exercises/${added.id}`);
 	router.params = { id: added.id };
 	world.screen = await render(InAppShell, { screen: ExercisePage });
 	await expect.element(title(world, name)).toBeVisible();
@@ -139,4 +140,46 @@ When('the Owner taps {string}', async (world: World, label: string) => {
 
 Then('the {string} sheet is closed', async (world: World, sheet: string) => {
 	await expect.element(world.screen.getByRole('dialog', { name: sheet })).not.toBeInTheDocument();
+});
+
+Given(
+	'the Owner came to the page of {string} from the Exercises page',
+	async (world: World, name: string) => {
+		await openExercisePage(world, name, 'quads', '/exercises');
+	}
+);
+
+When('the Owner taps Delete in the bar', async (world: World) => {
+	await main(world).getByRole('button', { name: 'Delete', exact: true }).click();
+});
+
+Then(
+	'the bar shows Edit before Delete, both at least {int} px wide, above the title',
+	async (world: World, width: number) => {
+		const edit = main(world).getByRole('button', { name: 'Edit', exact: true });
+		const del = main(world).getByRole('button', { name: 'Delete', exact: true });
+		await expect.element(edit).toBeVisible();
+		const editBox = edit.element().getBoundingClientRect();
+		const delBox = del.element().getBoundingClientRect();
+		expect(editBox.width).toBeGreaterThanOrEqual(width);
+		expect(delBox.width).toBeGreaterThanOrEqual(width);
+		expect(Math.abs(editBox.y - delBox.y)).toBeLessThan(2);
+		expect(editBox.x).toBeLessThan(delBox.x);
+		const heading = main(world)
+			.getByRole('heading', { level: 1 })
+			.element()
+			.getBoundingClientRect();
+		expect(editBox.y).toBeLessThan(heading.y);
+	}
+);
+
+Then('the bar has no {string} and no {string}', async (world: World, ...labels: string[]) => {
+	await expect
+		.element(main(world).getByRole('button', { name: 'Delete', exact: true }))
+		.toBeVisible();
+	for (const label of labels) {
+		expect(world.screen.getByRole('button', { name: new RegExp(`^${label}`) }).elements()).toEqual(
+			[]
+		);
+	}
 });

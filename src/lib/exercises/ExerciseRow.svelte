@@ -11,8 +11,14 @@
 	let {
 		exercise,
 		dim = false,
-		muscle = true
-	}: { exercise: Exercise; dim?: boolean; muscle?: boolean } = $props();
+		muscle = true,
+		onopen
+	}: {
+		exercise: Exercise;
+		dim?: boolean;
+		muscle?: boolean;
+		onopen?: (exercise: Exercise) => void;
+	} = $props();
 
 	let library = $state<ExerciseLibrary>();
 	onMount(async () => {
@@ -23,6 +29,13 @@
 
 	let height = $state(0);
 	const tall = $derived(height >= 88);
+
+	function open(event: MouseEvent) {
+		if (!onopen || event.defaultPrevented || event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		onopen(exercise);
+	}
 </script>
 
 {#snippet line()}
@@ -32,6 +45,7 @@
 		draggable="false"
 		href={resolve('/exercises/[id]', { id: exercise.id })}
 		bind:clientHeight={height}
+		onclick={open}
 	>
 		<span class="name">{exercise.name}</span>
 		{#if muscle && exercise.primaryMuscle}

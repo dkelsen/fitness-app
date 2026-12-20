@@ -3,7 +3,7 @@ import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-syn
 import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
-import { openStore, SyncError, type Store } from '#lib/sync/store.js';
+import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
 
 export type { SyncStatus };
@@ -17,23 +17,13 @@ function refreshAuthSessionOnce(): Promise<void> {
 	return authSessionRefreshed;
 }
 
-function syncAfterAuthSessionRefresh(store: Store): Store {
-	return {
-		...store,
-		async sync() {
-			await refreshAuthSessionOnce();
-			if (!authSession.signedIn) throw new SyncError(401);
-			await store.sync();
-		}
-	};
-}
-
 export function deviceStore(): Promise<SyncingStore> {
 	opened ??= (resetting ?? Promise.resolve())
 		.then(() => openStore({ recordTypes, schemaVersion, safetyRules }))
 		.then((store) =>
-			autoSync(syncAfterAuthSessionRefresh(store), {
+			autoSync(store, {
 				signedIn: () => authSession.signedIn,
+				ready: refreshAuthSessionOnce,
 				window,
 				document
 			})

@@ -1,8 +1,9 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { get } from 'svelte/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeTimers, type FakeTimers } from '../testing/fake-timers.js';
 import { fakePage, fakeServer } from '../testing/fake-sync-server.js';
+import { createSyncWorld, recording, type SyncWorld } from '../testing/sync-world.js';
 import { autoSync, type SyncingStore } from './auto-sync.js';
 import { openStore } from './store.js';
 import { newId } from './uuid.js';
@@ -106,5 +107,82 @@ describe('sync runs by itself', () => {
 
 		expect(server.requests).toHaveLength(2);
 		expect(get(device.syncState)).toBe('offline');
+	});
+});
+
+describe('sync waits until the app is ready', () => {
+	async function startWaiting(signedIn: () => boolean) {
+		const server = fakeServer();
+		const page = fakePage();
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [note],
+			fetch: (url, init) => server.fetch(url, init)
+		});
+		let setReady = () => {};
+		const ready = new Promise<void>((resolve) => (setReady = resolve));
+		device = autoSync(store, {
+			signedIn,
+			ready: () => ready,
+			timers: fakeTimers(),
+			window: page.window,
+			document: page.document
+		});
+		return { server, page, device, setReady };
+	}
+
+	it('sends no sync before it is ready, then sends it', async () => {
+		const { server, page, device, setReady } = await startWaiting(() => true);
+
+		page.goOnline();
+		const asked = device.sync();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(server.requests).toHaveLength(0);
+
+		setReady();
+		await asked;
+
+		expect(server.requests.length).toBeGreaterThan(0);
+		expect(get(device.syncState)).toBe('idle');
+	});
+
+	it('when signed out once ready, sends no sync and asks to sign in', async () => {
+		let signedIn = true;
+		const { server, device, setReady } = await startWaiting(() => signedIn);
+
+		const asked = device.sync();
+		signedIn = false;
+		setReady();
+		await asked;
+
+		expect(server.requests).toHaveLength(0);
+		expect(get(device.syncState)).toBe('sign-in');
+	});
+});
+
+describe('when getting ready fails', () => {
+	let world: SyncWorld;
+
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [note] });
+	});
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
+	it('sends no sync and shows the error', async () => {
+		const server = recording(world.ownerFetch);
+		const store = await world.device({ fetch: server.fetch });
+		device = autoSync(store, {
+			signedIn: () => true,
+			ready: () => Promise.reject(new Error('Auth Session refresh failed'))
+		});
+
+		await device.sync();
+
+		expect(server.exchanges).toHaveLength(0);
+		expect(get(device.syncState)).toBe('error');
 	});
 });

@@ -284,6 +284,8 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 9. A selected list item shows its selection through its control (and an optional selected container), never by recolouring its label. The radio or checkbox fills in `accent`; the label stays `ink`, so it never looks like an `accent` group subheader. (`selection-controls.md`, `src/lib/exercises/ExerciseDialog.svelte`)
 10. A swipe down closes a bottom sheet as Back does; a dialog under it stays, with its changes. A sheet taller than half the screen opens at half height, and a tap on the drag handle expands it. (`src/lib/components/Sheet.svelte`)
 11. On an item page, after a Delete the page goes back. An Archived item shows "Archived" under its name. The Undo of Delete or Archive is Restore; the Undo of Restore is Archive.
+12. A pressed control, or one whose menu is open, shows a state layer: its content colour (`currentColor`) at 10%, M3's pressed state-layer opacity. The token is `--state-pressed` (`src/lib/styles/tokens.css`); the `.state-layer` class in `src/lib/styles/global.css` applies it.
+13. **App rule:** the FAB comes after the page content (`main`) in focus order, because focus follows source order, top to bottom (`touch-targets-and-accessibility.md` rule 8). This replaces `fab-and-add.md` rule 11, which lets the FAB come early. The `scroll-padding-bottom` in `src/lib/components/AppShell.svelte` keeps a focused item from hiding under the FAB.
 
 ## Do's and Don'ts
 

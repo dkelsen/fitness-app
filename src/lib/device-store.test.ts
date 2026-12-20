@@ -10,6 +10,7 @@ let opened: SyncingStore | undefined;
 afterEach(() => {
 	opened?.close();
 	opened = undefined;
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	vi.unstubAllEnvs();
 });
@@ -151,6 +152,25 @@ it('after resetDeviceStore the app opens a new device store and asks the browser
 	await keepDeviceData();
 	expect(browser.asked).toEqual([false, false]);
 	opened = await deviceStore();
+});
+
+it('a device store asked for during a reset opens only after the old one has closed', async () => {
+	await launch(null);
+	const { deviceStore, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceStore();
+	const { DeviceDb } = await import('./sync/database.js');
+	const closing = vi.spyOn(first, 'close');
+	const opening = vi.spyOn(DeviceDb.prototype, 'deviceId');
+
+	const resetting = resetDeviceStore();
+	const second = deviceStore();
+	await resetting;
+	opened = await second;
+
+	expect(opened).not.toBe(first);
+	expect(closing).toHaveBeenCalledOnce();
+	expect(opening).toHaveBeenCalledOnce();
+	expect(closing.mock.invocationCallOrder[0]).toBeLessThan(opening.mock.invocationCallOrder[0]);
 });
 
 it('rows share one Exercise library per device store, and a new store gets a new library', async () => {

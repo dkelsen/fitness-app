@@ -11,11 +11,13 @@ vi.mock('$app/state', () => import('./fake-router.svelte.js'));
 vi.mock('$app/navigation', () => import('./fake-router.svelte.js'));
 vi.mock('#lib/navigation/browser-history.js', () => import('./fake-router.svelte.js'));
 
-const noReducedMotion = document.createElement('style');
-noReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';
-document.head.append(noReducedMotion);
+const instantReducedMotion = document.createElement('style');
+instantReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';
+document.head.append(instantReducedMotion);
 
 import.meta.glob('/src/**/*.component.steps.ts', { eager: true });
+
+Before('not @motion', () => commands.emulateMotion('reduce'));
 
 Before('@motion', async () => {
 	await commands.emulateMotion('no-preference');
@@ -24,27 +26,49 @@ Before('@motion', async () => {
 
 After('@motion', () => commands.emulateMotion('reduce'));
 
+const DELETE_TIMEOUT_MS = 2000;
+
 function deleteDeviceDatabase(): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const deleting = indexedDB.deleteDatabase('fitally');
-		deleting.onsuccess = () => resolve();
-		deleting.onerror = () =>
+		const timer = setTimeout(
+			() =>
+				reject(
+					new Error(
+						`Can't delete the fitally database in ${DELETE_TIMEOUT_MS} ms: a connection is still open`
+					)
+				),
+			DELETE_TIMEOUT_MS
+		);
+		deleting.onsuccess = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		deleting.onerror = () => {
+			clearTimeout(timer);
 			reject(new Error(`Can't delete the fitally database: ${deleting.error}`));
+		};
 		deleting.onblocked = () =>
-			reject(new Error("Can't delete the fitally database: a connection is still open"));
+			console.warn('The fitally database delete waits for an open connection to close.');
 	});
 }
 
+async function resetScenarioState() {
+	resetKeptDrafts();
+	await resetRouter();
+}
+
 Before(async () => {
+	await resetScenarioState();
 	await resetDeviceStore();
 	await deleteDeviceDatabase();
 });
 
 After(async () => {
 	cleanup();
+	await resetDeviceStore();
 	await new Promise((resolve) => setTimeout(resolve));
-	resetKeptDrafts();
-	await resetRouter();
+	await resetScenarioState();
 });
 
 Before('not @component', () => {

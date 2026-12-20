@@ -366,6 +366,14 @@ Then(
 	}
 );
 
+Then(
+	'"Already have it?" offers {string}',
+	async (world: World, name: string) => {
+		await expect.element(matchButton(world, name)).toBeVisible();
+	},
+	1
+);
+
 Then('"Already have it?" offered nothing for {string}', (world: World & { offered: string[] }) => {
 	expect(world.offered).toEqual([]);
 });

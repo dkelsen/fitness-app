@@ -9,11 +9,12 @@ import { readable, type Readable } from 'svelte/store';
 export type { SyncStatus };
 
 let opened: Promise<SyncingStore> | undefined;
+let resetting: Promise<void> | undefined;
 
 export function deviceStore(): Promise<SyncingStore> {
-	opened ??= openStore({ recordTypes, schemaVersion, safetyRules }).then((store) =>
-		autoSync(store, { signedIn: () => authSession.signedIn, window, document })
-	);
+	opened ??= (resetting ?? Promise.resolve())
+		.then(() => openStore({ recordTypes, schemaVersion, safetyRules }))
+		.then((store) => autoSync(store, { signedIn: () => authSession.signedIn, window, document }));
 	return opened;
 }
 
@@ -61,9 +62,15 @@ export function keepDeviceData(): Promise<boolean | undefined> {
 	return kept;
 }
 
-export async function resetDeviceStore(): Promise<void> {
+export function resetDeviceStore(): Promise<void> {
 	const closing = opened;
 	opened = undefined;
 	kept = undefined;
-	(await closing?.catch(() => undefined))?.close();
+	const reset = (async () => {
+		(await closing?.catch(() => undefined))?.close();
+	})();
+	resetting = reset;
+	return reset.finally(() => {
+		if (resetting === reset) resetting = undefined;
+	});
 }

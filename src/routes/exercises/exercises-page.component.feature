@@ -1,0 +1,41 @@
+Feature: The Exercises page has the search bar as its top app bar and lists the ways in
+
+  @nominal @component
+  Scenario: The Exercises page shows how many Exercises there are and All Exercises, 48 pixels tall
+    Given the Owner opens the Exercises page
+    Then the page shows how many Exercises there are
+    And "All Exercises" is a link at least 48 pixels tall
+    And the search bar says "Search Exercises"
+
+  @nominal @component
+  Scenario: On the Exercises page the search bar is the top app bar, 24 pixels from the edges
+    Given the Owner opens the Exercises page
+    Then the search bar is in the top app bar, 56 pixels tall and 24 pixels from the top and the sides
+    And the title "Exercises" is there only for screen readers
+    And the content starts 24 pixels under the search bar, in line with it
+    When the Owner taps the search bar
+    Then the search field has the focus, in the place of the hint, with no outline
+
+  @nominal @component
+  Scenario: A sub-page has its title in the top app bar and the search bar under it
+    Given the Owner opens the All Exercises page
+    Then the page title is "All Exercises"
+    And the top app bar has no search bar
+    And the search bar says "Search Exercises"
+
+  @limit @component
+  Scenario Outline: With nothing in it, <page> shows the empty card "<title>" and no how-to text
+    Given the Owner opens the <page> page
+    Then the page shows the empty card "<title>"
+    And the page does not say "<how-to>"
+
+    Examples:
+      | page         | title                     | how-to              |
+      | Archived     | No Archived Exercises     | hidden when picking |
+      | Added by you | No Exercises added by you | Tap +               |
+
+  @limit @component
+  Scenario: Archived has the search bar but no Add
+    Given the Owner opens the Archived page
+    Then the search bar says "Search Exercises"
+    And the page offers no "Add Exercise"

@@ -9,20 +9,6 @@ const title = (page: Page, name: string) =>
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const primarySheet = (page: Page) => page.getByRole('dialog', { name: 'Primary muscle' });
 
-test('the top-level pages have a title and no ←', async ({ page }) => {
-	for (const [path, name] of [
-		['/', 'Home'],
-		['/programs', 'Programs'],
-		['/exercises', 'Exercises'],
-		['/history', 'History'],
-		['/settings', 'Settings']
-	]) {
-		await page.goto(path);
-		await expect(title(page, name)).toBeVisible();
-		await expect(back(page), path).toHaveCount(0);
-	}
-});
-
 test('← on each Exercises sub-page goes up to Exercises, as Back does', async ({ page }) => {
 	for (const [path, name] of [
 		['/exercises/all', 'All Exercises'],
@@ -133,24 +119,6 @@ test('the secondary Muscles are checkboxes, and the primary one is disabled ther
 	await expect(sheet.getByRole('checkbox', { checked: true })).toHaveCount(2);
 	await expect(sheet.getByRole('checkbox', { name: 'Quads', exact: true })).toBeDisabled();
 	await expect(sheet).toBeVisible();
-});
-
-test('Sign out is not red, on Settings or in its dialog: signing out keeps the data', async ({
-	page
-}) => {
-	await signIn(page);
-	const account = page.getByRole('region', { name: 'Account & sync' });
-	const red = 'rgb(255, 93, 93)';
-	const signOut = account.getByRole('button', { name: 'Sign out' });
-	await expect(signOut).not.toHaveCSS('color', red);
-
-	await signOut.click();
-
-	const confirm = page
-		.getByRole('alertdialog', { name: 'Sign out?' })
-		.getByRole('button', { name: 'Sign out' });
-	await expect(confirm).toBeVisible();
-	await expect(confirm).not.toHaveCSS('color', red);
 });
 
 test('the Sign out dialog closes on Esc, scrim and Back, and keeps Tab inside it', async ({

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFab, addFromSearch, closeSearch, searchBar, searchField, searchFor } from './search.js';
+import { addFromSearch, searchFor } from './search.js';
 
 const focusedName = (page: Page) =>
 	page.evaluate(() => {
@@ -154,62 +154,6 @@ test('dividers go between list items only: none under the last item of a group',
 		expect(item.bottom, `item ${i}`).toBe(0);
 		expect(item.top, `item ${i}`).toBe(!item.heading && previous && !previous.heading ? 1 : 0);
 	});
-});
-
-test('Archived and Added by you show an empty card when they list nothing', async ({ page }) => {
-	await page.goto('/exercises/archived');
-	await expect(page.getByText('No Archived Exercises')).toBeVisible();
-	await expect(page.getByRole('main')).not.toContainText('hidden when picking');
-	await page.goto('/exercises/added');
-	await expect(page.getByText('No Exercises added by you')).toBeVisible();
-	await expect(page.getByRole('main')).not.toContainText('Tap +');
-});
-
-test('the links on the Exercises page are 48px tall, and the search hint names Exercises', async ({
-	page
-}) => {
-	await page.goto('/exercises');
-	const all = page.getByRole('link', { name: /^All Exercises/ });
-	expect((await all.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-	await expect(searchBar(page)).toHaveText('Search Exercises');
-	await page.goto('/exercises/archived');
-	await expect(searchBar(page)).toBeVisible();
-	await expect(addFab(page)).toHaveCount(0);
-});
-
-test('on /exercises the search bar is the top app bar; a sub-page has its title and the bar under it', async ({
-	page
-}) => {
-	await page.goto('/exercises');
-	const bar = page.locator('header.row');
-	await expect(bar.getByRole('button', { name: 'Search Exercises', exact: true })).toBeVisible();
-	const title = page.getByRole('heading', { level: 1, name: 'Exercises' });
-	await expect(title).toBeAttached();
-	expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
-	const pill = (await searchBar(page).boundingBox())!;
-	const width = page.viewportSize()!.width;
-	expect(pill.height).toBe(56);
-	expect(pill.y).toBe(24);
-	expect(pill.x).toBe(24);
-	expect(width - (pill.x + pill.width)).toBe(24);
-	const content = (await page.locator('main > .content').boundingBox())!;
-	expect(content.y).toBeGreaterThanOrEqual(pill.y + pill.height + 24);
-	const first = (await page.locator('main > .content > *').first().boundingBox())!;
-	expect(first.x).toBe(pill.x);
-	const hint = (await searchBar(page).locator('span').boundingBox())!;
-	await searchBar(page).click();
-	const field = searchField(page);
-	await expect(field).toBeFocused();
-	const box = (await field.boundingBox())!;
-	expect(Math.abs(box.x - hint.x)).toBeLessThanOrEqual(1);
-	expect(Math.abs(box.y + box.height / 2 - (hint.y + hint.height / 2))).toBeLessThanOrEqual(1);
-	expect(await field.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
-	await closeSearch(page);
-
-	await page.goto('/exercises/all');
-	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
-	await expect(bar.getByRole('button', { name: 'Search Exercises', exact: true })).toHaveCount(0);
-	await expect(searchBar(page)).toBeVisible();
 });
 
 const middle = (box: { y: number; height: number }) => box.y + box.height / 2;

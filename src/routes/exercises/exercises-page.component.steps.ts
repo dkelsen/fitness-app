@@ -1,0 +1,94 @@
+import { Then, When } from 'quickpickle';
+import type { Component } from 'svelte';
+import { expect } from 'vitest';
+import type { RenderResult } from 'vitest-browser-svelte';
+
+interface World {
+	screen: RenderResult<Component>;
+	hint: DOMRect;
+}
+
+const main = (world: World) => world.screen.getByRole('main');
+const topAppBar = (world: World) => main(world).element().querySelector('header')!;
+const content = (world: World) => topAppBar(world).parentElement!.lastElementChild!;
+const searchBar = (world: World) =>
+	world.screen.getByRole('button', { name: 'Search Exercises', exact: true });
+const searchField = (world: World) =>
+	world.screen
+		.getByRole('dialog', { name: 'Search Exercises', exact: true })
+		.getByRole('searchbox', { name: 'Search Exercises', exact: true });
+const boxOf = (element: Element) => element.getBoundingClientRect();
+const middleOf = (box: DOMRect) => box.y + box.height / 2;
+
+Then('the page shows how many Exercises there are', async (world: World) => {
+	await expect.element(main(world).getByText(/^\d+ Exercises?$/)).toBeVisible();
+});
+
+Then(
+	'{string} is a link at least {int} pixels tall',
+	async (world: World, name: string, pixels: number) => {
+		const link = main(world).getByRole('link', { name: new RegExp(`^${name}`) });
+		await expect.element(link).toBeVisible();
+		expect(boxOf(link.element()).height).toBeGreaterThanOrEqual(pixels);
+	}
+);
+
+Then('the search bar says {string}', async (world: World, hint: string) => {
+	await expect.element(searchBar(world)).toBeVisible();
+	expect(searchBar(world).element().textContent?.trim()).toBe(hint);
+});
+
+Then(
+	'the search bar is in the top app bar, 56 pixels tall and 24 pixels from the top and the sides',
+	async (world: World) => {
+		await expect.element(searchBar(world)).toBeVisible();
+		expect(topAppBar(world).contains(searchBar(world).element())).toBe(true);
+		const pill = boxOf(searchBar(world).element());
+		expect(pill.height).toBe(56);
+		expect(pill.y).toBe(24);
+		expect(pill.x).toBe(24);
+		expect(document.documentElement.clientWidth - (pill.x + pill.width)).toBe(24);
+	}
+);
+
+Then('the title {string} is there only for screen readers', async (world: World, title: string) => {
+	const heading = main(world).getByRole('heading', { level: 1, name: title });
+	await expect.element(heading).toBeInTheDocument();
+	expect(boxOf(heading.element()).width).toBeLessThanOrEqual(1);
+});
+
+Then('the content starts 24 pixels under the search bar, in line with it', async (world: World) => {
+	await expect.element(main(world).getByText(/^\d+ Exercises?$/)).toBeVisible();
+	const pill = boxOf(searchBar(world).element());
+	expect(boxOf(content(world)).y).toBeGreaterThanOrEqual(pill.y + pill.height + 24);
+	expect(boxOf(content(world).firstElementChild!).x).toBe(pill.x);
+});
+
+When('the Owner taps the search bar', async (world: World) => {
+	const hint = searchBar(world).element().querySelector('span')!;
+	world.hint = boxOf(hint);
+	await searchBar(world).click();
+});
+
+Then(
+	'the search field has the focus, in the place of the hint, with no outline',
+	async (world: World) => {
+		const hint = world.hint;
+		await expect.element(searchField(world)).toHaveFocus();
+		const field = searchField(world).element();
+		const box = boxOf(field);
+		expect(Math.abs(box.x - hint.x)).toBeLessThanOrEqual(1);
+		expect(Math.abs(middleOf(box) - middleOf(hint))).toBeLessThanOrEqual(1);
+		expect(getComputedStyle(field).outlineStyle).toBe('none');
+	}
+);
+
+Then('the top app bar has no search bar', async (world: World) => {
+	await expect.element(searchBar(world)).toBeVisible();
+	expect(topAppBar(world).contains(searchBar(world).element())).toBe(false);
+});
+
+Then('the page offers no {string}', async (world: World, name: string) => {
+	await expect.element(main(world)).toBeVisible();
+	expect(world.screen.getByRole('button', { name, exact: true }).elements()).toHaveLength(0);
+});

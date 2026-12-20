@@ -4,7 +4,7 @@
 	import Pill from '#lib/components/settings/Pill.svelte';
 	import Row from '#lib/components/settings/Row.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
-	import type { SyncStatus } from '#lib/sync/auto-sync.js';
+	import type { SyncStatus } from '#lib/device-store.js';
 	import { SIGN_IN_LINE, showsDot, waitingLine } from '#lib/sync/status.js';
 
 	let {

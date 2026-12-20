@@ -1,5 +1,7 @@
 import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
+
+export type { SyncStatus };
 import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';

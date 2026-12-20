@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { resetRouter } from '../testing/fake-router.svelte.js';
 import NavBar from './NavBar.svelte';
+import { colorOf } from '#lib/testing/measure.js';
 
 const LIME = 'rgb(198, 244, 50)';
 
@@ -21,8 +22,8 @@ Given(
 const bar = (world: World) => world.nav.getByRole('navigation', { name: 'Main' });
 const destination = (world: World, name: string) =>
 	bar(world).getByRole('button', { name: new RegExp(`^${name}`) });
-const colorOf = (world: World, name: string) =>
-	getComputedStyle(destination(world, name).element()).color;
+const destinationColor = (world: World, name: string) =>
+	colorOf(destination(world, name).element());
 
 Then(
 	'the navigation bar shows {string}, {string}, {string}, {string} and {string}',
@@ -39,7 +40,7 @@ Then(
 
 Then('{string} is the current destination, in lime', async (world: World, name: string) => {
 	await expect.element(destination(world, name)).toHaveAttribute('aria-current', 'page');
-	expect(colorOf(world, name)).toBe(LIME);
+	expect(destinationColor(world, name)).toBe(LIME);
 });
 
 Then(
@@ -47,7 +48,7 @@ Then(
 	(world: World, ...names: string[]) => {
 		for (const name of names) {
 			expect(destination(world, name).element()).not.toHaveAttribute('aria-current');
-			expect(colorOf(world, name), name).not.toBe(LIME);
+			expect(destinationColor(world, name), name).not.toBe(LIME);
 		}
 	}
 );

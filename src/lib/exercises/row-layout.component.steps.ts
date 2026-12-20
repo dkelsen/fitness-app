@@ -7,6 +7,7 @@ import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
 import LetteredList from './LetteredList.svelte';
 import type { MuscleKey } from './muscles.js';
+import { boxOf, middleOf } from '#lib/testing/measure.js';
 
 interface World {
 	margins?: HTMLElement;
@@ -35,8 +36,6 @@ function pageMargins(world: World): HTMLElement {
 
 const more = () => page.getByRole('button', { name: /^More actions for/ });
 const link = () => page.getByRole('link');
-const boxOf = (element: Element) => element.getBoundingClientRect();
-const middleOf = (box: DOMRect) => box.y + box.height / 2;
 const lines = () => {
 	const [name, support] = [...link().element().children];
 	return { name: boxOf(name), support: boxOf(support) };

@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import AppShell from '#lib/components/AppShell.svelte';
 import AddedPage from './exercises/added/+page.svelte';
 import AllPage from './exercises/all/+page.svelte';
 import ArchivedPage from './exercises/archived/+page.svelte';
@@ -24,20 +25,23 @@ const PAGES: Record<string, Component> = {
 };
 
 interface World {
-	screen: RenderResult<Component>;
+	screen: RenderResult<Component, typeof AppShell>;
 }
 
 const main = (world: World) => world.screen.getByRole('main');
 
-Given(/^the Owner opens the (.+) page$/, async (world: World, name: string) => {
-	world.screen = await render(PAGES[name]);
-	await expect.element(main(world)).toBeVisible();
-});
+Given(
+	/^the Owner opens the (Home|Programs|Exercises|History|Settings|All Exercises|Archived|Added by you) page$/,
+	async (world: World, name: string) => {
+		world.screen = await render(PAGES[name], {}, { wrapper: AppShell });
+		await expect.element(main(world)).toBeVisible();
+	}
+);
 
 Then('the page title is {string}', async (world: World, title: string) => {
 	await expect
 		.element(main(world).getByRole('heading', { level: 1, name: title, exact: true }))
-		.toBeInTheDocument();
+		.toBeVisible();
 });
 
 Then('the page has no Back', (world: World) => {

@@ -1,9 +1,10 @@
 import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
-import { expect, vi, type MockInstance } from 'vitest';
+import { expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { reloadPage } from '#lib/navigation/reload.js';
 import ErrorPage from './+error.svelte';
 import ProgramsPage from './programs/+page.svelte';
 
@@ -15,7 +16,6 @@ interface Look {
 
 interface World {
 	programsTitle: Look;
-	reload: MockInstance<History['go']>;
 }
 
 const title = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
@@ -77,13 +77,16 @@ Then('the page does not show {string}', async (_world: World, name: string) => {
 	expect(title(name).elements()).toHaveLength(0);
 });
 
-When('the Owner presses Try again', async (world: World) => {
-	world.reload = vi.spyOn(history, 'go');
+vi.mock('#lib/navigation/reload.js', { spy: true });
+
+When('the Owner presses Try again', async () => {
+	vi.mocked(reloadPage)
+		.mockReset()
+		.mockImplementation(() => {});
 	await button('Try again').click();
 });
 
-Then('the browser loads the same page again', (world: World) => {
-	expect(world.reload).toHaveBeenCalledWith(0);
+Then('the browser loads the same page again', () => {
+	expect(reloadPage).toHaveBeenCalledOnce();
 	expect(router.url.pathname).toBe('/programs/no-such-program');
-	world.reload.mockRestore();
 });

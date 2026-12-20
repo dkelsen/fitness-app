@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
+import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	halfHeight: number;
@@ -8,7 +9,7 @@ interface World {
 
 const sheet = (name: string) => page.getByRole('dialog', { name, exact: true });
 const handle = (name: string) => sheet(name).getByRole('button', { name: /sheet$/ });
-const heightOf = (name: string) => sheet(name).element().getBoundingClientRect().height;
+const sheetHeight = (name: string) => heightOf(sheet(name).element());
 
 async function settled(name: string) {
 	await expect.element(sheet(name)).toBeVisible();
@@ -25,16 +26,16 @@ Given(
 );
 
 When(
-	'the Owner drags {string} down by {int} pixels',
-	async (_world: World, text: string, pixels: number) => {
-		await commands.dragDown(page.getByText(text, { exact: true }).selector, pixels);
+	'the Owner drags {string} down by {int} pixels and holds it for {int} ms',
+	async (_world: World, text: string, pixels: number, holdMs: number) => {
+		await commands.dragDown(page.getByText(text, { exact: true }).selector, pixels, holdMs);
 	}
 );
 
 When(
-	'the Owner drags the drag handle down by {int} pixels',
-	async (_world: World, pixels: number) => {
-		await commands.dragDown(handle('Primary muscle').selector, pixels);
+	'the Owner drags the drag handle down by {int} pixels and holds it for {int} ms',
+	async (_world: World, pixels: number, holdMs: number) => {
+		await commands.dragDown(handle('Primary muscle').selector, pixels, holdMs);
 	}
 );
 
@@ -72,16 +73,16 @@ Then('the {string} dialog is open', async (_world: World, name: string) => {
 });
 
 Given('the {string} sheet is at most half the screen tall', async (world: World, name: string) => {
-	await expect.poll(() => heightOf(name)).toBeLessThanOrEqual(innerHeight / 2 + 1);
-	world.halfHeight = heightOf(name);
+	await expect.poll(() => sheetHeight(name)).toBeLessThanOrEqual(innerHeight / 2 + 1);
+	world.halfHeight = sheetHeight(name);
 });
 
-When('the Owner presses {string}', async (_world: World, name: string) => {
+When('the Owner presses {string} on the sheet', async (_world: World, name: string) => {
 	await page.getByRole('button', { name, exact: true }).click();
 });
 
 Then('the {string} sheet grows taller', async (world: World, name: string) => {
-	await expect.poll(() => heightOf(name)).toBeGreaterThan(world.halfHeight);
+	await expect.poll(() => sheetHeight(name)).toBeGreaterThan(world.halfHeight);
 });
 
 Then(

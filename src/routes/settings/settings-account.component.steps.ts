@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { authSession } from '#lib/auth/auth-session.svelte.js';
 import SettingsPage from './+page.svelte';
+import { colorOf } from '#lib/testing/measure.js';
 
 const RED = 'rgb(255, 93, 93)';
 
@@ -11,7 +12,6 @@ const region = (name: string) => page.getByRole('region', { name });
 const signOutOnSettings = () =>
 	region('Account & sync').getByRole('button', { name: 'Sign out', exact: true });
 const signOutDialog = () => page.getByRole('alertdialog', { name: 'Sign out?' });
-const colorOf = (element: Element) => getComputedStyle(element).color;
 
 Given('the Owner is signed out', () => {
 	expect(authSession.signedIn).toBe(false);

@@ -41,8 +41,8 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
     When the Owner opens the secondary Muscle sheet
     Then "Quads" is shown at 38% opacity
-    And the group subheaders have a colour of their own, not that of "Glutes" or "Quads"
-    And the group subheaders have the same colour in the primary Muscle sheet
+    And the group subheaders have a color of their own, not that of "Glutes" or "Quads"
+    And the group subheaders have the same color in the primary Muscle sheet
 
   @nominal @component
   Scenario: In a Muscle sheet, dividers go between Muscles only, not next to a group subheader

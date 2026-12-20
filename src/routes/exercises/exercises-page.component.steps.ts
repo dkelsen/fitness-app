@@ -2,9 +2,11 @@ import { Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import type { RenderResult } from 'vitest-browser-svelte';
+import type AppShell from '#lib/components/AppShell.svelte';
+import { boxOf, middleOf } from '#lib/testing/measure.js';
 
 interface World {
-	screen: RenderResult<Component>;
+	screen: RenderResult<Component, typeof AppShell>;
 	hint: DOMRect;
 }
 
@@ -17,8 +19,6 @@ const searchField = (world: World) =>
 	world.screen
 		.getByRole('dialog', { name: 'Search Exercises', exact: true })
 		.getByRole('searchbox', { name: 'Search Exercises', exact: true });
-const boxOf = (element: Element) => element.getBoundingClientRect();
-const middleOf = (box: DOMRect) => box.y + box.height / 2;
 
 Then('the page shows how many Exercises there are', async (world: World) => {
 	await expect.element(main(world).getByText(/^\d+ Exercises?$/)).toBeVisible();

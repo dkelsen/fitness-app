@@ -1,5 +1,6 @@
-import { Before } from 'quickpickle';
+import { After, Before } from 'quickpickle';
 import { vi } from 'vitest';
+import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
 import { resetRouter } from './fake-router.svelte.js';
@@ -25,6 +26,11 @@ function deleteDeviceDatabase(): Promise<void> {
 Before(async () => {
 	await resetDeviceStore();
 	await deleteDeviceDatabase();
+});
+
+After(async () => {
+	cleanup();
+	await new Promise((resolve) => setTimeout(resolve));
 });
 
 Before('not @component', () => {

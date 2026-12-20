@@ -1,14 +1,14 @@
-import { After, Given, Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
+import { colorOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
-	subheaderColour: string;
-	muscleSheetDialog?: RenderResult<typeof ExerciseDialog>;
+	subheaderColor: string;
 }
 
 const SHEETS = { primary: 'Primary muscle', secondary: 'Secondary muscles' } as const;
@@ -30,7 +30,6 @@ const choices = (world: World, which: Which) =>
 	});
 const subheader = (world: World, which: Which) =>
 	choices(world, which).element().querySelector('[aria-hidden="true"]')!;
-const colourOf = (element: Element) => getComputedStyle(element).color;
 
 async function openSheet(world: World, which: Which) {
 	await pickRow(world, which).click();
@@ -56,14 +55,7 @@ async function edit(world: World, name: string, primaryMuscle?: MuscleKey) {
 		exercises: [],
 		onsave: vi.fn(() => Promise.resolve(undefined))
 	});
-	world.muscleSheetDialog = world.screen;
 }
-
-After(async (world: World) => {
-	if (!world.muscleSheetDialog) return;
-	await world.muscleSheetDialog.unmount();
-	await new Promise((resolve) => setTimeout(resolve));
-});
 
 Given(
 	'the Owner edits {string}, whose primary Muscle is {string}',
@@ -165,21 +157,21 @@ Then('{string} is shown at 38% opacity', async (world: World, name: string) => {
 });
 
 Then(
-	'the group subheaders have a colour of their own, not that of {string} or {string}',
+	'the group subheaders have a color of their own, not that of {string} or {string}',
 	(world: World, enabled: string, disabled: string) => {
-		world.subheaderColour = colourOf(subheader(world, 'secondary'));
-		expect(world.subheaderColour).not.toBe(colourOf(rowOf(world, enabled)));
-		expect(world.subheaderColour).not.toBe(colourOf(rowOf(world, disabled)));
+		world.subheaderColor = colorOf(subheader(world, 'secondary'));
+		expect(world.subheaderColor).not.toBe(colorOf(rowOf(world, enabled)));
+		expect(world.subheaderColor).not.toBe(colorOf(rowOf(world, disabled)));
 	}
 );
 
 Then(
-	'the group subheaders have the same colour in the primary Muscle sheet',
+	'the group subheaders have the same color in the primary Muscle sheet',
 	async (world: World) => {
 		await userEvent.keyboard('{Escape}');
 		await closed(world, 'secondary');
 		await openSheet(world, 'primary');
-		expect(colourOf(subheader(world, 'primary'))).toBe(world.subheaderColour);
+		expect(colorOf(subheader(world, 'primary'))).toBe(world.subheaderColor);
 	}
 );
 

@@ -1,4 +1,4 @@
-import { After, Given, Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -7,31 +7,23 @@ import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js'
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import { STARTER_EXERCISES } from './starters.js';
+import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<Component>;
-	exercisePage?: RenderResult<Component>;
 }
-
-After(async (world: World) => {
-	if (!world.exercisePage) return;
-	await world.exercisePage.unmount();
-	await new Promise((resolve) => setTimeout(resolve));
-});
 
 const dialog = (world: World, name: string) =>
 	world.screen.getByRole('dialog', { name, exact: true });
 const edit = (world: World) => world.screen.getByRole('button', { name: 'Edit', exact: true });
 const focusIsIn = (world: World, name: string) =>
 	dialog(world, name).element().contains(document.activeElement);
-const heightOf = (element: Element) => element.getBoundingClientRect().height;
 
 Given('the Owner is on the page of {string}', async (world: World, name: string) => {
 	const starter = STARTER_EXERCISES.find((exercise) => exercise.fields.name === name)!;
 	await resetRouter(`/exercises/${starter.id}`);
 	router.params = { id: starter.id };
 	world.screen = await render(ExercisePage);
-	world.exercisePage = world.screen;
 	await expect.element(edit(world)).toBeVisible();
 });
 

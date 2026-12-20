@@ -3,6 +3,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { goToPage } from '#lib/navigation/navigation.js';
+	import { reloadPage } from '#lib/navigation/reload.js';
 
 	const notFound = $derived(page.status === 404);
 </script>
@@ -12,7 +13,7 @@
 	{#if notFound}
 		<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
 	{:else}
-		<WideButton variant="primary" onclick={() => history.go(0)}>Try again</WideButton>
+		<WideButton variant="primary" onclick={reloadPage}>Try again</WideButton>
 		<WideButton variant="outlined" onclick={() => void goToPage('home')}>Go to Home</WideButton>
 	{/if}
 </Scaffold>

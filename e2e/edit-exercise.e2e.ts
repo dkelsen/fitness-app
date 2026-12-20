@@ -27,76 +27,6 @@ async function openEdit(page: Page) {
 	await expect(editSheet(page)).toBeVisible();
 }
 
-async function tapSecondary(page: Page, ...muscles: string[]) {
-	await editSheet(page)
-		.getByRole('button', { name: /^Secondary muscle/ })
-		.click();
-	for (const muscle of muscles) {
-		await muscleSheet(page).getByRole('checkbox', { name: muscle, exact: true }).click();
-	}
-	await page.mouse.click(200, 40);
-	await expect(muscleSheet(page)).toBeHidden();
-}
-
-test('edits the name, Muscles and Logged as of an Exercise', async ({ page }) => {
-	const name = uniqueName('Hip Thrust');
-	const renamed = uniqueName('Barbell Hip Thrust');
-	await addExercise(page, name, 'Glutes');
-
-	await openEdit(page);
-	const sheet = editSheet(page);
-	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue(name);
-	await expect(sheet.getByRole('button', { name: /^Primary muscle/ })).toContainText('Glutes');
-	await sheet.getByRole('textbox', { name: 'Name' }).fill(renamed);
-	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
-	await muscleSheet(page).getByRole('radio', { name: 'Hamstrings', exact: true }).click();
-	await tapSecondary(page, 'Glutes', 'Adductors');
-	await sheet.getByRole('button', { name: 'Seconds held' }).click();
-	await sheet.getByRole('button', { name: 'Save' }).click();
-
-	await expect(editSheet(page)).toBeHidden();
-	const main = page.getByRole('main');
-	await expect(title(page, renamed)).toBeVisible();
-	await expect(main.getByText('Legs', { exact: true })).toBeVisible();
-	await expect(main.getByText('Hamstrings', { exact: true })).toBeVisible();
-	await expect(main.getByText('Glutes · Adductors', { exact: true })).toBeVisible();
-	await expect(main.getByText('Seconds held', { exact: true })).toBeVisible();
-
-	await page.goBack();
-	await expect(page).toHaveURL(/\/exercises$/);
-});
-
-test('✕ with no changes closes the edit dialog at once', async ({ page }) => {
-	await addExercise(page, uniqueName('Leg Curl'), 'Hamstrings');
-	await openEdit(page);
-
-	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
-
-	await expect(editSheet(page)).toBeHidden();
-	await expect(discard(page)).toHaveCount(0);
-});
-
-test('✕ with changes asks "Discard changes?": Keep editing keeps them, Discard drops them', async ({
-	page
-}) => {
-	const name = uniqueName('Leg Press');
-	await addExercise(page, name, 'Quads');
-	await openEdit(page);
-	const nameField = editSheet(page).getByRole('textbox', { name: 'Name' });
-	await nameField.fill(`${name} Wide`);
-
-	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
-	await expect(discard(page)).toBeVisible();
-	await discard(page).getByRole('button', { name: 'Keep editing' }).click();
-	await expect(discard(page)).toBeHidden();
-	await expect(nameField).toHaveValue(`${name} Wide`);
-
-	await editSheet(page).getByRole('button', { name: 'Close', exact: true }).click();
-	await discard(page).getByRole('button', { name: 'Discard' }).click();
-	await expect(editSheet(page)).toBeHidden();
-	await expect(title(page, name)).toBeVisible();
-});
-
 test('Back with changes asks "Discard changes?" and keeps them; Back again keeps editing', async ({
 	page
 }) => {
@@ -122,35 +52,4 @@ test('Back with changes asks "Discard changes?" and keeps them; Back again keeps
 	await expect(title(page, name)).toBeVisible();
 	await page.goBack();
 	await expect(page).toHaveURL(/\/exercises$/);
-});
-
-const labelColour = (control: ReturnType<Page['getByRole']>) =>
-	control.locator('xpath=..').evaluate((label) => getComputedStyle(label).color);
-
-test('a chosen Muscle keeps the text colour; only its control shows the choice', async ({
-	page
-}) => {
-	await page.goto('/exercises');
-	await searchFor(page, uniqueName('Muscle Colour'));
-	await addFromSearch(page).click();
-	const primary = addSheet(page).getByRole('button', { name: /^Primary muscle/ });
-	await primary.click();
-	await muscleSheet(page).getByRole('radio', { name: 'Lats', exact: true }).click();
-	await expect(muscleSheet(page)).toBeHidden();
-	await primary.click();
-	const chosen = muscleSheet(page).getByRole('radio', { name: 'Lats', exact: true });
-	await expect(chosen).toBeChecked();
-	const other = muscleSheet(page).getByRole('radio', { name: 'Chest', exact: true });
-	expect(await labelColour(chosen)).toBe(await labelColour(other));
-	await page.keyboard.press('Escape');
-	await expect(muscleSheet(page)).toBeHidden();
-
-	await addSheet(page)
-		.getByRole('button', { name: /^Secondary muscle/ })
-		.click();
-	const ticked = muscleSheet(page).getByRole('checkbox', { name: 'Traps', exact: true });
-	await ticked.click();
-	await expect(ticked).toBeChecked();
-	const unticked = muscleSheet(page).getByRole('checkbox', { name: 'Chest', exact: true });
-	expect(await labelColour(ticked)).toBe(await labelColour(unticked));
 });

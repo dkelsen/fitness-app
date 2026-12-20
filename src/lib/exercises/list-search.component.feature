@@ -35,7 +35,7 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
 
   @violation @component
   Scenario: Archived has search but no Add
-    Given the Owner is on the Archived page
+    Given the Owner is on the Archived list page
     When the Owner searches for "Nothing Like This"
     Then the search says "No Exercise matches “Nothing Like This”"
     And the search offers no Add

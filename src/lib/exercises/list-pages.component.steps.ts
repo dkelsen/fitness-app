@@ -10,6 +10,7 @@ import ExercisesPage from '../../routes/exercises/+page.svelte';
 
 interface World {
 	search: RenderResult<typeof InAppShell>;
+	screen: RenderResult<typeof InAppShell>;
 	bar: DOMRect;
 	firstGroup: DOMRect;
 	aliases: Record<string, string>;
@@ -22,6 +23,7 @@ const searchField = (world: World) => searchView(world).getByRole('searchbox', {
 
 async function openPage(world: World, screen: Component) {
 	world.search = await render(InAppShell, { screen });
+	world.screen = world.search;
 	await expect.element(searchBar(world)).toBeVisible();
 }
 
@@ -32,7 +34,7 @@ async function searchFor(world: World, text: string) {
 
 const shownName = (world: World, name: string) => world.aliases?.[name] ?? name;
 
-Given('the Owner is on the Exercises page', async (world: World) => {
+Given('the Owner is on the Exercises list page', async (world: World) => {
 	await openPage(world, ExercisesPage);
 	const chest = world.search.getByRole('link', { name: /^Chest/ });
 	await expect.element(chest).toBeVisible();
@@ -41,7 +43,7 @@ Given('the Owner is on the Exercises page', async (world: World) => {
 });
 
 Given(
-	'the Owner is on the Exercises page, searching for {string}',
+	'the Owner is on the Exercises list page, searching for {string}',
 	async (world: World, text: string) => {
 		await openPage(world, ExercisesPage);
 		await searchFor(world, text);
@@ -49,7 +51,7 @@ Given(
 	}
 );
 
-Given('the Owner is on the Archived page', async (world: World) => {
+Given('the Owner is on the Archived list page', async (world: World) => {
 	await openPage(world, ArchivedPage);
 });
 
@@ -72,10 +74,6 @@ When('the Owner taps the search bar', async (world: World) => {
 
 When('the Owner clears the search with ✕', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Clear search' }).click();
-});
-
-Given('the Owner taps {string}', async (world: World, label: string) => {
-	await world.search.getByRole('button', { name: label, exact: true }).click();
 });
 
 Then(
@@ -167,8 +165,4 @@ Then('the search bar has the focus', async (world: World) => {
 Then('the search opens again with an empty field', async (world: World) => {
 	await searchBar(world).click();
 	await expect.element(searchField(world)).toHaveValue('');
-});
-
-Then('the {string} sheet is closed', async (world: World, sheet: string) => {
-	await expect.element(world.search.getByRole('dialog', { name: sheet })).not.toBeInTheDocument();
 });

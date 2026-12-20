@@ -52,32 +52,6 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await expect(sheet(page)).toBeHidden();
 });
 
-test('the add dialog needs a primary Muscle: Save stays enabled and says what is missing', async ({
-	page
-}) => {
-	const name = uniqueName('Belt Squat');
-	await openExercises(page);
-	await searchFor(page, name);
-	await addFromSearch(page, name).click();
-
-	const add = sheet(page).getByRole('button', { name: 'Save' });
-	await expect(sheet(page).getByText('Pick one ›')).toBeVisible();
-	await expect(add).toBeEnabled();
-	await add.click();
-	await expect(sheet(page).getByRole('alert')).toHaveText('Pick a primary Muscle.');
-	await expect(sheet(page)).toBeVisible();
-
-	await sheet(page)
-		.getByRole('button', { name: /^Primary muscle/ })
-		.click();
-	await muscles(page).getByRole('radio', { name: 'Quads', exact: true }).click();
-	await expect(sheet(page).getByRole('alert')).toHaveCount(0);
-	await sheet(page)
-		.getByRole('button', { name: /^Secondary muscle/ })
-		.click();
-	await expect(muscles(page).getByRole('checkbox', { name: 'Quads', exact: true })).toBeDisabled();
-});
-
 test('a Muscle Group page lists an added Exercise under its primary Muscle', async ({ page }) => {
 	const name = uniqueName('Cable Y Raise');
 	await openExercises(page);

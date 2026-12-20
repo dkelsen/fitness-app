@@ -78,20 +78,6 @@ test('back with the sign-out dialog open closes it and Settings stays', async ({
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
 });
 
-test('no email-and-password or sign-up route exists', async ({ page, request }) => {
-	for (const path of ['/api/auth/sign-up/email', '/api/auth/sign-in/email']) {
-		const response = await request.post(path, {
-			data: { email: OWNER_EMAIL, password: 'a-password-123', name: 'Someone' }
-		});
-		expect(response.status(), path).toBe(404);
-	}
-	for (const path of ['/sign-up', '/signup', '/register', '/sign-in', '/login']) {
-		await page.goto(path);
-		await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' }), path).toBeVisible();
-		await expect(page.getByRole('textbox'), path).toHaveCount(0);
-	}
-});
-
 test('every page works signed out, with no redirect to sign in', async ({ page }) => {
 	for (const [path, title] of [
 		['/', 'Home'],

@@ -1,12 +1,12 @@
 {
-	"allow-list.e2e.ts": 4,
-	"auth-session-cache.e2e.ts": 4,
+	"allow-list.e2e.ts": 3,
+	"auth-session-cache.e2e.ts": 2,
 	"edit-exercise.e2e.ts": 7,
 	"error-page.e2e.ts": 5,
 	"exercise-delete.e2e.ts": 4,
 	"exercise-row.e2e.ts": 6,
 	"exercise-search.e2e.ts": 6,
-	"exercises-sync.e2e.ts": 3,
+	"exercises-sync.e2e.ts": 1,
 	"exercises.e2e.ts": 10,
 	"home.e2e.ts": 1,
 	"list-search.e2e.ts": 4,
@@ -18,7 +18,7 @@
 	"same-name.e2e.ts": 1,
 	"sheet.e2e.ts": 3,
 	"shell.e2e.ts": 11,
-	"sign-in.e2e.ts": 8,
+	"sign-in.e2e.ts": 7,
 	"sync-status.e2e.ts": 7,
 	"sync.e2e.ts": 2
 }

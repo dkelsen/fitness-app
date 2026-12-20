@@ -4,7 +4,7 @@ Researched 2026-12-20 against primary sources. Each claim has its source next to
 
 ## Answer
 
-Use a **GitHub App** that the owner registers under their personal account. Give it only Contents, Pull requests and Workflows write (plus the Metadata read it always needs). Agents get a 1-hour installation token from a small local helper script. Then add a `CODEOWNERS` file and turn on "require review from code owners" and at least one approval in the `main` ruleset. A machine user is the weaker choice for this repo: a fine-grained PAT can't be used on a repo where the user is only a collaborator, so it would need a classic PAT, and a personal-repo collaborator always gets full write access. Neither option can hide labels from an identity that can write pull requests, so the label trick in the `owner-approval` gate stays open. The owner's approving review replaces the gate. The biggest remaining risk is not GitHub: the owner's own `gh` token and SSH key stay on the Mac, where an agent can reach them.
+Use a **GitHub App** that the owner registers under their personal account. Give it only Contents, Pull requests and Workflows write (plus the Metadata read it always needs). Agents get a 1-hour installation token from a small local helper script. Then add a `CODEOWNERS` file and turn on "require review from code owners" in the `main` ruleset. Contents write also lets the app merge, so add a separate `main` ruleset with "Restrict updates" and one bypass actor: the Repository admin role, in "pull requests only" mode (section 2). A machine user is the weaker choice for this repo: a fine-grained PAT can't be used on a repo where the user is only a collaborator, so it would need a classic PAT, and a personal-repo collaborator always gets full write access. Neither option can hide labels from an identity that can write pull requests, so the label trick in the `owner-approval` gate stays open. The owner's approving review replaces the gate. The biggest remaining risk is not GitHub: the owner's own `gh` token and SSH key stay on the Mac, where an agent can reach them.
 
 ## Comparison
 
@@ -57,7 +57,9 @@ In GitHub Actions, `actions/create-github-app-token` mints the token, narrows it
 - GitHub signs web-interface commits with its `web-flow` key. Bots and GitHub Apps get verified commits only when the request is authenticated as the app and sets no custom author, committer or signature, for example through the Commits API. ([signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification))
 - A `git commit` made locally with an app token is **unsigned**. The docs don't describe a way for an app to sign locally (unconfirmed that none exists).
 - A machine user can sign locally with SSH (Git 2.34+) or GPG, like any user. ([signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification))
-- "Require signed commits" means "contributors and bots can only push commits that have been signed and verified". Unsigned head commits can block a squash merge. ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)) The rule targets `main`, so unsigned feature-branch commits are fine if PRs are squash-merged by the owner on the web: unconfirmed, because the doc says unsigned head commits *can* block a squash merge. With an app, either skip this rule or make agents create commits through the API.
+- "Require signed commits" means "contributors and bots can only push commits that have been signed and verified". ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets))
+- **Settled: unsigned feature-branch commits do block the merge, squash included.** For a PR merge, GitHub checks "the commits introduced by this test merge, including commits from the head branch", and "unsigned commits on the head branch can block a squash merge, even though GitHub would sign the final squash commit". The fixes it names: rewrite and sign the commits, or have a bypass actor merge. ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets))
+- So with an app, "require signed commits" on `main` works only if agents create commits through the API, which GitHub signs as the app. A machine user can sign locally.
 
 ## 2. Minimum permissions
 
@@ -86,8 +88,29 @@ A personal repo has only owner and collaborators. Collaborators can push and "ma
 
 - Current rulesets (read with `gh api`): `main: changes only through PRs` (no deletion, no force push, PR required, 0 approvals, code-owner review off) and `main: checks must pass` (8 required checks). Both have an **empty bypass list**.
 - A PR-required rule already stops direct pushes to `main` for every actor not in the bypass list. Bypass applies only to actors you add: "users with certain roles, specific teams, or GitHub Apps" ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), [about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)). Keep the app out of the list.
-- The docs don't say outright that an admin can't bypass when the list is empty (unconfirmed, though it matches how the list is described).
+- **Settled: an empty bypass list binds the admin.** The docs don't say it outright. But `GET /repos/{owner}/{repo}/rulesets/{id}` returns a `current_user_can_bypass` field (seen in the API response; GitHub's [rules GA post](https://github.blog/news-insights/product-news/github-repository-rules-are-now-generally-available/) describes it as whether the caller can bypass). Read as the owner (admin) on 2026-12-20, it returns `"never"` for both current rulesets. Classic branch protection is different: there "the restrictions of a branch protection rule don't apply to people with admin permissions" unless "Do not allow bypassing" is on ([protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). This repo uses rulesets only.
 - Without Administration permission, the app can't edit rulesets. Only the owner can.
+
+### Stopping the agent from merging
+
+Contents write is needed to push, and it also allows `PUT …/pulls/{n}/merge` ([app permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)). The owner wants to do every merge, even on PRs that need no approval. Options:
+
+| Way | Blocks agent merges | Notes |
+|---|---|---|
+| **"Restrict updates" ruleset on `main`, bypass = Repository admin role, mode "pull requests only"** (recommended) | Yes, very likely (see below) | Agent branches are not targeted, so its pushes there still work |
+| Require 1 approval on every PR | Yes | The owner decided against it |
+| Machine user that opens PRs from its own fork, not a collaborator | Yes, it has no write access to the repo | No labels or merges at all. CI on fork PRs runs with less rights; unconfirmed how it fits this repo's workflows |
+| Claude Code deny rules (`gh pr merge`, `…/merge`) | No, string match only | Keep them as a second layer |
+
+How "Restrict updates" works:
+
+- "Only users with bypass permissions can push to branches or tags whose name matches the pattern you specify." ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)) The REST rule `update` says: "Only allow users with bypass permission to update matching refs." ([rules API](https://docs.github.com/en/rest/repos/rules))
+- A merge updates the `main` ref, so the rule should block merges by anyone not on the bypass list, through the API or the web. **Unconfirmed:** no page says in words that "Restrict updates" applies to PR merges. Test it once the app exists: try a merge as the app and expect a refusal.
+- **Feature branches stay open.** A ruleset applies only to the branches its `conditions.ref_name` targets ([about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)). Target only `~DEFAULT_BRANCH`.
+- **Put the rule in its own ruleset.** Bypass applies to every rule in that ruleset. If the owner's bypass were on the PR or checks ruleset, the owner could skip review and checks too.
+- **Bypass mode.** Modes are `always`, `pull_request` and `exempt`. "`pull_request` means that an actor can only bypass rules on pull requests", and it applies only to branch rulesets ([rules API](https://docs.github.com/en/rest/repos/rules)). So the owner can merge PRs but can't push to `main` directly. That suits the existing "changes only through PRs" rule.
+- **Bypass actor types.** The API lists `Integration` (a GitHub App), `OrganizationAdmin`, `RepositoryRole`, `Team`, `DeployKey` and `User`. "`OrganizationAdmin` is not applicable for personal repositories." ([rules API](https://docs.github.com/en/rest/repos/rules)) The UI lists repository admins, the maintain or write role, teams, GitHub Apps and Dependabot ([creating rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)). Teams need an organization. That a `User` actor or the maintain role works on a personal repo is unconfirmed. On this repo the owner is the only admin, so "Repository admin" means the owner. Never add the write role: the agent would get bypass too.
+- Personal repos and rulesets: `about-rulesets` speaks of Team and Enterprise plans, but this public personal repo already has two active rulesets, so they work here.
 
 ## 3. Reviews and approvals
 
@@ -100,7 +123,9 @@ A personal repo has only owner and collaborators. Collaborators can push and "ma
 
 **Which is better at replacing the label gate:** the code-owner review. Only the owner's own account can create it, while any PR writer can add a label.
 
-**Merges:** Contents write lets the app merge a PR ([app permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)). With 0 required approvals, an agent can merge any PR that touches no owned file. To make the rules stop that, set required approvals to 1. Then the owner approves every PR. That matches "the human reviews the work in the PR" in `AGENTS.md`.
+**Code-owner review with 0 required approvals: still unconfirmed.** The docs say a PR that touches owned code "must be approved by that code owner". They say nothing about a count of 0. They do say other settings have "no effect if the ruleset requires zero approvals" and that 0 for required-reviewer teams means "added for visibility" only. ([available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)) Test it before removing the gate: open a PR that touches one owned file and check that the merge box asks for the owner's review. If it doesn't, set the count to 1. Then every PR needs an approval, which goes past the owner's decision.
+
+**Merges:** see "Stopping the agent from merging" in section 2.
 
 ## 4. Getting the token into local sessions
 
@@ -135,35 +160,57 @@ Today `gh auth status` shows `dkelsen` logged in through the keyring with scopes
 
 ### GitHub Actions
 
-Claude Code's Action authenticates as the official Claude GitHub App by default. That app's permission set is broad (Workflows write, Checks write, Repository hooks write, Actions write and more) and can't be reduced at install. Anthropic suggests a custom app with Contents, Issues and Pull requests for least privilege. ([Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions)) The same custom app can serve local and Actions sessions, through `actions/create-github-app-token` with `github_token:`.
+Claude Code's Action authenticates as the official Claude GitHub App by default. That app's permission set is broad (Workflows write, Checks write, Repository hooks write, Actions write and more) and can't be reduced at install. Anthropic suggests a custom app with Contents, Issues and Pull requests for least privilege. ([Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions)) The same custom app can serve local and Actions sessions, through `actions/create-github-app-token` with `github_token:`. The owner chose the custom app (see Decisions). It also fits a later move to another agent (issue #116), because nothing is tied to Claude's app.
 
 ## 5. Changes in the repo
 
 1. **`.github/CODEOWNERS`**: owner `@dkelsen` for each path in `scripts/sensitive-files.txt`, plus `.github/CODEOWNERS` itself. CODEOWNERS uses gitignore-style patterns, so convert globs such as `*/AGENTS.md` to `**/AGENTS.md` (syntax per [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)).
-2. **Ruleset `main: changes only through PRs`**: `require_code_owner_review: true`, `required_approving_review_count: 1` (decision below), `dismiss_stale_reviews_on_push: true` or `require_last_push_approval: true`. Keep the bypass list empty.
-3. **Ruleset `main: checks must pass`**: drop `owner-approval` from the required checks once the code-owner review is live.
-4. **Remove the gate**: `.github/workflows/owner-approval.yml`, `scripts/check-sensitive-files.sh`, the label, and the label and status deny rules in `.claude/settings.json`. Either keep `scripts/sensitive-files.txt` as the source for CODEOWNERS, or delete it. If the gate stays for a while, make it check `github.event.sender.login` (the user who triggered the event, per [webhook payloads](https://docs.github.com/en/webhooks/webhook-events-and-payloads)) so only the owner's label counts.
-5. **Docs**: describe the agent identity and token helper in `docs/agents/`; perhaps an ADR (see `docs/adr/README.md`).
-6. **Git identity**: agent sessions push over HTTPS with the app token. Check the "No AI trailers in commits" check against the bot author.
+2. **Ruleset `main: changes only through PRs`**: `require_code_owner_review: true`, `required_approving_review_count: 0` (if the test in section 3 passes), `dismiss_stale_reviews_on_push: true` or `require_last_push_approval: true`. Keep the bypass list empty.
+3. **New ruleset `main: only the owner merges`**: target `~DEFAULT_BRANCH`, rule `update` with `update_allows_fetch_and_merge: false`, bypass actor `RepositoryRole` = admin with `bypass_mode: pull_request`. Keep it separate from the other two rulesets.
+4. **Ruleset `main: checks must pass`**: drop `owner-approval` from the required checks in the same change that removes the workflow. Otherwise every PR waits for a check that never runs.
+5. **Remove the gate in this PR** (owner decision): `.github/workflows/owner-approval.yml`, `scripts/check-sensitive-files.sh`, the `owner-approved` label, and the label and status deny rules in `.claude/settings.json`. Either keep `scripts/sensitive-files.txt` as the source for CODEOWNERS, or delete it. Also check other scripts and docs that name it. Order matters: turn on the code-owner rule (and test it) before the gate goes.
+6. **Docs**: describe the agent identity and token helper in `docs/agents/`; perhaps an ADR (see `docs/adr/README.md`).
+7. **Git identity**: agent sessions push over HTTPS with the app token. Check the "No AI trailers in commits" check against the bot author.
+
+## Prior art
+
+Jo Van Eyck, "Watch this before you build your first software factory" ([YouTube, 34:45](https://www.youtube.com/watch?v=iPq_aCk3EsE&t=2085s)). Per its transcript, the speaker gives agents a second GitHub account, a bot account called "clank". The agents commit and push with their own credentials, and he can restrict what they can do. He says GitHub allows one extra account for free. (Claim taken from the transcript; I did not watch the video.)
+
+Checked against the [GitHub Terms of Service, section B.3 "Account Requirements"](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service): the claim is **correct, with conditions**.
+
+- "You may maintain no more than one free machine account in addition to your free Personal Account."
+- A machine account must be set up by a human who accepts the Terms for it and gives a valid email. Accounts "registered by bots or other automated methods" are not allowed.
+- "the owner of the Account is ultimately responsible for the machine's actions."
+
+His setup is the machine-user option in this note. On a personal-account repo it brings the limits in sections 1 and 2: classic PAT only, and full collaborator write, labels included.
+
+## Decisions
+
+1. **Owner approval only on sensitive files.** CODEOWNERS plus "require review from code owners"; other PRs need no approval.
+2. **The owner does every merge.** Agents must never merge, not even a PR that needs no approval. Use the "only the owner merges" ruleset (section 2).
+3. **Remove the `owner-approved` label gate in this PR.**
+4. **GitHub Actions uses the new custom GitHub App**, not the official Claude app. The owner plans to move to the Pi agent (issue #116).
 
 ## Open decisions for the owner
 
-1. GitHub App (recommended) or machine user with a classic PAT and SSH signing.
-2. Require 1 approval on **every** PR, or only on PRs that touch owned files. With 0, the app can merge other PRs itself, because Contents write allows merges.
-3. Signed commits on `main`: skip, or make agents commit through the API so GitHub signs as the app.
-4. How to keep the owner's credentials away from agents: separate macOS user or container, owner `gh` logout, or deny rules only.
-5. Remove the `owner-approval` gate at once, or keep it, with a sender check, until the code-owner review is proven.
-6. Whether agents in GitHub Actions use the official Claude app or the same custom app.
+1. GitHub App (recommended) or machine user with a classic PAT and SSH signing. A machine user that only works from its own fork is a third option: it has no write access, so it can't merge or label at all.
+2. Signed commits on `main`: skip, or make agents commit through the API so GitHub signs as the app. Unsigned agent commits block the merge if the rule is on.
+3. How to keep the owner's credentials away from agents: separate macOS user or container, owner `gh` logout, or deny rules only. (The sandbox side is in `docs/research/agent-sandbox.md`.)
 
 ## Unconfirmed
 
+- That "Restrict updates" blocks PR merges (web and API), not only pushes. It is implied by "update matching refs"; test it with the app.
+- Whether "require review from code owners" works with 0 required approvals. Test it before the gate goes.
+- Whether the `User` actor type or the maintain role works as a bypass actor on a personal repo.
 - The bot noreply email format is only in GitHub's `create-github-app-token` README, not on docs.github.com.
-- Whether an admin is blocked when a ruleset's bypass list is empty: implied, not stated.
-- Whether "require review from code owners" works with 0 required approvals.
 - Whether an app's approving review on someone else's PR counts toward required approvals.
-- Whether unsigned feature-branch commits block a squash merge into a `main` that requires signed commits ("can block").
 - Whether `gh auth git-credential` honours `GH_TOKEN`.
 - Whether apps cost anything to register (no cost found).
+
+Settled since the first version:
+
+- An empty bypass list binds the admin. The API returns `current_user_can_bypass: "never"` for the owner on both rulesets.
+- Unsigned head-branch commits block a squash merge into a `main` that requires signed commits. GitHub checks the head branch commits in the test merge.
 
 ## Sources
 
@@ -181,6 +228,11 @@ Claude Code's Action authenticates as the official Claude GitHub App by default.
 - About commit signature verification: https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification
 - Available rules for rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
 - About rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+- Creating rulesets for a repository: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository
+- REST API endpoints for rules: https://docs.github.com/en/rest/repos/rules
+- About protected branches: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- GitHub repository rules GA post: https://github.blog/news-insights/product-news/github-repository-rules-are-now-generally-available/
+- Jo Van Eyck, "Watch this before you build your first software factory", 34:45: https://www.youtube.com/watch?v=iPq_aCk3EsE&t=2085s
 - About code owners: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 - Approving a PR with required reviews: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews
 - Webhook events and payloads: https://docs.github.com/en/webhooks/webhook-events-and-payloads

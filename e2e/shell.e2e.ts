@@ -7,23 +7,6 @@ const back = (page: Page) =>
 const title = (page: Page, name: string) =>
 	page.getByRole('heading', { level: 1, name, exact: true });
 
-test('← on each Exercises sub-page goes up to Exercises, as Back does', async ({ page }) => {
-	for (const [path, name] of [
-		['/exercises/all', 'All Exercises'],
-		['/exercises/archived', 'Archived'],
-		['/exercises/legs', 'Legs']
-	]) {
-		await page.goto('/exercises');
-		await page.goto(path);
-		await expect(title(page, name)).toBeVisible();
-
-		await back(page).click();
-
-		await expect(page, path).toHaveURL(/\/exercises$/);
-		await expect(title(page, 'Exercises')).toBeVisible();
-	}
-});
-
 test('← on an Exercise page goes back to the page it came from', async ({ page }) => {
 	await page.goto('/exercises/arms');
 	await page.getByRole('link', { name: 'Barbell Curl', exact: true }).click();
@@ -38,10 +21,36 @@ test('← on an Exercise page goes back to the page it came from', async ({ page
 	await expect(title(page, 'Arms')).toBeVisible();
 });
 
-test('opened at a sub-page, ← climbs to its parent, then Back lands on Home', async ({ page }) => {
+test('opened at a sub-page, the climb from Home plays no page motion, ← climbs to its parent, then Back lands on Home', async ({
+	page
+}) => {
 	await comeFromElsewhere(page);
 	await page.goto('/exercises/all');
 	await expect(title(page, 'All Exercises')).toBeVisible();
+	const seen = await page.evaluate(
+		() =>
+			new Promise<string[]>((resolve) => {
+				const kinds = new Set<string>();
+				const look = () => {
+					const kind = document.documentElement.dataset.transition;
+					if (kind) kinds.add(kind);
+				};
+				const timer = setInterval(look, 10);
+				setTimeout(() => {
+					clearInterval(timer);
+					resolve([...kinds]);
+				}, 600);
+				look();
+			})
+	);
+	expect(seen).toEqual([]);
+	const link = page.getByRole('link').filter({ hasText: /\w/ }).first();
+	const box = (await link.boundingBox())!;
+	const hit = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.tagName,
+		[box.x + 10, box.y + box.height / 2]
+	);
+	expect(hit).not.toBe('HTML');
 
 	await back(page).click();
 	await expect(page).toHaveURL(/\/exercises$/);

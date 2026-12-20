@@ -27,6 +27,8 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
 
+**Work again in a finished worktree**: the script checks a running process only by its current directory. It does not see a session that edits files by absolute path. So before you work again in a worktree whose PR is merged or closed, run `git worktree lock <path>`. The script keeps a locked worktree. When you finish, run `git worktree unlock <path>`.
+
 Branch names and commit messages follow the `conventional-git` skill.
 
 The change is done when it is in an open PR or on its spec branch, and no other branch holds a decision.

@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
-import type { Component } from 'svelte';
+import { flushSync, type Component } from 'svelte';
 import { expect, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { addToDevice, idOnDevice } from '../testing/exercise-screens.js';
@@ -18,6 +19,8 @@ interface World {
 	screen: RenderResult<typeof InAppShell>;
 	bar: DOMRect;
 	firstGroup: DOMRect;
+	fabBox: { x: number; y: number; width: number; height: number };
+	tipBeforeTime: number;
 	aliases: Record<string, string>;
 }
 
@@ -346,4 +349,113 @@ Then('the navigation bar shows Exercises as the current page', async (world: Wor
 				.getByRole('button', { name: 'Exercises' })
 		)
 		.toHaveAttribute('aria-current', 'page');
+});
+
+const fab = (world: World) =>
+	world.screen.getByRole('button', { name: 'Add Exercise', exact: true });
+const tooltip = (world: World, text: string) => world.screen.getByText(text, { exact: true });
+const box = (element: Element) => {
+	const { x, y, width, height } = element.getBoundingClientRect();
+	return { x, y, width, height };
+};
+
+Given(
+	'the Owner is on the All Exercises list page, pointing at the {string} button',
+	async (world: World, label: string) => {
+		await openPage(world, AllPage);
+		await userEvent.hover(world.screen.getByRole('button', { name: label, exact: true }));
+		await expect.element(tooltip(world, label)).toBeVisible();
+	}
+);
+
+When('the Owner points at the {string} button', async (world: World, label: string) => {
+	await userEvent.hover(world.screen.getByRole('button', { name: label, exact: true }));
+});
+
+When('the pointer leaves and 1.5 s pass', (world: World) => {
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		fab(world)
+			.element()
+			.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+		vi.advanceTimersByTime(1499);
+		flushSync();
+		world.tipBeforeTime = tooltip(world, 'Add Exercise').elements().length;
+		vi.advanceTimersByTime(1);
+		flushSync();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+When('the Owner tabs to the {string} button', async (world: World, label: string) => {
+	const button = world.screen.getByRole('button', { name: label, exact: true });
+	await userEvent.hover(world.screen.getByRole('navigation', { name: 'Main' }));
+	await expect.element(tooltip(world, label)).not.toBeInTheDocument();
+	button.element().focus();
+	await userEvent.tab({ shift: true });
+	await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+});
+
+When('the Owner scrolls the page down {int} px', async (world: World, px: number) => {
+	await expect.element(fab(world)).toBeVisible();
+	world.fabBox = box(fab(world).element());
+	const scroller = document.getElementById('page-scroll')!;
+	await vi.waitFor(() =>
+		expect(scroller.scrollHeight - scroller.clientHeight).toBeGreaterThanOrEqual(px)
+	);
+	scroller.scrollBy(0, px);
+	expect(scroller.scrollTop).toBe(px);
+	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+});
+
+When('the Owner taps the {string} button', async (world: World, label: string) => {
+	await world.screen.getByRole('button', { name: label, exact: true }).click();
+});
+
+Then(
+	'the {string} button sits at the lower right, above the navigation bar, {int} px square',
+	async (world: World, label: string, size: number) => {
+		const button = world.screen.getByRole('button', { name: label, exact: true });
+		await expect.element(button).toBeVisible();
+		const fabBox = button.element().getBoundingClientRect();
+		const nav = world.screen
+			.getByRole('navigation', { name: 'Main' })
+			.element()
+			.getBoundingClientRect();
+		expect(fabBox.right).toBeGreaterThan(innerWidth - 24);
+		expect(fabBox.bottom).toBeLessThanOrEqual(nav.top);
+		expect(fabBox.width).toBe(size);
+		expect(fabBox.height).toBe(size);
+	}
+);
+
+Then('the tooltip says {string}', async (world: World, text: string) => {
+	await expect.element(tooltip(world, text)).toBeVisible();
+});
+
+Then('the tooltip is gone', async (world: World) => {
+	expect(world.tipBeforeTime).toBe(1);
+	await expect.element(tooltip(world, 'Add Exercise')).not.toBeInTheDocument();
+});
+
+Then('the {string} button has not moved', (world: World, label: string) => {
+	expect(box(world.screen.getByRole('button', { name: label, exact: true }).element())).toEqual(
+		world.fabBox
+	);
+});
+
+Then('the top app bar turns {string}', async (world: World, colour: string) => {
+	await vi.waitFor(() =>
+		expect(getComputedStyle(main(world).element().querySelector('header')!).backgroundColor).toBe(
+			colour
+		)
+	);
+});
+
+Then('the {string} button shows', async (world: World, label: string) => {
+	await expect
+		.element(world.screen.getByRole('button', { name: label, exact: true }))
+		.toBeVisible();
 });

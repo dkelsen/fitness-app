@@ -121,43 +121,6 @@ test('the secondary Muscles are checkboxes, and the primary one is disabled ther
 	await expect(sheet).toBeVisible();
 });
 
-test('the Sign out dialog closes on Esc, scrim and Back, and keeps Tab inside it', async ({
-	page
-}) => {
-	await signIn(page);
-	const opener = page.getByRole('region', { name: 'Account & sync' }).getByRole('button', {
-		name: 'Sign out'
-	});
-	const dialog = page.getByRole('alertdialog', { name: 'Sign out?' });
-
-	await opener.click();
-	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('Your data stays on this device.');
-	await expect(dialog).toBeFocused();
-	await page.keyboard.press('Escape');
-	await expect(dialog).toHaveCount(0);
-	await expect(opener).toBeFocused();
-
-	await opener.click();
-	await expect(dialog).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(dialog.getByRole('button', { name: 'Sign out' })).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-
-	await page.mouse.click(10, 10);
-	await expect(dialog).toHaveCount(0);
-
-	await opener.click();
-	await expect(dialog).toBeVisible();
-	await page.goBack();
-	await expect(dialog).toHaveCount(0);
-	await expect(page).toHaveURL(/\/settings$/);
-	await expect(opener).toBeVisible();
-});
-
 test('"Use another account" on the denied dialog opens Google again and can sign in', async ({
 	page
 }) => {

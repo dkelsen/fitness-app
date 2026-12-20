@@ -1,4 +1,5 @@
 import { SvelteSet } from 'svelte/reactivity';
+import { watchHeight } from './watch-height.js';
 
 const covers = new SvelteSet<Element>();
 let navBar = $state(0);
@@ -12,10 +13,9 @@ export function navHeight(): number {
 }
 
 export function dockNav(element: Element): () => void {
-	const observer = new ResizeObserver(() => (navBar = element.getBoundingClientRect().height));
-	observer.observe(element);
+	const stop = watchHeight(element, (height) => (navBar = height));
 	return () => {
-		observer.disconnect();
+		stop();
 		navBar = 0;
 	};
 }

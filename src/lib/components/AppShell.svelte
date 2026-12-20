@@ -2,14 +2,16 @@
 	import type { Snippet } from 'svelte';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
-	import { snackbarHeight } from './room.svelte.js';
+	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
 
-	const snackbarRoom = $derived(snackbarHeight() ? snackbarHeight() + 8 : 0);
+	const snackbarRoom = $derived(
+		snackbarHeight() ? `calc(${snackbarHeight()}px + var(--snackbar-gap))` : '0px'
+	);
 </script>
 
-<div class="app" style:--snackbar-room="{snackbarRoom}px">
+<div class="app" style:--snackbar-room={snackbarRoom}>
 	<div
 		class="scroll"
 		id="page-scroll"

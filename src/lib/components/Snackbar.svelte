@@ -6,7 +6,8 @@
 	} from '#lib/snackbar/snackbar.svelte.js';
 	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
-	import { dockSnackbar } from './room.svelte.js';
+	import { fitLines } from './fit-text.js';
+	import { dockSnackbar } from './snackbar-height.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
 
@@ -77,7 +78,12 @@
 	}
 </script>
 
-<div class="host" class:animate aria-live="polite" style:bottom="calc({floor} + 8px)">
+<div
+	class="host"
+	class:animate
+	aria-live="polite"
+	style:bottom="calc({floor} + var(--snackbar-gap))"
+>
 	{#if message}
 		{#key message.id}
 			<div
@@ -96,9 +102,9 @@
 			>
 				<div class="message" role="status">
 					<span class="text">
-						<span class="subject">{parts.subject}</span>{#if parts.outcome}<span class="outcome">
-								{parts.outcome}
-							</span>{/if}
+						<span class="visually-hidden">{message.text}</span>
+						<span class="shown" aria-hidden="true" {@attach fitLines(parts.subject, parts.outcome)}
+						></span>
 					</span>
 					{#if message.action}
 						<button class="action" onclick={act} onkeydown={escape}>
@@ -150,23 +156,12 @@
 	.text {
 		flex: 1;
 		min-width: 0;
-		display: flex;
-		align-items: flex-end;
 		margin: 14px 0;
 		font-size: 14px;
 	}
-	.subject {
-		min-width: 0;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
+	.shown {
+		display: block;
 		overflow-wrap: anywhere;
-	}
-	.outcome {
-		flex: none;
-		white-space: pre;
 	}
 	button {
 		min-width: 48px;

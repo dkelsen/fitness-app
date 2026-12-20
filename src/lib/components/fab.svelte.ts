@@ -1,4 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
+import { watchHeight } from './watch-height.js';
 
 const heights = new SvelteMap<Element, number>();
 
@@ -7,12 +8,9 @@ export function fabHeight(): number {
 }
 
 export function dockFab(element: Element): () => void {
-	const measure = () => heights.set(element, element.getBoundingClientRect().height);
-	const observer = new ResizeObserver(measure);
-	measure();
-	observer.observe(element);
+	const stop = watchHeight(element, (height) => heights.set(element, height));
 	return () => {
-		observer.disconnect();
+		stop();
 		heights.delete(element);
 	};
 }

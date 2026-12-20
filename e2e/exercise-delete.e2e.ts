@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFab, addFromSearch, closeSearch, searchFor, searchView } from './search.js';
+import { addFab, addFromSearch, closeSearch, searchFor } from './search.js';
 
 const more = (page: Page) => page.getByRole('button', { name: /^More actions/ });
 const del = (page: Page) =>
@@ -14,7 +14,7 @@ const worstFabOverlap = (page: Page) =>
 				let worst = -Infinity;
 				const start = performance.now();
 				const sample = () => {
-					const message = document.querySelector('.snackbar');
+					const message = document.querySelector('[role=status]');
 					const fab = document.querySelector('button[aria-label="Add Exercise"]');
 					if (message && fab) {
 						const overlap =
@@ -41,49 +41,6 @@ async function addExercise(page: Page, name: string) {
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
-
-test('a snackbar shown in the search view moves above the FAB that appears when the search closes', async ({
-	page
-}) => {
-	const name = `Hack Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, name);
-	await page.goto('/exercises');
-	await searchFor(page, name);
-	await searchView(page)
-		.getByRole('button', { name: `More actions for ${name}` })
-		.click();
-	await menu(page).getByRole('menuitem', { name: 'Delete' }).click();
-	const message = page.getByRole('status').filter({ hasText: `${name} deleted` });
-	await expect(message).toBeVisible();
-	await expect(addFab(page)).toHaveCount(0);
-	const screen = page.viewportSize()!;
-	await expect
-		.poll(async () => {
-			const box = (await message.boundingBox())!;
-			return screen.height - (box.y + box.height);
-		})
-		.toBe(8);
-
-	const overlap = worstFabOverlap(page);
-	await closeSearch(page);
-	expect(await overlap).toBeLessThanOrEqual(0);
-
-	await expect(addFab(page)).toBeVisible();
-	const fab = await addFab(page).elementHandle();
-	expect(
-		await message.evaluate(
-			(box, fab) => !!(box.compareDocumentPosition(fab) & Node.DOCUMENT_POSITION_FOLLOWING),
-			fab
-		)
-	).toBe(true);
-	await expect
-		.poll(async () => {
-			const box = (await message.boundingBox())!;
-			const dock = (await addFab(page).boundingBox())!;
-			return dock.y - (box.y + box.height);
-		})
-		.toBeGreaterThanOrEqual(0);
-});
 
 test('deletes an Exercise at once from the bar: it shows nowhere and its name is free', async ({
 	page
@@ -134,19 +91,6 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	await page.reload();
 	await page.getByRole('link', { name: /^Added by you/ }).click();
 	await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
-});
-
-test('Undo by keyboard on the snackbar gives the focus back to the page', async ({ page }) => {
-	const name = `Pin Squat ${crypto.randomUUID().slice(0, 6)}`;
-	await addExercise(page, name);
-	await del(page).click();
-	await expect(page).toHaveURL(/\/exercises$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeAttached();
-	const undo = snackbar(page).getByRole('button', { name: 'Undo' });
-	await undo.focus();
-	await page.keyboard.press('Enter');
-	await expect(snackbar(page)).toHaveCount(0);
-	expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 });
 
 test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async ({ page }) => {

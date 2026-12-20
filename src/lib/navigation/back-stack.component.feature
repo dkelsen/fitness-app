@@ -54,7 +54,7 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
   @nominal @component
   Scenario: Picking a page from deep under another lands on it, and Back lands on Home
     Given the Owner came from elsewhere and opened the app at "/"
-    And the Owner picked "Programs" and went to "/programs/test-deep"
+    And the Owner picked "Exercises" and went to "/exercises/all"
     When the Owner picks "History" in the navigation bar
     Then the app is on "/history"
     When the Owner goes Back
@@ -64,10 +64,10 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
   @nominal @component
   Scenario: Picking the page the Owner is deep under lands on it, and Back lands on Home
     Given the Owner came from elsewhere and opened the app at "/"
-    And the Owner picked "Programs" and went to "/programs/test-deep"
-    When the Owner picks "Programs" in the navigation bar
-    Then the app is on "/programs"
-    And the app loaded "/programs" only once
+    And the Owner picked "Exercises" and went to "/exercises/all"
+    When the Owner picks "Exercises" in the navigation bar
+    Then the app is on "/exercises"
+    And the app loaded "/exercises" only once
     When the Owner goes Back
     Then the app is on "/"
 

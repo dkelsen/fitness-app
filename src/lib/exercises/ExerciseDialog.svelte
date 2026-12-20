@@ -206,8 +206,9 @@
 				onclick={() => pick('primary')}
 			>
 				<span class="label">Primary muscle <span aria-hidden="true">*</span></span>
-				<span class:need={!primaryMuscle}>
-					{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'} ›
+				<span class="value" class:need={!primaryMuscle}>
+					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
+					<span>›</span>
 				</span>
 			</button>
 			{#if muscleError}
@@ -215,8 +216,9 @@
 			{/if}
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
 				<span class="label">Secondary muscle(s)</span>
-				<span class:none={!secondaryMuscles.length}>
-					{secondaryMuscles.map(muscleName).join(' · ') || 'None'} ›
+				<span class="value" class:none={!secondaryMuscles.length}>
+					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
+					<span>›</span>
 				</span>
 			</button>
 		</div>
@@ -337,6 +339,11 @@
 	}
 	.pick .label {
 		flex: none;
+	}
+	.value {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		column-gap: 4px;
 	}
 	.none {
 		color: var(--muted);

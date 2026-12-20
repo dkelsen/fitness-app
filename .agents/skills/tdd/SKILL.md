@@ -25,6 +25,8 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 Write each test at the **lowest level that sees the result**. Each level tests one thing. Level and seam are two axes: pick the level first; within that level, test at the highest seam.
 
+This is the test pyramid: many fast tests and very few end-to-end tests ([Vocke, "The Practical Test Pyramid"](https://martinfowler.com/articles/practical-test-pyramid.html); [Wacker, "Just Say No to More End-to-End Tests"](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)). The suite must stay fast as the codebase grows to millions of lines.
+
 | Tag          | Runs in                                                  | Use it for                                                                            |
 | ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                        |

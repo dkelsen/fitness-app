@@ -29,14 +29,14 @@ Write each test at the **lowest level that sees the result**. Each level tests o
 | ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                        |
 | `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                  | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore |
-| `@component` | Vitest browser mode with `vitest-browser-svelte`         | Logic in a Svelte component: sheet states, error text, what a button does             |
+| `@component` | Vitest browser mode: see [component.md](component.md)    | Logic in a Svelte component or page: sheet states, error text, each page's Back rules |
 | `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one E2E test per spec      |
 
 Choose the level:
 
 1. Can one module's API show the result? → `@domain`.
 2. Does it need two Devices, the server or sign-in? → `@sync`.
-3. Is the result in a component (text, focus, a button's effect)? → `@component`.
+3. Is the result in a component or page (text, focus, a button's effect, Back)? → `@component`. Read [component.md](component.md) first.
 4. Does it exist only in a real browser or build? → `@browser`. Read [e2e.md](e2e.md) first.
 
 The first test of a ticket is its acceptance Scenario (the `atdd` skill). The loop below then adds tests at lower levels until the Scenario passes.

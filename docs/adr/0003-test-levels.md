@@ -30,7 +30,7 @@ The tag for each level and how to choose one are in the `tdd` skill.
 1. one journey per spec that proves the pages, the server and the database work together. A journey gets one test, never a second one;
 2. the service worker or offline use;
 3. the sign-in redirects and cookies;
-4. browser history across pages;
+4. one Back journey for each kind of back stack. The Back rules of each page go in component tests, through the fake router;
 5. the production build.
 
 Any other check goes at a lower level. Each spec has at most one E2E test of its journey, not one per `.feature` file. It proves the wiring once and checks nothing that a lower test already checks.
@@ -59,4 +59,5 @@ Any other check goes at a lower level. Each spec has at most one E2E test of its
 
 - All spec files share one budget file, so two PRs that change E2E tests can conflict in it. To resolve the conflict, take the larger number for each file, then run `pnpm lint:e2e --prune`. It sets each file to the tests that exist. If both PRs added tests to the same file, the file is still over budget, and the owner raises it.
 - Moving or deleting E2E tests also lowers the budget, and the owner approves that change. Deleting tests also needs the `tests-reduced` label.
-- Some checks now in `e2e/` break the admission rule. [#94](https://github.com/dkelsen/fitness-app/issues/94) moves them down. The budget starts at the 129 tests of December 2026. It goes up only with the owner's approval.
+- [#94](https://github.com/dkelsen/fitness-app/issues/94) moved the checks that broke the admission rule to lower levels, or deleted them when a lower test already made them. The budget went from 129 tests to 29. It goes up only with the owner's approval.
+- App code reaches the browser history and `location` only through `src/lib/navigation/browser-history.ts`, a **seam** (a boundary that a test can replace). ESLint fails on any other use. The component tests replace the seam with a fake router, and `src/lib/navigation/browser-history.component.feature` checks that the fake acts like the real history. So Back rules are cheap to test, and E2E needs only one journey for each kind of back stack.

@@ -28,22 +28,24 @@ vi.mock(import('../db/index.js'), async (importOriginal) => ({
 
 let google: FakeGoogle;
 const realFetch = globalThis.fetch;
+const googleRequests: string[] = [];
 
 beforeAll(async () => {
 	google = await startFakeGoogle();
 	env.GOOGLE_FAKE_URL = google.url;
 	database.testDb = await createTestDb();
-	globalThis.fetch = (input, init) => {
+	vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
 		if (/^https:\/\/[^/]*\.googleapis\.com\//.test(url)) {
+			googleRequests.push(url);
 			return Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }));
 		}
 		return realFetch(input, init);
-	};
+	});
 });
 
 afterAll(async () => {
-	globalThis.fetch = realFetch;
+	vi.restoreAllMocks();
 	await google?.close();
 	await database.testDb?.close();
 });
@@ -60,5 +62,6 @@ it('a production build ignores GOOGLE_FAKE_URL and asks the real Google', async 
 		.getSetCookie()
 		.some((c) => c.includes('session_token=') && !c.includes('Max-Age=0'));
 	expect(authSessionCookie).toBe(false);
+	expect(googleRequests).toContain('https://oauth2.googleapis.com/token');
 	expect(auth.options.rateLimit?.enabled).toBe(true);
 });

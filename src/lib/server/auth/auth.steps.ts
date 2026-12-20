@@ -8,7 +8,6 @@ import {
 import type { TestDb } from '../db/pglite.js';
 import { freshTestDb } from '../../testing/fresh-db.js';
 import { createAuth, type Auth } from './auth.js';
-import { redirectGoogleApis } from './google.js';
 import type { DeviceWorld as World } from '../../testing/device-world.js';
 
 const ORIGIN = 'http://localhost';
@@ -17,7 +16,6 @@ const DAY = 24 * HOUR;
 
 interface AuthServer {
 	google: FakeGoogle;
-	undoRedirect: () => void;
 	testDb: TestDb;
 }
 
@@ -25,7 +23,7 @@ let running: Promise<AuthServer> | undefined;
 
 async function startAuthServer(): Promise<AuthServer> {
 	const google = await startFakeGoogle();
-	return { google, undoRedirect: redirectGoogleApis(google.url), testDb: await freshTestDb() };
+	return { google, testDb: await freshTestDb() };
 }
 
 export function authServer(): Promise<AuthServer> {
@@ -37,13 +35,12 @@ AfterAll(async () => {
 	const closing = running;
 	running = undefined;
 	const stopped = await closing;
-	stopped?.undoRedirect();
 	await stopped?.google.close();
 	await stopped?.testDb.close();
 });
 
 async function authFor(allowedEmail: string): Promise<Auth> {
-	const { testDb } = await authServer();
+	const { google, testDb } = await authServer();
 	return createAuth({
 		db: testDb.db,
 		baseURL: ORIGIN,
@@ -51,7 +48,8 @@ async function authFor(allowedEmail: string): Promise<Auth> {
 		googleClientId: 'test-client-id',
 		googleClientSecret: 'test-client-secret',
 		allowedEmail,
-		rateLimit: false
+		rateLimit: false,
+		googleApiUrl: google.url
 	});
 }
 

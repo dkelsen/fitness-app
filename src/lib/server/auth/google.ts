@@ -1,22 +1,35 @@
-const GOOGLE_API_ORIGINS = [
-	'https://oauth2.googleapis.com',
-	'https://www.googleapis.com',
-	'https://openidconnect.googleapis.com'
-];
+import type { BetterAuthPlugin } from 'better-auth';
+import { refreshAccessToken, validateAuthorizationCode } from 'better-auth/oauth2';
 
-export function redirectGoogleApis(fakeUrl: string): () => void {
-	const realFetch = globalThis.fetch;
-	const base = fakeUrl.replace(/\/$/, '');
-	globalThis.fetch = (input, init) => {
-		const url = input instanceof Request ? input.url : String(input);
-		const origin = GOOGLE_API_ORIGINS.find((o) => url.startsWith(`${o}/`));
-		if (!origin) return realFetch(input, init);
-		const target = base + url.slice(origin.length);
-		return input instanceof Request
-			? realFetch(new Request(target, input), init)
-			: realFetch(target, init);
-	};
-	return () => {
-		globalThis.fetch = realFetch;
+export interface GoogleClient {
+	clientId: string;
+	clientSecret: string;
+}
+
+export function googleApiAt(apiUrl: string, client: GoogleClient): BetterAuthPlugin {
+	const tokenEndpoint = `${apiUrl.replace(/\/$/, '')}/token`;
+	return {
+		id: 'google-api-at',
+		init: (ctx) => ({
+			context: {
+				socialProviders: ctx.socialProviders.map((provider) =>
+					provider.id === 'google'
+						? {
+								...provider,
+								validateAuthorizationCode: ({ code, codeVerifier, redirectURI }) =>
+									validateAuthorizationCode({
+										code,
+										codeVerifier,
+										redirectURI,
+										options: client,
+										tokenEndpoint
+									}),
+								refreshAccessToken: (refreshToken) =>
+									refreshAccessToken({ refreshToken, options: client, tokenEndpoint })
+							}
+						: provider
+				)
+			}
+		})
 	};
 }

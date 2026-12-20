@@ -4,7 +4,6 @@ import {
 	startFakeGoogle,
 	type FakeGoogle
 } from '../../../../e2e/fake-google/server.js';
-import { redirectGoogleApis } from '#lib/server/auth/google.js';
 import { createTestDb, type TestDb } from '#lib/server/db/pglite.js';
 import type { Change, SyncResponse } from '#lib/sync/protocol.js';
 import type { RequestEvent } from './$types';
@@ -31,17 +30,24 @@ vi.mock(import('#lib/server/db/index.js'), async (importOriginal) => ({
 	}
 }));
 
+const fakeGoogle = vi.hoisted(() => ({ url: '' }));
+vi.mock(import('#lib/server/auth/auth.js'), async (importOriginal) => {
+	const original = await importOriginal();
+	return {
+		...original,
+		createAuth: (options) => original.createAuth({ ...options, googleApiUrl: fakeGoogle.url })
+	};
+});
+
 let google: FakeGoogle;
-let undoRedirect: () => void;
 
 beforeAll(async () => {
 	google = await startFakeGoogle();
-	undoRedirect = redirectGoogleApis(google.url);
+	fakeGoogle.url = google.url;
 	database.testDb = await createTestDb();
 });
 
 afterAll(async () => {
-	undoRedirect?.();
 	await google?.close();
 	await database.testDb?.close();
 });

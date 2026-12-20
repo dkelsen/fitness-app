@@ -6,7 +6,6 @@ import {
 	type FakeGoogle
 } from '../../../e2e/fake-google/server.js';
 import { createAuth, type Auth } from '../server/auth/auth.js';
-import { redirectGoogleApis } from '../server/auth/google.js';
 import type { TestDb } from '../server/db/pglite.js';
 import { freshTestDb, type DataDir } from './fresh-db.js';
 import { createSyncHandler } from '../server/sync/sync.js';
@@ -82,7 +81,6 @@ export async function createSyncWorld(
 	} = {}
 ): Promise<SyncWorld> {
 	const google: FakeGoogle = await startFakeGoogle();
-	const undoRedirect = redirectGoogleApis(google.url);
 	const testDb: TestDb = await freshTestDb(options.dataDir);
 	const auth: Auth = createAuth({
 		db: testDb.db,
@@ -91,7 +89,8 @@ export async function createSyncWorld(
 		googleClientId: 'test-client-id',
 		googleClientSecret: 'test-client-secret',
 		allowedEmail: OWNER_EMAIL,
-		rateLimit: false
+		rateLimit: false,
+		googleApiUrl: google.url
 	});
 	const stores: Store[] = [];
 	const databases = new Map<Store, IDBFactory>();
@@ -185,7 +184,6 @@ export async function createSyncWorld(
 		},
 		async close() {
 			for (const store of stores) store.close();
-			undoRedirect();
 			await google.close();
 			await testDb.close();
 		}

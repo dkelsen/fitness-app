@@ -11,3 +11,18 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
     Then "Weight × reps" is pressed, with a different shape from "Seconds held"
     When the Owner taps "Seconds held" in Logged as
     Then "Seconds held" is pressed, with a different shape from "Weight × reps"
+
+  @nominal @component
+  Scenario: The secondary Muscles are separated as on the Exercise page
+    Given the Owner edits "Look Pulldown" with the secondary Muscles "lats" and "lower-back"
+    Then the secondary Muscles show "Lats · Lower back ›"
+
+  @nominal @component
+  Scenario: A long secondary Muscles value keeps the › beside the text
+    Given the Owner edits "Look Pulldown" with the secondary Muscles "chest, upper-chest, lats, upper-back, traps", in one list
+    Then the › of the secondary Muscles sits beside the text, not on a line of its own
+
+  @nominal @component
+  Scenario: Each Logged as button has a boundary that can be seen on the sheet
+    Given the Owner edits "Look Pulldown" next to "Look Row"
+    Then "Weight × reps" and "Seconds held" in Logged as each have a boundary with a contrast of at least 3:1

@@ -220,3 +220,9 @@ Then(
 		await expect.element(pickRow(world, 'secondary')).toHaveFocus();
 	}
 );
+
+Then('the sheet header is {string}', async (world: World, header: string) => {
+	const open = world.screen.getByRole('dialog', { name: /^(Primary|Secondary) muscles?$/ });
+	await expect.element(open).toBeVisible();
+	expect(open.element().querySelector('.label')?.textContent?.trim()).toBe(header);
+});

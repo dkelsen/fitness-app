@@ -21,10 +21,20 @@ const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /m
 const discard = (world: World) =>
 	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
 
-async function openExercisePage(world: World, name: string, primaryMuscle: string, from?: string) {
+async function openExercisePage(
+	world: World,
+	name: string,
+	primaryMuscle: string,
+	from?: string,
+	secondaryMuscles: string[] = []
+) {
 	if (from) await resetRouter(from);
 	world.suffix = crypto.randomUUID().slice(0, 8);
-	const id = await addToDevice(aliasOf(world, name), primaryMuscle as MuscleKey);
+	const id = await addToDevice(
+		aliasOf(world, name),
+		primaryMuscle as MuscleKey,
+		secondaryMuscles as MuscleKey[]
+	);
 	if (from) await goto(`/exercises/${id}`);
 	router.params = { id };
 	world.screen = await render(ExercisePage, {}, { wrapper: AppShell });
@@ -193,4 +203,31 @@ Then('the bar has no {string} and no {string}', async (world: World, ...labels: 
 			[]
 		);
 	}
+});
+
+Given(
+	'the Owner is on the page of {string}, primary Muscle {string}, secondary Muscle {string}',
+	async (world: World, name: string, primaryMuscle: string, secondaryMuscle: string) => {
+		await openExercisePage(world, name, primaryMuscle, undefined, [secondaryMuscle]);
+	}
+);
+
+Then(
+	'the Exercise page shows {string}, {string} and {string}, in that order',
+	(world: World, ...labels: string[]) => {
+		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
+			term.textContent?.trim()
+		);
+		expect(shown).toEqual(labels);
+	}
+);
+
+Then('each field on the Exercise page is 12 px below the one above', (world: World) => {
+	const values = [...main(world).element().querySelectorAll('dd')];
+	const terms = [...main(world).element().querySelectorAll('dt')].slice(1);
+	expect(terms.length).toBeGreaterThan(0);
+	terms.forEach((term, at) => {
+		const gap = term.getBoundingClientRect().top - values[at].getBoundingClientRect().bottom;
+		expect(gap, term.textContent ?? '').toBe(12);
+	});
 });

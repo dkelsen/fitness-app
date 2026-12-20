@@ -59,3 +59,12 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner presses Esc
     Then the secondary Muscle sheet is closed
     And the "Edit Exercise" dialog is open, with the focus on Secondary muscle(s)
+
+  @nominal @component
+  Scenario: The Muscle sheet headers name the Muscles only, with no how-to text
+    Given the Owner edits "Hip Thrust", which has no primary Muscle yet
+    When the Owner opens the primary Muscle sheet
+    Then the sheet header is "Primary muscle"
+    When the Owner presses Esc
+    And the Owner opens the secondary Muscle sheet
+    Then the sheet header is "Secondary muscle(s)"

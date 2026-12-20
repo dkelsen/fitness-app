@@ -22,9 +22,20 @@ const backgroundOf = (element: Element): string => {
 };
 
 export function wcagTextContrastOnBackground(element: Element): number {
-	const [light, dark] = [
-		luminance(getComputedStyle(element).color),
-		luminance(backgroundOf(element))
-	].sort((a, b) => b - a);
+	return wcagContrast(getComputedStyle(element).color, backgroundOf(element));
+}
+
+export function wcagContrast(first: string, second: string): number {
+	const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
 	return (light + 0.05) / (dark + 0.05);
+}
+
+const edgeOf = (element: Element): string => {
+	const style = getComputedStyle(element);
+	const bordered = style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0;
+	return bordered ? style.borderTopColor : backgroundOf(element);
+};
+
+export function wcagBoundaryContrastOnBackground(element: Element): number {
+	return wcagContrast(edgeOf(element), backgroundOf(element.parentElement ?? document.body));
 }

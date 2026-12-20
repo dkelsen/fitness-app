@@ -4,7 +4,6 @@ import { expect } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { authSession, refreshAuthSession, signOut } from '#lib/auth/auth-session.svelte.js';
-import { page as router } from '#lib/testing/fake-router.svelte.js';
 import SettingsPage from './+page.svelte';
 
 const RED = 'rgb(255, 93, 93)';
@@ -43,7 +42,6 @@ Given('the Owner is signed in as {string}', async (world: World, email: string) 
 });
 
 When('the Owner opens Settings', async (world: World) => {
-	router.state = {};
 	world.screen = await render(SettingsPage);
 });
 

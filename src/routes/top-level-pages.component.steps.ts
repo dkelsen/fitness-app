@@ -2,7 +2,6 @@ import { Given, Then } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { page as router } from '#lib/testing/fake-router.svelte.js';
 import AddedPage from './exercises/added/+page.svelte';
 import AllPage from './exercises/all/+page.svelte';
 import ArchivedPage from './exercises/archived/+page.svelte';
@@ -30,7 +29,6 @@ interface World {
 const main = (world: World) => world.screen.getByRole('main');
 
 Given(/^the Owner opens the (.+) page$/, async (world: World, name: string) => {
-	router.state = {};
 	world.screen = await render(PAGES[name]);
 	await expect.element(main(world)).toBeVisible();
 });

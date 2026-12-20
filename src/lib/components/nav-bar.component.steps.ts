@@ -1,25 +1,19 @@
-import { After, Given, Then } from 'quickpickle';
+import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { page as router } from '../testing/fake-router.svelte.js';
+import { resetRouter } from '../testing/fake-router.svelte.js';
 import NavBar from './NavBar.svelte';
 
 const LIME = 'rgb(198, 244, 50)';
 
 interface World {
 	nav: RenderResult<typeof NavBar>;
-	urlBefore?: URL;
 }
-
-After((world: World) => {
-	if (world.urlBefore) router.url = world.urlBefore;
-});
 
 Given(
 	'the Owner is on {string}, signed out, with no change waiting',
 	async (world: World, path: string) => {
-		world.urlBefore = router.url;
-		router.url = new URL(path, location.origin);
+		await resetRouter(path);
 		world.nav = await render(NavBar);
 	}
 );

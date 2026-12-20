@@ -1,6 +1,7 @@
 import { Given, Then } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
+import { page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AddedPage from './exercises/added/+page.svelte';
 import AllPage from './exercises/all/+page.svelte';
@@ -59,8 +60,8 @@ Then('the page shows the empty card {string}', async (world: World, title: strin
 	await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
 });
 
-Then('the page says {string}', async (world: World, text: string) => {
-	await expect.element(main(world).getByText(text)).toBeVisible();
+Then('the page says {string}', async (_world: World, text: string) => {
+	await expect.element(page.getByRole('main').getByText(text)).toBeVisible();
 });
 
 Then('the page does not say {string}', async (world: World, text: string) => {

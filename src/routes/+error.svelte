@@ -12,7 +12,7 @@
 	{#if notFound}
 		<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>
 	{:else}
-		<WideButton variant="primary" onclick={() => location.reload()}>Try again</WideButton>
+		<WideButton variant="primary" onclick={() => history.go(0)}>Try again</WideButton>
 		<WideButton variant="outlined" onclick={() => void goToPage('home')}>Go to Home</WideButton>
 	{/if}
 </Scaffold>

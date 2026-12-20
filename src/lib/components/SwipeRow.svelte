@@ -154,6 +154,9 @@
 		position: relative;
 		overflow: hidden;
 	}
+	.swipe :global(:focus-visible) {
+		outline-offset: -2px;
+	}
 	.behind {
 		--tone: var(--accent);
 		--tone-ink: var(--accent-ink);

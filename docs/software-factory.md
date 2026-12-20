@@ -251,6 +251,32 @@ The `break` value is a ratchet. It starts just below the score we have, and goes
 
 **Owner approval** (`.github/workflows/owner-approval.yml`) sets the commit status `owner-approval` on each PR head. It fails when the PR changes a file that matches `scripts/sensitive-files.txt`. To approve, the owner reviews those files and adds the label `owner-approved`: that sets success on that commit, and the workflow removes the label. A new push is a new commit, so it needs a new approval. The workflow runs from `main`, so a change to the gate takes effect only after it merges. This is a guard against mistakes, not against a determined agent: agents use the owner's GitHub token, so they could set the status or the label another way. The Claude Code settings block the obvious ways. The real fix is a separate GitHub account for agents.
 
+The workflow uses the `pull_request_target` event, so that it runs the copy on `main` and not the copy in the PR. Since 2 December 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it. Without that policy, each run ends as `startup_failure` with no jobs, and the run page says "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." The owner allows the event for this one workflow file only:
+
+```sh
+gh api -X POST repos/dkelsen/fitness-app/actions/policies \
+  -H "X-GitHub-Api-Version: 2026-03-10" --input - <<'EOF'
+{
+  "name": "Allow pull_request_target for owner approval",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [".github/workflows/owner-approval.yml"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": { "allowed_events": ["pull_request_target"] }
+    }
+  ]
+}
+EOF
+```
+
+To see the policy, run `gh api repos/dkelsen/fitness-app/actions/policies`. Don't move this workflow to `pull_request`: then a PR runs its own copy of the workflow, and can change the gate that checks it.
+
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. In a `.feature` file, the assertions of a Scenario are its Then steps and the And and But steps after them. A Scenario must not lose one of these. A Scenario that is renamed or removed loses all of them, so renaming a Scenario also needs the label. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
 **Starters frozen** compares `src/lib/exercises/starters.shipped.jsonl` with `main`. The file has one line per shipped starter Exercise, and a unit test keeps it the same as `starters.ts`. Every line on `main` must stay as it is; new lines may be added at the end. Devices build starting records from their own copy of the app, so an edited or removed starter would show different data on different app versions ([ADR 0002](adr/0002-starting-records.md)). To fix a shipped value, write a real change through the change log.

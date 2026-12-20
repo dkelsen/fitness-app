@@ -43,7 +43,7 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: List the files to mutate
         id: mutate
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |

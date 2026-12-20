@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
@@ -7,6 +8,14 @@ import { OWNER_EMAIL } from './fake-google/browser.js';
 import { signInOverHttp } from './fake-google/server.js';
 import { VERSION_BUILDS } from './global-setup.js';
 import { freePort, serve } from './serve.js';
+
+const PROXY_SUPPORT = [24, 5];
+
+function serverNodeHonoursEnvProxy() {
+	const version = execFileSync('node', ['-p', 'process.versions.node']).toString().trim();
+	const [major, minor] = version.split('.').map(Number);
+	return major > PROXY_SUPPORT[0] || (major === PROXY_SUPPORT[0] && minor >= PROXY_SUPPORT[1]);
+}
 
 async function recorder() {
 	const seen: string[] = [];
@@ -28,6 +37,9 @@ async function recorder() {
 }
 
 test('a production build sends the Google token request to Google, even with GOOGLE_FAKE_URL set', async () => {
+	expect(serverNodeHonoursEnvProxy(), 'Node 24.5 or later keeps the request off the internet').toBe(
+		true
+	);
 	const fakeGoogle = await recorder();
 	const internet = await recorder();
 	const testDb = await createMigratedDb();
@@ -50,8 +62,23 @@ test('a production build sends the Google token request to Google, even with GOO
 		NO_PROXY: 'localhost,127.0.0.1'
 	});
 	try {
-		await signInOverHttp(fetch, origin, { email: OWNER_EMAIL });
+		let googleSignIn = '';
+		const callback = await signInOverHttp(
+			async (request) => {
+				const response = await fetch(request);
+				if (request.url.endsWith('/sign-in/social')) {
+					googleSignIn = ((await response.clone().json()) as { url: string }).url;
+				}
+				return response;
+			},
+			origin,
+			{ email: OWNER_EMAIL }
+		);
 
+		expect(new URL(googleSignIn).host).toBe('accounts.google.com');
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get('location')).toBe('/settings?error=invalid_code');
+		expect(callback.headers.getSetCookie().join()).not.toContain('session_token');
 		expect(fakeGoogle.seen).toEqual([]);
 		expect(internet.seen).toContain('CONNECT oauth2.googleapis.com:443');
 	} finally {

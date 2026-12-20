@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
-import { aliasOf, type AliasWorld } from '../testing/component-alias.js';
+import { aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import '../testing/component-timeouts.js';
 import { page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import InAppShell from '../testing/InAppShell.svelte';

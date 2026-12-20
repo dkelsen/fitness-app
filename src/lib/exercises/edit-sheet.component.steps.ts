@@ -1,7 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect, vi, type Mock } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { aliasOf, type AliasWorld } from '../testing/component-alias.js';
+import { aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import { page as router } from '../testing/fake-router.svelte.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { Exercise, ExerciseDraft } from './exercises.js';

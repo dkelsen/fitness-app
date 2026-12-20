@@ -39,3 +39,10 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     When the Owner searches for "Nothing Like This"
     Then the search says "No Exercise matches “Nothing Like This”"
     And the search offers no Add
+
+  @nominal @component
+  Scenario: All Exercises adds a new Exercise from its search and opens its page
+    Given the Owner is on the All Exercises list page
+    When the Owner adds "Landmine Curl" from search with primary Muscle "Biceps"
+    Then the "New Exercise" sheet is closed
+    And the app went to the page of "Landmine Curl"

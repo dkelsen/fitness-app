@@ -3,8 +3,13 @@ import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
+import { addToDevice, idOnDevice } from '../testing/exercise-screens.js';
+import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import type { MuscleKey } from './muscles.js';
 import InAppShell from '../testing/InAppShell.svelte';
 import AddedPage from '../../routes/exercises/added/+page.svelte';
+import AllPage from '../../routes/exercises/all/+page.svelte';
+import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
 
@@ -165,4 +170,180 @@ Then('the search bar has the focus', async (world: World) => {
 Then('the search opens again with an empty field', async (world: World) => {
 	await searchBar(world).click();
 	await expect.element(searchField(world)).toHaveValue('');
+});
+
+const main = (world: World) => world.screen.getByRole('main');
+const groupLink = (world: World, group: string) =>
+	world.screen.getByRole('link', { name: new RegExp(`^${group} \\d+$`) });
+const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'New Exercise' });
+const alreadyHave = (world: World) =>
+	addSheet(world).getByRole('region', { name: 'Already have it?' });
+const matchButton = (world: World, name: string) =>
+	alreadyHave(world).getByRole('button', { name: new RegExp(`^${name}`) });
+const countLine = (world: World) => world.screen.getByText(/^\d+ Exercises?$/);
+
+async function pickPrimaryAndSave(world: World, muscle: string) {
+	await addSheet(world)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+	await expect.element(muscles).not.toBeInTheDocument();
+	await addSheet(world).getByRole('button', { name: 'Save' }).click();
+}
+
+Given('the Owner is on the All Exercises list page', async (world: World) => {
+	await openPage(world, AllPage);
+});
+
+Given(
+	'the Owner is on the Exercises list page at {string}',
+	async (world: World & { counted: number }, url: string) => {
+		await resetRouter(url);
+		await openPage(world, ExercisesPage);
+		await expect.element(countLine(world)).toBeVisible();
+		world.counted = Number.parseInt(countLine(world).element().textContent ?? '', 10);
+	}
+);
+
+Given(
+	'the Owner added {string} with primary Muscle {string}',
+	async (_world: World, name: string, muscle: string) => {
+		await addToDevice(name, muscle as MuscleKey);
+	}
+);
+
+Given('the Owner opens the {string} Muscle Group page', async (world: World, group: string) => {
+	await resetRouter(`/exercises/${group}`);
+	router.params = { group };
+	await openPage(world, GroupPage);
+});
+
+Given(
+	'the Owner added {string} and is adding {string} from search',
+	async (world: World, name: string, typed: string) => {
+		await addToDevice(name, 'chest');
+		await openPage(world, ExercisesPage);
+		await searchFor(world, typed);
+		await world.screen.getByRole('button', { name: `Add “${typed}”`, exact: true }).click();
+		await expect.element(addSheet(world)).toBeVisible();
+	}
+);
+
+When('the Owner taps the {string} link', async (world: World, group: string) => {
+	await groupLink(world, group).click();
+});
+
+When('the Owner taps the row {string}', async (world: World, name: string) => {
+	await main(world)
+		.getByRole('link', { name: new RegExp(`^${name}`) })
+		.click();
+});
+
+When('the Owner taps {string} under "Already have it?"', async (world: World, name: string) => {
+	await matchButton(world, name).click();
+});
+
+When(
+	'the Owner types the name {string} and then {string}',
+	async (world: World & { offered: string[] }, first: string, second: string) => {
+		const field = addSheet(world).getByRole('textbox', { name: 'Name' });
+		await field.fill(first);
+		await expect.element(field).toHaveValue(first);
+		world.offered = addSheet(world)
+			.getByRole('region', { name: 'Already have it?' })
+			.getByRole('button')
+			.elements()
+			.map((button) => button.textContent?.trim() ?? '');
+		await field.fill(second);
+	}
+);
+
+When(
+	'the Owner picks the primary Muscle {string} and saves',
+	async (world: World, muscle: string) => {
+		await pickPrimaryAndSave(world, muscle);
+	}
+);
+
+When('an Exercise {string} is added', async (_world: World, name: string) => {
+	await addToDevice(name, 'side-delts');
+});
+
+When(
+	'the Owner adds {string} from search with primary Muscle {string}',
+	async (world: World, name: string, muscle: string) => {
+		await searchFor(world, name);
+		await world.screen.getByRole('button', { name: `Add “${name}”`, exact: true }).click();
+		await expect.element(addSheet(world).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
+		await pickPrimaryAndSave(world, muscle);
+	}
+);
+
+Then(
+	'the page links {string}, {string}, {string}, {string}, {string} and {string}, each with a count',
+	async (world: World, ...groups: string[]) => {
+		for (const group of groups) {
+			await expect.element(groupLink(world, group)).toBeVisible();
+		}
+	}
+);
+
+Then('the page has no {string} link', async (world: World, name: string) => {
+	await expect.element(groupLink(world, 'Chest')).toBeVisible();
+	expect(world.screen.getByRole('link', { name: new RegExp(`^${name}`) }).elements()).toEqual([]);
+});
+
+Then('the app went to {string}', async (_world: World, path: string) => {
+	await expect.poll(() => navigations.at(-1)).toBe(path);
+});
+
+Then('the app went to the page of {string}', async (_world: World, name: string) => {
+	const id = await vi.waitFor(async () => {
+		const found = await idOnDevice(name);
+		expect(found).toBeDefined();
+		return found;
+	});
+	await expect.poll(() => navigations.at(-1)).toBe(`/exercises/${id}`);
+});
+
+Then(
+	'the page is titled {string}, {string}',
+	async (world: World, title: string, subtitle: string) => {
+		await expect.element(main(world).getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect.element(main(world).getByText(subtitle, { exact: true })).toBeVisible();
+	}
+);
+
+Then(
+	'the {string} part counts its Exercises and lists {string} without {string}',
+	async (world: World, part: string, name: string, muscle: string) => {
+		const region = world.screen.getByRole('region', { name: part, exact: true });
+		await expect.element(region.getByText(new RegExp(`^${muscle} · \\d+$`))).toBeVisible();
+		const row = region.getByRole('link', { name: new RegExp(`^${name}`) });
+		await expect.element(row).toBeVisible();
+		expect(row.element().textContent).not.toContain(muscle);
+	}
+);
+
+Then('"Already have it?" offers {string}', async (world: World, name: string) => {
+	await expect.element(matchButton(world, name)).toBeVisible();
+});
+
+Then('"Already have it?" offered nothing for {string}', (world: World & { offered: string[] }) => {
+	expect(world.offered).toEqual([]);
+});
+
+Then('the Exercises page counts one Exercise more', async (world: World & { counted: number }) => {
+	await expect.element(countLine(world)).toHaveTextContent(`${world.counted + 1} Exercises`);
+});
+
+Then('the navigation bar shows Exercises as the current page', async (world: World) => {
+	await expect
+		.element(
+			world.screen
+				.getByRole('navigation', { name: 'Main' })
+				.getByRole('button', { name: 'Exercises' })
+		)
+		.toHaveAttribute('aria-current', 'page');
 });

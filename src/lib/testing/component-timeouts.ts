@@ -3,7 +3,9 @@ import { expect, vi } from 'vitest';
 
 const PAGE_FLOWS = [
 	'src/lib/exercises/edit-exercise.component.feature',
-	'src/lib/exercises/discard-changes.component.feature'
+	'src/lib/exercises/discard-changes.component.feature',
+	'src/lib/exercises/close-matches.component.feature',
+	'src/lib/exercises/list-search.component.feature'
 ];
 
 const testPath = expect.getState().testPath ?? '';

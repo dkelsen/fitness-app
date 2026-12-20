@@ -56,17 +56,3 @@ test('an Exercise added on one Device shows on the other', async ({ browser }, t
 		await Promise.all(contexts.map((context) => context.close()));
 	}
 });
-
-test('the old Sync check URL shows not found', async ({ page }) => {
-	await page.goto('/sync-check');
-
-	await expect(page.getByRole('heading', { level: 1, name: 'Nothing here' })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1, name: 'Sync check' })).toHaveCount(0);
-});
-
-test('the old Sync check endpoint is gone', async ({ request }) => {
-	const response = await request.get('/api/sync-check');
-
-	expect(response.headers()['content-type']).not.toContain('application/json');
-	expect(await response.text()).not.toContain('"on"');
-});

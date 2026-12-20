@@ -7,6 +7,7 @@ import {
 import { redirectGoogleApis } from '#lib/server/auth/google.js';
 import { createTestDb, type TestDb } from '#lib/server/db/pglite.js';
 import type { Change, SyncResponse } from '#lib/sync/protocol.js';
+import { routeServes, staticRoutes } from '#lib/testing/routes.js';
 import type { RequestEvent } from './$types';
 
 const ORIGIN = 'http://localhost';
@@ -87,3 +88,11 @@ it('lets the signed-in Owner sync, with sign-in and sync on one database', async
 	expect(body.freshStart).toBe(true);
 	expect(database.opened).toBe(1);
 });
+
+it.each(['/sync-check', '/api/sync-check'])(
+	'serves nothing at the removed Sync check %s',
+	(path) => {
+		expect(staticRoutes()).toContain('/api/sync');
+		expect(routeServes(path)).toBe(false);
+	}
+);

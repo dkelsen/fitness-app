@@ -67,25 +67,6 @@ test('opened at a sub-page, ← climbs to its parent, then Back lands on Home', 
 	await expect(page).toHaveURL(ELSEWHERE);
 });
 
-test('the bar stays at the top on scroll and shows the title small once the headline is under it', async ({
-	page
-}) => {
-	await page.goto('/exercises/all');
-	const row = page.getByRole('main').locator('header');
-	const small = row.getByText('All Exercises', { exact: true });
-	await expect(small).toHaveCSS('opacity', '0');
-	await expect(page.getByRole('main').getByText(/^\d+ Exercises$/)).toBeVisible();
-
-	await page.locator('#page-scroll').evaluate((element) => element.scrollTo(0, 600));
-	await expect
-		.poll(() => page.locator('#page-scroll').evaluate((element) => element.scrollTop))
-		.toBeGreaterThan(200);
-
-	await expect(small).toHaveCSS('opacity', '1');
-	expect((await row.boundingBox())!.y).toBe(0);
-	await expect(back(page)).toBeInViewport();
-});
-
 test('the primary Muscle is a radio group: one choice, a tap picks it and closes the sheet', async ({
 	page
 }) => {

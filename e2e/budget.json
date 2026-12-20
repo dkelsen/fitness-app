@@ -17,7 +17,7 @@
 	"pwa.e2e.ts": 4,
 	"sheet.e2e.ts": 3,
 	"shell.e2e.ts": 11,
-	"sign-in.e2e.ts": 7,
-	"sync-status.e2e.ts": 5,
+	"sign-in.e2e.ts": 4,
+	"sync-status.e2e.ts": 1,
 	"sync.e2e.ts": 1
 }

@@ -3,6 +3,11 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { quickpickle } from 'quickpickle';
 import { playwright } from '@vitest/browser-playwright';
+import {
+	fakeAuthServerRequests,
+	startFakeAuthServer,
+	stopFakeAuthServer
+} from './src/lib/testing/fake-auth-server.commands.js';
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
@@ -67,7 +72,8 @@ export default defineConfig({
 						enabled: true,
 						headless: true,
 						provider: playwright(),
-						instances: [{ browser: 'chromium' }]
+						instances: [{ browser: 'chromium' }],
+						commands: { startFakeAuthServer, fakeAuthServerRequests, stopFakeAuthServer }
 					}
 				}
 			}

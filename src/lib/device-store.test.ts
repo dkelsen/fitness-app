@@ -90,3 +90,65 @@ it('on launch, when the server says signed in, the app sends a sync', async () =
 
 	expect(syncs().length).toBeGreaterThan(0);
 });
+
+function browserThatKeepsData(grants: boolean) {
+	const items = new Map<string, string>();
+	let kept = false;
+	const asked: boolean[] = [];
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => void items.set(key, value),
+		removeItem: (key: string) => void items.delete(key)
+	});
+	vi.stubGlobal('navigator', {
+		storage: {
+			persisted: () => Promise.resolve(kept),
+			persist: () => {
+				asked.push(grants);
+				return Promise.resolve((kept = grants));
+			}
+		}
+	});
+	return {
+		asked,
+		launch: async () => {
+			vi.resetModules();
+			const { keepDeviceData } = await import('./device-store.js');
+			return keepDeviceData();
+		}
+	};
+}
+
+it('when the browser refuses to keep the data, the app says so on each launch and asks once', async () => {
+	const browser = browserThatKeepsData(false);
+
+	expect(await browser.launch()).toBe(false);
+	expect(await browser.launch()).toBe(false);
+
+	expect(browser.asked).toEqual([false]);
+});
+
+it('when the browser keeps the data, the app says so on each launch and asks once', async () => {
+	const browser = browserThatKeepsData(true);
+
+	expect(await browser.launch()).toBe(true);
+	expect(await browser.launch()).toBe(true);
+
+	expect(browser.asked).toEqual([true]);
+});
+
+it('after resetDeviceStore the app opens a new device store and asks the browser again', async () => {
+	const browser = browserThatKeepsData(false);
+	await launch(null);
+	const { deviceStore, keepDeviceData, resetDeviceStore } = await import('./device-store.js');
+	const first = await deviceStore();
+	await keepDeviceData();
+	localStorage.removeItem('fitally.storage.asked');
+
+	await resetDeviceStore();
+
+	expect(await deviceStore()).not.toBe(first);
+	await keepDeviceData();
+	expect(browser.asked).toEqual([false, false]);
+	opened = await deviceStore();
+});

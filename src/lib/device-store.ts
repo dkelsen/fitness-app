@@ -6,6 +6,8 @@ import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.
 import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
 
+export type { SyncStatus };
+
 let opened: Promise<SyncingStore> | undefined;
 
 export function deviceStore(): Promise<SyncingStore> {
@@ -49,4 +51,11 @@ export function keepDeviceData(): Promise<boolean | undefined> {
 		set: () => localStorage.setItem(ASKED_TO_KEEP_DATA, '1')
 	}).catch(() => undefined);
 	return kept;
+}
+
+export async function resetDeviceStore(): Promise<void> {
+	const closing = opened;
+	opened = undefined;
+	kept = undefined;
+	(await closing?.catch(() => undefined))?.close();
 }

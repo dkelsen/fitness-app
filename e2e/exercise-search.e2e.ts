@@ -1,59 +1,8 @@
 import { expect, test } from '@playwright/test';
-import {
-	addFab,
-	addFromSearch,
-	closeSearch,
-	searchBar,
-	searchField,
-	searchFor,
-	searchView
-} from './search.js';
+import { addFab, searchBar, searchField, searchFor, searchView } from './search.js';
 
 const dialog = (page: import('@playwright/test').Page) =>
 	page.getByRole('dialog', { name: 'New Exercise' });
-
-test('the search bar sits at the top of the content and opens search full screen', async ({
-	page
-}) => {
-	await page.goto('/exercises');
-	const bar = await searchBar(page).boundingBox();
-	const first = await page.getByRole('link', { name: /^Chest/ }).boundingBox();
-	expect(bar!.y).toBeLessThan(first!.y);
-	expect(bar!.height).toBeGreaterThanOrEqual(48);
-
-	await searchBar(page).click();
-	await expect(searchField(page)).toBeFocused();
-	const view = await searchView(page).boundingBox();
-	const size = page.viewportSize()!;
-	expect(view).toEqual({ x: 0, y: 0, width: size.width, height: size.height });
-	await expect(searchField(page)).toHaveAttribute('placeholder', 'Search Exercises');
-});
-
-test('typing shows results, ✕ clears the text, and Back closes search', async ({ page }) => {
-	await page.goto('/exercises');
-	await searchFor(page, 'bench');
-	await expect(searchView(page).getByRole('link', { name: /^Barbell Bench Press/ })).toBeVisible();
-	await expect(searchView(page).getByRole('status')).toContainText('found');
-
-	await searchView(page).getByRole('button', { name: 'Clear search' }).click();
-	await expect(searchField(page)).toHaveValue('');
-	await expect(searchField(page)).toBeFocused();
-	await expect(searchView(page).getByRole('button', { name: 'Clear search' })).toHaveCount(0);
-
-	await searchField(page).fill('row');
-	await page.goBack();
-	await expect(searchView(page)).toHaveCount(0);
-	await expect(page).toHaveURL(/\/exercises$/);
-	await expect(searchBar(page)).toBeFocused();
-
-	await searchBar(page).click();
-	await expect(searchField(page)).toHaveValue('');
-	await page.keyboard.press('Escape');
-	await expect(searchView(page)).toHaveCount(0);
-	await searchBar(page).click();
-	await closeSearch(page);
-	await expect(searchView(page)).toHaveCount(0);
-});
 
 test('Back from a result returns to search with the same text, then to the page', async ({
 	page
@@ -122,22 +71,6 @@ test('the FAB sits at the lower right above the navigation bar and opens an empt
 	await page.goBack();
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(addFab(page)).toBeVisible();
-});
-
-test('with no results, "Add “…”" opens the add dialog with the name filled in', async ({
-	page
-}) => {
-	const name = `Zottman Twist ${crypto.randomUUID().slice(0, 6)}`;
-	await page.goto('/exercises');
-	await searchFor(page, name);
-	await expect(searchView(page).getByRole('status')).toContainText(`No Exercise matches “${name}”`);
-	await expect(searchView(page).getByText('Nothing found')).toHaveCount(0);
-
-	await addFromSearch(page, name).click();
-	await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
-	await page.goBack();
-	await expect(dialog(page)).toHaveCount(0);
-	await expect(searchField(page)).toHaveValue(name);
 });
 
 test('Exercises in the navigation bar from a result lands on the page, not on search', async ({

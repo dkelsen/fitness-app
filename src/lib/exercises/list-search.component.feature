@@ -26,3 +26,16 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
       | Pec Deck |           | chest          |
     Then the search is open with "pec deck"
     And the search says "1 found"
+  @nominal @component
+  Scenario: Added by you shows its own matches first and finds the starters elsewhere
+    Given the Owner added "Zercher Curl" and is on the Added by you page
+    When the Owner searches for "curl"
+    Then "On this page" shows "Zercher Curl"
+    And "Elsewhere" shows "Barbell Curl"
+
+  @violation @component
+  Scenario: Archived has search but no Add
+    Given the Owner is on the Archived page
+    When the Owner searches for "Nothing Like This"
+    Then the search says "No Exercise matches “Nothing Like This”"
+    And the search offers no Add

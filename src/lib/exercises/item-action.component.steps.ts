@@ -2,7 +2,6 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
-import { page as router } from '../testing/fake-router.svelte.js';
 import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
 
@@ -14,7 +13,6 @@ interface World {
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`;
 
 Given('a row for an Exercise {string} that nothing uses', async (world: World, name: string) => {
-	router.state = {};
 	const library = await deviceExercises();
 	const added = await library.add({
 		name: unique(name),

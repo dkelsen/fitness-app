@@ -21,7 +21,12 @@ const json = (body: unknown) =>
 const sessionOf = (email: string | null) =>
 	email ? { user: { id: 'owner', email, name: 'Owner' }, session: { id: 'auth-session' } } : null;
 
-async function launch(signedInAs: string | null, serverSays: string | null = signedInAs) {
+const UNREACHABLE = Symbol('unreachable');
+
+async function launch(
+	signedInAs: string | null,
+	serverSays: string | null | typeof UNREACHABLE = signedInAs
+) {
 	const items = new Map<string, string>();
 	if (signedInAs) items.set('fitally.session.email', signedInAs);
 	const paths: string[] = [];
@@ -39,7 +44,10 @@ async function launch(signedInAs: string | null, serverSays: string | null = sig
 	vi.stubGlobal('fetch', (url: string | URL | Request) => {
 		const path = new URL(url instanceof Request ? url.url : url, ORIGIN).pathname;
 		paths.push(path);
-		if (path === '/api/auth/get-session') return Promise.resolve(json(sessionOf(serverSays)));
+		if (path === '/api/auth/get-session') {
+			if (serverSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
+			return Promise.resolve(json(sessionOf(serverSays)));
+		}
 		return Promise.resolve(new Response(null, { status: 401 }));
 	});
 	vi.resetModules();
@@ -48,7 +56,8 @@ async function launch(signedInAs: string | null, serverSays: string | null = sig
 		open: async () => (opened = await deviceStore()),
 		window,
 		refreshAuthSessionAndSync,
-		syncs: () => paths.filter((path) => path === '/api/sync')
+		syncs: () => paths.filter((path) => path === '/api/sync'),
+		sessionChecks: () => paths.filter((path) => path === '/api/auth/get-session')
 	};
 }
 
@@ -101,6 +110,25 @@ it('on launch with a cached email whose session has ended, the app sends no sync
 
 	expect(syncs()).toEqual([]);
 	expect(get(store.syncState)).toBe('sign-in');
+});
+
+it('on launch, the app asks the server for the Auth Session once', async () => {
+	const { open, refreshAuthSessionAndSync, sessionChecks } = await launch('owner@example.com');
+
+	const store = await open();
+	await refreshAuthSessionAndSync();
+	await store.sync();
+
+	expect(sessionChecks()).toEqual(['/api/auth/get-session']);
+});
+
+it('on launch, when the Auth Session refresh fails, the app syncs with the cached email', async () => {
+	const { open, refreshAuthSessionAndSync, syncs } = await launch('owner@example.com', UNREACHABLE);
+
+	await open();
+	await refreshAuthSessionAndSync();
+
+	expect(syncs().length).toBeGreaterThan(0);
 });
 
 function browserThatKeepsData(grants: boolean) {

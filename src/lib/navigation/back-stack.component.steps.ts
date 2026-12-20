@@ -23,6 +23,8 @@ import SettingsPage from '../../routes/settings/+page.svelte';
 import AllPage from '../../routes/exercises/all/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
+import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
+import { addToDevice } from '#lib/testing/exercise-screens.js';
 
 const SUB_PAGES: Record<string, { screen: Component; params?: Record<string, string> }> = {
 	'All Exercises': { screen: AllPage },
@@ -117,9 +119,33 @@ Given(
 	}
 );
 
+Given(
+	'the Owner went from {string} to the page of a new Exercise',
+	async (_world: World, from: string) => {
+		const name = `Back Curl ${crypto.randomUUID().slice(0, 6)}`;
+		const id = await addToDevice(name, 'biceps');
+		await resetRouter(from);
+		await goto(`/exercises/${id}`);
+		router.params = { id };
+		await render(ExercisePage, {}, { wrapper: AppShell });
+		await expect
+			.element(page.getByRole('heading', { level: 1, name, exact: true }))
+			.toBeInTheDocument();
+	}
+);
+
+const arrow = () => page.getByRole('main').getByRole('button', { name: 'Back', exact: true });
+
+Then('← in the top app bar is at least 48 pixels wide and tall', async () => {
+	await expect.element(arrow()).toBeVisible();
+	const { width, height } = arrow().element().getBoundingClientRect();
+	expect(width).toBeGreaterThanOrEqual(48);
+	expect(height).toBeGreaterThanOrEqual(48);
+});
+
 When('the Owner taps ← in the top app bar', async () => {
 	const before = router.url.pathname;
-	await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+	await arrow().click();
 	await expect.poll(() => router.url.pathname).not.toBe(before);
 });
 

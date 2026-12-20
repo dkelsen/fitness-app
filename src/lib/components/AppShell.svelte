@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import NavBar from './NavBar.svelte';
-	import Snackbar from './Snackbar.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>
@@ -10,7 +9,6 @@
 	<div class="scroll" id="page-scroll">
 		{@render children()}
 	</div>
-	<Snackbar />
 	<NavBar />
 </div>
 

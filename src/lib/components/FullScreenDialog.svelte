@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
+	import { coverNav } from './cover.svelte.js';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { motionMs } from './motion.js';
 	import {
@@ -108,6 +109,7 @@
 	aria-labelledby="{name}-title"
 	tabindex="-1"
 	bind:this={box}
+	{@attach coverNav}
 	onkeydown={keydown}
 >
 	<header>

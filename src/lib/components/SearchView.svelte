@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
+	import { coverNav } from './cover.svelte.js';
 	import { keepTabInside } from './focus.js';
 	import { motionMs } from './motion.js';
 
@@ -80,6 +81,7 @@
 	aria-label={hint}
 	tabindex="-1"
 	bind:this={box}
+	{@attach coverNav}
 	onkeydown={keydown}
 	onpointerdown={() => (tabbed = false)}
 >

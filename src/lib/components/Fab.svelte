@@ -46,8 +46,8 @@
 <style>
 	.fab {
 		position: fixed;
-		right: calc(16px + var(--safe-right));
-		bottom: calc(var(--nav-height) + 16px);
+		right: calc(var(--fab-gap) + var(--safe-right));
+		bottom: calc(var(--nav-height) + var(--fab-gap));
 		z-index: 3;
 		display: flex;
 		align-items: center;

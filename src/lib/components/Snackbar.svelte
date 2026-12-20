@@ -4,15 +4,43 @@
 		currentSnackbar,
 		runSnackbarAction
 	} from '#lib/snackbar/snackbar.svelte.js';
+	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
 
+	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
+
 	const message = $derived(currentSnackbar());
-	const fab = $derived(fabHeight() ? fabHeight() + 16 : 0);
+	const settled = currentSnackbar()?.id;
+	const floor = $derived.by(() => {
+		if (navCovered()) return 'var(--safe-bottom)';
+		const fab = fabHeight();
+		return fab ? `var(--nav-height) + ${fab}px + var(--fab-gap)` : 'var(--nav-height)';
+	});
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
+	let before: HTMLElement | undefined;
+	let box = $state<HTMLElement>();
 
+	function focusin(event: FocusEvent) {
+		const from = event.relatedTarget;
+		if (from instanceof HTMLElement && !box?.contains(from)) before = from;
+	}
+	function giveFocusBack() {
+		if (!box?.contains(document.activeElement)) return;
+		const to = before?.isConnected ? before : fallback?.();
+		before = undefined;
+		to?.focus();
+	}
+	function close() {
+		giveFocusBack();
+		closeSnackbar();
+	}
+	function act() {
+		giveFocusBack();
+		void runSnackbarAction();
+	}
 	function escape(event: KeyboardEvent) {
-		if (event.key === 'Escape') closeSnackbar();
+		if (event.key === 'Escape') close();
 	}
 	function down(event: PointerEvent) {
 		if ((event.target as Element).closest('button')) return;
@@ -31,11 +59,12 @@
 	}
 </script>
 
-<div class="host" aria-live="polite" style:bottom="calc(var(--nav-height) + {fab + 8}px)">
+<div class="host" style:bottom="calc({floor} + 8px)">
 	{#if message}
 		{#key message.id}
 			<div
 				class="snackbar"
+				class:settled={message.id === settled}
 				role="status"
 				style:transform={offset ? `translateX(${offset}px)` : undefined}
 				style:opacity={offset ? 1 - Math.min(1, Math.abs(offset) / 300) : undefined}
@@ -43,19 +72,16 @@
 				onpointermove={move}
 				onpointerup={up}
 				onpointercancel={() => ((press = undefined), (offset = 0))}
+				onfocusin={focusin}
+				bind:this={box}
 			>
 				<span class="text">{message.text}</span>
 				{#if message.action}
-					<button class="action" onclick={() => void runSnackbarAction()} onkeydown={escape}>
+					<button class="action" onclick={act} onkeydown={escape}>
 						{message.action.label}
 					</button>
 				{/if}
-				<button
-					class="close"
-					aria-label="Close message"
-					onclick={() => closeSnackbar()}
-					onkeydown={escape}
-				>
+				<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
 					✕
 				</button>
 			</div>
@@ -70,12 +96,16 @@
 		right: 8px;
 		z-index: 5;
 		pointer-events: none;
+		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
+	}
+	:global(:root[data-transition]) .host {
+		view-transition-name: snackbar;
 	}
 	.snackbar {
 		pointer-events: auto;
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 8px;
 		min-height: 48px;
 		padding: 0 4px 0 16px;
 		border-radius: var(--radius);
@@ -83,11 +113,19 @@
 		background: var(--raised);
 		color: var(--ink);
 		touch-action: pan-y;
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	.snackbar.settled {
+		animation: none;
 	}
 	.text {
 		flex: 1;
-		padding: 14px 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		margin: 14px 0;
 		font-size: 14px;
 	}
 	button {
@@ -118,8 +156,14 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.host {
+			transition: none;
+		}
 		.snackbar {
 			animation: fade var(--motion-reduced-duration) linear;
+		}
+		.snackbar.settled {
+			animation: none;
 		}
 	}
 </style>

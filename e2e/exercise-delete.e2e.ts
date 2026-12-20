@@ -35,10 +35,24 @@ test('a snackbar shown in the search view moves above the FAB that appears when 
 	const message = page.getByRole('status').filter({ hasText: `${name} deleted` });
 	await expect(message).toBeVisible();
 	await expect(addFab(page)).toHaveCount(0);
+	const screen = page.viewportSize()!;
+	await expect
+		.poll(async () => {
+			const box = (await message.boundingBox())!;
+			return screen.height - (box.y + box.height);
+		})
+		.toBe(8);
 
 	await closeSearch(page);
 
 	await expect(addFab(page)).toBeVisible();
+	const fab = await addFab(page).elementHandle();
+	expect(
+		await message.evaluate(
+			(box, fab) => !!(box.compareDocumentPosition(fab!) & Node.DOCUMENT_POSITION_FOLLOWING),
+			fab
+		)
+	).toBe(true);
 	await expect
 		.poll(async () => {
 			const box = (await message.boundingBox())!;
@@ -79,11 +93,13 @@ test('Esc on a focused snackbar closes it, and a sideways swipe closes it too', 
 	await del(page).click();
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(snackbar(page)).toContainText(`${first} deleted`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeAttached();
 	const undo = snackbar(page).getByRole('button', { name: 'Undo' });
 	await undo.focus();
 	await expect(undo).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(snackbar(page)).toHaveCount(0);
+	expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 
 	const second = `Belt Squat ${crypto.randomUUID().slice(0, 6)}`;
 	await addExercise(page, second);
@@ -122,6 +138,19 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 	await page.reload();
 	await page.getByRole('link', { name: /^Added by you/ }).click();
 	await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+});
+
+test('Undo by keyboard on the snackbar gives the focus back to the page', async ({ page }) => {
+	const name = `Pin Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, name);
+	await del(page).click();
+	await expect(page).toHaveURL(/\/exercises$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeAttached();
+	const undo = snackbar(page).getByRole('button', { name: 'Undo' });
+	await undo.focus();
+	await page.keyboard.press('Enter');
+	await expect(snackbar(page)).toHaveCount(0);
+	expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 });
 
 test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async ({ page }) => {

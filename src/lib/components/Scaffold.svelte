@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Snackbar from './Snackbar.svelte';
 	import TopAppBar from './TopAppBar.svelte';
 
 	let {
@@ -23,15 +24,21 @@
 		inert?: boolean;
 		children: Snippet;
 	} = $props();
+
+	let region = $state<HTMLElement>();
 </script>
 
-<main {inert} aria-hidden={inert || undefined}>
+<main {inert} aria-hidden={inert || undefined} tabindex="-1" bind:this={region}>
 	<TopAppBar {title} {subtitle} {back} {actions} {search} {variant} />
 	<div class="content" class:fab={!!fab}>{@render children()}</div>
 </main>
+<Snackbar fallback={() => region} />
 {@render fab?.()}
 
 <style>
+	main:focus {
+		outline: none;
+	}
 	.content {
 		padding: 0 var(--page-margin) 20px;
 	}

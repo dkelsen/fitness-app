@@ -9,6 +9,7 @@
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
 	--page-margin: 24px;
+	--fab-gap: 16px;
 	--fab-room: 96px;
 }
 

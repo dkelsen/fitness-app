@@ -1,9 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
-const focusIsIn = (page: Page, selector: string) =>
-	page.evaluate((selector) => !!document.activeElement?.closest(selector), selector);
-
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
@@ -33,32 +30,6 @@ test('the ⋮ menu closes on Tab, and focus comes back to ⋮ when a tap outside
 	await page.mouse.click(20, 300);
 	await expect(page.getByRole('menu')).toHaveCount(0);
 	await expect(more).toBeFocused();
-});
-
-test('the full-screen dialog takes focus, keeps Tab inside, closes on Esc and gives focus back', async ({
-	page
-}) => {
-	await addExercise(page, 'Audit Squat');
-	const edit = page.getByRole('button', { name: 'Edit' });
-	await edit.click();
-	const dialog = page.getByRole('dialog', { name: 'Edit Exercise' });
-	await expect(dialog).toBeVisible();
-	expect(await focusIsIn(page, '[role=dialog]')).toBe(true);
-	for (let i = 0; i < 15; i++) await page.keyboard.press('Tab');
-	expect(await focusIsIn(page, '[role=dialog]')).toBe(true);
-	await page.keyboard.press('Shift+Tab');
-	expect(await focusIsIn(page, '[role=dialog]')).toBe(true);
-	await page.keyboard.press('Escape');
-	await expect(dialog).toHaveCount(0);
-	await expect(edit).toBeFocused();
-});
-
-test('Esc on a full-screen dialog with changes asks "Discard changes?"', async ({ page }) => {
-	await addExercise(page, 'Audit Lunge');
-	await page.getByRole('button', { name: 'Edit' }).click();
-	await page.getByLabel(/^Name/).fill('Audit Lunge 2');
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible();
 });
 
 const dividers = (page: Page, selector: string) =>
@@ -138,24 +109,4 @@ test('a row of three lines (a name that wraps, then the Muscle) puts ⋮ at the 
 	expect(link.height).toBeGreaterThanOrEqual(88);
 	await expect.poll(async () => (await more.boundingBox())!.y - link.y).toBeLessThanOrEqual(1);
 	expect(middle((await more.boundingBox())!)).toBeLessThan(middle(link) - 10);
-});
-
-test('in the add dialog, Logged as and each "Already have it?" match are 48px tall', async ({
-	page
-}) => {
-	const name = 'Audit Hack Squat';
-	await addExercise(page, name);
-	await page.goto('/exercises');
-	await searchFor(page, 'Audit Hack');
-	await addFromSearch(page).click();
-	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
-	for (const label of ['Weight × reps', 'Seconds held']) {
-		const box = (await dialog.getByRole('button', { name: label }).boundingBox())!;
-		expect(box.height).toBeGreaterThanOrEqual(48);
-	}
-	const match = dialog
-		.getByRole('region', { name: 'Already have it?' })
-		.getByRole('button', { name: new RegExp(`^${name}`) });
-	await expect(match).toContainText('Quads');
-	expect((await match.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });

@@ -8,6 +8,7 @@ import type { MuscleKey } from './muscles.js';
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
 	subheaderColour: string;
+	muscleSheetDialog?: RenderResult<typeof ExerciseDialog>;
 }
 
 const SHEETS = { primary: 'Primary muscle', secondary: 'Secondary muscles' } as const;
@@ -55,11 +56,12 @@ async function edit(world: World, name: string, primaryMuscle?: MuscleKey) {
 		exercises: [],
 		onsave: vi.fn(() => Promise.resolve(undefined))
 	});
+	world.muscleSheetDialog = world.screen;
 }
 
 After(async (world: World) => {
-	if (!world.screen) return;
-	await world.screen.unmount();
+	if (!world.muscleSheetDialog) return;
+	await world.muscleSheetDialog.unmount();
 	await new Promise((resolve) => setTimeout(resolve));
 });
 

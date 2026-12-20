@@ -242,6 +242,7 @@ The Claude Code settings (`.claude/settings.json`) apply to every agent session 
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
 - **No new comments.** Code says what it does through names, types and tests. `pnpm lint` fails when a file has more comments than its allowance, and the allowance only goes down: a ratchet (`CODING_STANDARDS.md`, "Comments").
+- **No silent end-to-end tests.** `pnpm lint` fails when a spec file in `e2e/` has more tests than `e2e/budget.json` allows. The budget is a sensitive file, so only you can raise it ([ADR 0003](adr/0003-test-levels.md)).
 
 **Mutation testing** checks the tests themselves. The tool, Stryker, makes many small bugs in the code, one at a time. For example, it changes `>` to `>=` or deletes a line. Then it runs the unit tests. A good test suite fails for each bug. The mutation score is the percentage of bugs that the tests catch. The run fails when the score of the server and sync code is below the `break` value in `stryker.config.json`. To see which bugs the tests missed, run `pnpm test:mutation` and open `reports/mutation/mutation.html`.
 

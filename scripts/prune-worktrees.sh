@@ -7,14 +7,19 @@ dry_run=""
 current="$(git rev-parse --show-toplevel)" || exit 1
 current="$(cd "$current" && pwd -P)" || exit 1
 lock="$(git rev-parse --git-common-dir)/prune-worktrees.lock" || exit 1
-if [[ -n "$(find "$lock" -maxdepth 0 -mmin +60 2>/dev/null)" ]]; then
-	rm -rf "$lock"
+stale="$lock.stale.$$"
+if [[ -n "$(find "$lock" -maxdepth 0 -mmin +60 2>/dev/null)" ]] && mv "$lock" "$stale" 2>/dev/null; then
+	if [[ -z "$(find "$stale" -maxdepth 0 -mmin +60 2>/dev/null)" ]] && mkdir "$lock" 2>/dev/null; then
+		mv "$stale/pid" "$lock/pid" 2>/dev/null
+	fi
+	rm -rf "$stale"
 fi
 if ! mkdir "$lock" 2>/dev/null; then
 	echo "another prune run is going; skipped"
 	exit 0
 fi
-trap 'rm -rf "$lock"' EXIT
+echo $$ >"$lock/pid"
+trap '[[ "$(cat "$lock/pid" 2>/dev/null)" == $$ ]] && rm -rf "$lock"' EXIT
 owner="$(gh repo view --json owner --jq .owner.login 2>/dev/null)" || owner=""
 cwds="$(lsof -d cwd -Fn 2>/dev/null)" || cwds="unknown"
 now="$(date -u +%s)"

@@ -1,6 +1,15 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, realpath, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import {
+	mkdir,
+	readFile,
+	realpath,
+	rename,
+	rm,
+	symlink,
+	utimes,
+	writeFile
+} from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -313,6 +322,26 @@ describe('prune-worktrees.sh --dry-run', () => {
 		);
 	});
 
+	it('keeps a worktree whose folder is gone after git lists it', async () => {
+		const ghost = join(repo, '.claude', 'worktrees', 'feat-ghost');
+		const tip = await git(repo, 'rev-parse', 'origin/main');
+		await box.fake(
+			'git',
+			`if [ "$1 $2" = "worktree list" ]; then
+"${realGit}" "$@"
+printf 'worktree %s\\0HEAD %s\\0branch refs/heads/feat/ghost\\0\\0' "${ghost}" "${tip}"
+exit 0
+fi
+exec "${realGit}" "$@"`
+		);
+
+		const output = await prune('--dry-run');
+
+		expect(line(output, 'feat/ghost')).toBe(
+			`kept ${ghost} (feat/ghost): could not resolve its path`
+		);
+	});
+
 	it('keeps every worktree when it cannot list running processes', async () => {
 		const path = await worktree('feat/done');
 		await pr('feat/done', 'MERGED');
@@ -499,6 +528,32 @@ describe('prune-worktrees.sh lock', () => {
 
 		expect(line(output, 'feat/done')).toBe(`removed ${path} (feat/done): PR merged`);
 		expect(existsSync(lock())).toBe(false);
+	});
+
+	it('keeps a lock that another run takes while it clears a stale one', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await mkdir(lock());
+		await writeFile(join(lock(), 'pid'), '99999\n');
+		await box.fake(
+			'find',
+			`if [ ! -f "${box.dir}/find-called" ]; then touch "${box.dir}/find-called"; echo "$1"; exit 0; fi
+exec /usr/bin/find "$@"`
+		);
+
+		const output = await prune();
+
+		expect(output).toBe('another prune run is going; skipped\n');
+		expect(existsSync(path)).toBe(true);
+		expect(await readFile(join(lock(), 'pid'), 'utf8')).toBe('99999\n');
+	});
+
+	it('keeps the lock of a newer run when it ends', async () => {
+		await box.fake('lsof', `rm -rf "${lock()}"; mkdir "${lock()}"; echo 99999 > "${lock()}/pid"`);
+
+		await prune();
+
+		expect(await readFile(join(lock(), 'pid'), 'utf8')).toBe('99999\n');
 	});
 
 	it('lets go of the lock after a normal run', async () => {

@@ -19,6 +19,15 @@ const buttons = (world: World) => group(world).getByRole('button').elements();
 const token = (name: string) =>
 	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+const colourOfToken = (name: string) => {
+	const probe = document.createElement('div');
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).color;
+	probe.remove();
+	return colour;
+};
+
 const cornersOf = (element: Element) => {
 	const style = getComputedStyle(element);
 	return [
@@ -65,6 +74,12 @@ Then('{string} has the shared radius on its inner corners', (world: World, name:
 	const element = button(world, name).element();
 	const [, topRight, bottomRight] = cornersOf(element);
 	expect([topRight, bottomRight]).toEqual([token('--radius'), token('--radius')]);
+});
+
+Then('{string} fills in accent with accent-ink text', (world: World, name: string) => {
+	const style = getComputedStyle(button(world, name).element());
+	expect(style.backgroundColor).toBe(colourOfToken('--accent'));
+	expect(style.color).toBe(colourOfToken('--accent-ink'));
 });
 
 Then('the button group is as wide as its surface', (world: World) => {

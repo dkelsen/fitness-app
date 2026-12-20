@@ -56,8 +56,8 @@
 	}
 	button.on {
 		border-radius: var(--full);
-		background: var(--raised);
-		color: var(--accent);
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		button {

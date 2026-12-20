@@ -9,6 +9,11 @@ Feature: A connected button group shows one choice at a time by its shape and fi
     And "Weight × reps" has the shared radius on its inner corners
 
   @nominal @component
+  Scenario: The pressed button fills in accent with accent-ink text
+    Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
+    Then "Weight × reps" fills in accent with accent-ink text
+
+  @nominal @component
   Scenario: The group fills its width, and each button is a full touch target
     Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
     Then the button group is as wide as its surface

@@ -17,8 +17,16 @@ export function deviceStore(): Promise<SyncingStore> {
 	return opened;
 }
 
+const libraries = new WeakMap<SyncingStore, ExerciseLibrary>();
+
 export async function deviceExercises(): Promise<ExerciseLibrary> {
-	return exerciseLibrary(await deviceStore());
+	const store = await deviceStore();
+	let library = libraries.get(store);
+	if (!library) {
+		library = exerciseLibrary(store);
+		libraries.set(store, library);
+	}
+	return library;
 }
 
 export async function refreshAuthSessionAndSync(): Promise<void> {

@@ -122,10 +122,6 @@ When('the Owner taps outside the menu', async () => {
 		.click({ position: { x: 20, y: 300 } });
 });
 
-Then('the menu is closed', async () => {
-	await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
-});
-
 Then('⋮ has the focus', async () => {
 	await expect.element(more()).toHaveFocus();
 });

@@ -30,10 +30,6 @@ Then(
 	}
 );
 
-Then('{string} offers {string}', async (_world: unknown, name: string, button: string) => {
-	await expect.element(region(name).getByRole('button', { name: button })).toBeVisible();
-});
-
 Given('Sign out on Settings is not red', async () => {
 	await expect.element(signOutOnSettings()).toBeVisible();
 	expect(colorOf(signOutOnSettings().element())).not.toBe(RED);

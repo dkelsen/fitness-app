@@ -127,7 +127,9 @@ export function sameName(
 	const key = nameKey(name);
 	if (editing && shownAs(editing, key)) return editing;
 	return exercises.find(
-		(exercise) => nameKey(storedNameOf(exercise)) === key || shownAs(exercise, key)
+		(exercise) =>
+			exercise.id !== editing?.id &&
+			(nameKey(storedNameOf(exercise)) === key || shownAs(exercise, key))
 	);
 }
 
@@ -235,8 +237,7 @@ export function exerciseLibrary(
 			const before = all.find((exercise) => exercise.id === id);
 			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
 			if (before.archived) return { ok: false, problem: ARCHIVED };
-			const others = all.filter((exercise) => exercise.id !== id);
-			const problem = draftProblem(draft, others, before);
+			const problem = draftProblem(draft, all, before);
 			if (problem) return { ok: false, problem };
 			if (draft.timed !== before.timed && (await hasLoggedSets(id))) {
 				return { ok: false, problem: LOGGED_AS_FIXED };

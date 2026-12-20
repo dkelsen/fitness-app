@@ -1,0 +1,67 @@
+Feature: Each Exercise has one item action, which acts at once and can be undone
+
+  @nominal @component
+  Scenario: The ⋮ menu of a row holds the one item action, with the focus on it
+    Given a row for an Exercise "Menu Squat" that nothing uses
+    When the Owner opens the ⋮ menu of the row
+    Then the menu holds only "Delete"
+    And "Delete" in the menu has the focus
+
+  @limit @component
+  Scenario: The ⋮ menu of a row at rest is not clipped by the row
+    Given a row for an Exercise "Clip Squat" that nothing uses
+    When the Owner opens the ⋮ menu of the row
+    Then "Delete" in the menu shows below the row, in full
+
+  @nominal @component
+  Scenario: The ⋮ menu of a row deletes the Exercise at once, and the list stays
+    Given the Owner added "Menu Squat" and is on the Added by you page
+    When the Owner picks "Delete" in the ⋮ menu of "Menu Squat"
+    Then the snackbar says "Menu Squat" deleted
+    And the Added by you list no longer shows "Menu Squat"
+    And the app stayed on the page
+
+  @nominal @component
+  Scenario: Back closes the ⋮ menu of a row, and the list stays
+    Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open
+    When the Owner goes Back
+    Then the menu is closed
+    And the Added by you list shows "Box Squat"
+
+  @nominal @component
+  Scenario: Escape closes the ⋮ menu of a row and gives the focus back to ⋮
+    Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open
+    When the Owner presses Escape in the menu
+    Then the menu is closed
+    And the ⋮ button of "Box Squat" has the focus
+
+  @nominal @component
+  Scenario: The page of an unused Exercise deletes it at once from the bar
+    Given the Owner came to the page of "Pendulum Squat" from the Exercises page
+    When the Owner taps Delete in the bar
+    Then the app went back to "/exercises"
+    And the snackbar says "Pendulum Squat" deleted
+    And "Pendulum Squat" is gone from the Device
+    And searching the Exercises page for "Pendulum Squat" offers Add "Pendulum Squat"
+
+  @nominal @component
+  Scenario: The bar of an unused Exercise has Edit before Delete, and no ⋮ or Archive
+    Given the Owner is on the page of "Hack Squat", primary Muscle "quads"
+    Then the bar shows Edit before Delete, both at least 48 px wide, above the title
+    And the bar has no "More actions" and no "Archive"
+
+  @limit @component
+  Scenario: The Undo message stays until the Owner acts, above the Add Exercise button
+    Given the Owner is on the All Exercises list page with "Sissy Squat"
+    When the Owner deletes "Sissy Squat" with its item action and 4.5 s pass
+    Then the snackbar still offers Undo
+    And the snackbar sits above the "Add Exercise" button and the navigation bar
+    And the "Add Exercise" button is not animating
+
+  @nominal @component
+  Scenario: Undo brings the deleted Exercise back, and the Add Exercise button stays put
+    Given the Owner is on the All Exercises list page and deleted "Sissy Squat" with its item action
+    When the Owner taps Undo in the snackbar
+    Then the snackbar is gone
+    And the "Add Exercise" button has not moved
+    And "Sissy Squat" is on the Device again

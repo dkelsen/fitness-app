@@ -45,10 +45,6 @@ Then('the {string} sheet springs back and stays open', async (_world: World, nam
 	await expect.element(sheet(name)).toBeVisible();
 });
 
-Then('the {string} sheet is closed', async (_world: World, name: string) => {
-	await expect.element(sheet(name)).not.toBeInTheDocument();
-});
-
 Then('the Name is still {string}', async (_world: World, name: string) => {
 	await expect.element(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(name);
 });

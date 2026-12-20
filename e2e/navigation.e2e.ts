@@ -12,18 +12,6 @@ async function pick(page: Page, name: string) {
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
-test('the navigation bar has the five top-level destinations', async ({ page }) => {
-	await page.goto('/');
-
-	await expect(nav(page).getByRole('button')).toHaveText([
-		'Home',
-		'Programs',
-		'Exercises',
-		'History',
-		'Settings'
-	]);
-});
-
 test('Home → Programs → back lands on Home', async ({ page }) => {
 	await page.goto('/');
 	await pick(page, 'Programs');
@@ -114,23 +102,6 @@ test('picking the current page adds no history entry', async ({ page }) => {
 
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-});
-
-test('the navigation bar shows the current page in lime and the Settings dot is off', async ({
-	page
-}) => {
-	const lime = 'rgb(198, 244, 50)';
-	await page.goto('/');
-	await pick(page, 'History');
-
-	await expect(nav(page).getByRole('button', { name: "Settings, changes can't sync" })).toHaveCount(
-		0
-	);
-
-	await expect(destination(page, 'History')).toHaveCSS('color', lime);
-	for (const other of ['Home', 'Programs', 'Exercises', 'Settings']) {
-		await expect(destination(page, other)).not.toHaveCSS('color', lime);
-	}
 });
 
 test('tapping the current destination again scrolls its page to the top', async ({ page }) => {

@@ -6,7 +6,8 @@ A component test renders real Svelte pages and components in Chromium (Vitest br
 
 - `$app/state`, `$app/navigation` and `#lib/navigation/browser-history.js` are mocked with `src/lib/testing/fake-router.svelte.ts`. Its history stack has `goto`, `back`, `openAppFromElsewhere` and `hasLeftTheApp`, so a test can check each page's Back rules.
 - To test more than one page, render `src/lib/testing/RoutedPages.svelte` with a map from path to page. It shows the page for the current fake URL. `src/lib/navigation/back-stack.component.steps.ts` is the example to copy.
-- App code reaches `history` and `location` only through `src/lib/navigation/browser-history.ts`, the **seam**. ESLint fails on any other use. When the app needs a new history call, add it to the seam and to the fake router. The reasons are in `docs/adr/0003-back-rules-through-a-history-seam.md`.
+- App code reaches `history` and `location` only through `src/lib/navigation/browser-history.ts`, the **seam**. ESLint fails on any other use. When the app needs a new history call, add it to the seam and to the fake router.
+- Don't patch `history` or `location` in a test. A browser does not let a test replace `window.location`, and a patched `history` leaks from one test into the next. Use the seam and the fake router.
 - `src/lib/navigation/browser-history.component.feature` is the **contract**: each Scenario runs on the real history and on the fake one. Each time the seam grows, add a Scenario there, so the fake keeps acting like the real history.
 
 ## A fresh start for each Scenario

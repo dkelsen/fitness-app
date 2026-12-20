@@ -8,7 +8,7 @@ import ts from 'typescript-eslint';
 import noComments from './scripts/eslint/no-comments.ts';
 
 const BROWSER_HISTORY =
-	'Reach the browser history and location only through #lib/navigation/browser-history.js.';
+	'Use src/lib/navigation/browser-history.ts, so that component tests can replace it with the fake router.';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 

@@ -1,0 +1,28 @@
+Feature: The search on a list page opens over the page, keeps its text on the way back, and opens a result
+
+  @nominal @component
+  Scenario: Escape closes the search, and the search opens again
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner presses Escape
+    Then the search is closed
+    And when the Owner searches for "deck", the search says "1 found"
+
+  @nominal @component
+  Scenario: A result opens its Exercise page and closes the search
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner opens the result "Pec Deck"
+    Then the app opened the page of "Pec Deck"
+
+  @nominal @component
+  Scenario: Back from a result opens the search again with the same text
+    Given the Owner came back to the All page from a result of the search "pec deck", next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    Then the search is open with "pec deck"
+    And the search says "1 found"

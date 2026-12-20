@@ -124,3 +124,8 @@ export async function goToPage(name: Page): Promise<void> {
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }
+
+export function resetNavigation(): void {
+	openedAt = undefined;
+	cameByMenu = undefined;
+}

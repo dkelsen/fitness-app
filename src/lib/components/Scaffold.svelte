@@ -41,9 +41,9 @@
 		outline: none;
 	}
 	.content {
-		padding: 0 var(--page-margin) 20px;
+		padding: 0 var(--page-margin) calc(20px + var(--snackbar-room));
 	}
 	.content.fab {
-		padding-bottom: var(--fab-room);
+		padding-bottom: calc(var(--fab-room) + var(--snackbar-room));
 	}
 </style>

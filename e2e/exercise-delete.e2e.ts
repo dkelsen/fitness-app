@@ -7,6 +7,27 @@ const del = (page: Page) =>
 const menu = (page: Page) => page.getByRole('menu');
 const snackbar = (page: Page) => page.getByRole('status');
 
+const worstFabOverlap = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<number>((resolve) => {
+				let worst = -Infinity;
+				const start = performance.now();
+				const sample = () => {
+					const message = document.querySelector('.snackbar');
+					const fab = document.querySelector('button[aria-label="Add Exercise"]');
+					if (message && fab) {
+						const overlap =
+							message.getBoundingClientRect().bottom - fab.getBoundingClientRect().top;
+						worst = Math.max(worst, overlap);
+					}
+					if (performance.now() - start < 300) requestAnimationFrame(sample);
+					else resolve(worst);
+				};
+				requestAnimationFrame(sample);
+			})
+	);
+
 async function addExercise(page: Page, name: string) {
 	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
 	await page.goto('/exercises');
@@ -43,7 +64,9 @@ test('a snackbar shown in the search view moves above the FAB that appears when 
 		})
 		.toBe(8);
 
+	const overlap = worstFabOverlap(page);
 	await closeSearch(page);
+	expect(await overlap).toBeLessThanOrEqual(0);
 
 	await expect(addFab(page)).toBeVisible();
 	const fab = await addFab(page).elementHandle();
@@ -119,7 +142,9 @@ test('Undo on the snackbar brings a deleted Exercise back, and it stays after a 
 }) => {
 	const name = `Sissy Squat ${crypto.randomUUID().slice(0, 6)}`;
 	await addExercise(page, name);
+	const overlap = worstFabOverlap(page);
 	await del(page).click();
+	expect(await overlap).toBeLessThanOrEqual(0);
 	await expect(page).toHaveURL(/\/exercises$/);
 
 	await page.waitForTimeout(4500);

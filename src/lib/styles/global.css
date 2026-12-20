@@ -11,6 +11,7 @@
 	--page-margin: 24px;
 	--fab-gap: 16px;
 	--fab-room: 96px;
+	--snackbar-room: 0px;
 }
 
 *,
@@ -83,7 +84,10 @@ a {
 	view-transition-name: page;
 }
 ::view-transition-old(root),
-::view-transition-new(root) {
+::view-transition-new(root),
+::view-transition-group(snackbar),
+::view-transition-old(snackbar),
+::view-transition-new(snackbar) {
 	animation: none;
 }
 :root[data-transition='fade']::view-transition-old(page) {

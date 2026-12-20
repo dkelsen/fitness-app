@@ -44,7 +44,11 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 				return false;
 			}
 			const undo = kind === 'restore' ? act.archive : act.restore;
-			showSnackbar({ text: `${name} ${DONE[kind]}`, action: { label: 'Undo', run: undo } });
+			showSnackbar({
+				text: `${name} ${DONE[kind]}`,
+				subject: name,
+				action: { label: 'Undo', run: undo }
+			});
 			return true;
 		}
 	};

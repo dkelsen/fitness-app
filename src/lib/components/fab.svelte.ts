@@ -7,9 +7,9 @@ export function fabHeight(): number {
 }
 
 export function dockFab(element: Element): () => void {
-	const observer = new ResizeObserver(() =>
-		heights.set(element, element.getBoundingClientRect().height)
-	);
+	const measure = () => heights.set(element, element.getBoundingClientRect().height);
+	const observer = new ResizeObserver(measure);
+	measure();
 	observer.observe(element);
 	return () => {
 		observer.disconnect();

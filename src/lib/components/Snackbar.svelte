@@ -6,6 +6,7 @@
 	} from '#lib/snackbar/snackbar.svelte.js';
 	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
+	import { dockSnackbar } from './room.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
 
@@ -15,6 +16,22 @@
 		if (navCovered()) return 'var(--safe-bottom)';
 		const fab = fabHeight();
 		return fab ? `var(--nav-height) + ${fab}px + var(--fab-gap)` : 'var(--nav-height)';
+	});
+	const parts = $derived.by(() => {
+		const text = message?.text ?? '';
+		const subject = message?.subject;
+		return subject && text.startsWith(subject)
+			? { subject, outcome: text.slice(subject.length) }
+			: { subject: text, outcome: '' };
+	});
+	let animate = $state(false);
+	$effect(() => {
+		navCovered();
+		animate = false;
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => (animate = true));
+		});
+		return () => cancelAnimationFrame(frame);
 	});
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
@@ -60,7 +77,7 @@
 	}
 </script>
 
-<div class="host" style:bottom="calc({floor} + 8px)">
+<div class="host" class:animate style:bottom="calc({floor} + 8px)">
 	{#if message}
 		{#key message.id}
 			<div
@@ -75,8 +92,13 @@
 				onpointercancel={() => ((press = undefined), (offset = 0))}
 				onfocusin={focusin}
 				bind:this={box}
+				{@attach dockSnackbar}
 			>
-				<span class="text">{message.text}</span>
+				<span class="text">
+					<span class="subject">{parts.subject}</span>{#if parts.outcome}<span class="outcome">
+							{parts.outcome}
+						</span>{/if}
+				</span>
 				{#if message.action}
 					<button class="action" onclick={act} onkeydown={escape}>
 						{message.action.label}
@@ -97,6 +119,8 @@
 		right: 8px;
 		z-index: 5;
 		pointer-events: none;
+	}
+	.host.animate {
 		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
 	}
 	:global(:root[data-transition]) .host {
@@ -121,13 +145,24 @@
 	}
 	.text {
 		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: flex-end;
+		margin: 14px 0;
+		font-size: 14px;
+	}
+	.subject {
+		min-width: 0;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-		margin: 14px 0;
-		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+	.outcome {
+		flex: none;
+		white-space: pre;
 	}
 	button {
 		min-width: 48px;
@@ -157,7 +192,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.host {
+		.host.animate {
 			transition: none;
 		}
 		.snackbar {

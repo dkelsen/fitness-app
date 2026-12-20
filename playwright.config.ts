@@ -45,6 +45,7 @@ export default defineConfig({
 				BETTER_AUTH_SECRET: 'e2e-secret-that-is-at-least-32-characters-long',
 				ALLOWED_EMAIL: OWNER_EMAIL
 			},
+			timeout: 180_000,
 			gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
 			reuseExistingServer: false
 		}

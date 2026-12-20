@@ -112,6 +112,10 @@ Then(
 	}
 );
 
+Then('the error says {string}', (world: World, description: string) => {
+	expect(locationOf(signedIn(world)).searchParams.get('error_description')).toBe(description);
+});
+
 Then('the sign-in has the error {string}', (world: World, error: string) => {
 	expect(locationOf(signedIn(world)).searchParams.get('error')).toBe(error);
 });

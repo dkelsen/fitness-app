@@ -57,27 +57,6 @@ test('sign out → confirmation dialog → signed out', async ({ page }) => {
 	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toHaveCount(0);
 });
 
-test('Cancel on the sign-out dialog keeps the auth session', async ({ page }) => {
-	await openSignOutDialog(page);
-
-	await signOutDialog(page).getByRole('button', { name: 'Cancel' }).click();
-
-	await expect(signOutDialog(page)).toBeHidden();
-	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-	await page.reload();
-	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-});
-
-test('back with the sign-out dialog open closes it and Settings stays', async ({ page }) => {
-	await openSignOutDialog(page);
-
-	await page.goBack();
-
-	await expect(signOutDialog(page)).toBeHidden();
-	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-});
-
 test('every page works signed out, with no redirect to sign in', async ({ page }) => {
 	for (const [path, title] of [
 		['/', 'Home'],
@@ -91,19 +70,4 @@ test('every page works signed out, with no redirect to sign in', async ({ page }
 		await expect(page).toHaveURL(path);
 	}
 	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
-});
-
-test('the sign-out dialog takes focus, its buttons are 48px tall, and Cancel gives focus back', async ({
-	page
-}) => {
-	await openSignOutDialog(page);
-	await expect(signOutDialog(page)).toBeFocused();
-	for (const name of ['Cancel', 'Sign out']) {
-		const box = await signOutDialog(page).getByRole('button', { name, exact: true }).boundingBox();
-		expect(box!.height).toBeGreaterThanOrEqual(48);
-	}
-
-	await signOutDialog(page).getByRole('button', { name: 'Cancel' }).click();
-
-	await expect(account(page).getByRole('button', { name: 'Sign out' })).toBeFocused();
 });

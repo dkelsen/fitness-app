@@ -9,10 +9,11 @@
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { authSession, signIn, signOut } from '#lib/auth/auth-session.svelte.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
-	import { keepDeviceData } from '#lib/device-store.js';
+	import { keepDeviceData, syncStatus } from '#lib/device-store.js';
 	import { builtOn, version } from '#lib/version.js';
 	import SignedIn from './SignedIn.svelte';
 	import SignedOut from './SignedOut.svelte';
+	import StorageRow from './StorageRow.svelte';
 
 	onMount(async () => {
 		if (page.url.searchParams.get('error') !== 'ACCOUNT_NOT_ALLOWED') return;
@@ -20,9 +21,9 @@
 		await openSheet('denied');
 	});
 
-	let refused = $state(false);
+	let kept = $state<boolean>();
 	onMount(() => {
-		void keepDeviceData().then((kept) => (refused = kept === false));
+		void keepDeviceData().then((answer) => (kept = answer));
 	});
 
 	async function confirmSignOut() {
@@ -32,9 +33,7 @@
 </script>
 
 {#snippet storage()}
-	{#if refused}
-		<Row label="This browser may clear your data" />
-	{/if}
+	<StorageRow {kept} />
 {/snippet}
 
 <Scaffold title="Settings">
@@ -44,7 +43,7 @@
 				{@render storage()}
 			</SignedIn>
 		{:else}
-			<SignedOut onsignin={() => void signIn()}>
+			<SignedOut status={$syncStatus} onsignin={() => void signIn()}>
 				{@render storage()}
 			</SignedOut>
 		{/if}

@@ -10,3 +10,22 @@ Feature: A row shows the Exercise's name and its primary Muscle, and not how it 
       | name       | key    | muscle | logged as     |
       | Plank Hold | abs    | Abs    | seconds held  |
       | Hip Thrust | glutes | Glutes | weight × reps |
+
+  @nominal @component
+  Scenario: A plain click on a row that opens in place opens it in place
+    Given a row for "Pec Deck" that opens in place
+    When the Owner clicks the row
+    Then the row opened in place
+
+  @nominal @component
+  Scenario Outline: A click with <key> held on a row keeps the normal link behaviour
+    Given a row for "Pec Deck" that opens in place
+    When the Owner clicks the row with <key> held
+    Then the row did not open in place, and the link follows as normal
+
+    Examples:
+      | key   |
+      | Ctrl  |
+      | Meta  |
+      | Shift |
+      | Alt   |

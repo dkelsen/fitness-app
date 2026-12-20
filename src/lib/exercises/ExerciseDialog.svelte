@@ -331,19 +331,37 @@
 	}
 	.seg {
 		display: flex;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		overflow: hidden;
+		gap: 2px;
 	}
 	.seg button {
 		flex: 1;
 		min-height: 48px;
 		padding: 10px;
-		color: var(--muted);
-	}
-	.seg .on {
+		border-radius: 8px;
 		background: var(--surface);
+		color: var(--muted);
+		transition:
+			border-radius var(--motion-spatial-fast) var(--motion-spatial),
+			background-color var(--motion-effects-duration) var(--motion-effects),
+			color var(--motion-effects-duration) var(--motion-effects);
+	}
+	.seg button:first-child {
+		border-radius: 24px 8px 8px 24px;
+	}
+	.seg button:last-child {
+		border-radius: 8px 24px 24px 8px;
+	}
+	.seg button.on {
+		border-radius: 24px;
+		background: var(--raised);
 		color: var(--accent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.seg button {
+			transition:
+				background-color var(--motion-reduced-duration) linear,
+				color var(--motion-reduced-duration) linear;
+		}
 	}
 	.pick {
 		display: flex;
@@ -361,7 +379,7 @@
 		flex: none;
 	}
 	.none {
-		color: var(--dim);
+		color: var(--muted);
 	}
 	.need {
 		color: var(--accent);

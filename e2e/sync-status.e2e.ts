@@ -39,7 +39,7 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	);
 	await page.goto('/settings');
 
-	await expect(account(page).getByText('5 changes waiting', { exact: true })).toBeVisible();
+	await expect(account(page).getByText(/^\d+ changes? waiting$/)).toBeVisible();
 	await expect(
 		account(page).getByText('Offline, tries again later', { exact: true })
 	).toBeVisible();

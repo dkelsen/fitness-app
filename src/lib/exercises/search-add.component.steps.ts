@@ -96,8 +96,12 @@ Then('the app is on {string} with the search closed', async (world: World, path:
 	expect(router.state.sheets ?? []).toEqual([]);
 });
 
-Then('the entry keeps no search text, so a reload does not open the search', () => {
-	expect(router.state.search).toBeUndefined();
+Then('after a reload of the page, the search stays closed', async (world: World) => {
+	await world.search.unmount();
+	world.search = await renderSearch(world, 'All');
+	await expect.element(world.search.getByText('page')).toBeVisible();
+	await new Promise((resolve) => setTimeout(resolve));
+	expect(searchView(world).elements()).toHaveLength(0);
 });
 
 const searchView = (world: World) =>

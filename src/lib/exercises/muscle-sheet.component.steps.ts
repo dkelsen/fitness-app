@@ -192,12 +192,25 @@ Then(
 	}
 );
 
-Given('the Owner presses Tab {int} times', async (_world: World, times: number) => {
-	await userEvent.keyboard('{Tab}'.repeat(times));
-});
+const TAB_STOPS = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-Given('the focus is still in the secondary Muscle sheet', (world: World) => {
-	expect(sheet(world, 'secondary').element().contains(document.activeElement)).toBe(true);
+interface TabWorld extends World {
+	firstStop: Element | null;
+}
+
+Given(
+	'the Owner presses Tab through every control of the secondary Muscle sheet and once more',
+	async (world: TabWorld) => {
+		const stops = sheet(world, 'secondary').element().querySelectorAll(TAB_STOPS).length;
+		await userEvent.keyboard('{Tab}');
+		world.firstStop = document.activeElement;
+		await userEvent.keyboard('{Tab}'.repeat(stops));
+	}
+);
+
+Given('the focus wrapped to the first control of the secondary Muscle sheet', (world: TabWorld) => {
+	expect(sheet(world, 'secondary').element().contains(world.firstStop)).toBe(true);
+	expect(document.activeElement).toBe(world.firstStop);
 });
 
 Then(

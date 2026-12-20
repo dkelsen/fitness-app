@@ -54,8 +54,8 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
   Scenario: A Muscle sheet keeps Tab inside, and Esc closes it and gives the focus back
     Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
     And the Owner opens the secondary Muscle sheet
-    And the Owner presses Tab 60 times
-    And the focus is still in the secondary Muscle sheet
+    And the Owner presses Tab through every control of the secondary Muscle sheet and once more
+    And the focus wrapped to the first control of the secondary Muscle sheet
     When the Owner presses Esc
     Then the secondary Muscle sheet is closed
     And the "Edit Exercise" dialog is open, with the focus on Secondary muscle(s)

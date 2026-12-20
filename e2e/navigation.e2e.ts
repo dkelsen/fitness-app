@@ -12,12 +12,24 @@ async function pick(page: Page, name: string) {
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
-test('Home → Programs → History → back lands on Home, and back again leaves the app', async ({
+async function goDeepInPrograms(page: Page) {
+	await page.evaluate(() => {
+		const link = document.createElement('a');
+		link.href = '/programs/test-deep';
+		link.textContent = 'Deeper';
+		document.querySelector('main')!.append(link);
+	});
+	await page.getByRole('link', { name: 'Deeper' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
+}
+
+test('Home → Programs → a deep page → History → back lands on Home, and back again leaves the app', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);
 	await page.goto('/');
 	await pick(page, 'Programs');
+	await goDeepInPrograms(page);
 	await pick(page, 'History');
 
 	await page.goBack();

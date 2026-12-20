@@ -54,4 +54,4 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
       | Dumbbell Incline Bench Press |           | chest          |
     When the Owner picks Exercises in the navigation bar, and the Exercises page opens
     Then the app is on "/exercises" with the search closed
-    And the entry keeps no search text, so a reload does not open the search
+    And after a reload of the page, the search stays closed

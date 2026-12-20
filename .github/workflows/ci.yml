@@ -143,6 +143,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
       - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-main-${{ github.run_id }}
+          restore-keys: stryker-main-
       - env:
           FILES: ${{ needs.quick.outputs.mutate }}
         run: |
@@ -153,7 +158,7 @@ jobs:
           config.thresholds.break = null;
           fs.writeFileSync(process.argv[1], JSON.stringify(config));
           ' "$config"
-          pnpm exec stryker run "$config" --mutate "$FILES" --force --reporters clear-text,progress,html,json
+          pnpm exec stryker run "$config" --mutate "$FILES" --reporters clear-text,progress,html,json
       - if: always() && hashFiles('reports/mutation/mutation.json') != ''
         run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json
       - if: always() && hashFiles('reports/mutation/**') != ''

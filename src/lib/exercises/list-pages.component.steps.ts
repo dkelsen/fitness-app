@@ -216,15 +216,44 @@ Given('the Owner is on the All Exercises list page', async (world: World) => {
 	await openPage(world, AllPage);
 });
 
+const groupCount = (world: World, group: string) =>
+	Number.parseInt(groupLink(world, group).element().textContent?.replace(group, '') ?? '', 10);
+
 Given(
 	'the Owner is on the Exercises list page at {string}',
-	async (world: World & { counted: number }, url: string) => {
+	async (world: World & { counted: number; groups: Record<string, number> }, url: string) => {
 		await resetRouter(url);
 		await openPage(world, ExercisesPage);
 		await expect.element(countLine(world)).toBeVisible();
 		world.counted = Number.parseInt(countLine(world).element().textContent ?? '', 10);
+		world.groups = { Shoulders: groupCount(world, 'Shoulders') };
 	}
 );
+
+Given(
+	'the Owner filled the {string} sheet with {string}, primary Muscle {string}',
+	async (world: World, button: string, name: string, muscle: string) => {
+		await world.screen.getByRole('button', { name: button, exact: true }).click();
+		await addSheet(world).getByRole('textbox', { name: 'Name' }).fill(name);
+		await addSheet(world)
+			.getByRole('button', { name: /^Primary muscle/ })
+			.click();
+		const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+		await expect.element(muscles).not.toBeInTheDocument();
+	}
+);
+
+When('the Owner saves and taps Exercises in the navigation bar', async (world: World) => {
+	await addSheet(world).getByRole('button', { name: 'Save' }).click();
+	await expect.element(addSheet(world)).not.toBeInTheDocument();
+	await expect.poll(() => router.url.pathname).toMatch(/^\/exercises\/[0-9a-f-]{36}$/);
+	await world.screen
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Exercises' })
+		.click();
+	await expect.poll(() => router.url.pathname).toBe('/exercises');
+});
 
 Given(
 	'the Owner added {string} with primary Muscle {string}',
@@ -285,10 +314,6 @@ When(
 		await pickPrimaryAndSave(world, muscle);
 	}
 );
-
-When('an Exercise {string} is added', async (_world: World, name: string) => {
-	await addToDevice(name, 'side-delts');
-});
 
 When(
 	'the Owner adds {string} from search with primary Muscle {string}',
@@ -354,9 +379,15 @@ Then('"Already have it?" offered nothing for {string}', (world: World & { offere
 	expect(world.offered).toEqual([]);
 });
 
-Then('the Exercises page counts one Exercise more', async (world: World & { counted: number }) => {
-	await expect.element(countLine(world)).toHaveTextContent(`${world.counted + 1} Exercises`);
-});
+Then(
+	'the Exercises page counts one Exercise more, and one more under {string}',
+	async (world: World & { counted: number; groups: Record<string, number> }, group: string) => {
+		await expect.element(countLine(world)).toHaveTextContent(`${world.counted + 1} Exercises`);
+		await expect
+			.element(groupLink(world, group))
+			.toHaveTextContent(`${group}${world.groups[group] + 1}`);
+	}
+);
 
 Then('the navigation bar shows Exercises as the current page', async (world: World) => {
 	await expect
@@ -620,7 +651,7 @@ Then('the app went back to {string}', async (_world: World, path: string) => {
 Then(
 	'searching the Exercises page for {string} offers Add {string}',
 	async (world: World, typed: string, name: string) => {
-		world.screen.unmount();
+		await world.screen.unmount();
 		await openPage(world, ExercisesPage);
 		await searchFor(world, aliasOf(world, typed));
 		await expect

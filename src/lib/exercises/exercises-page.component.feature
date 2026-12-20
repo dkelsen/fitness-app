@@ -15,6 +15,7 @@ Feature: The Exercises page links each Muscle Group and counts the Exercises
   @nominal @component
   Scenario: The Exercises page counts a new Exercise
     Given the Owner is on the Exercises list page at "/exercises"
-    When an Exercise "Nav Count Row" is added
-    Then the Exercises page counts one Exercise more
+    And the Owner filled the "Add Exercise" sheet with "Nav Count Row", primary Muscle "Side delts"
+    When the Owner saves and taps Exercises in the navigation bar
+    Then the Exercises page counts one Exercise more, and one more under "Shoulders"
     And the navigation bar shows Exercises as the current page

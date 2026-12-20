@@ -33,9 +33,9 @@ test('a page two levels deep opens from the service worker shell', async ({ page
 	await page.goto('/');
 	await waitForServiceWorker(page);
 
-	await page.goto('/programs/test-deep');
+	await page.goto('/exercises/all');
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Deep page' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
 });
 
 type ManifestIcon = { src: string; sizes: string; type: string; purpose?: string };

@@ -11,3 +11,8 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
     Then "Weight × reps" is pressed, with a different shape from "Seconds held"
     When the Owner taps "Seconds held" in Logged as
     Then "Seconds held" is pressed, with a different shape from "Weight × reps"
+
+  @nominal @component
+  Scenario: The secondary Muscles are separated as on the Exercise page
+    Given the Owner edits "Look Pulldown" with the secondary Muscles "lats" and "lower-back"
+    Then the secondary Muscles show "Lats · Lower back ›"

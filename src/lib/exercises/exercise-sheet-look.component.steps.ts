@@ -1,8 +1,9 @@
-import { Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import type { RenderResult } from 'vitest-browser-svelte';
+import { render, type RenderResult } from 'vitest-browser-svelte';
 import { wcagTextContrastOnBackground } from '../testing/contrast.js';
-import type ExerciseDialog from './ExerciseDialog.svelte';
+import ExerciseDialog from './ExerciseDialog.svelte';
+import type { MuscleKey } from './muscles.js';
 
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
@@ -22,6 +23,31 @@ const shapeOf = (element: Element) => {
 		style.borderBottomLeftRadius
 	].join(' ');
 };
+
+Given(
+	'the Owner edits {string} with the secondary Muscles {string} and {string}',
+	async (world: World, name: string, first: string, second: string) => {
+		world.screen = await render(ExerciseDialog, {
+			editing: {
+				id: 'look-secondary',
+				name,
+				primaryMuscle: 'upper-back',
+				secondaryMuscles: [first as MuscleKey, second as MuscleKey],
+				timed: false,
+				archived: false
+			},
+			exercises: [],
+			onsave: () => Promise.resolve(undefined)
+		});
+	}
+);
+
+Then('the secondary Muscles show {string}', async (world: World, text: string) => {
+	const button = world.screen.getByRole('button', { name: /^Secondary muscle/ });
+	await expect.element(button).toBeVisible();
+	const value = button.element().querySelector('.label + span');
+	expect(value?.textContent?.trim()).toBe(text);
+});
 
 Then(
 	'the secondary Muscles show {string} with a contrast of at least 4.5:1',

@@ -222,7 +222,7 @@
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
 				<span class="label">Secondary muscle(s)</span>
 				<span class:none={!secondaryMuscles.length}>
-					{secondaryMuscles.map(muscleName).join(', ') || 'None'} ›
+					{secondaryMuscles.map(muscleName).join(' · ') || 'None'} ›
 				</span>
 			</button>
 		</div>

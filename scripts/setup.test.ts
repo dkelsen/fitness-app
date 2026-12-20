@@ -77,7 +77,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --output) out=$2; shift 2;;
   --write-out) wo=$2; shift 2;;
   --header) shift 2;;
-  --data-binary) body=$(cat); [ "$method" = GET ] && method=POST; shift 2;;
+  --data-binary) IFS= read -r -d '' body || true; [ "$method" = GET ] && method=POST; shift 2;;
   http*) url=$1; shift;;
   *) shift;;
 esac; done
@@ -89,12 +89,15 @@ special=""
 case "$url" in *postgresId=*) special=$name.\${url##*postgresId=};; esac
 case "$body" in *'"environmentId":"env2"'*) special=$name.env2;; esac
 [ -n "$special" ] && [ -f "${responses}/\${method}_$special" ] && name=$special
-resp='{"success":true}'; [ -f "${responses}/\${method}_$name" ] && resp=$(cat "${responses}/\${method}_$name")
+resp='{"success":true}'; [ -f "${responses}/\${method}_$name" ] && { IFS= read -r -d '' resp < "${responses}/\${method}_$name" || true; }
 status=200; [ "$resp" = 404 ] && status=404
 if [ -n "$out" ]; then printf '%s' "$resp" > "$out"; else printf '%s' "$resp"; fi
 [ -z "$wo" ] || printf '%s' "$status"`
 	);
-	await fake('gh', `[ "$1" = auth ] && exit 0; echo "gh $* <- $(cat)" >> "${dir}/calls"`);
+	await fake(
+		'gh',
+		`[ "$1" = auth ] && exit 0; IFS= read -r -d '' in || true; echo "gh $* <- $in" >> "${dir}/calls"`
+	);
 	await fake(
 		'age-keygen',
 		`echo "age-keygen $*" >> "${dir}/calls"

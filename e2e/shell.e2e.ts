@@ -184,19 +184,19 @@ test('the Sign out dialog closes on Esc, scrim and Back, and keeps Tab inside it
 	await opener.click();
 	await expect(dialog).toBeVisible();
 	await expect(dialog).toContainText('Your data stays on this device.');
-	await expect(dialog).toBeFocused();
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
 	await expect(opener).toBeFocused();
 
 	await opener.click();
-	await expect(dialog).toBeFocused();
-	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Sign out' })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await page.keyboard.press('Shift+Tab');
+	await expect(dialog.getByRole('button', { name: 'Sign out' })).toBeFocused();
 
 	await page.mouse.click(10, 10);
 	await expect(dialog).toHaveCount(0);

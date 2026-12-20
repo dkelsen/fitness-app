@@ -111,7 +111,7 @@ test('the sign-out dialog takes focus, its buttons are 48px tall, and Cancel giv
 	page
 }) => {
 	await openSignOutDialog(page);
-	await expect(signOutDialog(page)).toBeFocused();
+	await expect(signOutDialog(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
 	for (const name of ['Cancel', 'Sign out']) {
 		const box = await signOutDialog(page).getByRole('button', { name, exact: true }).boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(48);

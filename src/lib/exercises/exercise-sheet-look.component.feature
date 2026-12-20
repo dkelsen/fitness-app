@@ -16,3 +16,8 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
   Scenario: The secondary Muscles are separated as on the Exercise page
     Given the Owner edits "Look Pulldown" with the secondary Muscles "lats" and "lower-back"
     Then the secondary Muscles show "Lats · Lower back ›"
+
+  @nominal @component
+  Scenario: Each Logged as button has a boundary that can be seen on the sheet
+    Given the Owner edits "Look Pulldown" next to "Look Row"
+    Then "Weight × reps" and "Seconds held" in Logged as each have a boundary with a contrast of at least 3:1

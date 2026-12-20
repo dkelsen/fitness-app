@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { wcagBoundaryContrastOnBackground } from '#lib/testing/contrast.js';
 import { boxOf } from '#lib/testing/measure.js';
 import ButtonGroup from './ButtonGroup.svelte';
 
@@ -10,6 +11,7 @@ interface World {
 }
 
 const MIN_TARGET_PX = 48;
+const MIN_BOUNDARY_CONTRAST = 3;
 
 const group = (world: World) => world.screen.getByRole('group', { name: world.label });
 const button = (world: World, name: string) =>
@@ -80,6 +82,14 @@ Then('{string} fills in accent with accent-ink text', (world: World, name: strin
 	const style = getComputedStyle(button(world, name).element());
 	expect(style.backgroundColor).toBe(colourOfToken('--accent'));
 	expect(style.color).toBe(colourOfToken('--accent-ink'));
+});
+
+Then('each button in the group has a boundary with a contrast of at least 3:1', (world: World) => {
+	for (const each of buttons(world)) {
+		expect(wcagBoundaryContrastOnBackground(each), each.textContent ?? '').toBeGreaterThanOrEqual(
+			MIN_BOUNDARY_CONTRAST
+		);
+	}
 });
 
 Then('the button group is as wide as its surface', (world: World) => {

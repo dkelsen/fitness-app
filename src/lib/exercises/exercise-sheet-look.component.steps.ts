@@ -1,7 +1,10 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { wcagTextContrastOnBackground } from '../testing/contrast.js';
+import {
+	wcagBoundaryContrastOnBackground,
+	wcagTextContrastOnBackground
+} from '../testing/contrast.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
 
@@ -74,5 +77,18 @@ Then(
 		expect(shapeOf(loggedAs(world, pressed).element())).not.toBe(
 			shapeOf(loggedAs(world, other).element())
 		);
+	}
+);
+
+Then(
+	'{string} and {string} in Logged as each have a boundary with a contrast of at least 3:1',
+	async (world: World, first: string, second: string) => {
+		for (const option of [first, second]) {
+			await expect.element(loggedAs(world, option)).toBeVisible();
+			expect(
+				wcagBoundaryContrastOnBackground(loggedAs(world, option).element()),
+				option
+			).toBeGreaterThanOrEqual(3);
+		}
 	}
 );

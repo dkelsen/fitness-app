@@ -14,6 +14,11 @@ Feature: A connected button group shows one choice at a time by its shape and fi
     Then "Weight × reps" fills in accent with accent-ink text
 
   @nominal @component
+  Scenario: Each button has a boundary that can be seen
+    Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
+    Then each button in the group has a boundary with a contrast of at least 3:1
+
+  @nominal @component
   Scenario: The group fills its width, and each button is a full touch target
     Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
     Then the button group is as wide as its surface

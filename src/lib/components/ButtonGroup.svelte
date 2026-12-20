@@ -40,11 +40,13 @@
 		flex: 1;
 		min-height: var(--height);
 		padding: 10px;
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--muted);
 		transition:
 			border-radius var(--motion-spatial-fast) var(--motion-spatial),
+			border-color var(--motion-effects-duration) var(--motion-effects),
 			background-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
 	}
@@ -56,12 +58,14 @@
 	}
 	button.on {
 		border-radius: var(--full);
+		border-color: var(--accent);
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		button {
 			transition:
+				border-color var(--motion-reduced-duration) linear,
 				background-color var(--motion-reduced-duration) linear,
 				color var(--motion-reduced-duration) linear;
 		}

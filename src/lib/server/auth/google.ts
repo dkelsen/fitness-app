@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from 'better-auth';
-import { refreshAccessToken, validateAuthorizationCode } from 'better-auth/oauth2';
+import { validateAuthorizationCode } from 'better-auth/oauth2';
 
 export interface GoogleClient {
 	clientId: string;
@@ -7,7 +7,7 @@ export interface GoogleClient {
 }
 
 export function googleApiAt(apiUrl: string, client: GoogleClient): BetterAuthPlugin {
-	const tokenEndpoint = `${apiUrl.replace(/\/$/, '')}/token`;
+	const tokenEndpoint = `${apiUrl}/token`;
 	return {
 		id: 'google-api-at',
 		init: (ctx) => ({
@@ -23,9 +23,7 @@ export function googleApiAt(apiUrl: string, client: GoogleClient): BetterAuthPlu
 										redirectURI,
 										options: client,
 										tokenEndpoint
-									}),
-								refreshAccessToken: (refreshToken) =>
-									refreshAccessToken({ refreshToken, options: client, tokenEndpoint })
+									})
 							}
 						: provider
 				)

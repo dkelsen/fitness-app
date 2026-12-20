@@ -71,6 +71,33 @@ test('deletes an Exercise at once from the bar: it shows nowhere and its name is
 	await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
 
+test('Esc on a focused snackbar closes it, and a sideways swipe closes it too', async ({
+	page
+}) => {
+	const first = `Zercher Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, first);
+	await del(page).click();
+	await expect(page).toHaveURL(/\/exercises$/);
+	await expect(snackbar(page)).toContainText(`${first} deleted`);
+	const undo = snackbar(page).getByRole('button', { name: 'Undo' });
+	await undo.focus();
+	await expect(undo).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(snackbar(page)).toHaveCount(0);
+
+	const second = `Belt Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, second);
+	await del(page).click();
+	await expect(page).toHaveURL(/\/exercises$/);
+	const text = snackbar(page).getByText(`${second} deleted`);
+	await text.hover({ position: { x: 10, y: 10 } });
+	const box = (await text.boundingBox())!;
+	await page.mouse.down();
+	await page.mouse.move(box.x + 10 + 300, box.y + 10, { steps: 16 });
+	await page.mouse.up();
+	await expect(snackbar(page)).toHaveCount(0);
+});
+
 test('Undo on the snackbar brings a deleted Exercise back, and it stays after a reload', async ({
 	page
 }) => {

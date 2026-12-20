@@ -84,11 +84,11 @@
 {#if open}
 	<button class="outside" aria-label="Close menu" tabindex="-1" onclick={() => void closeSheet()}
 	></button>
-	<!-- svelte-ignore a11y_interactive_supports_focus -->
 	<div
 		class="menu"
 		class:above
 		role="menu"
+		tabindex="-1"
 		style:top="{top}px"
 		style:right="{right}px"
 		onkeydown={keys}

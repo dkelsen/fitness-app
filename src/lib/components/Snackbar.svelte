@@ -11,6 +11,9 @@
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
 
+	function escape(event: KeyboardEvent) {
+		if (event.key === 'Escape') closeSnackbar();
+	}
 	function down(event: PointerEvent) {
 		if ((event.target as Element).closest('button')) return;
 		press = { id: event.pointerId, x: event.clientX };
@@ -31,7 +34,6 @@
 <div class="host" aria-live="polite" style:bottom="calc(var(--nav-height) + {fab + 8}px)">
 	{#if message}
 		{#key message.id}
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<div
 				class="snackbar"
 				role="status"
@@ -41,15 +43,21 @@
 				onpointermove={move}
 				onpointerup={up}
 				onpointercancel={() => ((press = undefined), (offset = 0))}
-				onkeydown={(event) => event.key === 'Escape' && closeSnackbar()}
 			>
 				<span class="text">{message.text}</span>
 				{#if message.action}
-					<button class="action" onclick={() => void runSnackbarAction()}>
+					<button class="action" onclick={() => void runSnackbarAction()} onkeydown={escape}>
 						{message.action.label}
 					</button>
 				{/if}
-				<button class="close" aria-label="Close message" onclick={() => closeSnackbar()}>✕</button>
+				<button
+					class="close"
+					aria-label="Close message"
+					onclick={() => closeSnackbar()}
+					onkeydown={escape}
+				>
+					✕
+				</button>
 			</div>
 		{/key}
 	{/if}

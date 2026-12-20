@@ -44,8 +44,7 @@ export default defineConfig({
 				GOOGLE_CLIENT_ID: 'test-client-id',
 				GOOGLE_CLIENT_SECRET: 'test-client-secret',
 				BETTER_AUTH_SECRET: 'e2e-secret-that-is-at-least-32-characters-long',
-				ALLOWED_EMAIL: OWNER_EMAIL,
-				PGMAX: '1'
+				ALLOWED_EMAIL: OWNER_EMAIL
 			},
 			reuseExistingServer: false
 		}

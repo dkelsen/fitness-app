@@ -1,9 +1,10 @@
 import { Given, Then, When } from 'quickpickle';
 import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
-import { userEvent } from 'vitest/browser';
-import { navigations, page as router } from '../testing/fake-router.svelte.js';
+import { page, userEvent } from 'vitest/browser';
+import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import NavBar from '../components/NavBar.svelte';
 import ExerciseSearch from './ExerciseSearch.svelte';
 import type { Exercise } from './exercises.js';
 import { muscleGroupOf, type MuscleKey } from './muscles.js';
@@ -45,6 +46,59 @@ Given(
 		expect(searchView(world).elements()).toHaveLength(0);
 	}
 );
+
+function renderSearch(world: World, onPage: string) {
+	return render(ExerciseSearch, {
+		exercises: world.exercises,
+		onPage: ON_PAGE[onPage],
+		title: onPage,
+		children: createRawSnippet(() => ({ render: () => '<p>page</p>' }))
+	});
+}
+
+Given(
+	'the Owner opened the result {string} of the search {string} on the Exercises page, next to:',
+	async (
+		world: World,
+		name: string,
+		typed: string,
+		table: { hashes(): Record<string, string>[] }
+	) => {
+		await resetRouter('/exercises');
+		world.exercises = table.hashes().map(exerciseOf);
+		world.search = await renderSearch(world, 'All');
+		await render(NavBar);
+		await world.search.getByRole('button', { name: 'Search Exercises', exact: true }).click();
+		await world.search.getByRole('searchbox', { name: 'Search Exercises' }).fill(typed);
+		await searchView(world).getByText(name, { exact: true }).click();
+		await expect.poll(() => router.url.pathname).toBe(`/exercises/${idOf(world, name)}`);
+		await world.search.unmount();
+	}
+);
+
+When(
+	'the Owner picks Exercises in the navigation bar, and the Exercises page opens',
+	async (world: World) => {
+		const exercises = page.getByRole('navigation', { name: 'Main' }).getByRole('button', {
+			name: /^Exercises/
+		});
+		await exercises.click();
+		await expect.poll(() => router.url.pathname).toBe('/exercises');
+		world.search = await renderSearch(world, 'All');
+		await expect.element(world.search.getByText('page')).toBeVisible();
+	}
+);
+
+Then('the app is on {string} with the search closed', async (world: World, path: string) => {
+	await new Promise((resolve) => setTimeout(resolve));
+	expect(router.url.pathname).toBe(path);
+	expect(searchView(world).elements()).toHaveLength(0);
+	expect(router.state.sheets ?? []).toEqual([]);
+});
+
+Then('the entry keeps no search text, so a reload does not open the search', () => {
+	expect(router.state.search).toBeUndefined();
+});
 
 const searchView = (world: World) =>
 	world.search.getByRole('dialog', { name: 'Search Exercises', exact: true });

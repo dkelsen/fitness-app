@@ -3,7 +3,11 @@ import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import {
+	openAppFromElsewhere,
+	page as router,
+	resetRouter
+} from '#lib/testing/fake-router.svelte.js';
 import { reloadPage } from '#lib/navigation/reload.js';
 import ErrorPage from './+error.svelte';
 import ProgramsPage from './programs/+page.svelte';
@@ -89,4 +93,18 @@ When('the Owner presses Try again', async () => {
 Then('the browser loads the same page again', () => {
 	expect(reloadPage).toHaveBeenCalledOnce();
 	expect(router.url.pathname).toBe('/programs/no-such-program');
+});
+
+Given(
+	'the Owner came from elsewhere and opened the app at {string}, which ends in error {int}',
+	async (_world: World, path: string, status: number) => {
+		await openAppFromElsewhere(path);
+		router.status = status;
+		await render(ErrorPage as Component);
+	}
+);
+
+When('the Owner presses Go to Home', async () => {
+	await button('Go to Home').click();
+	await expect.poll(() => router.url.pathname).toBe('/');
 });

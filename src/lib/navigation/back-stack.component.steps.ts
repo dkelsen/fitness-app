@@ -1,0 +1,111 @@
+import { Given, Then, When } from 'quickpickle';
+import type { Component } from 'svelte';
+import { expect } from 'vitest';
+import { page } from 'vitest/browser';
+import { render, type RenderResult } from 'vitest-browser-svelte';
+import AppShell from '#lib/components/AppShell.svelte';
+import NavBar from '#lib/components/NavBar.svelte';
+import { closeSheet, openSheet } from '#lib/navigation/navigation.js';
+import {
+	goBack,
+	goto,
+	hasLeftTheApp,
+	navigations,
+	openAppFromElsewhere,
+	page as router,
+	resetRouter
+} from '#lib/testing/fake-router.svelte.js';
+import AllPage from '../../routes/exercises/all/+page.svelte';
+import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
+import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
+
+const SUB_PAGES: Record<string, { screen: Component; params?: Record<string, string> }> = {
+	'All Exercises': { screen: AllPage },
+	Archived: { screen: ArchivedPage },
+	Legs: { screen: GroupPage, params: { group: 'legs' } }
+};
+
+interface World {
+	nav: RenderResult<typeof NavBar>;
+}
+
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+const destination = (world: World, name: string) =>
+	world.nav
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: new RegExp(`^${name}`) });
+
+async function pick(world: World, name: string) {
+	await destination(world, name).click();
+	await expect.element(destination(world, name)).toHaveAttribute('aria-current', 'page');
+	await settled();
+}
+
+Given(
+	'the Owner came from elsewhere and opened the app at {string}',
+	async (world: World, path: string) => {
+		await openAppFromElsewhere(path);
+		world.nav = await render(NavBar);
+	}
+);
+
+Given(
+	'the Owner picked {string} and went to {string}',
+	async (world: World, name: string, path: string) => {
+		await pick(world, name);
+		await goto(path);
+	}
+);
+
+Given('a sheet is open over the page', async () => {
+	await openSheet('exercise-add');
+});
+
+Given(
+	'the Owner picked {string}, and a sheet opened over the page and closed',
+	async (world: World, name: string) => {
+		await pick(world, name);
+		await openSheet('exercise-add');
+		await closeSheet();
+	}
+);
+
+When('the Owner picks {string} in the navigation bar', (world: World, name: string) =>
+	pick(world, name)
+);
+
+Then('the app is on {string}', (_world: World, path: string) => {
+	expect(hasLeftTheApp()).toBe(false);
+	expect(router.url.pathname).toBe(path);
+	expect(router.state.sheets ?? []).toEqual([]);
+});
+
+Then('after Back again the Owner has left the app', async () => {
+	await goBack();
+	expect(hasLeftTheApp()).toBe(true);
+});
+
+Then('the app loaded {string} only once', (_world: World, path: string) => {
+	expect(navigations.filter((loaded) => loaded === path)).toHaveLength(1);
+});
+
+Given(
+	'the Owner went from {string} to the {string} page at {string}',
+	async (_world: World, from: string, title: string, path: string) => {
+		const { screen, params = {} } = SUB_PAGES[title];
+		await resetRouter(from);
+		await goto(path);
+		router.params = params;
+		await render(screen, {}, { wrapper: AppShell });
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: title, exact: true }))
+			.toBeInTheDocument();
+	}
+);
+
+When('the Owner taps ← in the top app bar', async () => {
+	const before = router.url.pathname;
+	await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+	await expect.poll(() => router.url.pathname).not.toBe(before);
+});

@@ -22,3 +22,10 @@ Feature: A page that can't show says why, on the layout of the top-level pages
     Given the Owner is on a page that ended in error 500
     When the Owner presses Try again
     Then the browser loads the same page again
+
+  @nominal @component
+  Scenario: Opened at an unknown URL, Go to Home lands on Home, and Back then leaves the app
+    Given the Owner came from elsewhere and opened the app at "/no-such-page", which ends in error 404
+    When the Owner presses Go to Home
+    Then the app is on "/"
+    And after Back again the Owner has left the app

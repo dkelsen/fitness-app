@@ -46,3 +46,12 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     When the Owner adds "Landmine Curl" from search with primary Muscle "Biceps"
     Then the "New Exercise" sheet is closed
     And the app went to the page of "Landmine Curl"
+
+  @nominal @component
+  Scenario: Exercises in the navigation bar from a result lands on the page, not on the search
+    Given the Owner opened the result "Dumbbell Incline Bench Press" of the search "db incline bench" on the Exercises page, next to:
+      | name                         | stored as | primary Muscle |
+      | Dumbbell Incline Bench Press |           | chest          |
+    When the Owner picks Exercises in the navigation bar, and the Exercises page opens
+    Then the app is on "/exercises" with the search closed
+    And the entry keeps no search text, so a reload does not open the search

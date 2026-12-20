@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -468,5 +468,50 @@ describe('prune-worktrees.sh', () => {
 
 		expect(output).toContain(`removed ${gone} (feat/gone): directory is gone`);
 		expect(await git(repo, 'worktree', 'list')).not.toContain('feat/gone');
+	});
+});
+
+describe('prune-worktrees.sh lock', () => {
+	function lock() {
+		return join(repo, '.git', 'prune-worktrees.lock');
+	}
+
+	it('removes nothing and exits 0 while another run holds the lock', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await mkdir(lock());
+
+		const output = await prune();
+
+		expect(output).toBe('another prune run is going; skipped\n');
+		expect(existsSync(path)).toBe(true);
+		expect(existsSync(lock())).toBe(true);
+	});
+
+	it('clears a lock older than 1 hour and goes on', async () => {
+		const path = await worktree('feat/done');
+		await pr('feat/done', 'MERGED');
+		await mkdir(lock());
+		const old = new Date(Date.now() - 2 * 3_600_000);
+		await utimes(lock(), old, old);
+
+		const output = await prune();
+
+		expect(line(output, 'feat/done')).toBe(`removed ${path} (feat/done): PR merged`);
+		expect(existsSync(lock())).toBe(false);
+	});
+
+	it('lets go of the lock after a normal run', async () => {
+		await prune();
+
+		expect(existsSync(lock())).toBe(false);
+	});
+
+	it('lets go of the lock after a run that fails', async () => {
+		await box.respond('git-fail', 'prune');
+
+		await expect(prune()).rejects.toThrow();
+
+		expect(existsSync(lock())).toBe(false);
 	});
 });

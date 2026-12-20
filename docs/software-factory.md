@@ -17,23 +17,40 @@ This doc is about the process, not the app's code. For the app, see [README.md](
 
 ## The whole flow in one picture
 
-Work moves from an idea to production in five stages. The colour shows who does each step.
+Work moves from an idea to production in four stages. The colour shows who does each step.
+
+A few terms first:
+
+- **Scenario**: one concrete example of a business rule, in Given/When/Then form. It later runs as a test.
+- **Subagent**: a separate agent session that the main session starts for one task. It starts with an empty context and reports back.
+- **Fidelity review**: a fresh subagent checks that the tests still say exactly what the approved Scenarios say.
+- **CI** (continuous integration): the checks that GitHub Actions runs on each push.
 
 ```mermaid
-flowchart TD
-    idea([Idea]) --> big{Too big or unclear<br/>for one session?}
-    big -- yes --> map[Map the decisions<br/>wayfinder]
-    map --> grill
-    big -- no --> grill[Question the idea<br/>grilling]
-    grill --> spec[Write the spec and Scenarios<br/>to-spec, atdd]
-    spec --> ok1{{Owner approves<br/>the Scenarios}}
-    ok1 --> tickets[Split into tickets<br/>to-tickets]
-    tickets --> build[Build each ticket:<br/>tests first, then code<br/>atdd, tdd]
-    build --> review[Fresh reviews<br/>fidelity, code-review]
-    review --> pr[PR ready for review<br/>pr]
-    pr --> ci[CI checks]
-    ci --> ok2{{Owner reviews,<br/>labels and merges}}
-    ok2 --> prod([Deploy to production])
+flowchart TB
+    subgraph plan [1. Plan]
+        direction LR
+        idea([Idea]) --> big{Too big or<br/>unclear?}
+        big -- yes --> map[Map the decisions<br/>wayfinder]
+        map --> grill
+        big -- no --> grill[Question the idea<br/>grilling]
+    end
+    subgraph specify [2. Specify]
+        direction LR
+        spec[Write the spec<br/>and Scenarios<br/>to-spec, atdd] --> ok1{{Owner approves<br/>the Scenarios}}
+        ok1 --> tickets[Split into tickets<br/>to-tickets]
+    end
+    subgraph build [3. Build]
+        direction LR
+        code[Tests first,<br/>then code<br/>atdd, tdd] --> review[Fresh reviews<br/>fidelity, code-review]
+        review --> pr[PR ready<br/>for review<br/>pr]
+    end
+    subgraph ship [4. Ship]
+        direction LR
+        ci[CI checks] --> ok2{{Owner reviews,<br/>labels, merges}}
+        ok2 --> prod([Deploy to<br/>production])
+    end
+    plan --> specify --> build --> ship
 
     classDef owner fill:#fde68a,stroke:#b45309,color:#000
     classDef main fill:#bfdbfe,stroke:#1d4ed8,color:#000
@@ -41,7 +58,7 @@ flowchart TD
     classDef gh fill:#e5e7eb,stroke:#374151,color:#000
     class idea,ok1,ok2 owner
     class big,map,grill,spec,tickets,pr main
-    class build,review sub
+    class code,review sub
     class ci,prod gh
 ```
 
@@ -79,7 +96,7 @@ flowchart LR
 | Implementer subagent   | Does one ticket in its own worktree (a separate copy of the repo on its own branch): failing Scenario tests first, then the code.                                                                                      |
 | Reviewer subagents     | Fresh subagents that did not write the code. They check the work against the spec and the rules: fidelity review, `code-review`, `design-review`. They report; the implementer fixes.                                  |
 | GitHub                 | Holds the issues (types Discovery, Spec, Ticket, Bug), the PRs, the labels and CI. Two rulesets guard `main` (see [The rules on `main`](#the-rules-on-main)).                                                          |
-| Staging and production | Two apps on Dokploy. A merge to `main` deploys production. The PR label `deploy-staging` deploys a PR to staging ([deploy.md](deploy.md)).                                                                             |
+| Staging and production | Two apps on Dokploy, the tool that runs the app on the Owner's server. A merge to `main` deploys production. The PR label `deploy-staging` deploys a PR to staging ([deploy.md](deploy.md)).                           |
 
 ## The skills, step by step
 
@@ -102,6 +119,7 @@ A **skill** is a written procedure that an agent follows. The skills are in `.ag
 | 5     | `pr`                               | Writing the PR body                                          | Summary, Evidence (before and after), Merge Danger                               |
 | all   | `git-workflow`, `conventional-git` | Before a branch, commit, push or PR                          | Branch names and commit messages in the Conventional Commits format              |
 | after | `retro`\*                          | After a session                                              | Proposed changes to the agents' instructions                                     |
+| any   | `wait-what`\*                      | The agent's last message did not land                        | The same point, explained again in a new way                                     |
 
 \* Only the Owner starts these skills.
 
@@ -144,10 +162,10 @@ Key points:
 
 ## Where a test goes
 
-Each test sits at the **lowest level that can see the result**. Lower tests are fast and steady; end-to-end tests are slow and can fail for reasons that are not bugs.
+Each test sits at the **lowest level that can see the result**. A [Device](../GLOSSARY.md) is a phone, laptop or other browser that runs FitAlly. Lower tests are fast and steady; end-to-end tests are slow and can fail for reasons that are not bugs.
 
 ```mermaid
-flowchart TD
+flowchart LR
     q1{Can one module's API<br/>show the result?} -- yes --> d["@domain<br/>Vitest, one Device store"]
     q1 -- no --> q2{Does it need two Devices,<br/>the server or sign-in?}
     q2 -- yes --> s["@sync<br/>Vitest, sync world"]
@@ -197,7 +215,7 @@ flowchart LR
 | No AI trailers                          | CI, on each PR                                                                       | A commit with an AI trailer, such as `Co-Authored-By` (`scripts/check-commit-trailers.sh`)                                                         |
 | Owner approval                          | CI, on each PR                                                                       | A commit that changes a sensitive file (`scripts/sensitive-files.txt`) and that the owner has not approved                                         |
 
-"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept, No AI trailers and Owner approval run only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). On the first Monday of each month, the mutation run tests every bug again. On a PR, mutation testing tests only the changed files in `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/` (`scripts/ci-mutate-files.sh`), because a run on all files takes 70 to 150 minutes.
+"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept, Starters frozen, Mutation testing (changed files), No AI trailers and Owner approval run only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). On the first Monday of each month, the mutation run tests every bug again. On a PR, mutation testing tests only the changed files in `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/` (`scripts/ci-mutate-files.sh`), because a run on all files takes 70 to 150 minutes.
 
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working. A second hook (`scripts/design-review-check.sh`) checks if the UI changed since the last design review that passed. If it did, the agent must run the `design-review` skill first. This hook blocks only once in a row, so the agent can still stop to ask you a question.
 
@@ -219,7 +237,7 @@ Because `owner-approval` is required, a PR that changes a sensitive file can't m
 The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
 
 - **The human merges.** The agent can't run `gh pr merge` or push to `main`.
-- **The checks stay as they are.** The agent can edit any file, but a PR that changes a sensitive file merges only after you approve it (see Owner approval below). Sensitive files are the files that set up the checks, the migrations, decisions (`GLOSSARY.md`, ADRs) and agent instructions; `scripts/sensitive-files.txt` lists them. Look at those diffs closely.
+- **The checks stay as they are.** The agent can edit any file, but a PR that changes a sensitive file merges only after you approve it (see Owner approval below). Sensitive files are the files that set up the checks, the migrations, decisions (`GLOSSARY.md`, ADRs), agent instructions, and dependencies (`package.json`, `pnpm-lock.yaml`); `scripts/sensitive-files.txt` lists them. Look at those diffs closely.
 - **The human makes the migrations.** `drizzle/` is a sensitive file, so a migration merges only with your approval. While a PR is in progress, the tests build their database straight from `src/lib/server/db/schema.ts`, and only `pnpm test:migrations` fails. After you approve the schema, you make the migration as the last commit of the PR (`drizzle/README.md`).
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).

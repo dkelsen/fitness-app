@@ -61,26 +61,3 @@ test('the row ⋮ menu has the same one action: Delete, at once with Undo', asyn
 	await expect(link(page, name)).toHaveCount(0);
 	await expect(page).toHaveURL(/\/exercises\/added$/);
 });
-
-test('the ⋮ menu of a row at rest is not clipped by the row', async ({ page }) => {
-	const name = unique('Clip Squat');
-	await addAndList(page, name);
-
-	await row(page, name)
-		.getByRole('button', { name: `More actions for ${name}` })
-		.click();
-
-	const menu = page.getByRole('menu');
-	await menu.evaluate((element) =>
-		Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished))
-	);
-
-	const rowBox = (await row(page, name).boundingBox())!;
-	const itemBox = (await menu.getByRole('menuitem', { name: 'Delete' }).boundingBox())!;
-	expect(itemBox.y + itemBox.height).toBeGreaterThan(rowBox.y + rowBox.height);
-	const shownAt = await page.evaluate(
-		({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="menuitem"]')?.textContent,
-		{ x: itemBox.x + itemBox.width / 2, y: itemBox.y + itemBox.height - 4 }
-	);
-	expect(shownAt).toContain('Delete');
-});

@@ -15,3 +15,17 @@ Feature: An Exercise has a name and a primary Muscle, and its Muscles come from 
     Then the "New Exercise" sheet says "Pick a primary Muscle."
     And nothing is saved
     And Save can still be pressed
+
+  @limit @component
+  Scenario: The add sheet asks to pick a primary Muscle
+    Given the Owner adds a new Exercise named "Belt Squat"
+    When the Owner presses Save
+    Then the primary Muscle shows "Pick one ›"
+
+  @nominal @component
+  Scenario: Picking a primary Muscle clears its error, and it can't also be a secondary Muscle
+    Given the Owner adds a new Exercise named "Belt Squat"
+    And the Owner presses Save
+    When the Owner picks the primary Muscle "Quads"
+    Then the "New Exercise" sheet shows no error
+    And the secondary Muscle "Quads" can't be ticked

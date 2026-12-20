@@ -12,6 +12,7 @@
 		reopenWithConfirm,
 		type Sheet
 	} from '#lib/navigation/navigation.js';
+	import { entryUrl } from '#lib/navigation/browser-history.js';
 
 	let {
 		name,
@@ -42,14 +43,14 @@
 	let leaving = $state(false);
 
 	onMount(() => {
-		const path = location.pathname;
+		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box);
 		if (from && box) grow(box, from);
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
 			setTimeout(() => {
-				if (location.pathname !== path || isSheetOpen(name)) return;
+				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
 				void reopenWithConfirm(name, 'discard');
 			});

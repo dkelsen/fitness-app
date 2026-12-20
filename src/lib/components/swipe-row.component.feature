@@ -1,0 +1,36 @@
+Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swipe opens the action
+
+  @nominal @component
+  Scenario: A full swipe runs the row's action at once
+    Given a row "Swipe Squat" with the dangerous action "Delete"
+    When the Owner swipes the row 70% of its width to the left
+    Then the action ran once
+
+  @nominal @component
+  Scenario: A short swipe opens the row on its action and runs nothing
+    Given a row "Open Squat" with the dangerous action "Delete"
+    When the Owner swipes the row 70 px to the left
+    Then the row is open on "Delete"
+    And the action has not run
+
+  @nominal @component
+  Scenario: A tap on an open row closes it and opens nothing
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    When the Owner taps the row
+    Then the row is closed
+    And the row's link did not open
+    And the action has not run
+
+  @limit @component
+  Scenario: Past the full-swipe point the action area fills with the danger colour, and a drag back runs nothing
+    Given a row "Arm Squat" with the dangerous action "Delete"
+    When the Owner drags the row 70 px, then 75% of its width, then back to 70 px before letting go
+    Then the action area was faint at 70 px and "rgb(255, 93, 93)" at 75% of the width
+    And the action has not run
+
+  @violation @component
+  Scenario: A drag that starts up or down never moves the row
+    Given a row "Scroll Squat" with the dangerous action "Delete"
+    When the Owner drags the row 40 px to the left and 60 px down
+    Then the row never moved
+    And the action has not run

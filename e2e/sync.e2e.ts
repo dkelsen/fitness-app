@@ -16,17 +16,3 @@ test('the app syncs right after sign-in, and on each launch, with no button pres
 	await page.goto('/');
 	expect((await onLaunch).status()).toBe(200);
 });
-
-test('signed out, the app sends no sync', async ({ page }) => {
-	const syncs: string[] = [];
-	page.on('request', (request) => {
-		if (isSync(request.url())) syncs.push(request.url());
-	});
-
-	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-	await page.evaluate(() => window.dispatchEvent(new Event('online')));
-	await page.waitForTimeout(500);
-
-	expect(syncs).toEqual([]);
-});

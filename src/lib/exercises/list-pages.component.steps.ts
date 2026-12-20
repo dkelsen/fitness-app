@@ -1,0 +1,655 @@
+import { Given, Then, When } from 'quickpickle';
+import { flushSync, type Component } from 'svelte';
+import { expect, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render, type RenderResult } from 'vitest-browser-svelte';
+import { deviceExercises } from '#lib/device-store.js';
+import { itemAction } from './item-action.js';
+import { placeOf, twoFrames } from '#lib/testing/measure.js';
+import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
+import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import type { MuscleKey } from './muscles.js';
+import AppShell from '../components/AppShell.svelte';
+import AddedPage from '../../routes/exercises/added/+page.svelte';
+import AllPage from '../../routes/exercises/all/+page.svelte';
+import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
+import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
+import ExercisesPage from '../../routes/exercises/+page.svelte';
+
+interface World extends AliasWorld {
+	search: RenderResult<Component, typeof AppShell>;
+	screen: RenderResult<Component, typeof AppShell>;
+	bar: DOMRect;
+	firstGroup: DOMRect;
+	fabBox: { x: number; y: number; width: number; height: number };
+	tipBeforeTime: number;
+	deleting: string;
+	startUrl: string;
+}
+
+const HINT = 'Search Exercises';
+const searchBar = (world: World) => world.search.getByRole('button', { name: HINT, exact: true });
+const searchView = (world: World) => world.search.getByRole('dialog', { name: HINT, exact: true });
+const searchField = (world: World) => searchView(world).getByRole('searchbox', { name: HINT });
+
+async function openPage(world: World, screen: Component) {
+	world.startUrl = router.url.href;
+	world.search = await render(screen, {}, { wrapper: AppShell });
+	world.screen = world.search;
+	await expect.element(searchBar(world)).toBeVisible();
+}
+
+async function searchFor(world: World, text: string) {
+	await searchBar(world).click();
+	await searchField(world).fill(text);
+}
+
+const moreButton = (world: World, name: string) =>
+	world.screen.getByRole('button', { name: `More actions for ${aliasOf(world, name)}` });
+
+Given('the Owner is on the Exercises list page', async (world: World) => {
+	await openPage(world, ExercisesPage);
+	const chest = world.search.getByRole('link', { name: /^Chest/ });
+	await expect.element(chest).toBeVisible();
+	world.firstGroup = chest.element().getBoundingClientRect();
+	world.bar = searchBar(world).element().getBoundingClientRect();
+});
+
+Given(
+	'the Owner is on the Exercises list page, searching for {string}',
+	async (world: World, text: string) => {
+		await openPage(world, ExercisesPage);
+		await searchFor(world, text);
+		await expect.element(searchView(world).getByRole('status')).toBeVisible();
+	}
+);
+
+Given('the Owner is on the Archived list page', async (world: World) => {
+	await openPage(world, ArchivedPage);
+});
+
+async function openAddedWith(world: World, name: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.aliased = [name];
+	await addToDevice(aliasOf(world, name), 'biceps');
+	await openPage(world, AddedPage);
+}
+
+Given(
+	'the Owner added {string} and is on the Added by you page',
+	async (world: World, name: string) => {
+		await openAddedWith(world, name);
+	}
+);
+
+Given(
+	'the Owner added {string} and is on the Added by you page, with its ⋮ menu open',
+	async (world: World, name: string) => {
+		await openAddedWith(world, name);
+		await moreButton(world, name).click();
+		await expect.element(world.screen.getByRole('menu')).toBeVisible();
+	}
+);
+
+When('the Owner clears the search with ✕', async (world: World) => {
+	await searchView(world).getByRole('button', { name: 'Clear search' }).click();
+});
+
+Then(
+	'the search bar sat above {string}, at least {int} px tall',
+	(world: World, _link: string, height: number) => {
+		expect(world.bar.y).toBeLessThan(world.firstGroup.y);
+		expect(world.bar.height).toBeGreaterThanOrEqual(height);
+	}
+);
+
+Then('search fills the screen', async (world: World) => {
+	await expect.element(searchView(world)).toBeVisible();
+	const view = searchView(world).element().getBoundingClientRect();
+	expect({ x: view.x, y: view.y, width: view.width, height: view.height }).toEqual({
+		x: 0,
+		y: 0,
+		width: innerWidth,
+		height: innerHeight
+	});
+});
+
+Then('the search field has the focus and the hint {string}', async (world: World, hint: string) => {
+	await expect.element(searchField(world)).toHaveFocus();
+	await expect.element(searchField(world)).toHaveAttribute('placeholder', hint);
+});
+
+Then('the search shows {string}', async (world: World, name: string) => {
+	await expect
+		.element(searchView(world).getByRole('link', { name: new RegExp(`^${name}`) }))
+		.toBeVisible();
+});
+
+Then('the search field is empty and has the focus', async (world: World) => {
+	await expect.element(searchField(world)).toHaveValue('');
+	await expect.element(searchField(world)).toHaveFocus();
+});
+
+Then('the search offers no ✕', async (world: World) => {
+	await expect.element(searchField(world)).toBeVisible();
+	expect(searchView(world).getByRole('button', { name: 'Clear search' }).elements()).toEqual([]);
+});
+
+Then('the search does not say {string}', async (world: World, text: string) => {
+	await expect.element(searchView(world).getByRole('status')).toBeVisible();
+	expect(searchView(world).getByText(text).elements()).toEqual([]);
+});
+
+Then(
+	'the {string} sheet opens with the name {string}',
+	async (world: World, sheet: string, name: string) => {
+		await expect
+			.element(
+				world.search.getByRole('dialog', { name: sheet }).getByRole('textbox', { name: 'Name' })
+			)
+			.toHaveValue(name);
+	}
+);
+
+Then(
+	'the search part {string} shows {string}',
+	async (world: World, part: string, name: string) => {
+		await expect
+			.element(
+				world.search
+					.getByRole('region', { name: part, exact: true })
+					.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
+			)
+			.toBeVisible();
+	}
+);
+
+Then('the search says how many it found', async (world: World) => {
+	await vi.waitFor(() =>
+		expect(searchView(world).getByRole('status').element().textContent?.trim()).toMatch(
+			/^\d+ found$/
+		)
+	);
+});
+
+When('the Owner goes Back', () => back());
+
+When('the Owner taps Back in the search', async (world: World) => {
+	await searchView(world).getByRole('button', { name: 'Back', exact: true }).click();
+});
+
+Then('the search bar has the focus', async (world: World) => {
+	await expect.element(searchBar(world)).toHaveFocus();
+});
+
+Then('the search opens again with an empty field', async (world: World) => {
+	await searchBar(world).click();
+	await expect.element(searchField(world)).toHaveValue('');
+});
+
+const main = (world: World) => world.screen.getByRole('main');
+const groupLink = (world: World, group: string) =>
+	world.screen.getByRole('link', { name: new RegExp(`^${group} \\d+$`) });
+const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'New Exercise' });
+const alreadyHave = (world: World) =>
+	addSheet(world).getByRole('region', { name: 'Already have it?' });
+const matchButton = (world: World, name: string) =>
+	alreadyHave(world).getByRole('button', { name: new RegExp(`^${name}`) });
+const countLine = (world: World) => world.screen.getByText(/^\d+ Exercises?$/);
+
+async function pickPrimaryAndSave(world: World, muscle: string) {
+	await addSheet(world)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+	await expect.element(muscles).not.toBeInTheDocument();
+	await addSheet(world).getByRole('button', { name: 'Save' }).click();
+}
+
+Given('the Owner is on the All Exercises list page', async (world: World) => {
+	await openPage(world, AllPage);
+});
+
+const groupCount = (world: World, group: string) =>
+	Number.parseInt(groupLink(world, group).element().textContent?.replace(group, '') ?? '', 10);
+
+Given(
+	'the Owner is on the Exercises list page at {string}',
+	async (world: World & { counted: number; groups: Record<string, number> }, url: string) => {
+		await resetRouter(url);
+		await openPage(world, ExercisesPage);
+		await expect.element(countLine(world)).toBeVisible();
+		world.counted = Number.parseInt(countLine(world).element().textContent ?? '', 10);
+		world.groups = { Shoulders: groupCount(world, 'Shoulders') };
+	}
+);
+
+Given(
+	'the Owner filled the {string} sheet with {string}, primary Muscle {string}',
+	async (world: World, button: string, name: string, muscle: string) => {
+		await world.screen.getByRole('button', { name: button, exact: true }).click();
+		await addSheet(world).getByRole('textbox', { name: 'Name' }).fill(name);
+		await addSheet(world)
+			.getByRole('button', { name: /^Primary muscle/ })
+			.click();
+		const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+		await expect.element(muscles).not.toBeInTheDocument();
+	}
+);
+
+When('the Owner saves and taps Exercises in the navigation bar', async (world: World) => {
+	await addSheet(world).getByRole('button', { name: 'Save' }).click();
+	await expect.element(addSheet(world)).not.toBeInTheDocument();
+	await expect.poll(() => router.url.pathname).toMatch(/^\/exercises\/[0-9a-f-]{36}$/);
+	await world.screen
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Exercises' })
+		.click();
+	await expect.poll(() => router.url.pathname).toBe('/exercises');
+});
+
+Given(
+	'the Owner added {string} with primary Muscle {string}',
+	async (_world: World, name: string, muscle: string) => {
+		await addToDevice(name, muscle as MuscleKey);
+	}
+);
+
+Given('the Owner opens the {string} Muscle Group page', async (world: World, group: string) => {
+	await resetRouter(`/exercises/${group}`);
+	router.params = { group };
+	await openPage(world, GroupPage);
+});
+
+Given(
+	'the Owner added {string} and is adding {string} from search',
+	async (world: World, name: string, typed: string) => {
+		await addToDevice(name, 'chest');
+		await openPage(world, ExercisesPage);
+		await searchFor(world, typed);
+		await world.screen.getByRole('button', { name: `Add “${typed}”`, exact: true }).click();
+		await expect.element(addSheet(world)).toBeVisible();
+	}
+);
+
+When('the Owner taps the {string} link', async (world: World, group: string) => {
+	await groupLink(world, group).click();
+});
+
+When('the Owner taps the row {string}', async (world: World, name: string) => {
+	await main(world)
+		.getByRole('link', { name: new RegExp(`^${name}`) })
+		.click();
+});
+
+When('the Owner taps {string} under "Already have it?"', async (world: World, name: string) => {
+	await matchButton(world, name).click();
+});
+
+When(
+	'the Owner types {string} and then {string} in the Name field',
+	async (world: World & { offered: string[] }, first: string, second: string) => {
+		const field = addSheet(world).getByRole('textbox', { name: 'Name' });
+		await field.fill(first);
+		await expect.element(field).toHaveValue(first);
+		world.offered = addSheet(world)
+			.getByRole('region', { name: 'Already have it?' })
+			.getByRole('button')
+			.elements()
+			.map((button) => button.textContent?.trim() ?? '');
+		await field.fill(second);
+	}
+);
+
+When(
+	'the Owner picks the primary Muscle {string} and saves',
+	async (world: World, muscle: string) => {
+		await pickPrimaryAndSave(world, muscle);
+	}
+);
+
+When(
+	'the Owner adds {string} from search with primary Muscle {string}',
+	async (world: World, name: string, muscle: string) => {
+		await searchFor(world, name);
+		await world.screen.getByRole('button', { name: `Add “${name}”`, exact: true }).click();
+		await expect.element(addSheet(world).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
+		await pickPrimaryAndSave(world, muscle);
+	}
+);
+
+Then(
+	'the page links {string}, {string}, {string}, {string}, {string} and {string}, each with a count',
+	async (world: World, ...groups: string[]) => {
+		for (const group of groups) {
+			await expect.element(groupLink(world, group)).toBeVisible();
+		}
+	}
+);
+
+Then('the page has no {string} link', async (world: World, name: string) => {
+	await expect.element(groupLink(world, 'Chest')).toBeVisible();
+	expect(world.screen.getByRole('link', { name: new RegExp(`^${name}`) }).elements()).toEqual([]);
+});
+
+Then('the app went to {string}', async (_world: World, path: string) => {
+	await expect.poll(() => navigations.at(-1)).toBe(path);
+});
+
+Then('the app went to the page of {string}', async (_world: World, name: string) => {
+	const id = await vi.waitFor(async () => {
+		const found = await idOnDevice(name);
+		expect(found).toBeDefined();
+		return found;
+	});
+	await expect.poll(() => navigations.at(-1)).toBe(`/exercises/${id}`);
+});
+
+Then(
+	'the page is titled {string}, {string}',
+	async (world: World, title: string, subtitle: string) => {
+		await expect.element(main(world).getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect.element(main(world).getByText(subtitle, { exact: true })).toBeVisible();
+	}
+);
+
+Then(
+	'the {string} part counts its Exercises and lists {string} without {string}',
+	async (world: World, part: string, name: string, muscle: string) => {
+		const region = world.screen.getByRole('region', { name: part, exact: true });
+		await expect.element(region.getByText(new RegExp(`^${muscle} · \\d+$`))).toBeVisible();
+		const row = region.getByRole('link', { name: new RegExp(`^${name}`) });
+		await expect.element(row).toBeVisible();
+		expect(row.element().textContent).not.toContain(muscle);
+	}
+);
+
+Then(
+	'"Already have it?" offers {string}',
+	async (world: World, name: string) => {
+		await expect.element(matchButton(world, name)).toBeVisible();
+	},
+	1
+);
+
+Then('"Already have it?" offered nothing for {string}', (world: World & { offered: string[] }) => {
+	expect(world.offered).toEqual([]);
+});
+
+Then(
+	'the Exercises page counts one Exercise more, and one more under {string}',
+	async (world: World & { counted: number; groups: Record<string, number> }, group: string) => {
+		await expect.element(countLine(world)).toHaveTextContent(`${world.counted + 1} Exercises`);
+		await expect
+			.element(groupLink(world, group))
+			.toHaveTextContent(`${group}${world.groups[group] + 1}`);
+	}
+);
+
+Then('the navigation bar shows Exercises as the current page', async (world: World) => {
+	await expect
+		.element(
+			world.screen
+				.getByRole('navigation', { name: 'Main' })
+				.getByRole('button', { name: 'Exercises' })
+		)
+		.toHaveAttribute('aria-current', 'page');
+});
+
+const fab = (world: World) =>
+	world.screen.getByRole('button', { name: 'Add Exercise', exact: true });
+const tooltip = (world: World, text: string) => world.screen.getByText(text, { exact: true });
+
+Given(
+	'the Owner is on the All Exercises list page, pointing at the {string} button',
+	async (world: World, label: string) => {
+		await openPage(world, AllPage);
+		await userEvent.hover(world.screen.getByRole('button', { name: label, exact: true }));
+		await expect.element(tooltip(world, label)).toBeVisible();
+	}
+);
+
+When('the Owner points at the {string} button', async (world: World, label: string) => {
+	await userEvent.hover(world.screen.getByRole('button', { name: label, exact: true }));
+});
+
+When('the pointer leaves and 1.5 s pass', (world: World) => {
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		fab(world)
+			.element()
+			.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+		vi.advanceTimersByTime(1499);
+		flushSync();
+		world.tipBeforeTime = tooltip(world, 'Add Exercise').elements().length;
+		vi.advanceTimersByTime(1);
+		flushSync();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+When('the Owner tabs to the {string} button', async (world: World, label: string) => {
+	const button = world.screen.getByRole('button', { name: label, exact: true });
+	await userEvent.hover(world.screen.getByRole('navigation', { name: 'Main' }));
+	await expect.element(tooltip(world, label)).not.toBeInTheDocument();
+	button.element().focus();
+	await userEvent.tab({ shift: true });
+	await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+});
+
+When('the Owner scrolls the page down {int} px', async (world: World, px: number) => {
+	await expect.element(fab(world)).toBeVisible();
+	world.fabBox = placeOf(fab(world).element());
+	const scroller = document.getElementById('page-scroll')!;
+	await vi.waitFor(() =>
+		expect(scroller.scrollHeight - scroller.clientHeight).toBeGreaterThanOrEqual(px)
+	);
+	scroller.scrollBy(0, px);
+	expect(scroller.scrollTop).toBe(px);
+	await twoFrames();
+});
+
+When('the Owner taps the {string} button', async (world: World, label: string) => {
+	await world.screen.getByRole('button', { name: label, exact: true }).click();
+});
+
+Then(
+	'the {string} button sits at the lower right, above the navigation bar, {int} px square',
+	async (world: World, label: string, size: number) => {
+		const button = world.screen.getByRole('button', { name: label, exact: true });
+		await expect.element(button).toBeVisible();
+		const fabBox = button.element().getBoundingClientRect();
+		const nav = world.screen
+			.getByRole('navigation', { name: 'Main' })
+			.element()
+			.getBoundingClientRect();
+		expect(fabBox.right).toBeGreaterThan(innerWidth - 24);
+		expect(fabBox.bottom).toBeLessThanOrEqual(nav.top);
+		expect(fabBox.width).toBe(size);
+		expect(fabBox.height).toBe(size);
+	}
+);
+
+Then('the tooltip says {string}', async (world: World, text: string) => {
+	await expect.element(tooltip(world, text)).toBeVisible();
+});
+
+Then('the tooltip is gone', async (world: World) => {
+	expect(world.tipBeforeTime).toBe(1);
+	await expect.element(tooltip(world, 'Add Exercise')).not.toBeInTheDocument();
+});
+
+Then('the {string} button has not moved', (world: World, label: string) => {
+	expect(placeOf(world.screen.getByRole('button', { name: label, exact: true }).element())).toEqual(
+		world.fabBox
+	);
+});
+
+Then('the top app bar turns {string}', async (world: World, colour: string) => {
+	await vi.waitFor(() =>
+		expect(getComputedStyle(main(world).element().querySelector('header')!).backgroundColor).toBe(
+			colour
+		)
+	);
+});
+
+Then('the {string} button shows', async (world: World, label: string) => {
+	await expect
+		.element(world.screen.getByRole('button', { name: label, exact: true }))
+		.toBeVisible();
+});
+
+const snackbar = (world: World) => world.screen.getByRole('status').filter({ hasText: 'deleted' });
+
+async function deleteWithItemAction(world: World) {
+	const library = await deviceExercises();
+	const exercise = (await library.find(world.deleting))!;
+	expect(await itemAction(library, exercise).run()).toBe(true);
+}
+
+async function openAllWith(world: World, name: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.deleting = await addToDevice(aliasOf(world, name), 'quads');
+	await openPage(world, AllPage);
+	await expect.element(fab(world)).toBeVisible();
+	world.fabBox = placeOf(fab(world).element());
+}
+
+Given(
+	'the Owner is on the All Exercises list page with {string}',
+	async (world: World, name: string) => {
+		await openAllWith(world, name);
+	}
+);
+
+Given(
+	'the Owner is on the All Exercises list page and deleted {string} with its item action',
+	async (world: World, name: string) => {
+		await openAllWith(world, name);
+		await deleteWithItemAction(world);
+	}
+);
+
+When(
+	'the Owner deletes {string} with its item action and {float} s pass',
+	async (world: World, _name: string, seconds: number) => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			await deleteWithItemAction(world);
+			vi.advanceTimersByTime(seconds * 1000);
+			flushSync();
+		} finally {
+			vi.useRealTimers();
+		}
+	}
+);
+
+When(
+	'the Owner picks {string} in the ⋮ menu of {string}',
+	async (world: World, item: string, name: string) => {
+		await moreButton(world, name).click();
+		await world.screen.getByRole('menu').getByRole('menuitem', { name: item }).click();
+	}
+);
+
+When('the Owner presses Escape in the menu', async () => {
+	await userEvent.keyboard('{Escape}');
+});
+
+When('the Owner taps Undo in the snackbar', async (world: World) => {
+	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
+});
+
+Then('the snackbar says {string} deleted', async (world: World, name: string) => {
+	await expect.element(snackbar(world)).toBeVisible();
+	expect(snackbar(world).element().querySelector('span')?.textContent).toBe(
+		`${aliasOf(world, name)} deleted`
+	);
+});
+
+Then('the snackbar still offers Undo', async (world: World) => {
+	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
+Then(
+	'the snackbar sits above the {string} button and the navigation bar',
+	async (world: World, label: string) => {
+		await expect.element(snackbar(world)).toBeVisible();
+		const message = snackbar(world).element().getBoundingClientRect();
+		const button = world.screen
+			.getByRole('button', { name: label, exact: true })
+			.element()
+			.getBoundingClientRect();
+		const nav = world.screen
+			.getByRole('navigation', { name: 'Main' })
+			.element()
+			.getBoundingClientRect();
+		expect(message.bottom).toBeLessThanOrEqual(button.top);
+		expect(message.bottom).toBeLessThanOrEqual(nav.top);
+	}
+);
+
+Then('the {string} button is not animating', (world: World, label: string) => {
+	expect(
+		world.screen.getByRole('button', { name: label, exact: true }).element().getAnimations()
+	).toEqual([]);
+});
+
+Then('the snackbar is gone', async (world: World) => {
+	await expect.element(world.screen.getByRole('status')).not.toBeInTheDocument();
+});
+
+Then('{string} is on the Device again', async (world: World, name: string) => {
+	await vi.waitFor(async () => expect(await idOnDevice(aliasOf(world, name))).toBeDefined());
+});
+
+Then('{string} is gone from the Device', async (world: World, name: string) => {
+	await vi.waitFor(async () => expect(await idOnDevice(aliasOf(world, name))).toBeUndefined());
+});
+
+Then('the Added by you list no longer shows {string}', async (world: World, name: string) => {
+	await expect
+		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
+		.not.toBeInTheDocument();
+});
+
+Then('the Added by you list shows {string}', async (world: World, name: string) => {
+	await expect
+		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
+		.toBeVisible();
+});
+
+Then('the app stayed on the page', async (world: World) => {
+	await twoFrames();
+	expect(navigations).toEqual([]);
+	expect(router.url.href).toBe(world.startUrl);
+});
+
+Then('the ⋮ button of {string} has the focus', async (world: World, name: string) => {
+	await expect.element(moreButton(world, name)).toHaveFocus();
+});
+
+Then('the app went back to {string}', async (_world: World, path: string) => {
+	await expect.poll(() => router.url.pathname).toBe(path);
+});
+
+Then(
+	'searching the Exercises page for {string} offers Add {string}',
+	async (world: World, typed: string, name: string) => {
+		await world.screen.unmount();
+		await openPage(world, ExercisesPage);
+		await searchFor(world, aliasOf(world, typed));
+		await expect
+			.element(
+				searchView(world).getByRole('button', {
+					name: `Add “${aliasOf(world, name)}”`,
+					exact: true
+				})
+			)
+			.toBeVisible();
+	}
+);

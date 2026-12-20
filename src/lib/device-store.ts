@@ -6,17 +6,28 @@ import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.
 import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
 
+export type { SyncStatus };
+
 let opened: Promise<SyncingStore> | undefined;
+let resetting: Promise<void> | undefined;
 
 export function deviceStore(): Promise<SyncingStore> {
-	opened ??= openStore({ recordTypes, schemaVersion, safetyRules }).then((store) =>
-		autoSync(store, { signedIn: () => authSession.signedIn, window, document })
-	);
+	opened ??= (resetting ?? Promise.resolve())
+		.then(() => openStore({ recordTypes, schemaVersion, safetyRules }))
+		.then((store) => autoSync(store, { signedIn: () => authSession.signedIn, window, document }));
 	return opened;
 }
 
+const libraries = new WeakMap<SyncingStore, ExerciseLibrary>();
+
 export async function deviceExercises(): Promise<ExerciseLibrary> {
-	return exerciseLibrary(await deviceStore());
+	const store = await deviceStore();
+	let library = libraries.get(store);
+	if (!library) {
+		library = exerciseLibrary(store);
+		libraries.set(store, library);
+	}
+	return library;
 }
 
 export async function refreshAuthSessionAndSync(): Promise<void> {
@@ -49,4 +60,17 @@ export function keepDeviceData(): Promise<boolean | undefined> {
 		set: () => localStorage.setItem(ASKED_TO_KEEP_DATA, '1')
 	}).catch(() => undefined);
 	return kept;
+}
+
+export function resetDeviceStore(): Promise<void> {
+	const closing = opened;
+	opened = undefined;
+	kept = undefined;
+	const reset = (async () => {
+		(await closing?.catch(() => undefined))?.close();
+	})();
+	resetting = reset;
+	return reset.finally(() => {
+		if (resetting === reset) resetting = undefined;
+	});
 }

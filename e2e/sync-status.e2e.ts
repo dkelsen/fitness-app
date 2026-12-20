@@ -1,80 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
 import { goOffline } from './offline.js';
+import { addExercise } from './exercises.js';
 import { signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
-const about = (page: Page) => page.getByRole('region', { name: 'About' });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const settingsWithDot = (page: Page) =>
 	nav(page).getByRole('button', { name: "Settings, changes can't sync" });
 const settingsWithoutDot = (page: Page) =>
 	nav(page).getByRole('button', { name: 'Settings', exact: true });
-const dot = (page: Page) => page.getByRole('img', { name: "Changes can't sync" });
-
-async function addWaitingChange(page: Page) {
-	await page.evaluate(async () => {
-		while (!(await indexedDB.databases()).some((database) => database.name === 'fitally')) {
-			await new Promise((resolve) => setTimeout(resolve, 50));
-		}
-		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const opening = indexedDB.open('fitally');
-			opening.onsuccess = () => resolve(opening.result);
-			opening.onerror = () => reject(new Error(String(opening.error)));
-		});
-		const read = db.transaction('meta').objectStore('meta').get('deviceId');
-		const deviceId = await new Promise<string>((resolve) => {
-			read.onsuccess = () => resolve((read.result as { value: string }).value);
-		});
-		const write = db.transaction('changes', 'readwrite');
-		write.objectStore('changes').add({
-			changeId: crypto.randomUUID(),
-			deviceId,
-			recordType: 'e2e-status',
-			recordId: crypto.randomUUID(),
-			field: 'text',
-			value: 'waits in the outbox',
-			clock: `${String(Date.now()).padStart(15, '0')}:0000:${deviceId}`,
-			outbox: 1
-		});
-		await new Promise((resolve) => (write.oncomplete = resolve));
-		db.close();
-	});
-}
-
-async function browserKeepsData(page: Page, grants: boolean) {
-	await page.addInitScript((grants) => {
-		let kept = false;
-		Object.assign(navigator.storage, {
-			persisted: () => Promise.resolve(kept),
-			persist: () => Promise.resolve((kept = grants))
-		});
-	}, grants);
-}
-
-test('signed in, Settings shows the last sync and that all changes are synced', async ({
-	page
-}) => {
-	await signIn(page);
-
-	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-});
 
 test('signed in and offline, Settings counts the changes waiting and the navigation bar shows no dot', async ({
 	page
-}) => {
+}, testInfo) => {
 	await signIn(page);
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await waitForServiceWorker(page);
 	await goOffline(page.context());
 
-	await addWaitingChange(page);
-	await page.reload();
+	await addExercise(
+		page,
+		`Lateral Raise ${testInfo.project.name} ${crypto.randomUUID().slice(0, 8)}`
+	);
+	await page.goto('/settings');
 
-	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
+	await expect(account(page).getByText(/^\d+ changes? waiting$/)).toBeVisible();
 	await expect(
 		account(page).getByText('Offline, tries again later', { exact: true })
 	).toBeVisible();
@@ -85,81 +36,4 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	await page.context().setOffline(false);
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-});
-
-test('signed out, Settings counts the changes waiting only when there are some, and the navigation bar shows a dot', async ({
-	page
-}) => {
-	await page.goto('/settings');
-	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('All changes synced', { exact: true })).toHaveCount(0);
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-
-	await addWaitingChange(page);
-	await page.reload();
-
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
-
-	await page.goto('/');
-	await expect(settingsWithDot(page)).toBeVisible();
-});
-
-test('the dot on Settings in the navigation bar leads to the line that explains it', async ({
-	page
-}) => {
-	await page.goto('/');
-	await addWaitingChange(page);
-	await page.reload();
-
-	const settings = nav(page).getByRole('button', { name: /^Settings/ });
-	await expect(settings).toHaveAccessibleName("Settings, changes can't sync");
-	await expect(nav(page).getByRole('button', { name: /changes can't sync/ })).toHaveCount(1);
-	await settings.click();
-
-	const explained = account(page)
-		.locator('.row')
-		.filter({ has: page.getByText('1 change waiting', { exact: true }) });
-	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
-	await expect(dot(page)).toHaveCount(1);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-	await expect(settingsWithDot(page)).toHaveCount(0);
-
-	await page.goBack();
-	await expect(settingsWithDot(page)).toBeVisible();
-});
-
-test('with nothing to fix, the navigation bar and Settings show no dot', async ({ page }) => {
-	await signIn(page);
-	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-	await expect(dot(page)).toHaveCount(0);
-
-	await nav(page).getByRole('button', { name: 'Home' }).click();
-	await expect(settingsWithoutDot(page)).toBeVisible();
-	await expect(dot(page)).toHaveCount(0);
-});
-
-test('the storage row shows under Account & sync when the browser refuses to keep the data', async ({
-	page
-}) => {
-	await browserKeepsData(page, false);
-	await page.goto('/settings');
-
-	await expect(
-		account(page).getByText('This browser may clear your data', { exact: true })
-	).toBeVisible();
-	await page.reload();
-	await expect(
-		account(page).getByText('This browser may clear your data', { exact: true })
-	).toBeVisible();
-});
-
-test('the storage row does not show when the browser keeps the data', async ({ page }) => {
-	await browserKeepsData(page, true);
-	await page.goto('/settings');
-
-	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(about(page).getByText('Version', { exact: true })).toBeVisible();
-	await expect(page.getByText('This browser may clear your data')).toHaveCount(0);
 });

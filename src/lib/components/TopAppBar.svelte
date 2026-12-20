@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import SearchBar from './SearchBar.svelte';
+	import { back as goBack } from '#lib/navigation/browser-history.js';
 
 	let {
 		title,
@@ -46,11 +47,7 @@
 	bind:this={bar}
 >
 	{#if back}
-		<IconButton
-			label="Back"
-			icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }}
-			onclick={() => history.back()}
-		/>
+		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={() => void goBack()} />
 	{/if}
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>

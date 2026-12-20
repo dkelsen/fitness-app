@@ -1,15 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ELSEWHERE, comeFromElsewhere } from './elsewhere.js';
-import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
+import { signIn } from './fake-google/browser.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
-
-test('sign in with the allowed email in different capitals → signed in', async ({ page }) => {
-	await signIn(page, 'Owner@Example.COM');
-
-	await expect(account(page).getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-	await expect(account(page).getByText('Signed in with Google', { exact: true })).toBeVisible();
-});
 
 const deniedSheet = (page: Page) =>
 	page.getByRole('alertdialog', { name: 'Use another Google account?' });

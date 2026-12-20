@@ -7,6 +7,9 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import noComments from './scripts/eslint/no-comments.ts';
 
+const BROWSER_HISTORY =
+	'Use src/lib/navigation/browser-history.ts, so that component tests can replace it with the fake router.';
+
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
@@ -40,6 +43,32 @@ export default defineConfig(
 		rules: {
 			'local/no-comments': 'error',
 			'no-empty': 'error'
+		}
+	},
+	{
+		files: ['src/**/*.{ts,js,svelte}'],
+		ignores: [
+			'src/lib/navigation/browser-history.ts',
+			'src/lib/navigation/browser-history.component.steps.ts',
+			'src/lib/testing/**',
+			'src/service-worker/**'
+		],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{ name: 'history', message: BROWSER_HISTORY },
+				{ name: 'location', message: BROWSER_HISTORY }
+			],
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self', 'document'].flatMap((object) =>
+					['history', 'location'].map((property) => ({
+						object,
+						property,
+						message: BROWSER_HISTORY
+					}))
+				)
+			]
 		}
 	},
 	{

@@ -80,7 +80,9 @@
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
-		<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
+		<span class="action" class:danger={action.kind === 'delete'}>
+			<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
+		</span>
 	{/if}
 {/snippet}
 
@@ -103,5 +105,11 @@
 	dd {
 		margin: 4px 0 0;
 		font-size: 17px;
+	}
+	.action {
+		display: contents;
+	}
+	.danger :global(.icon-button) {
+		color: var(--danger);
 	}
 </style>

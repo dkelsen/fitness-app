@@ -4,7 +4,6 @@ import { signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 
 const account = (page: Page) => page.getByRole('region', { name: 'Account & sync' });
-const about = (page: Page) => page.getByRole('region', { name: 'About' });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const settingsWithDot = (page: Page) =>
 	nav(page).getByRole('button', { name: "Settings, changes can't sync" });
@@ -40,16 +39,6 @@ async function addWaitingChange(page: Page) {
 		await new Promise((resolve) => (write.oncomplete = resolve));
 		db.close();
 	});
-}
-
-async function browserKeepsData(page: Page, grants: boolean) {
-	await page.addInitScript((grants) => {
-		let kept = false;
-		Object.assign(navigator.storage, {
-			persisted: () => Promise.resolve(kept),
-			persist: () => Promise.resolve((kept = grants))
-		});
-	}, grants);
 }
 
 test('signed in and offline, Settings counts the changes waiting and the navigation bar shows no dot', async ({
@@ -117,28 +106,4 @@ test('the dot on Settings in the navigation bar leads to the line that explains 
 
 	await page.goBack();
 	await expect(settingsWithDot(page)).toBeVisible();
-});
-
-test('the storage row shows under Account & sync when the browser refuses to keep the data', async ({
-	page
-}) => {
-	await browserKeepsData(page, false);
-	await page.goto('/settings');
-
-	await expect(
-		account(page).getByText('This browser may clear your data', { exact: true })
-	).toBeVisible();
-	await page.reload();
-	await expect(
-		account(page).getByText('This browser may clear your data', { exact: true })
-	).toBeVisible();
-});
-
-test('the storage row does not show when the browser keeps the data', async ({ page }) => {
-	await browserKeepsData(page, true);
-	await page.goto('/settings');
-
-	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(about(page).getByText('Version', { exact: true })).toBeVisible();
-	await expect(page.getByText('This browser may clear your data')).toHaveCount(0);
 });

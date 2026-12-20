@@ -9,6 +9,7 @@
 
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
+	import { navHeight } from './cover.svelte.js';
 
 	let {
 		name,
@@ -18,7 +19,8 @@
 	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
-	const open = $derived(openSheetName() === name);
+	const sheet = $derived(`${name}:${id}` as Sheet);
+	const open = $derived(openSheetName() === sheet);
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
@@ -27,8 +29,7 @@
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
 		const height = items.length * 48 + 16;
-		const navTop =
-			document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect().top ?? innerHeight;
+		const navTop = innerHeight - navHeight();
 		const below = rect.bottom + 4 + height <= navTop;
 		above = !below;
 		top = below ? rect.bottom + 4 : rect.top - 4 - height;
@@ -44,7 +45,7 @@
 
 	function toggle() {
 		if (open) void closeSheet();
-		else void openSheet(name);
+		else void openSheet(sheet);
 	}
 
 	async function pick(item: MenuItem) {
@@ -63,8 +64,10 @@
 			void closeSheet();
 			return;
 		}
-		if (event.key === 'Escape') void closeSheet();
-		else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
+		if (event.key === 'Escape') {
+			event.stopPropagation();
+			void closeSheet();
+		} else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
 		else if (event.key === 'ArrowUp') list[(at - 1 + list.length) % list.length]?.focus();
 		else return;
 		event.preventDefault();
@@ -84,7 +87,11 @@
 </button>
 
 {#if open}
-	<button class="outside" aria-label="Close menu" tabindex="-1" onclick={() => void closeSheet()}
+	<button
+		class="outside"
+		aria-label="Close menu"
+		tabindex="-1"
+		onpointerdown={() => void closeSheet()}
 	></button>
 	<div
 		class="menu"
@@ -116,8 +123,14 @@
 	.more {
 		width: 48px;
 		height: 48px;
+		border-radius: 24px;
 		font-size: 22px;
 		color: var(--ink);
+		transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.more:active,
+	.more[aria-expanded='true'] {
+		background: var(--state-pressed);
 	}
 	.outside {
 		position: fixed;

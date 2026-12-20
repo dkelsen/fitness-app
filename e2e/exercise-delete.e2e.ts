@@ -196,6 +196,33 @@ test("Back closes a row's ⋮ menu and the list stays; Esc closes it too", async
 	await expect(more(page)).toBeFocused();
 });
 
+test('in search over a list, ⋮ opens one menu, and Esc closes only the menu', async ({ page }) => {
+	const name = `Cyclist Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, name);
+	await page.goto('/exercises/added');
+	await searchFor(page, name);
+	await searchView(page)
+		.getByRole('button', { name: `More actions for ${name}` })
+		.click();
+	await expect(menu(page)).toBeVisible();
+	await expect(page.locator('[role=menu]')).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(menu(page)).toHaveCount(0);
+	await expect(searchView(page)).toBeVisible();
+});
+
+test('a press outside an open ⋮ menu closes it at once, before any click', async ({ page }) => {
+	const name = `Frog Squat ${crypto.randomUUID().slice(0, 6)}`;
+	await addExercise(page, name);
+	await page.goto('/exercises/added');
+	await more(page).first().click();
+	await expect(menu(page)).toBeVisible();
+	await page.mouse.move(20, 600);
+	await page.mouse.down();
+	await expect(menu(page)).toHaveCount(0);
+	await page.mouse.up();
+});
+
 test('Edit is an icon in the bar at the top, before Delete, and opens the edit dialog', async ({
 	page
 }) => {

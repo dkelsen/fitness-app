@@ -18,6 +18,44 @@ export function giveFocus(element: HTMLElement): void {
 	element.focus({ focusVisible: keyboard });
 }
 
+function gone(item: Element, root: Element): Promise<void> {
+	return new Promise((resolve) => {
+		const done = () => {
+			observer.disconnect();
+			clearTimeout(timer);
+			resolve();
+		};
+		const observer = new MutationObserver(() => !item.isConnected && done());
+		const timer = setTimeout(done, 1000);
+		observer.observe(root, { childList: true, subtree: true });
+		if (!item.isConnected) done();
+	});
+}
+
+export async function keepFocusNear(
+	item: HTMLElement,
+	rows: string,
+	remove: () => Promise<boolean>
+): Promise<boolean> {
+	const region = item.closest<HTMLElement>('main, [role=dialog]');
+	const siblings = [...(region ?? document).querySelectorAll(rows)];
+	const at = siblings.indexOf(item);
+	const near = [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()]
+		.map((element) => element.querySelector('a[href]')?.getAttribute('href'))
+		.filter((href) => href !== undefined && href !== null);
+	const removed = await remove();
+	if (!removed) return removed;
+	await gone(item, region ?? document.body);
+	const now = document.activeElement;
+	if (now && now !== document.body && now.isConnected) return removed;
+	const link = near
+		.map((href) => region?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
+		.find((element) => element);
+	const target = link ?? region;
+	if (target) giveFocus(target);
+	return removed;
+}
+
 const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 

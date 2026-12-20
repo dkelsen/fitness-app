@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { authSession } from '#lib/auth/auth-session.svelte.js';
 import NavBar from '#lib/components/NavBar.svelte';
-import { deviceExercises, deviceStore } from '#lib/device-store.js';
+import { deviceExercises, deviceStore, type SyncStatus } from '#lib/device-store.js';
 import { destinations } from '#lib/navigation/destinations.js';
 import { navigations, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import SettingsPage from '../../routes/settings/+page.svelte';
@@ -12,11 +12,11 @@ import SettingsPage from '../../routes/settings/+page.svelte';
 const DOT = "Changes can't sync";
 const nav = () => page.getByRole('navigation', { name: 'Main' });
 
-async function changesWait() {
+async function statusReaches(reached: (status: SyncStatus) => boolean) {
 	const store = await deviceStore();
 	await new Promise<void>((resolve) => {
 		const stop = store.status.subscribe((status) => {
-			if (status.waiting === 0) return;
+			if (!reached(status)) return;
 			queueMicrotask(() => stop());
 			resolve();
 		});
@@ -36,7 +36,7 @@ Given(
 			timed: false
 		});
 		expect(added.ok).toBe(true);
-		await changesWait();
+		await statusReaches((status) => status.waiting > 0);
 	}
 );
 
@@ -84,3 +84,22 @@ Then(
 			.toHaveAccessibleName(name);
 	}
 );
+
+Then('going back names it {string} again', async (_world: unknown, name: string) => {
+	history.back();
+	await expect.element(nav().getByRole('button', { name: /^Settings/ })).toHaveAccessibleName(name);
+});
+
+Given('the Owner is signed out, and no change waits on this Device', async () => {
+	expect(authSession.signedIn).toBe(false);
+	await statusReaches((status) => status.state === 'sign-in');
+});
+
+Then("no destination in the navigation bar says changes can't sync", async () => {
+	await expect.element(nav()).toBeVisible();
+	expect(
+		nav()
+			.getByRole('button', { name: /changes can't sync/ })
+			.elements()
+	).toHaveLength(0);
+});

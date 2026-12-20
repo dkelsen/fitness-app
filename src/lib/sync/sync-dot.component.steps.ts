@@ -1,0 +1,74 @@
+import { Given, Then, When } from 'quickpickle';
+import { expect } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { authSession } from '#lib/auth/auth-session.svelte.js';
+import NavBar from '#lib/components/NavBar.svelte';
+import { deviceExercises, deviceStore } from '#lib/device-store.js';
+import { destinations } from '#lib/navigation/destinations.js';
+import { page as router } from '#lib/testing/fake-router.svelte.js';
+import SettingsPage from '../../routes/settings/+page.svelte';
+
+const DOT = "Changes can't sync";
+const nav = () => page.getByRole('navigation', { name: 'Main' });
+
+async function changesWait() {
+	const store = await deviceStore();
+	await new Promise<void>((resolve) => {
+		const stop = store.status.subscribe((status) => {
+			if (status.waiting === 0) return;
+			queueMicrotask(() => stop());
+			resolve();
+		});
+	});
+}
+
+Given(
+	'the Owner is signed out, and adds the Exercise {string}',
+	async (_world: unknown, name: string) => {
+		expect(authSession.signedIn).toBe(false);
+		const added = await (
+			await deviceExercises()
+		).add({
+			name: `${name} ${crypto.randomUUID().slice(0, 8)}`,
+			primaryMuscle: 'abs',
+			secondaryMuscles: [],
+			timed: false
+		});
+		expect(added.ok).toBe(true);
+		await changesWait();
+	}
+);
+
+When('the Owner is on the {word} page', async (_world: unknown, label: string) => {
+	const destination = destinations.find((destination) => destination.label === label)!;
+	router.url = new URL(destination.href, location.origin);
+	router.state = {};
+	await render(NavBar);
+	if (label === 'Settings') await render(SettingsPage);
+});
+
+Then('the navigation bar names Settings {string}', async (_world: unknown, name: string) => {
+	await expect.element(nav().getByRole('button', { name: /^Settings/ })).toHaveAccessibleName(name);
+});
+
+Then("no other destination in the navigation bar says changes can't sync", async () => {
+	await expect.element(nav()).toBeVisible();
+	expect(
+		nav()
+			.getByRole('button', { name: /changes can't sync/ })
+			.elements()
+	).toHaveLength(1);
+});
+
+Then('the line that counts the changes waiting shows the dot', async () => {
+	const line = page
+		.getByRole('region', { name: 'Account & sync' })
+		.getByText(/^[\d,]+ changes? waiting$/);
+	await expect.element(line.getByRole('img', { name: DOT })).toBeVisible();
+});
+
+Then('the page shows {int} dot', async (_world: unknown, count: number) => {
+	await expect.element(page.getByRole('img', { name: DOT }).first()).toBeVisible();
+	expect(page.getByRole('img', { name: DOT }).elements()).toHaveLength(count);
+});

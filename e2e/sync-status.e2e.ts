@@ -9,7 +9,6 @@ const settingsWithDot = (page: Page) =>
 	nav(page).getByRole('button', { name: "Settings, changes can't sync" });
 const settingsWithoutDot = (page: Page) =>
 	nav(page).getByRole('button', { name: 'Settings', exact: true });
-const dot = (page: Page) => page.getByRole('img', { name: "Changes can't sync" });
 
 async function addWaitingChange(page: Page) {
 	await page.evaluate(async () => {
@@ -63,47 +62,4 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	await page.context().setOffline(false);
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
-});
-
-test('signed out, Settings counts the changes waiting only when there are some, and the navigation bar shows a dot', async ({
-	page
-}) => {
-	await page.goto('/settings');
-	await expect(account(page).getByText('Not signed in', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('All changes synced', { exact: true })).toHaveCount(0);
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toHaveCount(0);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-
-	await addWaitingChange(page);
-	await page.reload();
-
-	await expect(account(page).getByText('Sign in to sync', { exact: true })).toBeVisible();
-	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
-
-	await page.goto('/');
-	await expect(settingsWithDot(page)).toBeVisible();
-});
-
-test('the dot on Settings in the navigation bar leads to the line that explains it', async ({
-	page
-}) => {
-	await page.goto('/');
-	await addWaitingChange(page);
-	await page.reload();
-
-	const settings = nav(page).getByRole('button', { name: /^Settings/ });
-	await expect(settings).toHaveAccessibleName("Settings, changes can't sync");
-	await expect(nav(page).getByRole('button', { name: /changes can't sync/ })).toHaveCount(1);
-	await settings.click();
-
-	const explained = account(page)
-		.locator('.row')
-		.filter({ has: page.getByText('1 change waiting', { exact: true }) });
-	await expect(explained.getByRole('img', { name: "Changes can't sync" })).toBeVisible();
-	await expect(dot(page)).toHaveCount(1);
-	await expect(settingsWithoutDot(page)).toBeVisible();
-	await expect(settingsWithDot(page)).toHaveCount(0);
-
-	await page.goBack();
-	await expect(settingsWithDot(page)).toBeVisible();
 });

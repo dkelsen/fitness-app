@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { goOffline } from './offline.js';
+import { addFromSearch, searchFor } from './search.js';
 import { signIn } from './fake-google/browser.js';
 import { waitForServiceWorker } from './service-worker.js';
 
@@ -10,48 +11,35 @@ const settingsWithDot = (page: Page) =>
 const settingsWithoutDot = (page: Page) =>
 	nav(page).getByRole('button', { name: 'Settings', exact: true });
 
-async function addWaitingChange(page: Page) {
-	await page.evaluate(async () => {
-		while (!(await indexedDB.databases()).some((database) => database.name === 'fitally')) {
-			await new Promise((resolve) => setTimeout(resolve, 50));
-		}
-		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const opening = indexedDB.open('fitally');
-			opening.onsuccess = () => resolve(opening.result);
-			opening.onerror = () => reject(new Error(String(opening.error)));
-		});
-		const read = db.transaction('meta').objectStore('meta').get('deviceId');
-		const deviceId = await new Promise<string>((resolve) => {
-			read.onsuccess = () => resolve((read.result as { value: string }).value);
-		});
-		const write = db.transaction('changes', 'readwrite');
-		write.objectStore('changes').add({
-			changeId: crypto.randomUUID(),
-			deviceId,
-			recordType: 'e2e-status',
-			recordId: crypto.randomUUID(),
-			field: 'text',
-			value: 'waits in the outbox',
-			clock: `${String(Date.now()).padStart(15, '0')}:0000:${deviceId}`,
-			outbox: 1
-		});
-		await new Promise((resolve) => (write.oncomplete = resolve));
-		db.close();
-	});
+async function addExercise(page: Page, name: string) {
+	await page.goto('/exercises');
+	await searchFor(page, name);
+	await addFromSearch(page, name).click();
+	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
+	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
+	await page
+		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('radio', { name: 'Side delts', exact: true })
+		.click();
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
 test('signed in and offline, Settings counts the changes waiting and the navigation bar shows no dot', async ({
 	page
-}) => {
+}, testInfo) => {
 	await signIn(page);
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await waitForServiceWorker(page);
 	await goOffline(page.context());
 
-	await addWaitingChange(page);
-	await page.reload();
+	await addExercise(
+		page,
+		`Lateral Raise ${testInfo.project.name} ${crypto.randomUUID().slice(0, 8)}`
+	);
+	await page.goto('/settings');
 
-	await expect(account(page).getByText('1 change waiting', { exact: true })).toBeVisible();
+	await expect(account(page).getByText('5 changes waiting', { exact: true })).toBeVisible();
 	await expect(
 		account(page).getByText('Offline, tries again later', { exact: true })
 	).toBeVisible();

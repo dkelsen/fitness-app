@@ -7,7 +7,7 @@ import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
 import { placeOf, twoFrames } from '#lib/testing/measure.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
-import { goBack, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
 import AppShell from '../components/AppShell.svelte';
 import AddedPage from '../../routes/exercises/added/+page.svelte';
@@ -172,7 +172,7 @@ Then('the search says how many it found', async (world: World) => {
 	);
 });
 
-When('the Owner goes Back', () => goBack());
+When('the Owner goes Back', () => back());
 
 When('the Owner taps Back in the search', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Back', exact: true }).click();

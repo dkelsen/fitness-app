@@ -86,6 +86,7 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
     When the Owner picks "Programs" in the navigation bar
     And the Owner goes Back
     Then the app is on "/"
+    And the "Home" page shows, and the "Programs" page is gone
     And after Back again the Owner has left the app
 
   @nominal @component

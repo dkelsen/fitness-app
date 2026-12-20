@@ -1,14 +1,14 @@
 import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	openAppFromElsewhere,
 	page as router,
+	reloads,
 	resetRouter
 } from '#lib/testing/fake-router.svelte.js';
-import { reloadPage } from '#lib/navigation/reload.js';
 import ErrorPage from './+error.svelte';
 import ProgramsPage from './programs/+page.svelte';
 
@@ -81,18 +81,12 @@ Then('the page does not show {string}', async (_world: World, name: string) => {
 	expect(title(name).elements()).toHaveLength(0);
 });
 
-vi.mock('#lib/navigation/reload.js', { spy: true });
-
 When('the Owner presses Try again', async () => {
-	vi.mocked(reloadPage)
-		.mockReset()
-		.mockImplementation(() => {});
 	await button('Try again').click();
 });
 
 Then('the browser loads the same page again', () => {
-	expect(reloadPage).toHaveBeenCalledOnce();
-	expect(router.url.pathname).toBe('/programs/no-such-program');
+	expect(reloads.map((url) => new URL(url).pathname)).toEqual(['/programs/no-such-program']);
 });
 
 Given(

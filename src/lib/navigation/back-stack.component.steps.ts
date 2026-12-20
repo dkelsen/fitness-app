@@ -4,10 +4,9 @@ import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
-import NavBar from '#lib/components/NavBar.svelte';
 import { closeSheet, openSheet } from '#lib/navigation/navigation.js';
 import {
-	goBack,
+	back,
 	goto,
 	hasLeftTheApp,
 	navigations,
@@ -15,6 +14,12 @@ import {
 	page as router,
 	resetRouter
 } from '#lib/testing/fake-router.svelte.js';
+import RoutedPages from '#lib/testing/RoutedPages.svelte';
+import HomePage from '../../routes/+page.svelte';
+import ExercisesPage from '../../routes/exercises/+page.svelte';
+import HistoryPage from '../../routes/history/+page.svelte';
+import ProgramsPage from '../../routes/programs/+page.svelte';
+import SettingsPage from '../../routes/settings/+page.svelte';
 import AllPage from '../../routes/exercises/all/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
@@ -25,8 +30,16 @@ const SUB_PAGES: Record<string, { screen: Component; params?: Record<string, str
 	Legs: { screen: GroupPage, params: { group: 'legs' } }
 };
 
+const TOP_PAGES: Record<string, Component> = {
+	'/': HomePage,
+	'/programs': ProgramsPage,
+	'/exercises': ExercisesPage,
+	'/history': HistoryPage,
+	'/settings': SettingsPage
+};
+
 interface World {
-	nav: RenderResult<typeof NavBar>;
+	nav: Pick<RenderResult<Component>, 'getByRole'>;
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -46,7 +59,7 @@ Given(
 	'the Owner came from elsewhere and opened the app at {string}',
 	async (world: World, path: string) => {
 		await openAppFromElsewhere(path);
-		world.nav = await render(NavBar);
+		world.nav = await render(RoutedPages, { pages: TOP_PAGES }, { wrapper: AppShell });
 	}
 );
 
@@ -82,7 +95,7 @@ Then('the app is on {string}', (_world: World, path: string) => {
 });
 
 Then('after Back again the Owner has left the app', async () => {
-	await goBack();
+	await back();
 	expect(hasLeftTheApp()).toBe(true);
 });
 
@@ -109,3 +122,12 @@ When('the Owner taps ← in the top app bar', async () => {
 	await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
 	await expect.poll(() => router.url.pathname).not.toBe(before);
 });
+
+Then(
+	'the {string} page shows, and the {string} page is gone',
+	async (_world: World, shown: string, gone: string) => {
+		const title = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+		await expect.element(title(shown)).toBeVisible();
+		expect(title(gone).elements()).toHaveLength(0);
+	}
+);

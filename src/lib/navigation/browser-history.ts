@@ -20,3 +20,11 @@ export function go(delta: number): Promise<void> {
 export function leaveFor(url: string): void {
 	location.replace(url);
 }
+
+export function back(): Promise<void> {
+	return go(-1);
+}
+
+export function reload(): void {
+	location.reload();
+}

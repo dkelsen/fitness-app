@@ -1,4 +1,5 @@
 import { Given, Then, When } from 'quickpickle';
+import { entryUrl } from '#lib/testing/fake-router.svelte.js';
 import { createRawSnippet } from 'svelte';
 import { expect, vi, type Mock } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -180,5 +181,5 @@ Then(
 
 Then("the row's link did not open", (world: World) => {
 	expect(world.followed).not.toHaveBeenCalled();
-	expect(location.hash).not.toBe('#row-opened');
+	expect(entryUrl().hash).not.toBe('#row-opened');
 });

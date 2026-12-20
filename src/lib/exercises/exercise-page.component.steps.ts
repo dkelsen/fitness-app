@@ -3,7 +3,7 @@ import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { back, goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import type { MuscleKey } from './muscles.js';
@@ -74,27 +74,39 @@ When('the Owner taps ✕ on the edit sheet', async (world: World) => {
 });
 
 When(
-	'the Owner edits it to {string}, primary Muscle {string}, secondary Muscles {string} and {string}, Seconds held',
-	async (world: World, name: string, primary: string, ...secondary: string[]) => {
+	'the Owner opens the edit sheet and changes the name to {string}',
+	async (world: World, name: string) => {
 		await openEdit(world);
 		await nameField(world).fill(aliasOf(world, name));
-		await editSheet(world)
-			.getByRole('button', { name: /^Primary muscle/ })
-			.click();
-		await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
-		await expect.element(muscleList(world)).not.toBeInTheDocument();
+	}
+);
+
+When('the Owner sets the primary Muscle to {string}', async (world: World, primary: string) => {
+	await editSheet(world)
+		.getByRole('button', { name: /^Primary muscle/ })
+		.click();
+	await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
+	await expect.element(muscleList(world)).not.toBeInTheDocument();
+});
+
+When(
+	'the Owner picks the secondary Muscles {string} and {string}, then goes Back',
+	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
 			.getByRole('button', { name: /^Secondary muscle/ })
 			.click();
 		for (const muscle of secondary) {
 			await muscleList(world).getByRole('checkbox', { name: muscle, exact: true }).click();
 		}
-		history.back();
+		await back();
 		await expect.element(muscleList(world)).not.toBeInTheDocument();
-		await editSheet(world).getByRole('button', { name: 'Seconds held' }).click();
-		await editSheet(world).getByRole('button', { name: 'Save' }).click();
 	}
 );
+
+When('the Owner turns on Seconds held and saves', async (world: World) => {
+	await editSheet(world).getByRole('button', { name: 'Seconds held' }).click();
+	await editSheet(world).getByRole('button', { name: 'Save' }).click();
+});
 
 Then(
 	'the Exercise page shows {string}, {string}, {string}, {string} and {string}',

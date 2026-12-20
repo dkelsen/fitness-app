@@ -6,7 +6,7 @@ import { authSession } from '#lib/auth/auth-session.svelte.js';
 import NavBar from '#lib/components/NavBar.svelte';
 import { deviceExercises, deviceStore, type SyncStatus } from '#lib/device-store.js';
 import { destinations } from '#lib/navigation/destinations.js';
-import { navigations, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { back, navigations, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import SettingsPage from '../../routes/settings/+page.svelte';
 
 const DOT = "Changes can't sync";
@@ -86,7 +86,7 @@ Then(
 );
 
 Then('going back names it {string} again', async (_world: unknown, name: string) => {
-	history.back();
+	await back();
 	await expect.element(nav().getByRole('button', { name: /^Settings/ })).toHaveAccessibleName(name);
 });
 

@@ -63,7 +63,9 @@ export const entryUrl = () => new SvelteURL(entries[at].url);
 
 export const isNewEntry = () => !!entries[at].opened;
 
-export const replaceEntry = (url: string) => replace({ url: hrefOf(url), state: {} });
+export const replaceEntry = (url: string) => replace({ url: hrefOf(url), state: {}, opened: true });
+
+export const openEntry = (url: string) => push({ url: hrefOf(url), state: {}, opened: true });
 
 export const go = (delta: number) =>
 	new Promise<void>((resolve) => {
@@ -73,17 +75,15 @@ export const go = (delta: number) =>
 
 export const leaveFor = (url: string) => replace({ url: hrefOf(url), state: {} });
 
-export const goBack = () => go(-1);
+export const back = () => go(-1);
+
+export const reloads: string[] = [];
+
+export const reload = () => {
+	reloads.push(page.url.href);
+};
 
 export const hasLeftTheApp = () => page.url.origin !== location.origin;
-
-for (const [name, run] of [
-	['go', (delta = 0) => traverse(delta)],
-	['back', () => traverse(-1)],
-	['forward', () => traverse(1)]
-] as const) {
-	Object.defineProperty(history, name, { value: run, configurable: true });
-}
 
 addEventListener('click', (event) => {
 	const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -122,6 +122,7 @@ export async function resetRouter(url: string = START): Promise<void> {
 	entries = [{ url: hrefOf(url), state: {} }];
 	at = 0;
 	navigations.length = 0;
+	reloads.length = 0;
 	page.params = {};
 	page.status = 200;
 	show(entries[0]);
@@ -131,7 +132,7 @@ export async function resetRouter(url: string = START): Promise<void> {
 
 export async function openAppFromElsewhere(path: string): Promise<void> {
 	await resetRouter(ELSEWHERE);
-	push({ url: new SvelteURL(path, START).href, state: {}, opened: true });
+	openEntry(new SvelteURL(path, START).href);
 	const { climbToOpenedPage, startAtHome } = await import('#lib/navigation/navigation.js');
 	startAtHome();
 	await climbToOpenedPage();

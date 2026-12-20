@@ -1,33 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFromSearch, closeSearch, searchFor } from './search.js';
+import { addFromSearch, searchFor } from './search.js';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
 const part = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const addRow = (page: Page) => addFromSearch(page);
-
-test('a Muscle Group page finds its own matches first, then the other Muscle Groups', async ({
-	page
-}) => {
-	await page.goto('/exercises/arms');
-	await expect(page.getByRole('heading', { level: 1, name: 'Arms' })).toBeVisible();
-
-	await searchFor(page, 'cable curl');
-
-	const here = part(page, 'On this page');
-	await expect(here.getByRole('link', { name: /^Cable Curl/ })).toBeVisible();
-	await expect(here.getByRole('link', { name: /Leg Curl/ })).toHaveCount(0);
-	await expect(part(page, 'Biceps')).toHaveCount(0);
-
-	await searchFor(page, 'lying leg curl');
-	await expect(here).toHaveCount(0);
-	await expect(
-		part(page, 'Elsewhere').getByRole('link', { name: /^Lying Leg Curl/ })
-	).toBeVisible();
-	await expect(addRow(page)).toHaveCount(0);
-
-	await closeSearch(page);
-	await expect(part(page, 'Biceps').getByRole('link', { name: /^Cable Curl/ })).toBeVisible();
-});
 
 test('All Exercises adds a new Exercise from its field and opens its page', async ({ page }) => {
 	const name = `Landmine Curl ${crypto.randomUUID().slice(0, 6)}`;

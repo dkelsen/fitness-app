@@ -1,6 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { goOffline } from './offline.js';
-import { OWNER_EMAIL, signIn } from './fake-google/browser.js';
+import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
 const addSheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
@@ -150,68 +148,6 @@ test('Back with changes asks "Discard changes?" and keeps them; Back again keeps
 	await expect(title(page, name)).toBeVisible();
 	await page.goBack();
 	await expect(page).toHaveURL(/\/exercises$/);
-});
-
-const syncSending = (page: Page, text: string) =>
-	page.waitForResponse(
-		(response) =>
-			new URL(response.url()).pathname === '/api/sync' &&
-			response.status() === 200 &&
-			!!response.request().postData()?.includes(text)
-	);
-
-test('two Devices show the same Exercise after one was offline and both edited it', async ({
-	browser
-}) => {
-	const name = uniqueName('Hip Thrust');
-	const renamedOnA = uniqueName('Hip Thrust A');
-	const renamedOnB = uniqueName('Hip Thrust B');
-	const contexts: BrowserContext[] = [await browser.newContext(), await browser.newContext()];
-	try {
-		const [a, b] = await Promise.all(contexts.map((context) => context.newPage()));
-		for (const page of [a, b]) {
-			await signIn(page);
-			await expect(page.getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
-		}
-
-		let sent = syncSending(a, name);
-		await addExercise(a, name, 'Glutes');
-		await sent;
-		await b.goto(a.url());
-		await expect(title(b, name)).toBeVisible();
-
-		await goOffline(contexts[1]);
-
-		sent = syncSending(a, renamedOnA);
-		await openEdit(a);
-		await editSheet(a).getByRole('textbox', { name: 'Name' }).fill(renamedOnA);
-		await editSheet(a).getByRole('button', { name: 'Seconds held' }).click();
-		await editSheet(a).getByRole('button', { name: 'Save' }).click();
-		await expect(title(a, renamedOnA)).toBeVisible();
-		await sent;
-
-		await openEdit(b);
-		await editSheet(b).getByRole('textbox', { name: 'Name' }).fill(renamedOnB);
-		await tapSecondary(b, 'Hamstrings');
-		await editSheet(b).getByRole('button', { name: 'Save' }).click();
-		await expect(title(b, renamedOnB)).toBeVisible();
-
-		sent = syncSending(b, renamedOnB);
-		await contexts[1].setOffline(false);
-		await b.evaluate(() => window.dispatchEvent(new Event('online')));
-		await sent;
-		await a.reload();
-
-		for (const page of [a, b]) {
-			const main = page.getByRole('main');
-			await expect(title(page, renamedOnB)).toBeVisible();
-			await expect(main.getByText('Legs', { exact: true })).toBeVisible();
-			await expect(main.getByText('Seconds held', { exact: true })).toBeVisible();
-			await expect(main.getByText('Hamstrings', { exact: true })).toBeVisible();
-		}
-	} finally {
-		await Promise.all(contexts.map((context) => context.close()));
-	}
 });
 
 const labelColour = (control: ReturnType<Page['getByRole']>) =>

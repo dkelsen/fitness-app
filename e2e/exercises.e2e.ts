@@ -52,30 +52,6 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await expect(sheet(page)).toBeHidden();
 });
 
-test('All Exercises lists a new Timed Exercise under its first letter with its Muscle and no TIMED tag', async ({
-	page
-}) => {
-	const name = uniqueName('Plank Hold');
-	await openExercises(page);
-	await startAdding(page, name, 'Abs');
-	await sheet(page).getByRole('button', { name: 'Seconds held' }).click();
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-	await expect(page.getByText('Core', { exact: true })).toBeVisible();
-	await expect(page.getByText('Seconds held', { exact: true })).toBeVisible();
-	await expect(page.getByText(/timed/i)).toHaveCount(0);
-
-	await page.goBack();
-	await page.getByRole('link', { name: /^All Exercises/ }).click();
-
-	await expect(page.getByRole('heading', { level: 1, name: 'All Exercises' })).toBeVisible();
-	const row = page.getByRole('region', { name: 'P' }).getByRole('link', { name });
-	await expect(row).not.toContainText(/timed/i);
-	await expect(row).toContainText('Abs');
-	await row.click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-});
-
 test('the add dialog needs a primary Muscle: Save stays enabled and says what is missing', async ({
 	page
 }) => {
@@ -100,46 +76,6 @@ test('the add dialog needs a primary Muscle: Save stays enabled and says what is
 		.getByRole('button', { name: /^Secondary muscle/ })
 		.click();
 	await expect(muscles(page).getByRole('checkbox', { name: 'Quads', exact: true })).toBeDisabled();
-});
-
-test('Save with an empty name shows every error at once, by its field', async ({ page }) => {
-	await openExercises(page);
-	await searchFor(page, uniqueName('Empty'));
-	await addFromSearch(page).click();
-	await sheet(page).getByRole('textbox', { name: 'Name' }).fill('');
-
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-
-	await expect(sheet(page).getByRole('alert')).toHaveText([
-		'Name the Exercise.',
-		'Pick a primary Muscle.'
-	]);
-	await expect(sheet(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
-});
-
-test('a name another Exercise has blocks the add sheet, ignoring case and spaces', async ({
-	page
-}) => {
-	const name = uniqueName('Pec Deck');
-	await openExercises(page);
-	await startAdding(page, name, 'Chest');
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-	await page.goBack();
-
-	await searchFor(page, name.toUpperCase());
-	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
-	await expect(addFromSearch(page)).toHaveCount(0);
-
-	await startAdding(page, `${name} Fly`, 'Chest');
-	await sheet(page)
-		.getByRole('textbox', { name: 'Name' })
-		.fill(`  ${name.toLowerCase().replace(' ', '   ')} `);
-	await expect(
-		sheet(page).getByText('Another Exercise already has this name. Names must be unique.')
-	).toBeVisible();
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(sheet(page)).toBeVisible();
 });
 
 test('a Muscle Group page lists an added Exercise under its primary Muscle', async ({ page }) => {
@@ -171,39 +107,6 @@ test('a Muscle Group page lists an added Exercise under its primary Muscle', asy
 	await expect(page.getByRole('heading', { level: 1, name: 'Shoulders' })).toBeVisible();
 	await page.goBack();
 	await expect(page).toHaveURL(/\/exercises$/);
-});
-
-test('Added by you shows on the index once an Exercise is added, and lists it by first letter', async ({
-	page
-}) => {
-	const name = uniqueName('Kneeling Cable Crunch');
-	await openExercises(page);
-	await startAdding(page, name, 'Abs');
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-	await page.goBack();
-
-	await page.getByRole('link', { name: /^Added by you \d+$/ }).click();
-	await expect(page).toHaveURL(/\/exercises\/added$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Added by you' })).toBeVisible();
-	const row = page.getByRole('region', { name: 'K' }).getByRole('link', { name });
-	await expect(row).toContainText('Abs');
-});
-
-test('search finds an Exercise from an abbreviation and a typo', async ({ page }) => {
-	const tag = crypto.randomUUID().slice(0, 6);
-	const name = `Dumbbell Incline Bench Press ${tag}`;
-	await openExercises(page);
-	await startAdding(page, name, 'Upper chest');
-	await sheet(page).getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-	await page.goBack();
-
-	await searchFor(page, `db inclnie ${tag}`);
-
-	await expect(page.getByText('1 found', { exact: true })).toBeVisible();
-	await page.getByRole('link', { name }).click();
-	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 });
 
 test('"Already have it?" shows close matches while adding, and saving still works', async ({

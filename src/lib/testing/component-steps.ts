@@ -9,6 +9,7 @@ import { resetRouter } from './fake-router.svelte.js';
 
 vi.mock('$app/state', () => import('./fake-router.svelte.js'));
 vi.mock('$app/navigation', () => import('./fake-router.svelte.js'));
+vi.mock('#lib/navigation/browser-history.js', () => import('./fake-router.svelte.js'));
 
 const noReducedMotion = document.createElement('style');
 noReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';

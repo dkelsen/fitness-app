@@ -5,6 +5,7 @@ import { SvelteURL } from 'svelte/reactivity';
 interface Entry {
 	url: string;
 	state: App.PageState;
+	opened?: boolean;
 }
 
 interface FakePage {
@@ -47,13 +48,34 @@ function replace(entry: Entry) {
 }
 
 function traverse(delta: number) {
-	const target = Math.min(Math.max(at + delta, 0), entries.length - 1);
+	const target = at + delta;
+	if (target < 0 || target >= entries.length) return;
 	setTimeout(() => {
 		at = target;
 		show(entries[at]);
 		dispatchEvent(new PopStateEvent('popstate', { state: null }));
 	});
 }
+
+export const ELSEWHERE = 'http://elsewhere.test/';
+
+export const entryUrl = () => new SvelteURL(entries[at].url);
+
+export const isNewEntry = () => !!entries[at].opened;
+
+export const replaceEntry = (url: string) => replace({ url: hrefOf(url), state: {} });
+
+export const go = (delta: number) =>
+	new Promise<void>((resolve) => {
+		addEventListener('popstate', () => resolve(), { once: true });
+		traverse(delta);
+	});
+
+export const leaveFor = (url: string) => replace({ url: hrefOf(url), state: {} });
+
+export const goBack = () => go(-1);
+
+export const hasLeftTheApp = () => page.url.origin !== location.origin;
 
 for (const [name, run] of [
 	['go', (delta = 0) => traverse(delta)],
@@ -105,6 +127,14 @@ export async function resetRouter(url: string = START): Promise<void> {
 	show(entries[0]);
 	const { resetNavigation } = await import('#lib/navigation/navigation.js');
 	resetNavigation();
+}
+
+export async function openAppFromElsewhere(path: string): Promise<void> {
+	await resetRouter(ELSEWHERE);
+	push({ url: new SvelteURL(path, START).href, state: {}, opened: true });
+	const { climbToOpenedPage, startAtHome } = await import('#lib/navigation/navigation.js');
+	startAtHome();
+	await climbToOpenedPage();
 }
 
 page satisfies Pick<typeof State.page, keyof FakePage>;

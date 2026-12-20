@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
+import { entryUrl, go, isNewEntry, leaveFor, replaceEntry } from './browser-history.js';
 import { destination, destinationOf, type Page } from './destinations.js';
 
 export type { Page };
@@ -22,19 +23,13 @@ function levelOf(pathname: string): number {
 	return pathname.split('/').filter(Boolean).length;
 }
 
-function traverse(delta: number): Promise<void> {
-	return new Promise((resolve) => {
-		addEventListener('popstate', () => resolve(), { once: true });
-		history.go(delta);
-	});
-}
-
 let openedAt: URL | undefined;
 
 export function startAtHome(): void {
-	if (history.state !== null || levelOf(location.pathname) === 0) return;
-	openedAt = new URL(location.href);
-	history.replaceState(null, '', resolve('/'));
+	const url = entryUrl();
+	if (!isNewEntry() || levelOf(url.pathname) === 0) return;
+	openedAt = url;
+	replaceEntry(resolve('/'));
 }
 
 export async function climbToOpenedPage(): Promise<void> {
@@ -52,13 +47,13 @@ export async function climbToOpenedPage(): Promise<void> {
 
 async function replaceInNextTaskForFirefox(url: string): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve));
-	location.replace(url);
+	leaveFor(url);
 }
 
 export async function leaveAppFor(url: string): Promise<void> {
 	const steps = openSheets().length + levelOf(page.url.pathname);
-	if (steps === 0) return location.replace(url);
-	await traverse(-steps);
+	if (steps === 0) return leaveFor(url);
+	await go(-steps);
 	await replaceInNextTaskForFirefox(url);
 }
 
@@ -89,12 +84,12 @@ export async function openSheet(name: Sheet): Promise<void> {
 }
 
 export async function closeSheet(): Promise<void> {
-	if (openSheets().length) await traverse(-1);
+	if (openSheets().length) await go(-1);
 }
 
 export async function closeSheetsFrom(name: Sheet): Promise<void> {
 	const at = openSheets().indexOf(name);
-	if (at >= 0) await traverse(at - openSheets().length);
+	if (at >= 0) await go(at - openSheets().length);
 }
 
 export async function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
@@ -118,9 +113,9 @@ export async function goToPage(name: Page): Promise<void> {
 	const steps = openSheets().length + Math.max(0, pageLevel - level);
 	if (steps > 0) {
 		cameByMenu = target;
-		await traverse(-steps);
+		await go(-steps);
 	}
-	if (location.pathname === target) return;
+	if (entryUrl().pathname === target) return;
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
 	await goto(target, { replace: pageLevel >= level });
 }

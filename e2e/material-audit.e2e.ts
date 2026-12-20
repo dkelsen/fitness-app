@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
-const focusedName = (page: Page) =>
-	page.evaluate(() => {
-		const at = document.activeElement as HTMLElement | null;
-		return at?.getAttribute('aria-label') ?? at?.textContent?.trim() ?? '';
-	});
 const focusIsIn = (page: Page, selector: string) =>
 	page.evaluate((selector) => !!document.activeElement?.closest(selector), selector);
 
@@ -64,57 +59,6 @@ test('Esc on a full-screen dialog with changes asks "Discard changes?"', async (
 	await page.getByLabel(/^Name/).fill('Audit Lunge 2');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible();
-});
-
-test('a sheet keeps Tab inside and closes on Esc', async ({ page }) => {
-	await addExercise(page, 'Audit Press');
-	await page.getByRole('button', { name: 'Edit' }).click();
-	await page.getByRole('button', { name: /^Secondary muscle/ }).click();
-	const sheet = page.getByRole('dialog', { name: 'Secondary muscles' });
-	await expect(sheet).toBeVisible();
-	for (let i = 0; i < 60; i++) await page.keyboard.press('Tab');
-	expect(await focusIsIn(page, '.sheet')).toBe(true);
-	await page.keyboard.press('Escape');
-	await expect(sheet).toHaveCount(0);
-	await expect(page.getByRole('dialog', { name: 'Edit Exercise' })).toBeVisible();
-	expect(await focusedName(page)).toMatch(/^Secondary muscle/);
-});
-
-test('in the secondary Muscle sheet, the primary Muscle is disabled at 38% and the group subheaders stand apart', async ({
-	page
-}) => {
-	await addExercise(page, 'Audit Split Squat');
-	await page.getByRole('button', { name: 'Edit' }).click();
-	await page.getByRole('button', { name: /^Secondary muscle/ }).click();
-	const sheet = page.getByRole('dialog', { name: 'Secondary muscles' });
-	const off = sheet.locator('label', { has: page.getByRole('checkbox', { name: 'Quads' }) });
-	await expect(off.getByRole('checkbox')).toBeDisabled();
-	const look = (selector: string) =>
-		sheet
-			.locator(selector)
-			.first()
-			.evaluate((el) => {
-				const style = getComputedStyle(el);
-				return { color: style.color, opacity: style.opacity };
-			});
-	const offText = await off
-		.locator('span')
-		.first()
-		.evaluate((el) => getComputedStyle(el).opacity);
-	expect(offText).toBe('0.38');
-	const heading = await look('.grp');
-	const item = await look('label.m:not(.off)');
-	expect(heading.color).not.toBe(item.color);
-	expect(heading.color).not.toBe(await off.evaluate((el) => getComputedStyle(el).color));
-	await page.keyboard.press('Escape');
-	await page.getByRole('button', { name: /^Primary muscle/ }).click();
-	const primary = page.getByRole('dialog', { name: 'Primary muscle' });
-	expect(
-		await primary
-			.locator('.grp')
-			.first()
-			.evaluate((el) => getComputedStyle(el).color)
-	).toBe(heading.color);
 });
 
 const dividers = (page: Page, selector: string) =>

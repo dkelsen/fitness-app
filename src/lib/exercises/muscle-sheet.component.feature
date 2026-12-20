@@ -1,0 +1,61 @@
+Feature: The primary Muscle is one choice in a radio sheet, and the secondary Muscles are checkboxes
+
+  @nominal @component
+  Scenario: A tap on "Glutes" picks it as the primary Muscle and closes the sheet
+    Given the Owner edits "Hip Thrust", which has no primary Muscle yet
+    And the Owner opens the primary Muscle sheet, where no Muscle is picked
+    When the Owner taps "Glutes" in the primary Muscle sheet
+    Then the primary Muscle sheet is closed
+    And the primary Muscle is "Glutes"
+    And the primary Muscle sheet opens again with "Glutes" picked
+
+  @nominal @component
+  Scenario: The Down arrow moves the primary Muscle from "Glutes" to "Calves" without closing the sheet
+    Given the Owner edits "Calf Raise", which has no primary Muscle yet
+    And the Owner picked "Glutes" as the primary Muscle
+    And the Owner opens the primary Muscle sheet with the focus on "Glutes"
+    When the Owner presses the Down arrow
+    Then the primary Muscle sheet is open with "Calves" picked
+
+  @nominal @component
+  Scenario: Space confirms the primary Muscle that the arrow keys moved to, and closes the sheet
+    Given the Owner edits "Calf Raise", which has no primary Muscle yet
+    And the Owner picked "Glutes" as the primary Muscle
+    And the Owner opens the primary Muscle sheet with the focus on "Glutes"
+    And the Owner presses the Down arrow
+    When the Owner presses Space
+    Then the primary Muscle sheet is closed
+    And the primary Muscle is "Calves"
+
+  @nominal @component
+  Scenario: The secondary Muscles are checkboxes: ticking two keeps the sheet open
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    And the Owner opens the secondary Muscle sheet
+    When the Owner ticks "Glutes" and "Hamstrings"
+    Then 2 secondary Muscles are ticked
+    And "Quads" can't be ticked
+    And the secondary Muscle sheet is open
+
+  @limit @component
+  Scenario: The primary Muscle "Quads" is at 38% in the secondary sheet, and subheaders stand apart
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    When the Owner opens the secondary Muscle sheet
+    Then "Quads" is shown at 38% opacity
+    And the group subheaders have a colour of their own, not that of "Glutes" or "Quads"
+    And the group subheaders have the same colour in the primary Muscle sheet
+
+  @nominal @component
+  Scenario: In a Muscle sheet, dividers go between Muscles only, not next to a group subheader
+    Given the Owner edits "Hip Thrust", which has no primary Muscle yet
+    When the Owner opens the primary Muscle sheet
+    Then a divider is above each Muscle that follows another Muscle, and nowhere else
+
+  @nominal @component
+  Scenario: A Muscle sheet keeps Tab inside, and Esc closes it and gives the focus back
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    And the Owner opens the secondary Muscle sheet
+    And the Owner presses Tab 60 times
+    And the focus is still in the secondary Muscle sheet
+    When the Owner presses Esc
+    Then the secondary Muscle sheet is closed
+    And the "Edit Exercise" dialog is open, with the focus on Secondary muscle(s)

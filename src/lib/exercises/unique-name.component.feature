@@ -42,7 +42,7 @@ Feature: Two Exercises never have the same name, ignoring case and extra spaces
   @violation @component
   Scenario: The edit sheet flags a name another Exercise has while the Owner types it
     Given the Owner edits "Cable Fly" next to "Pec Deck"
-    When the Owner types the name " pec deck  "
+    When the Owner types " pec deck  " in the Name field
     Then the "Edit Exercise" sheet says "Another Exercise already has this name. Names must be unique."
     And Save can still be pressed
 

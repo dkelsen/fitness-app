@@ -33,7 +33,7 @@ Feature: Search opens full screen from the search bar at the top of a list page
   @nominal @component
   Scenario: "Add “…”" opens the add sheet with the searched name filled in
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
-    When the Owner taps "Add “Zottman Twist”"
+    When the Owner taps "Add “Zottman Twist”" in the search
     Then the "New Exercise" sheet opens with the name "Zottman Twist"
 
   @nominal @component
@@ -53,7 +53,7 @@ Feature: Search opens full screen from the search bar at the top of a list page
   @nominal @component
   Scenario: Back from the add sheet returns to the search with its text
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
-    And the Owner taps "Add “Zottman Twist”"
+    And the Owner taps "Add “Zottman Twist”" in the search
     When the Owner goes Back
     Then the "New Exercise" sheet is closed
     And the search is open with "Zottman Twist"

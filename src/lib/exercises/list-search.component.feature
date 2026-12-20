@@ -30,8 +30,8 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
   Scenario: Added by you shows its own matches first and finds the starters elsewhere
     Given the Owner added "Zercher Curl" and is on the Added by you page
     When the Owner searches for "curl"
-    Then "On this page" shows "Zercher Curl"
-    And "Elsewhere" shows "Barbell Curl"
+    Then the search part "On this page" shows "Zercher Curl"
+    And the search part "Elsewhere" shows "Barbell Curl"
 
   @violation @component
   Scenario: Archived has search but no Add

@@ -19,7 +19,7 @@ Feature: Closing a changed sheet asks "Discard changes?" first
   Scenario: Keep editing keeps the changes
     Given the Owner is on the page of "Leg Press", primary Muscle "quads", with the edit sheet open
     And the Owner changed the name to "Leg Press Wide" and tapped ✕
-    When the Owner taps "Keep editing"
+    When the Owner taps "Keep editing" in the "Discard changes?" dialog
     Then nothing asks "Discard changes?"
     And the Name field holds "Leg Press Wide"
 
@@ -27,6 +27,6 @@ Feature: Closing a changed sheet asks "Discard changes?" first
   Scenario: Discard drops the changes
     Given the Owner is on the page of "Leg Press", primary Muscle "quads", with the edit sheet open
     And the Owner changed the name to "Leg Press Wide" and tapped ✕
-    When the Owner taps "Discard"
+    When the Owner taps "Discard" in the "Discard changes?" dialog
     Then the "Edit Exercise" sheet is closed
-    And the page shows "Leg Press"
+    And the Exercise page is titled "Leg Press"

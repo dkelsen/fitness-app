@@ -107,7 +107,7 @@ When(
 );
 
 Then(
-	'the page shows {string}, {string}, {string}, {string} and {string}',
+	'the Exercise page shows {string}, {string}, {string}, {string} and {string}',
 	async (world: World, name: string, ...lines: string[]) => {
 		await expect.element(title(world, name)).toBeVisible();
 		for (const line of lines) {
@@ -116,7 +116,7 @@ Then(
 	}
 );
 
-Then('the page shows {string}', async (world: World, name: string) => {
+Then('the Exercise page is titled {string}', async (world: World, name: string) => {
 	await expect.element(title(world, name)).toBeVisible();
 });
 
@@ -134,9 +134,22 @@ Then('the {string} sheet is open', async (world: World, sheet: string) => {
 	await expect.element(world.screen.getByRole('dialog', { name: sheet })).toBeVisible();
 });
 
-When('the Owner taps {string}', async (world: World, label: string) => {
-	await world.screen.getByRole('button', { name: label, exact: true }).click();
+When('the Owner taps {string} in the search', async (world: World, label: string) => {
+	await world.screen
+		.getByRole('dialog', { name: 'Search Exercises', exact: true })
+		.getByRole('button', { name: label, exact: true })
+		.click();
 });
+
+When(
+	'the Owner taps {string} in the {string} dialog',
+	async (world: World, label: string, dialog: string) => {
+		await world.screen
+			.getByRole('alertdialog', { name: dialog })
+			.getByRole('button', { name: label, exact: true })
+			.click();
+	}
+);
 
 Then('the {string} sheet is closed', async (world: World, sheet: string) => {
 	await expect.element(world.screen.getByRole('dialog', { name: sheet })).not.toBeInTheDocument();

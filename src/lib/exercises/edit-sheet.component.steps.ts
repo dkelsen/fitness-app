@@ -37,7 +37,7 @@ Given(
 
 const nameField = (world: World) => world.screen.getByRole('textbox', { name: 'Name' });
 
-When('the Owner types the name {string}', async (world: World, name: string) => {
+When('the Owner types {string} in the Name field', async (world: World, name: string) => {
 	await nameField(world).fill(name);
 });
 

@@ -15,7 +15,7 @@ Feature: "Already have it?" shows at most five close matches, as search finds th
   @limit @component
   Scenario: The match goes when the name no longer matches, and comes back
     Given the Owner added "Zeller Press" and is adding "Zeller Pr" from search
-    When the Owner types the name "Zeller Press Fly" and then "Zeller Pr"
+    When the Owner types "Zeller Press Fly" and then "Zeller Pr" in the Name field
     Then "Already have it?" offered nothing for "Zeller Press Fly"
     And "Already have it?" offers "Zeller Press"
 

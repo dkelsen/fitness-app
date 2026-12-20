@@ -12,4 +12,4 @@ Feature: An edit changes only what the Owner changed
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes"
     When the Owner edits it to "Barbell Hip Thrust", primary Muscle "Hamstrings", secondary Muscles "Glutes" and "Adductors", Seconds held
     Then the "Edit Exercise" sheet is closed
-    And the page shows "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"
+    And the Exercise page shows "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"

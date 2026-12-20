@@ -18,7 +18,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Given the Owner added "Menu Squat" and is on the Added by you page
     When the Owner picks "Delete" in the ⋮ menu of "Menu Squat"
     Then the snackbar says "Menu Squat" deleted
-    And the page no longer lists "Menu Squat"
+    And the Added by you list no longer shows "Menu Squat"
     And the app stayed on the page
 
   @nominal @component
@@ -26,7 +26,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open
     When the Owner goes Back
     Then the menu is closed
-    And the page lists "Box Squat"
+    And the Added by you list shows "Box Squat"
 
   @nominal @component
   Scenario: Escape closes the ⋮ menu of a row and gives the focus back to ⋮

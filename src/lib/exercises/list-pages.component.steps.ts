@@ -154,15 +154,18 @@ Then(
 	}
 );
 
-Then('{string} shows {string}', async (world: World, part: string, name: string) => {
-	await expect
-		.element(
-			world.search
-				.getByRole('region', { name: part, exact: true })
-				.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
-		)
-		.toBeVisible();
-});
+Then(
+	'the search part {string} shows {string}',
+	async (world: World, part: string, name: string) => {
+		await expect
+			.element(
+				world.search
+					.getByRole('region', { name: part, exact: true })
+					.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
+			)
+			.toBeVisible();
+	}
+);
 
 Then('the search says how many it found', async (world: World) => {
 	await vi.waitFor(() =>
@@ -262,7 +265,7 @@ When('the Owner taps {string} under "Already have it?"', async (world: World, na
 });
 
 When(
-	'the Owner types the name {string} and then {string}',
+	'the Owner types {string} and then {string} in the Name field',
 	async (world: World & { offered: string[] }, first: string, second: string) => {
 		const field = addSheet(world).getByRole('textbox', { name: 'Name' });
 		await field.fill(first);
@@ -584,13 +587,13 @@ Then('{string} is gone from the Device', async (world: World, name: string) => {
 	await vi.waitFor(async () => expect(await idOnDevice(aliasOf(world, name))).toBeUndefined());
 });
 
-Then('the page no longer lists {string}', async (world: World, name: string) => {
+Then('the Added by you list no longer shows {string}', async (world: World, name: string) => {
 	await expect
 		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
 		.not.toBeInTheDocument();
 });
 
-Then('the page lists {string}', async (world: World, name: string) => {
+Then('the Added by you list shows {string}', async (world: World, name: string) => {
 	await expect
 		.element(main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) }))
 		.toBeVisible();

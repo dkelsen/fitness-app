@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
@@ -108,6 +109,13 @@
 		choosePrimary(muscle);
 		void closeSheet();
 	}
+
+	const showPicked: Attachment<HTMLElement> = (group) => {
+		const frame = requestAnimationFrame(() =>
+			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'start' })
+		);
+		return () => cancelAnimationFrame(frame);
+	};
 
 	function toggleSecondary(muscle: MuscleKey) {
 		secondaryMuscles = secondaryMuscles.includes(muscle)
@@ -243,6 +251,7 @@
 		<div
 			class="list"
 			role={picking === 'primary' ? 'radiogroup' : 'group'}
+			{@attach picking === 'primary' ? showPicked : undefined}
 			aria-label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		>
 			{#each MUSCLE_GROUPS as group (group.name)}
@@ -366,6 +375,9 @@
 	}
 	.m + .m {
 		border-top: 1px solid var(--line);
+	}
+	.m:has(input[type='radio']) {
+		scroll-margin-top: 48px;
 	}
 	.m > span:first-child {
 		flex: 1;

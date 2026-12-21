@@ -226,3 +226,17 @@ Then('the sheet header is {string}', async (world: World, header: string) => {
 	await expect.element(open).toBeVisible();
 	await expect.element(open.getByText(header, { exact: true })).toBeVisible();
 });
+
+Then(
+	'{string} is picked and in view in the primary Muscle sheet',
+	async (world: World, name: string) => {
+		await expect.element(radio(world, name)).toBeChecked();
+		await expect
+			.poll(() => {
+				const frame = sheet(world, 'primary').element().getBoundingClientRect();
+				const row = radio(world, name).element().closest('label')!.getBoundingClientRect();
+				return row.top >= frame.top && row.bottom <= Math.min(frame.bottom, innerHeight);
+			})
+			.toBe(true);
+	}
+);

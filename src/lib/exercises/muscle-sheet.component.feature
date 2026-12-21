@@ -68,3 +68,9 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner presses Esc
     And the Owner opens the secondary Muscle sheet
     Then the sheet header is "Secondary Muscles"
+
+  @nominal @component
+  Scenario: The primary Muscle sheet opens scrolled so the picked Muscle "Calves" is in view
+    Given the Owner edits "Calf Raise", whose primary Muscle is "Calves"
+    When the Owner opens the primary Muscle sheet
+    Then "Calves" is picked and in view in the primary Muscle sheet

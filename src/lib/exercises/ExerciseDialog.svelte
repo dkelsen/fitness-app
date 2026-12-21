@@ -59,6 +59,7 @@
 	const title = editing ? 'Edit Exercise' : 'Add Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
 	let marked = $state<MuscleKey | undefined>();
+	let ticked = $state<MuscleKey[]>([]);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
 	let failed = $state<string>();
@@ -93,6 +94,7 @@
 	function pick(which: 'primary' | 'secondary') {
 		picking = which;
 		marked = primaryMuscle;
+		ticked = [...secondaryMuscles];
 		void openSheet('exercise-muscles');
 	}
 
@@ -101,15 +103,16 @@
 		secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
 	}
 
-	function confirmPrimary() {
-		if (marked) choosePrimary(marked);
+	function confirm() {
+		if (picking === 'secondary') secondaryMuscles = [...ticked];
+		else if (marked) choosePrimary(marked);
 		void closeSheet();
 	}
 
 	function radioKey(event: KeyboardEvent) {
 		if (event.key !== 'Enter') return;
 		event.preventDefault();
-		confirmPrimary();
+		confirm();
 	}
 
 	function sheetSettled(inside: HTMLElement) {
@@ -127,9 +130,9 @@
 	};
 
 	function toggleSecondary(muscle: MuscleKey) {
-		secondaryMuscles = secondaryMuscles.includes(muscle)
-			? secondaryMuscles.filter((other) => other !== muscle)
-			: [...secondaryMuscles, muscle];
+		ticked = ticked.includes(muscle)
+			? ticked.filter((other) => other !== muscle)
+			: [...ticked, muscle];
 	}
 
 	let form = $state<HTMLFormElement>();
@@ -254,9 +257,7 @@
 			<div class="label">
 				{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 			</div>
-			{#if picking === 'primary'}
-				<button type="button" class="done" onclick={confirmPrimary}>Done</button>
-			{/if}
+			<button type="button" class="done" onclick={confirm}>Done</button>
 		</div>
 		<div
 			class="list"
@@ -281,7 +282,7 @@
 						</label>
 					{:else}
 						{@const off = primaryMuscle === muscle}
-						{@const on = secondaryMuscles.includes(muscle)}
+						{@const on = ticked.includes(muscle)}
 						<label class="m" class:off>
 							<span class="text">
 								<span>{muscleName(muscle)}</span>

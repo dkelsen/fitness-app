@@ -96,3 +96,21 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner presses Esc
     Then the primary Muscle sheet is closed
     And the primary Muscle is "Quads"
+
+  @nominal @component
+  Scenario: Done confirms the ticked secondary Muscles and closes the sheet
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    And the Owner opens the secondary Muscle sheet
+    When the Owner ticks "Glutes" and "Hamstrings"
+    And the Owner taps Done in the secondary Muscle sheet
+    Then the secondary Muscle sheet is closed
+    And the secondary Muscles are "Glutes · Hamstrings"
+
+  @violation @component
+  Scenario: Esc after ticks closes the secondary Muscle sheet and keeps the secondary Muscles as they were
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    And the Owner opens the secondary Muscle sheet
+    And the Owner ticks "Glutes" and "Hamstrings"
+    When the Owner presses Esc
+    Then the secondary Muscle sheet is closed
+    And the secondary Muscles are "None"

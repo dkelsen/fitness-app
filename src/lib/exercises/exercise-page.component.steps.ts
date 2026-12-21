@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import { back, goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import type { MuscleKey } from './muscles.js';
@@ -113,7 +113,7 @@ When('the Owner sets the primary Muscle to {string}', async (world: World, prima
 });
 
 When(
-	'the Owner picks the secondary Muscles {string} and {string}, then goes Back',
+	'the Owner picks the secondary Muscles {string} and {string}, then taps Done',
 	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
 			.getByRole('button', { name: /^Secondary Muscle/ })
@@ -121,7 +121,7 @@ When(
 		for (const muscle of secondary) {
 			await muscleList(world).getByRole('checkbox', { name: muscle, exact: true }).click();
 		}
-		await back();
+		await world.screen.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect.element(muscleList(world)).not.toBeInTheDocument();
 	}
 );

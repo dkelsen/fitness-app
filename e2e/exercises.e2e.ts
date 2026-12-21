@@ -34,8 +34,7 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 		.getByRole('button', { name: /^Secondary Muscle/ })
 		.click();
 	await muscles(page).getByRole('checkbox', { name: 'Traps', exact: true }).click();
-	await expect(muscles(page).getByRole('button', { name: 'Done' })).toHaveCount(0);
-	await page.goBack();
+	await muscles(page).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect(muscles(page)).toBeHidden();
 	await sheet(page).getByRole('button', { name: 'Save' }).click();
 

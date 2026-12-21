@@ -1,6 +1,6 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page } from 'vitest/browser';
+import { commands, page } from 'vitest/browser';
 import { boxOf, twoFrames } from '#lib/testing/measure.js';
 
 const scroller = () => document.getElementById('page-scroll')!;
@@ -58,4 +58,63 @@ Then('the search bar is drawn over the rows and the header, not under them', () 
 	const box = boxOf(searchBar());
 	const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
 	expect(searchBar().contains(onTop)).toBe(true);
+});
+
+const thumb = () => document.querySelector<HTMLElement>('.fast-scroll .thumb');
+const shownThumb = () => {
+	const element = thumb();
+	return element && getComputedStyle(element.parentElement!).opacity !== '0' ? element : null;
+};
+
+Then('a fast-scroll thumb shows at the right edge, at least 48 px wide and tall', async () => {
+	await expect.poll(shownThumb).not.toBeNull();
+	const box = boxOf(thumb()!);
+	expect(box.width).toBeGreaterThanOrEqual(48);
+	expect(box.height).toBeGreaterThanOrEqual(48);
+	expect(Math.round(box.right)).toBe(document.documentElement.clientWidth);
+});
+
+Then('the fast-scroll thumb hides again within 3 s', async () => {
+	await expect.poll(shownThumb, { timeout: 3000 }).toBeNull();
+});
+
+interface DragWorld {
+	drag: Promise<void>;
+}
+
+When(
+	'the Owner drags the fast-scroll thumb to the bottom of its track',
+	async (world: DragWorld) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		world.drag = commands.dragDown(page.elementLocator(thumb()!).selector, innerHeight, 600);
+	}
+);
+
+Then(
+	'while the Owner drags, the thumb shows the letter of the last section',
+	async (world: DragWorld) => {
+		const sections = page.getByRole('main').getByRole('region').elements();
+		const last = sections.at(-1)!.getAttribute('aria-label');
+		await expect
+			.poll(() => document.querySelector('.fast-scroll .bubble')?.textContent?.trim())
+			.toBe(last);
+		await world.drag;
+	}
+);
+
+Then('the list has scrolled to its end', async () => {
+	const root = scroller();
+	await expect
+		.poll(() => Math.ceil(root.scrollTop + root.clientHeight))
+		.toBeGreaterThanOrEqual(root.scrollHeight - 1);
+});
+
+When('the Owner scrolls the page', async () => {
+	scroller().scrollTop += 100;
+	await twoFrames();
+});
+
+Then('no fast-scroll thumb shows', async () => {
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	expect(shownThumb()).toBeNull();
 });

@@ -1,4 +1,4 @@
-Feature: A long lettered Exercise list keeps its letter in view and has a fast-scroll thumb
+Feature: A long lettered list keeps its letter in view and has a fast-scroll thumb
 
   @nominal @component
   Scenario: Scrolled into the "B" Exercises, the "B" header stays at the top, under the top app bar
@@ -14,3 +14,25 @@ Feature: A long lettered Exercise list keeps its letter in view and has a fast-s
     When the Owner scrolls up a little
     Then the "B" header sits right under the search bar
     And the search bar is drawn over the rows and the header, not under them
+
+  @nominal @component
+  Scenario: A scroll shows a 48 px fast-scroll thumb at the right edge, which hides again
+    Given the Owner is on the All Exercises list page
+    When the Owner scrolls down to the middle of the "B" Exercises
+    Then a fast-scroll thumb shows at the right edge, at least 48 px wide and tall
+    And the fast-scroll thumb hides again within 3 s
+
+  @nominal @component
+  Scenario: Dragging the fast-scroll thumb to the bottom scrolls to the end, and shows the letter
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner drags the fast-scroll thumb to the bottom of its track
+    Then while the Owner drags, the thumb shows the letter of the last section
+    And the list has scrolled to its end
+
+  @limit @component
+  Scenario: A short list has no fast-scroll thumb
+    Given the Device holds the Archived Exercise "Thumb Squat"
+    And the Owner opens the Archived page
+    When the Owner scrolls the page
+    Then no fast-scroll thumb shows

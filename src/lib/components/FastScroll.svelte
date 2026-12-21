@@ -1,0 +1,159 @@
+<script lang="ts">
+	let { list }: { list: HTMLElement | undefined } = $props();
+
+	const LONG_PAGES = 4;
+	const HIDE_MS = 1500;
+	const THUMB = 48;
+
+	let root = $state<HTMLElement | null>(null);
+	let track = $state<HTMLElement>();
+	let progress = $state(0);
+	let long = $state(false);
+	let shown = $state(false);
+	let dragging = $state(false);
+	let letter = $state('');
+	let grab = 0;
+	let hide: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		root = document.getElementById('page-scroll');
+		if (!root) return;
+		const scroller = root;
+		const measure = () => (long = scroller.scrollHeight > scroller.clientHeight * LONG_PAGES);
+		const scroll = () => {
+			const range = scroller.scrollHeight - scroller.clientHeight;
+			progress = range > 0 ? scroller.scrollTop / range : 0;
+			measure();
+			if (!long) return;
+			shown = true;
+			if (dragging) letter = letterAtTop();
+			clearTimeout(hide);
+			hide = setTimeout(() => {
+				if (!dragging) shown = false;
+			}, HIDE_MS);
+		};
+		scroller.addEventListener('scroll', scroll, { passive: true });
+		return () => {
+			scroller.removeEventListener('scroll', scroll);
+			clearTimeout(hide);
+		};
+	});
+
+	function letterAtTop(): string {
+		const top = (document.querySelector('main header')?.getBoundingClientRect().bottom ?? 0) + 1;
+		const bottom = track?.getBoundingClientRect().bottom ?? innerHeight;
+		const line = top + progress * (bottom - top);
+		const sections = [...(list?.querySelectorAll<HTMLElement>(':scope > section') ?? [])];
+		const current = sections.findLast((section) => section.getBoundingClientRect().top <= line);
+		return (current ?? sections[0])?.getAttribute('aria-label') ?? '';
+	}
+
+	function moveTo(clientY: number) {
+		if (!track || !root) return;
+		const box = track.getBoundingClientRect();
+		const room = box.height - THUMB;
+		const at = Math.min(Math.max(clientY - box.top - grab, 0), room);
+		root.scrollTop = (at / room) * (root.scrollHeight - root.clientHeight);
+	}
+
+	function down(event: PointerEvent) {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		grab = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
+		dragging = true;
+		letter = letterAtTop();
+	}
+
+	function move(event: PointerEvent) {
+		if (dragging) moveTo(event.clientY);
+	}
+
+	function up() {
+		if (!dragging) return;
+		dragging = false;
+		clearTimeout(hide);
+		hide = setTimeout(() => (shown = false), HIDE_MS);
+	}
+</script>
+
+{#if root && long}
+	<div class="fast-scroll" class:shown={shown || dragging} aria-hidden="true" bind:this={track}>
+		<div
+			role="presentation"
+			class="thumb"
+			class:dragging
+			style:top="calc({progress} * (100% - {THUMB}px))"
+			onpointerdown={down}
+			onpointermove={move}
+			onpointerup={up}
+			onpointercancel={up}
+		>
+			{#if dragging && letter}<span class="bubble">{letter}</span>{/if}
+			<span class="bar"></span>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.fast-scroll {
+		position: fixed;
+		z-index: 2;
+		top: calc(var(--safe-top) + var(--top-bar-height));
+		right: var(--safe-right);
+		bottom: calc(var(--nav-height) + var(--fab-room));
+		width: 48px;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--motion-effects-duration) var(--motion-effects);
+	}
+	.fast-scroll.shown {
+		opacity: 1;
+	}
+	.thumb {
+		position: absolute;
+		right: 0;
+		width: 48px;
+		height: 48px;
+		touch-action: none;
+		cursor: grab;
+	}
+	.shown .thumb {
+		pointer-events: auto;
+	}
+	.bar {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		width: 6px;
+		height: 40px;
+		border-radius: 3px;
+		background: var(--muted);
+		transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.dragging .bar {
+		background: var(--accent);
+	}
+	.bubble {
+		position: absolute;
+		top: 0;
+		right: 56px;
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border-radius: var(--radius);
+		background: var(--raised);
+		color: var(--accent);
+		font-size: 28px;
+		font-weight: 700;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fast-scroll {
+			transition: opacity var(--motion-reduced-duration) linear;
+		}
+		.bar {
+			transition: none;
+		}
+	}
+</style>

@@ -1,16 +1,22 @@
 <script lang="ts">
+	import FastScroll from '#lib/components/FastScroll.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import { byFirstLetter, type Exercise } from './exercises.js';
 
 	let { exercises, dim = false }: { exercises: readonly Exercise[]; dim?: boolean } = $props();
+
+	let lettered = $state<HTMLElement>();
 </script>
 
-{#each byFirstLetter(exercises) as [letter, list] (letter)}
-	<section aria-label={letter}>
-		<div class="label sec letter">{letter}</div>
-		{#each list as exercise (exercise.id)}<ExerciseRow {exercise} {dim} />{/each}
-	</section>
-{/each}
+<div bind:this={lettered}>
+	{#each byFirstLetter(exercises) as [letter, list] (letter)}
+		<section aria-label={letter}>
+			<div class="label sec letter">{letter}</div>
+			{#each list as exercise (exercise.id)}<ExerciseRow {exercise} {dim} />{/each}
+		</section>
+	{/each}
+</div>
+<FastScroll list={lettered} />
 
 <style>
 	.letter {

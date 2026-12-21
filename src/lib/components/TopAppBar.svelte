@@ -83,7 +83,7 @@
 	.row {
 		position: sticky;
 		top: 0;
-		z-index: 2;
+		z-index: 3;
 		display: flex;
 		align-items: center;
 		gap: 4px;

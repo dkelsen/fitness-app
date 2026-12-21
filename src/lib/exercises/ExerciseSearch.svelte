@@ -209,7 +209,7 @@
 	.bar {
 		position: sticky;
 		top: calc(var(--top-bar-height) + var(--safe-top));
-		z-index: 1;
+		z-index: 2;
 		margin: 0 calc(-1 * var(--page-margin)) 16px;
 		padding: 0 var(--page-margin) 8px;
 		background: var(--bg);

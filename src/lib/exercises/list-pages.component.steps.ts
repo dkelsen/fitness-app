@@ -845,3 +845,11 @@ When('the Owner touches the results to scroll them', async (world: World) => {
 Then('the search field no longer has the focus', async (world: World) => {
 	await expect.element(searchField(world)).not.toHaveFocus();
 });
+
+Then('the search bar moves away with a {int} ms exit', async (world: World, ms: number) => {
+	const bar = searchBar(world).element().closest<HTMLElement>('.bar')!;
+	await expect.poll(() => bar.classList.contains('away')).toBe(true);
+	const style = getComputedStyle(bar);
+	expect(style.transitionDuration.split(', ')[0]).toBe(`${ms / 1000}s`);
+	expect(style.transitionTimingFunction).toMatch(/^cubic-bezier\(0\.3, 0, 0\.8, 0\.15\)/);
+});

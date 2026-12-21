@@ -8,6 +8,7 @@
 	import { fabHeight } from './fab.svelte.js';
 	import { fitLines } from './fit-text.js';
 	import IconButton from './IconButton.svelte';
+	import { exit } from './motion.js';
 	import { dockSnackbar } from './snackbar-height.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
@@ -100,6 +101,7 @@
 				onpointercancel={() => ((press = undefined), (offset = 0))}
 				onfocusin={focusin}
 				bind:this={box}
+				out:exit|global={{ skip: () => !!currentSnackbar() }}
 				{@attach dockSnackbar}
 			>
 				<div class="message">

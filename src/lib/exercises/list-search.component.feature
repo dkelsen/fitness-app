@@ -93,3 +93,9 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     And the Owner searches for "pec"
     When the Owner goes Back
     Then the search leaves with a 200 ms exit
+
+  @nominal @motion @component
+  Scenario: The search bar hides with the 200 ms exit
+    Given the Owner is on the All Exercises list page, with its rows shown
+    When the Owner scrolls the page down by 800 px
+    Then the search bar moves away with a 200 ms exit

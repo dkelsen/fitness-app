@@ -216,6 +216,7 @@
 	}
 	.bar:global(.away) {
 		transform: translateY(calc(-100% - 1px));
+		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
 		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
 	}
 	@media (prefers-reduced-motion: reduce) {

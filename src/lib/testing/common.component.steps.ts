@@ -66,3 +66,19 @@ When('the Owner holds {string} down by touch', async (_world: unknown, label: st
 	await expect.element(button).toBeVisible();
 	await longPressByTouch(button.element() as HTMLElement);
 });
+
+Then(
+	'the {string} dialog and its scrim leave with a {int} ms exit',
+	async (_world: unknown, name: string, ms: number) => {
+		const dialog = page.getByRole('alertdialog', { name, exact: true }).element();
+		const scrim = dialog.previousElementSibling;
+		await Promise.all([expectExit(dialog, ms), expectExit(scrim, ms)]);
+	}
+);
+
+Then('the snackbar leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
+	await expectExit(
+		document.querySelector('[role=status] [aria-label="Close message"]')?.closest('.snackbar'),
+		ms
+	);
+});

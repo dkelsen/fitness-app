@@ -2,6 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { exit } from './motion.js';
 
 	let {
 		headline,
@@ -26,7 +27,8 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => void closeSheet()}></button>
+<button class="scrim" aria-label="Close" tabindex="-1" out:exit onclick={() => void closeSheet()}
+></button>
 <div
 	class="dialog"
 	role="alertdialog"
@@ -36,6 +38,7 @@
 	aria-describedby="{id}-text"
 	tabindex="-1"
 	bind:this={box}
+	out:exit
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}

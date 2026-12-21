@@ -16,7 +16,7 @@
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	onMount(() => takeFocus(box));
+	onMount(() => takeFocus(box, { first: true }));
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {

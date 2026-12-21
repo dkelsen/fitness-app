@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { searchField, searchFor, searchView } from './search.js';
+import { searchBar, searchField, searchFor, searchView } from './search.js';
 
 test('Back from a result returns to search with the same text, then to the page', async ({
 	page
@@ -28,6 +28,7 @@ test('Back from a result returns to search with the same text, then to the page'
 	await page.goBack();
 	await expect(searchView(page)).toHaveCount(0);
 	await expect(page).toHaveURL(/\/exercises$/);
+	await expect(searchBar(page)).toBeFocused();
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });

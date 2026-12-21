@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { eq } from 'drizzle-orm';
 import { schema, type Db } from '../db/index.js';
 import { isAllowedEmail } from './allowed-email.js';
+import { googleApiAt } from './google.js';
 
 export interface AuthOptions {
 	db: Db;
@@ -13,6 +14,7 @@ export interface AuthOptions {
 	googleClientSecret: string;
 	allowedEmail: string;
 	rateLimit?: boolean;
+	googleApiUrl?: string;
 }
 
 const DAY = 60 * 60 * 24;
@@ -58,6 +60,14 @@ export function createAuth(options: AuthOptions) {
 		rateLimit: { enabled: options.rateLimit ?? true },
 		advanced: { ipAddress: { ipAddressHeaders: ['x-forwarded-for'] } },
 		onAPIError: { errorURL: '/settings' },
+		plugins: options.googleApiUrl
+			? [
+					googleApiAt(options.googleApiUrl, {
+						clientId: options.googleClientId,
+						clientSecret: options.googleClientSecret
+					})
+				]
+			: [],
 		databaseHooks: {
 			user: {
 				create: {

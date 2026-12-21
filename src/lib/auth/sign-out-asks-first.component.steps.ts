@@ -80,8 +80,9 @@ Then('the {string} dialog says {string}', async (_world: World, name: string, te
 		.toBeVisible();
 });
 
-Then('the {string} dialog has the focus', async (_world: World, name: string) => {
-	await expect.element(page.getByRole('alertdialog', { name })).toHaveFocus();
+Then('the {string} dialog puts the focus on Cancel', async (_world: World, name: string) => {
+	const cancel = page.getByRole('alertdialog', { name }).getByRole('button', { name: 'Cancel' });
+	await expect.element(cancel).toHaveFocus();
 });
 
 Then(

@@ -5,6 +5,7 @@ export interface SnackbarAction {
 
 export interface SnackbarMessage {
 	text: string;
+	subject?: string;
 	action?: SnackbarAction;
 }
 

@@ -48,6 +48,14 @@
 	let fabBox = $state<DOMRect>();
 	let barBox = $state<DOMRect>();
 	let leaving = false;
+	let bar: HTMLButtonElement | undefined;
+
+	function keepBar(element: HTMLButtonElement) {
+		bar = element;
+		return () => {
+			if (bar === element) bar = undefined;
+		};
+	}
 
 	const q = $derived(normalizeName(query));
 	const results = $derived(searchInList(exercises, q, onPage));
@@ -116,11 +124,13 @@
 	{title}
 	{subtitle}
 	{back}
-	search={searchAppBar ? { hint: HINT, onclick: openSearch } : undefined}
+	search={searchAppBar ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar}<div class="bar"><SearchBar hint={HINT} onclick={openSearch} /></div>{/if}
+	{#if !searchAppBar}<div class="bar">
+			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
+		</div>{/if}
 	{@render children()}
 </Scaffold>
 
@@ -136,6 +146,7 @@
 		bind:query
 		focus={focusField}
 		from={barBox}
+		returnTo={() => bar}
 		onclose={() => void closeSheet()}
 	>
 		{#if q}

@@ -20,3 +20,13 @@ Then('{string} offers {string}', async (_world: unknown, region: string, button:
 		)
 		.toBeVisible();
 });
+
+Then(
+	'{string} in the {string} dialog has the focus',
+	async (_world: unknown, button: string, name: string) => {
+		const box = page
+			.getByRole('dialog', { name, exact: true })
+			.or(page.getByRole('alertdialog', { name, exact: true }));
+		await expect.element(box.getByRole('button', { name: button, exact: true })).toHaveFocus();
+	}
+);

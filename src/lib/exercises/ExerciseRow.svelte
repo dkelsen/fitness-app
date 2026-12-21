@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { keepFocusNear } from '#lib/components/focus.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
@@ -26,6 +27,15 @@
 	});
 
 	const action = $derived(library && itemAction(library, exercise));
+
+	let box = $state<HTMLElement>();
+
+	function keepFocus(remove: () => Promise<boolean>): () => Promise<boolean> {
+		return () => {
+			const item = box?.closest<HTMLElement>('.exrow');
+			return item ? keepFocusNear(item, '.exrow', remove) : remove();
+		};
+	}
 
 	let height = $state(0);
 	const tall = $derived(height >= 88);
@@ -58,16 +68,17 @@
 	<SwipeRow
 		class="exrow"
 		label={action.label}
+		name={exercise.name}
 		icon={ACTION_ICONS[action.kind]}
 		danger={action.danger}
-		run={action.run}
+		run={keepFocus(action.run)}
 	>
-		<div class="with-menu" class:tall>
+		<div class="with-menu" class:tall bind:this={box}>
 			{@render line()}
 			<OverflowMenu
 				name={`row-menu:${exercise.id}`}
 				label={`More actions for ${exercise.name}`}
-				items={[{ label: action.label, danger: action.danger, run: action.run }]}
+				items={[{ label: action.label, danger: action.danger, run: keepFocus(action.run) }]}
 			/>
 		</div>
 	</SwipeRow>

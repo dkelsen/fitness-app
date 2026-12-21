@@ -12,6 +12,7 @@ interface World {
 	run: Mock<() => Promise<boolean>>;
 	followed: Mock<() => void>;
 	action: string;
+	name: string;
 	colours: string[];
 	transforms: string[];
 }
@@ -20,16 +21,22 @@ const link = (world: World) => world.row.getByRole('link');
 const front = (world: World) =>
 	link(world).element().closest<HTMLElement>('[role="presentation"]')!;
 const actionButton = (world: World) =>
-	world.row.getByRole('button', { name: world.action, includeHidden: true });
+	world.row.getByRole('button', {
+		name: `${world.action} ${world.name}`,
+		exact: true,
+		includeHidden: true
+	});
 const actionArea = (world: World) => actionButton(world).element().parentElement!;
 const rowWidth = (world: World) => front(world).getBoundingClientRect().width;
 
 async function renderRow(world: World, name: string, action: string) {
 	world.action = action;
+	world.name = name;
 	world.run = vi.fn(() => Promise.resolve(true));
 	world.followed = vi.fn();
 	world.row = await render(SwipeRow, {
 		label: action,
+		name,
 		icon: 'M4 7h16',
 		danger: true,
 		run: world.run,
@@ -158,7 +165,8 @@ Then('the action has not run', async (world: World) => {
 });
 
 Then('the row is open on {string}', async (world: World, action: string) => {
-	await expect.element(world.row.getByRole('button', { name: action })).toBeVisible();
+	const button = world.row.getByRole('button', { name: `${action} ${world.name}`, exact: true });
+	await expect.element(button).toBeVisible();
 	await vi.waitFor(() => expect(getComputedStyle(front(world)).transform).toMatch(/matrix/));
 });
 

@@ -161,7 +161,13 @@ post_or_print() {
 }
 
 env_get() {
-	printf '%s\n' "$2" | sed -n "s/^$1=//p" | head -n 1
+	local line
+	while IFS= read -r line; do
+		if [ "${line#"$1="}" != "$line" ]; then
+			printf '%s\n' "${line#"$1="}"
+			return
+		fi
+	done <<<"$2"
 }
 
 cf() {

@@ -1,23 +1,66 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import {
 		closeSnackbar,
 		currentSnackbar,
 		runSnackbarAction
 	} from '#lib/snackbar/snackbar.svelte.js';
+	import { navCovered } from './cover.svelte.js';
+	import { fabHeight } from './fab.svelte.js';
+	import { fitLines } from './fit-text.js';
+	import { dockSnackbar } from './snackbar-height.svelte.js';
+
+	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
 
 	const message = $derived(currentSnackbar());
-	let fab = $state(0);
+	const settled = currentSnackbar()?.id;
+	const floor = $derived.by(() => {
+		if (navCovered()) return 'var(--safe-bottom)';
+		const fab = fabHeight();
+		return fab ? `var(--nav-height) + ${fab}px + var(--fab-gap)` : 'var(--nav-height)';
+	});
+	const parts = $derived.by(() => {
+		const text = message?.text ?? '';
+		const subject = message?.subject;
+		return subject && text.startsWith(subject)
+			? { subject, outcome: text.slice(subject.length) }
+			: { subject: text, outcome: '' };
+	});
+	let animate = $state(false);
+	$effect(() => {
+		navCovered();
+		animate = false;
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => (animate = true));
+		});
+		return () => cancelAnimationFrame(frame);
+	});
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
+	let before: HTMLElement | undefined;
+	let box = $state<HTMLElement>();
 
-	$effect(() => {
-		void page.url.pathname;
-		void message;
-		const element = document.querySelector('[data-fab]');
-		fab = element ? element.getBoundingClientRect().height + 16 : 0;
-	});
-
+	function focusin(event: FocusEvent) {
+		const from = event.relatedTarget;
+		if (from instanceof HTMLElement && from !== document.body && !box?.contains(from))
+			before = from;
+	}
+	function giveFocusBack() {
+		if (!box?.contains(document.activeElement)) return;
+		const to = before?.isConnected ? before : fallback?.();
+		before = undefined;
+		to?.focus();
+	}
+	function close() {
+		giveFocusBack();
+		closeSnackbar();
+	}
+	function act() {
+		giveFocusBack();
+		void runSnackbarAction();
+	}
+	function escape(event: KeyboardEvent) {
+		if (event.key === 'Escape') close();
+	}
 	function down(event: PointerEvent) {
 		if ((event.target as Element).closest('button')) return;
 		press = { id: event.pointerId, x: event.clientX };
@@ -35,28 +78,43 @@
 	}
 </script>
 
-<div class="host" aria-live="polite" style:bottom="calc(var(--nav-height) + {fab + 8}px)">
+<div
+	class="host"
+	class:animate
+	aria-live="polite"
+	style:bottom="calc({floor} + var(--snackbar-gap))"
+>
 	{#if message}
 		{#key message.id}
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<div
 				class="snackbar"
-				role="status"
+				class:settled={message.id === settled}
+				role="presentation"
 				style:transform={offset ? `translateX(${offset}px)` : undefined}
 				style:opacity={offset ? 1 - Math.min(1, Math.abs(offset) / 300) : undefined}
 				onpointerdown={down}
 				onpointermove={move}
 				onpointerup={up}
 				onpointercancel={() => ((press = undefined), (offset = 0))}
-				onkeydown={(event) => event.key === 'Escape' && closeSnackbar()}
+				onfocusin={focusin}
+				bind:this={box}
+				{@attach dockSnackbar}
 			>
-				<span class="text">{message.text}</span>
-				{#if message.action}
-					<button class="action" onclick={() => void runSnackbarAction()}>
-						{message.action.label}
+				<div class="message" role="status">
+					<span class="text">
+						<span class="visually-hidden">{message.text}</span>
+						<span class="shown" aria-hidden="true" {@attach fitLines(parts.subject, parts.outcome)}
+						></span>
+					</span>
+					{#if message.action}
+						<button class="action" onclick={act} onkeydown={escape}>
+							{message.action.label}
+						</button>
+					{/if}
+					<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
+						✕
 					</button>
-				{/if}
-				<button class="close" aria-label="Close message" onclick={() => closeSnackbar()}>✕</button>
+				</div>
 			</div>
 		{/key}
 	{/if}
@@ -70,24 +128,40 @@
 		z-index: 5;
 		pointer-events: none;
 	}
+	.host.animate {
+		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
+	}
+	:global(:root[data-transition]) .host {
+		view-transition-name: snackbar;
+	}
 	.snackbar {
 		pointer-events: auto;
+		touch-action: pan-y;
+		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	.snackbar.settled {
+		animation: none;
+	}
+	.message {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 8px;
 		min-height: 48px;
 		padding: 0 4px 0 16px;
 		border-radius: var(--radius);
 		border: 1px solid var(--line);
 		background: var(--raised);
 		color: var(--ink);
-		touch-action: pan-y;
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
 	}
 	.text {
 		flex: 1;
-		padding: 14px 0;
+		min-width: 0;
+		margin: 14px 0;
 		font-size: 14px;
+	}
+	.shown {
+		display: block;
+		overflow-wrap: anywhere;
 	}
 	button {
 		min-width: 48px;
@@ -117,8 +191,14 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.host.animate {
+			transition: none;
+		}
 		.snackbar {
 			animation: fade var(--motion-reduced-duration) linear;
+		}
+		.snackbar.settled {
+			animation: none;
 		}
 	}
 </style>

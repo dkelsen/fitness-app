@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { motionMs } from './motion.js';
@@ -44,15 +44,15 @@
 
 	onMount(() => {
 		const path = entryUrl().pathname;
-		const giveBack = takeFocus(box);
+		const giveBack = takeFocus(box, { first: true });
 		if (from && box) grow(box, from);
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
-			setTimeout(() => {
+			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
-				void reopenWithConfirm(name, 'discard');
+				return reopenWithConfirm(name, 'discard');
 			});
 		};
 	});
@@ -200,9 +200,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
-		}
-		.grows {
-			animation: none;
 		}
 		.dialog.leaving {
 			animation: fade-out var(--motion-reduced-duration) linear both;

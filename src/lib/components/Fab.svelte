@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { dockFab } from './fab.svelte.js';
+
 	let {
 		label,
 		onclick
@@ -24,7 +26,7 @@
 <button
 	class="fab"
 	aria-label={label}
-	data-fab
+	{@attach dockFab}
 	bind:this={button}
 	onclick={() => button && onclick(button)}
 	onpointerenter={(event) => event.pointerType === 'mouse' && show()}
@@ -44,8 +46,8 @@
 <style>
 	.fab {
 		position: fixed;
-		right: calc(16px + var(--safe-right));
-		bottom: calc(var(--nav-height) + 16px);
+		right: calc(var(--fab-gap) + var(--safe-right));
+		bottom: calc(var(--nav-height) + var(--fab-gap));
 		z-index: 3;
 		display: flex;
 		align-items: center;

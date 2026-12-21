@@ -9,7 +9,10 @@
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
 	--page-margin: 24px;
+	--fab-gap: 16px;
 	--fab-room: 96px;
+	--snackbar-gap: 8px;
+	--snackbar-room: 0px;
 }
 
 *,
@@ -66,6 +69,14 @@ a {
 	margin: 0 0 28px;
 }
 
+.state-layer {
+	transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+}
+.state-layer:active,
+.state-layer[aria-expanded='true'] {
+	background: var(--state-pressed);
+}
+
 .visually-hidden {
 	position: absolute;
 	width: 1px;
@@ -82,7 +93,10 @@ a {
 	view-transition-name: page;
 }
 ::view-transition-old(root),
-::view-transition-new(root) {
+::view-transition-new(root),
+::view-transition-group(snackbar),
+::view-transition-old(snackbar),
+::view-transition-new(snackbar) {
 	animation: none;
 }
 :root[data-transition='fade']::view-transition-old(page) {

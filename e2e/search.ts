@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const searchBar = (page: Page) =>
+export const searchBar = (page: Page) =>
 	page.getByRole('button', { name: 'Search Exercises', exact: true });
 
 export const searchView = (page: Page) =>

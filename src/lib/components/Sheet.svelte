@@ -8,6 +8,7 @@
 
 	const SLOP = 8;
 	const FLING = 0.5;
+	const FULL = 'calc(100dvh - 48px - var(--safe-top))';
 
 	let sheet = $state<HTMLDivElement>();
 	let scrim = $state<HTMLButtonElement>();
@@ -15,6 +16,7 @@
 	let tall = $state(false);
 	let expanded = $state(false);
 	let offset = $state(0);
+	let grow = $state(0);
 	let dragging = $state(false);
 	let closing = $state(false);
 	let opened = $state(false);
@@ -86,7 +88,9 @@
 			dragging = true;
 			sheet?.setPointerCapture(event.pointerId);
 		}
-		offset = tall && !expanded ? Math.max(dy, -innerHeight * 0.4) : Math.max(dy, 0);
+		const half = tall && !expanded;
+		grow = half ? Math.min(Math.max(-dy, 0), innerHeight * 0.5) : 0;
+		offset = Math.max(dy, 0);
 	}
 
 	function up(event: PointerEvent) {
@@ -103,7 +107,8 @@
 			void close();
 			return;
 		}
-		if (tall && !expanded && (offset < -48 || speed < -FLING)) expanded = true;
+		if (tall && !expanded && (grow > 48 || speed < -FLING)) expanded = true;
+		grow = 0;
 		offset = 0;
 	}
 
@@ -111,6 +116,7 @@
 		stopListening();
 		press = undefined;
 		dragging = false;
+		grow = 0;
 		offset = 0;
 	}
 
@@ -149,6 +155,7 @@
 	tabindex="-1"
 	bind:this={sheet}
 	style:transform={offset ? `translateY(${offset}px)` : undefined}
+	style:max-height={grow ? `min(calc(50dvh + ${grow}px), ${FULL})` : undefined}
 	onpointerdown={down}
 	onclickcapture={click}
 	onanimationend={(event) => (opened ||= event.target === sheet)}

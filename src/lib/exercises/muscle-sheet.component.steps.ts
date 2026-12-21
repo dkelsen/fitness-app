@@ -119,10 +119,15 @@ When('the Owner taps Done in the secondary Muscle sheet', async (world: World) =
 	await sheet(world, 'secondary').getByRole('button', { name: 'Done', exact: true }).click();
 });
 
+const clickWithoutWaitingForMotion = (target: Element) =>
+	target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
 Given('the Owner picked {string} as the primary Muscle', async (world: World, name: string) => {
-	await openSheet(world, 'primary');
-	await radio(world, name).click();
-	await sheet(world, 'primary').getByRole('button', { name: 'Done', exact: true }).click();
+	clickWithoutWaitingForMotion(pickRow(world, 'primary').element());
+	await expect.element(radio(world, name)).toBeInTheDocument();
+	clickWithoutWaitingForMotion(radio(world, name).element());
+	await expect.element(radio(world, name)).toBeChecked();
+	clickWithoutWaitingForMotion(doneButton(world, 'primary').element());
 	await closed(world, 'primary');
 });
 
@@ -386,8 +391,12 @@ When(
 			.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		while (!sheet(world, which).query()) await afterPaint();
 		world.frames = [];
-		const end = performance.now() + 1000;
-		while (performance.now() < end) {
+		const start = performance.now();
+		const moving = () => sheet(world, which).element().getAnimations({ subtree: true }).length > 0;
+		while (
+			performance.now() - start < 1000 ||
+			(performance.now() - start < 2000 && (moving() || world.frames.length <= 10))
+		) {
 			world.frames.push(frameOf(world, which));
 			await afterPaint();
 		}

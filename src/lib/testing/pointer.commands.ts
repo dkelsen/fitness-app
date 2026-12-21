@@ -47,20 +47,24 @@ export const dragAndHold: BrowserCommand<[selector: string, pixels: number]> = a
 	await context.page.mouse.move(x, y + pixels * scale, { steps: 12 });
 };
 
-let held = { x: 0, y: 0, scale: 1 };
+const heldPerSession = new Map<string, { x: number; y: number; scale: number }>();
 
 export const pressDown: BrowserCommand<[selector: string]> = async (context, selector) => {
-	held = await centreOf(context, selector, 'press');
-	await context.page.mouse.move(held.x, held.y);
+	const point = await centreOf(context, selector, 'press');
+	heldPerSession.set(context.sessionId, point);
+	await context.page.mouse.move(point.x, point.y);
 	await context.page.mouse.down();
 };
 
 export const moveHeldBy: BrowserCommand<[pixels: number]> = async (context, pixels) => {
-	held = { ...held, y: held.y + pixels * held.scale };
-	await context.page.mouse.move(held.x, held.y);
+	const point = heldPerSession.get(context.sessionId);
+	if (!point) throw new Error('moveHeldBy needs a pressDown first');
+	point.y += pixels * point.scale;
+	await context.page.mouse.move(point.x, point.y);
 };
 
 export const pressUp: BrowserCommand<[]> = async (context) => {
+	heldPerSession.delete(context.sessionId);
 	await context.page.mouse.up();
 };
 

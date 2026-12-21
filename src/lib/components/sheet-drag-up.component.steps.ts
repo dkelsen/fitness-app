@@ -74,8 +74,10 @@ When(
 		world.held = { height: box.height, bottom: box.bottom };
 		world.tops = [row()];
 		await commands.pressUp();
-		const end = performance.now() + 800;
-		while (performance.now() < end) {
+		const start = performance.now();
+		const moving = () =>
+			sheet('Primary Muscle').element().getAnimations({ subtree: true }).length > 0;
+		while (performance.now() - start < 1500 && (world.tops.length < 6 || moving())) {
 			world.tops.push(row());
 			await nextFrame();
 		}

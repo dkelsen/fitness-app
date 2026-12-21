@@ -38,7 +38,7 @@ Read `GLOSSARY.md` and the ADRs in the area of the bug. Read `docs/agents/verify
 Write a test that shows the user's exact symptom: the wrong value, the error text, the lost record.
 
 - Put it at the lowest level that sees the symptom (the test-level guide in the `tdd` skill). A sync bug goes through `src/lib/testing/sync-world.ts`.
-- When the bug breaks a business rule that has a Feature File, and no existing Scenario or lower-level test can show it, write a new Scenario with the `atdd` skill. Report the Scenario to the main session and stop. Go on only when the main session says the Owner approved it in the Bug issue. Use `atdd` only to write the Scenario and its failing test, and use the commit message below instead of the one in `atdd`.
+- When the bug breaks a business rule that has a Feature File, and no existing Scenario or lower-level test can show it, write a new Scenario with the `atdd` skill. Report the Scenario to the main session and stop. Go on only when the main session says the Owner approved it in the Bug issue. Do the four sections of `atdd`, and use the commit message below instead of the one in `atdd`.
 - Otherwise, write a plain test, or use the existing Scenario, and go straight on.
 - For a bug that happens only sometimes, raise the rate: run the trigger 100 times, pin the clock with `src/lib/testing/fake-timers.ts`, and make the order of ids fixed (the rule on order in `docs/agents/verify.md`).
 

@@ -13,7 +13,7 @@ Three workflows use this skill:
 
 - **Writing a spec** (`to-spec`): do "Write the Scenarios" and "Review the Scenarios".
 - **Implementing a ticket** (`implement-spec`): do "Write the Scenario tests" and "Show them red". The fidelity review follows, in [fidelity-review.md](fidelity-review.md).
-- **Fixing a bug** (`diagnose`): do all four. The Owner approves the Scenario in the spec issue (for a bug, in the Bug issue), before the Scenario tests.
+- **Fixing a bug** (`diagnose`): do all four. The Owner approves the Scenario in the Bug issue, before the Scenario tests.
 
 Read `GLOSSARY.md` first. Scenarios use its words.
 

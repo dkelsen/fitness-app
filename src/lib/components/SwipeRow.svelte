@@ -7,6 +7,7 @@
 	import { DECIDE_AFTER, direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
 	import type { Icon as IconPath } from '#lib/navigation/destinations.js';
 	import Icon from './Icon.svelte';
+	import { LONG_PRESS_MS } from './long-press.js';
 	import { motionMs } from './motion.js';
 
 	let {
@@ -28,7 +29,6 @@
 	} = $props();
 
 	const OPEN = 88;
-	const LONG_PRESS_MS = 400;
 
 	let row = $state<HTMLElement>();
 	let frontBox = $state<HTMLElement>();

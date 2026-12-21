@@ -5,6 +5,7 @@ import { render, type RenderResult } from 'vitest-browser-svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
 import { colorOf } from '#lib/testing/measure.js';
+import { expectStateLayer, holdPress } from '#lib/testing/press.js';
 
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
@@ -33,6 +34,8 @@ const radio = (world: World, name: string) =>
 	sheet(world, 'primary').getByRole('radio', { name, exact: true });
 const checkbox = (world: World, name: string) =>
 	sheet(world, 'secondary').getByRole('checkbox', { name, exact: true });
+const doneButton = (world: World, which: Which) =>
+	sheet(world, which).getByRole('button', { name: 'Done', exact: true });
 const choices = (world: World, which: Which) =>
 	sheet(world, which).getByRole(which === 'primary' ? 'radiogroup' : 'group', {
 		name: SHEETS[which]
@@ -415,16 +418,54 @@ Then(
 );
 
 Then(
-	/^the (primary|secondary) Muscle sheet can't scroll sideways, and its Done label ends at the list's right edge$/,
+	/^the (primary|secondary) Muscle sheet can't scroll sideways, and its Done button ends at the list's right edge with equal padding on each side$/,
 	(world: World, which: Which) => {
 		const list = choices(world, which).element();
 		const scroller = list.parentElement!;
 		expect(scroller.scrollWidth).toBe(scroller.clientWidth);
-		const done = sheet(world, which).getByRole('button', { name: 'Done', exact: true }).element();
-		const label = document.createRange();
-		label.selectNodeContents(done);
+		const done = doneButton(world, which).element();
 		expect(
-			Math.abs(label.getBoundingClientRect().right - list.getBoundingClientRect().right)
+			Math.abs(done.getBoundingClientRect().right - list.getBoundingClientRect().right)
 		).toBeLessThanOrEqual(1);
+		const style = getComputedStyle(done);
+		expect(parseFloat(style.paddingLeft)).toBeGreaterThan(0);
+		expect(style.paddingRight).toBe(style.paddingLeft);
+	}
+);
+
+When(
+	'the Owner holds a press on Done in the primary Muscle sheet',
+	(world: World & { press: Promise<void> }) => {
+		world.press = holdPress(doneButton(world, 'primary'));
+	}
+);
+
+Then(
+	'Done shows a state layer of its text colour at 10% while it is pressed',
+	async (world: World & { press: Promise<void> }) => {
+		await expectStateLayer(doneButton(world, 'primary').element(), world.press);
+	}
+);
+
+Then(
+	"the focus ring of {string} lies inside the left and right edges of the sheet's scroll box",
+	async (world: World, name: string) => {
+		const input = radio(world, name);
+		await expect.element(input).toHaveFocus();
+		const scroller = choices(world, 'primary').element().parentElement!;
+		const box = scroller.getBoundingClientRect();
+		const ringed = [input.element(), input.element().closest('label')!].filter(
+			(element) => getComputedStyle(element).outlineStyle !== 'none'
+		);
+		expect(ringed.length).toBeGreaterThan(0);
+		for (const element of ringed) {
+			const style = getComputedStyle(element);
+			const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+			const rect = element.getBoundingClientRect();
+			expect(rect.left - reach).toBeGreaterThanOrEqual(box.left + scroller.clientLeft);
+			expect(rect.right + reach).toBeLessThanOrEqual(
+				box.left + scroller.clientLeft + scroller.clientWidth
+			);
+		}
 	}
 );

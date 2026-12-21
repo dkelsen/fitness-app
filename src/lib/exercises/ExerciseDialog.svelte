@@ -266,7 +266,7 @@
 			<div class="label">
 				{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 			</div>
-			<button type="button" class="done" onclick={confirm}>Done</button>
+			<button type="button" class="done state-layer" onclick={confirm}>Done</button>
 		</div>
 		<div
 			class="list"
@@ -393,10 +393,13 @@
 	.done {
 		min-width: 48px;
 		min-height: 48px;
-		padding: 0 0 0 12px;
+		padding: 0 12px;
 		border-radius: var(--radius);
 		color: var(--accent);
 		font: 500 14px var(--font-ui);
+	}
+	.done:focus-visible {
+		outline-offset: -2px;
 	}
 	.grp {
 		margin: 20px 0 2px;
@@ -412,6 +415,13 @@
 	}
 	.m + .m {
 		border-top: 1px solid var(--line);
+	}
+	.m:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+	.m input:focus-visible {
+		outline: none;
 	}
 	.m:has(input[type='radio']) {
 		scroll-margin-top: 48px;

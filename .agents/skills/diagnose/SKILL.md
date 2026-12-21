@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Fix a bug test-first: prove it with a failing test, find the cause, then fix. Use for any bug, including a Bug issue.
+description: Fix a bug test-first: prove it with a failing test, find the cause, then fix. Use for any bug or regression, when something is broken, to debug, or for a Bug issue.
 ---
 
 # Diagnose
@@ -36,13 +36,21 @@ When no test can reach the real path of the bug (for example, the bug needs two 
 ## 2. Find the cause
 
 1. Write 3 to 5 **hypotheses**, most likely first. Each one makes a prediction: "If X is the cause, then changing Y makes the test pass."
-2. Test one prediction at a time. Use the debugger, or logs with one unique tag (`[DEBUG-a4f2]`) so you can find and remove them all. For a slow path, measure first (`performance.now()`), then change.
+2. Probe one prediction at a time. Use the debugger, or logs with one unique tag (`[DEBUG-a4f2]`) so you can find and remove them all. For a slow path, measure first (`performance.now()`), then change.
 
 Done when a probe confirms one prediction, and you can state the cause in one sentence.
 
 ## 3. Fix
 
 1. Make the smallest change at the cause. Run the test from step 1: it goes green.
-2. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation` when verify.md says so.
-3. Remove every `[DEBUG-` log (`grep -rn "DEBUG-" src`) and all throwaway code.
+2. Remove every `[DEBUG-` log (`git grep -n "DEBUG-"`) and all throwaway code.
+3. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation` when verify.md says so.
 4. Commit the fix as `fix(<scope>): <what> (#<issue>)`. State the cause in the commit message, so the next person learns it.
+
+## 4. Review and open the PR
+
+1. Push the commit.
+2. Call the Skill tool with `code-review` since `origin/main`. Its fresh subagents review the work, so you do not review your own. Fix what it finds, then commit and push.
+3. Open the PR with the `pr` skill. The PR closes the Bug issue and names each new Scenario for the Owner to approve.
+
+Done when the PR is open. Report the PR, the failing run from step 1, the cause, and each new Scenario.

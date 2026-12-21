@@ -15,7 +15,7 @@ Give the fresh subagent only pointers:
 
 Read each Feature File before its test code. Done when every check has a verdict for every Scenario:
 
-1. **Approved**: the Feature File matches the Scenarios the Owner approved in the spec issue.
+1. **Approved**: the Feature File matches the Scenarios the Owner approved in the spec issue. A bug's Scenario, written for the `diagnose` skill, is the one exception: it is approved in the PR review, so this check does not apply to it.
 2. **1:1**: every step in the Feature File matches exactly one step definition in a `*.steps.ts` file, and that definition does what the step says in every Feature File that uses it.
 3. **Verbatim values**: every value in a step (names, times, counts, text) reaches its step body as written, best as a `{string}` or `{int}` parameter. An alias built from the Scenario's value (`alias(world, 'Plank')`) is allowed.
 4. **Real system**: nothing in the system under test is mocked: not its modules, not the sync world's Devices, server or PGlite. Fakes stay at the edges of the system: Google sign-in (the fake Google in `e2e/fake-google/`), the network, and the clock and timers (`src/lib/testing/fake-timers.ts`).

@@ -283,14 +283,14 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 The Owner's time goes where no check can help: deciding what is right.
 
-| When      | The Owner                                                                                                  |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown                  |
-| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent`       |
-| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files            |
-| Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR |
-| Migration | Makes the database migration as the last commit of the PR, after approving the schema                      |
-| Merge     | Merges when every check is green                                                                           |
+| When      | The Owner                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown                                                   |
+| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent`                                        |
+| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files. Approves a bug's new Scenario (`diagnose`) |
+| Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR                                  |
+| Migration | Makes the database migration as the last commit of the PR, after approving the schema                                                       |
+| Merge     | Merges when every check is green                                                                                                            |
 
 ## Branches
 

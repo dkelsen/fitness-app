@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
+	import IconButton from './IconButton.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
 	import {
@@ -122,7 +123,7 @@
 	onkeydown={keydown}
 >
 	<header>
-		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
+		<IconButton label="Close" icon={{ d: 'M6 6l12 12M18 6 6 18' }} onclick={() => void close()} />
 		<h2 id="{name}-title">{title}</h2>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
@@ -170,9 +171,6 @@
 	button {
 		min-width: 48px;
 		min-height: 48px;
-	}
-	.icon {
-		font-size: 20px;
 	}
 	.save {
 		padding: 0 16px;

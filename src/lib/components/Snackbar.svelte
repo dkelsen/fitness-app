@@ -7,6 +7,7 @@
 	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
 	import { fitLines } from './fit-text.js';
+	import IconButton from './IconButton.svelte';
 	import { dockSnackbar } from './snackbar-height.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
@@ -112,9 +113,15 @@
 							{message.action.label}
 						</button>
 					{/if}
-					<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
-						✕
-					</button>
+					<IconButton
+						label="Close message"
+						icon={{ d: 'M6 6l12 12M18 6 6 18' }}
+						muted
+						tip="above"
+						align="end"
+						onclick={close}
+						onkeydown={escape}
+					/>
 				</div>
 			</div>
 		{/key}
@@ -174,9 +181,6 @@
 	}
 	.action {
 		color: var(--accent);
-	}
-	.close {
-		color: var(--muted);
 	}
 	@keyframes expand {
 		from {

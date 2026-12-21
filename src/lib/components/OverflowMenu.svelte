@@ -11,6 +11,8 @@
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
 	import { exit } from './motion.js';
+	import Tooltip from './Tooltip.svelte';
+	import { TooltipState } from './tooltip.svelte.js';
 
 	let {
 		name,
@@ -20,6 +22,7 @@
 	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
+	const tooltip = new TooltipState();
 	const sheet = $derived(`${name}:${id}` as Sheet);
 	const open = $derived(openSheetName() === sheet);
 	let top = $state(0);
@@ -100,8 +103,10 @@
 	aria-expanded={open}
 	bind:this={button}
 	onclick={toggle}
+	{@attach tooltip.anchor}
 >
 	⋮
+	<Tooltip tip={tooltip} text="More actions" align="end" />
 </button>
 
 {#if open}
@@ -137,6 +142,7 @@
 
 <style>
 	.more {
+		position: relative;
 		width: 48px;
 		height: 48px;
 		border-radius: 24px;

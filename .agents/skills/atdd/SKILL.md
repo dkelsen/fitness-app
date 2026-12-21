@@ -48,8 +48,6 @@ Before you show the Scenarios to the Owner, review each Feature File. Done when 
 
 Fix what the review finds. The Owner then approves the Scenarios in the spec issue: the first human gate.
 
-A bug's Scenario, written for the `diagnose` skill, is the one exception: it is approved in the PR review. Do not wait for approval; name the Scenario in your report.
-
 ## Write the Scenario tests
 
 Copy the approved Scenarios into the Feature File unchanged. A wording change is a question for the Owner.

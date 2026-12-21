@@ -17,14 +17,15 @@ The main session orchestrates, as in `implement-spec`. One implementer subagent 
 
 1. Create the branch or worktree with the `git-workflow` skill. The work for one bug goes in one PR.
 2. Start one fresh **implementer subagent** in that worktree, with the Bug issue and this file. It does the steps under "Implementer".
-3. When it reports, start fresh reviewer subagents in parallel:
+3. If the implementer reports a new Scenario, post it as a comment on the Bug issue. Stop and wait for the Owner's approval comment, then tell the implementer to go on.
+4. When it reports the fix, start fresh reviewer subagents in parallel:
    - a **module reviewer**, with `.agents/skills/implement-spec/module-review.md` as its brief;
    - a **fidelity reviewer**, with `.agents/skills/atdd/fidelity-review.md` as its brief, only if the bug added a Scenario.
 
    Send their findings to the implementer to fix. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK.
 
-4. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix.
-5. Open the PR with the `pr` skill. The PR closes the Bug issue and names each new Scenario for the Owner to approve.
+5. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix.
+6. Open the PR with the `pr` skill. The PR closes the Bug issue.
 
 Done when the PR is open. Report the PR, the failing run, the cause, and each new Scenario.
 
@@ -37,7 +38,8 @@ Read `GLOSSARY.md` and the ADRs in the area of the bug. Read `docs/agents/verify
 Write a test that shows the user's exact symptom: the wrong value, the error text, the lost record.
 
 - Put it at the lowest level that sees the symptom (the test-level guide in the `tdd` skill). A sync bug goes through `src/lib/testing/sync-world.ts`.
-- When the bug breaks a business rule that has a Feature File, add a Scenario to that file with the `atdd` skill. Use `atdd` only to write the Scenario and its failing test, and use the commit message below instead of the one in `atdd`. A bug's Scenario is approved in the PR review: do not wait for approval, and name the Scenario in your report. Otherwise, write a plain test.
+- When the bug breaks a business rule that has a Feature File, and no existing Scenario or lower-level test can show it, write a new Scenario with the `atdd` skill. Report the Scenario to the main session and stop. Go on only when the main session says the Owner approved it in the Bug issue. Use `atdd` only to write the Scenario and its failing test, and use the commit message below instead of the one in `atdd`.
+- Otherwise, write a plain test, or use the existing Scenario, and go straight on.
 - For a bug that happens only sometimes, raise the rate: run the trigger 100 times, pin the clock with `src/lib/testing/fake-timers.ts`, and make the order of ids fixed (the rule on order in `docs/agents/verify.md`).
 
 Done when you have one command that you ran, and its output shows the test red for the right reason: the symptom, not a setup error. It gives the same result on each run and takes seconds. Keep the output for your report.

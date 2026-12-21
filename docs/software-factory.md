@@ -132,7 +132,7 @@ Other skills support these steps: `material-behaviour` (how the UI behaves, per 
 
 `implement-spec` builds a spec ticket by ticket. Tests come first at two levels: the Scenarios from the spec, then smaller tests under them.
 
-A bug skips the plan and the spec. In `diagnose`, one implementer proves the bug with a failing test, finds the cause and fixes it. Then the main session runs the same fresh reviews (the fidelity review only if the bug added a Scenario) and opens the PR.
+A bug skips the plan and the spec. In `diagnose`, one implementer proves the bug with a failing test, finds the cause and fixes it. A new Scenario for a bug waits for the Owner's approval in the Bug issue, before the failing test is committed. Then the main session runs the same fresh reviews (the fidelity review only if the bug added a Scenario) and opens the PR.
 
 ```mermaid
 sequenceDiagram
@@ -160,7 +160,7 @@ sequenceDiagram
 
 Key points:
 
-- **Scenarios first.** A Scenario is a concrete example of one business rule, in Given/When/Then form. One `.feature` file holds the Scenarios of one rule. The Owner approves the Scenarios before any code. A bug's Scenario (`diagnose`) is the exception: it is approved in the PR review.
+- **Scenarios first.** A Scenario is a concrete example of one business rule, in Given/When/Then form. One `.feature` file holds the Scenarios of one rule. The Owner approves the Scenarios before any code.
 - **Red before green.** The Scenario tests must fail first, for the right reason, in their own commit. Then `tdd` adds tests and code until they pass.
 - **Fresh eyes.** The implementer never reviews its own work. The fidelity review checks that the tests still say what the approved Scenarios say ([fidelity-review.md](../.agents/skills/atdd/fidelity-review.md)). The module review checks the ticket's module design ([module-review.md](../.agents/skills/implement-spec/module-review.md)).
 - **One PR per spec.** Each ticket's branch merges into the spec's branch. The PR stays a draft until the review is done.
@@ -286,14 +286,14 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 The Owner's time goes where no check can help: deciding what is right.
 
-| When      | The Owner                                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown                                                   |
-| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent`                                        |
-| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files. Approves a bug's new Scenario (`diagnose`) |
-| Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR                                  |
-| Migration | Makes the database migration as the last commit of the PR, after approving the schema                                                       |
-| Merge     | Merges when every check is green                                                                                                            |
+| When      | The Owner                                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown                  |
+| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent`       |
+| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files            |
+| Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR |
+| Migration | Makes the database migration as the last commit of the PR, after approving the schema                      |
+| Merge     | Merges when every check is green                                                                           |
 
 ## Branches
 

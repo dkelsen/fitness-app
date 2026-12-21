@@ -1,0 +1,3 @@
+interface:
+  display_name: "Diagnose"
+  short_description: "Prove a bug with a failing test, find the cause, fix it"

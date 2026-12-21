@@ -94,6 +94,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |
+    And the Undo reported no problem
 
   @violation @domain
   Scenario: An Undo that no longer fits says why

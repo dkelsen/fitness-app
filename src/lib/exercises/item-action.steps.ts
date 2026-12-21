@@ -7,6 +7,7 @@ import { itemAction, type ItemAction } from './item-action.js';
 interface World extends ExerciseWorld {
 	itemAction: ItemAction;
 	ran: boolean;
+	beforeUndo?: number;
 }
 
 When('the Owner uses the item action of {string}', async (world: World, name: string) => {
@@ -24,8 +25,13 @@ When('the Owner runs that item action', async (world: World) => {
 	world.ran = await world.itemAction.run();
 });
 
-When('the Owner presses Undo in the snackbar', async () => {
+When('the Owner presses Undo in the snackbar', async (world: World) => {
+	world.beforeUndo = currentSnackbar()?.id;
 	await currentSnackbar()?.action?.run();
+});
+
+Then('the Undo reported no problem', (world: World) => {
+	expect(currentSnackbar()?.id).toBe(world.beforeUndo);
 });
 
 Then(

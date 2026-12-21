@@ -18,3 +18,8 @@ Feature: The top app bar stays at the top and shows the title small once the hea
   Scenario: A short headline keeps the headline size
     Given a long sub-page titled "Leg Press"
     Then the headline shows "Leg Press" in full, at 28 px
+
+  @limit @component
+  Scenario: A very long headline stops shrinking at 24 px and wraps to more lines
+    Given a long sub-page titled "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold"
+    Then the headline shows "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold" in full, at 24 px

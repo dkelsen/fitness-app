@@ -72,7 +72,7 @@
 </header>
 {#if kind === 'medium'}
 	<div class="expanded">
-		<h1 class="headline" bind:this={marker} {@attach fitSize(title)}>{title}</h1>
+		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
 		{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
 	</div>
 {:else}

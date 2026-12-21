@@ -28,7 +28,7 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<ExerciseSearch {exercises} {onPage} title="Exercises" searchAppBar>
+<ExerciseSearch exercises={$all} {onPage} title="Exercises" searchAppBar>
 	{#if $all}
 		<div class="label">{exerciseCount(shown.length)}</div>
 		<div class="big">

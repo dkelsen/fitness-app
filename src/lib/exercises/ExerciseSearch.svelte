@@ -22,7 +22,7 @@
 	import { searchInList } from './search.js';
 
 	let {
-		exercises,
+		exercises: loaded,
 		onPage,
 		canAdd = true,
 		title,
@@ -31,7 +31,7 @@
 		searchAppBar = false,
 		children
 	}: {
-		exercises: readonly Exercise[];
+		exercises: readonly Exercise[] | undefined;
 		onPage: (exercise: Exercise) => boolean;
 		canAdd?: boolean;
 		title: string;
@@ -42,6 +42,9 @@
 	} = $props();
 
 	const HINT = 'Search Exercises';
+
+	const exercises = $derived(loaded ?? []);
+	const searchable = $derived(!loaded || loaded.some(onPage));
 
 	let query = $state('');
 	let focusField = $state(true);
@@ -129,11 +132,13 @@
 	{title}
 	{subtitle}
 	{back}
-	search={searchAppBar ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
+	search={searchAppBar && searchable
+		? { hint: HINT, onclick: openSearch, attach: keepBar }
+		: undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar}<div class="bar" {@attach comeBackOnScrollUp}>
+	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
 			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
 		</div>{/if}
 	{@render children()}

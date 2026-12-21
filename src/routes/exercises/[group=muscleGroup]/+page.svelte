@@ -23,7 +23,7 @@
 		muscleGroupOf(exercise.primaryMuscle) === group;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} title={group ?? ''} subtitle="Muscle Group" back>
+<ExerciseSearch exercises={$all} {onPage} title={group ?? ''} subtitle="Muscle Group" back>
 	{#if $all && group}
 		<p class="lead">{exerciseCount(count)}</p>
 		{#each byPrimaryMuscle($all, group) as [muscle, list] (muscle)}

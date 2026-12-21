@@ -18,7 +18,7 @@
 	const onPage = (exercise: Exercise) => !exercise.archived && !isStarterId(exercise.id);
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} title="Added by you" back>
+<ExerciseSearch exercises={$all} {onPage} title="Added by you" back>
 	{#if $all && added.length}
 		<p class="lead">{exerciseCount(added.length)}</p>
 		<LetteredList exercises={added} />

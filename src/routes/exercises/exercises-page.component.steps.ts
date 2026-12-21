@@ -1,8 +1,11 @@
-import { Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import type { RenderResult } from 'vitest-browser-svelte';
 import type AppShell from '#lib/components/AppShell.svelte';
+import { deviceExercises, deviceStore } from '#lib/device-store.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
+import { addToDevice } from '#lib/testing/exercise-screens.js';
 import { boxOf, middleOf } from '#lib/testing/measure.js';
 import { expectNoBrowserPressLook, expectStateLayer, holdPress } from '#lib/testing/press.js';
 
@@ -87,6 +90,23 @@ Then(
 Then('the top app bar has no search bar', async (world: World) => {
 	await expect.element(searchBar(world)).toBeVisible();
 	expect(topAppBar(world).contains(searchBar(world).element())).toBe(false);
+});
+
+Given('the Device holds no Exercises', async () => {
+	const library = await deviceExercises();
+	for (const exercise of await library.list()) {
+		expect(await library.remove(exercise.id)).toEqual({ ok: true });
+	}
+});
+
+Given('the Device holds the Archived Exercise {string}', async (_world: World, name: string) => {
+	const id = await addToDevice(name, 'quads');
+	await (await deviceStore()).write(EXERCISE.name, id, { archived: true });
+});
+
+Then('the page offers no search bar', async (world: World) => {
+	await expect.element(main(world)).toBeVisible();
+	expect(searchBar(world).elements()).toHaveLength(0);
 });
 
 Then('the page offers no {string}', async (world: World, name: string) => {

@@ -18,7 +18,7 @@
 	const onPage = (exercise: Exercise) => exercise.archived;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} canAdd={false} title="Archived" back>
+<ExerciseSearch exercises={$all} {onPage} canAdd={false} title="Archived" back>
 	{#if $all && archived.length}
 		<LetteredList exercises={archived} dim />
 	{:else if $all}

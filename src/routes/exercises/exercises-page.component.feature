@@ -35,8 +35,27 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
       | Added by you | No Exercises added by you | Tap +               |
 
   @limit @component
+  Scenario Outline: With nothing in it, <page> offers no search bar
+    Given the Owner opens the <page> page
+    Then the page shows the empty card "<title>"
+    And the page offers no search bar
+
+    Examples:
+      | page         | title                     |
+      | Archived     | No Archived Exercises     |
+      | Added by you | No Exercises added by you |
+
+  @limit @component
+  Scenario: With no Exercises on the Device, the Exercises page offers no search bar
+    Given the Device holds no Exercises
+    And the Owner opens the Exercises page
+    Then the page shows how many Exercises there are
+    And the page offers no search bar
+
+  @limit @component
   Scenario: Archived has the search bar but no Add
-    Given the Owner opens the Archived page
+    Given the Device holds the Archived Exercise "Old Squat"
+    And the Owner opens the Archived page
     Then the search bar says "Search Exercises"
     And the page offers no "Add Exercise"
 

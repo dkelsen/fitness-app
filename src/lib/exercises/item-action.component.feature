@@ -42,6 +42,12 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the menu leaves with a 200 ms exit
     And the ⋮ button of "Exit Squat" has the focus
 
+  @violation @component
+  Scenario: A drag that starts on the open ⋮ menu of a row does not move the row
+    Given the Owner added "Drag Squat" and is on the Added by you page, with its ⋮ menu open
+    When the Owner drags 150 px to the left from "Delete" in the menu
+    Then the row of "Drag Squat" did not move
+
   @nominal @component
   Scenario: Escape closes the ⋮ menu of a row and gives the focus back to ⋮
     Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open

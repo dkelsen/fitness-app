@@ -49,7 +49,10 @@
 		wasOpen = open;
 	});
 
-	function closeOnPress() {
+	const keepFromRow = (event: PointerEvent) => event.stopPropagation();
+
+	function closeOnPress(event: PointerEvent) {
+		keepFromRow(event);
 		const swallow = (event: Event) => {
 			event.preventDefault();
 			event.stopPropagation();
@@ -123,6 +126,7 @@
 		style:top="{top}px"
 		style:right="{right}px"
 		onkeydown={keys}
+		onpointerdown={keepFromRow}
 	>
 		{#each items as item, index (item.label)}
 			<button

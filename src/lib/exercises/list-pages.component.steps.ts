@@ -30,6 +30,8 @@ interface World extends AliasWorld {
 	startUrl: string;
 	worstOverlap: Promise<number>;
 	focusOnceGone: Promise<string>;
+	rowLeft: number;
+	rowLeftMid: number;
 }
 
 const HINT = 'Search Exercises';
@@ -180,6 +182,46 @@ Given(
 		await openFromAdded(world, [first, second], opened);
 	}
 );
+
+function pointer(target: Element, type: string, x: number, y: number) {
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 1,
+			pointerType: 'mouse',
+			isPrimary: true,
+			button: 0,
+			buttons: type === 'pointerup' ? 0 : 1,
+			clientX: x,
+			clientY: y
+		})
+	);
+}
+
+When(
+	'the Owner drags {int} px to the left from {string} in the menu',
+	async (world: World, px: number, item: string) => {
+		const name = world.aliased![0];
+		world.rowLeft = rowLink(world, name).element().getBoundingClientRect().left;
+		const target = world.screen.getByRole('menu').getByRole('menuitem', { name: item }).element();
+		const box = target.getBoundingClientRect();
+		const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+		pointer(target, 'pointerdown', x, y);
+		for (let step = 1; step <= 10; step++) pointer(target, 'pointermove', x - (px * step) / 10, y);
+		await twoFrames();
+		world.rowLeftMid = rowLink(world, name).element().getBoundingClientRect().left;
+		pointer(target, 'pointerup', x - px, y);
+		await twoFrames();
+	}
+);
+
+Then('the row of {string} did not move', (world: World, name: string) => {
+	expect(world.rowLeftMid, 'during the drag').toBe(world.rowLeft);
+	expect(rowLink(world, name).element().getBoundingClientRect().left, 'after it').toBe(
+		world.rowLeft
+	);
+});
 
 const rowLink = (world: World, name: string) =>
 	main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) });

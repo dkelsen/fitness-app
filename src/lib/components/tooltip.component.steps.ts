@@ -97,3 +97,12 @@ When('the Owner tabs to {string}', async (_world: World, label: string) => {
 	for (let step = 0; step < 20 && document.activeElement !== button; step++) await userEvent.tab();
 	expect(document.activeElement).toBe(button);
 });
+
+When(
+	'the {string} dialog opens over the full-screen dialog',
+	async (_world: World, headline: string) => {
+		const { openSheet } = await import('#lib/navigation/navigation.js');
+		await openSheet('discard');
+		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
+	}
+);

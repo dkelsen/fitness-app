@@ -40,13 +40,19 @@ export class TooltipState {
 		const focus = () => {
 			if (element.matches(':focus-visible')) this.show();
 		};
+		const blur = (event: FocusEvent) => {
+			const to = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+			const over = to?.closest('[aria-modal="true"]');
+			if (over && !over.contains(element)) this.close();
+			else this.later();
+		};
 		const escape = (event: KeyboardEvent) => {
 			if (event.key === 'Escape' && this.open) this.close();
 		};
 		element.addEventListener('pointerenter', enter);
 		element.addEventListener('pointerleave', this.later);
 		element.addEventListener('focus', focus);
-		element.addEventListener('blur', this.later);
+		element.addEventListener('blur', blur);
 		element.addEventListener('keydown', escape);
 		element.addEventListener('click', this.close);
 		return () => {
@@ -55,7 +61,7 @@ export class TooltipState {
 			element.removeEventListener('pointerenter', enter);
 			element.removeEventListener('pointerleave', this.later);
 			element.removeEventListener('focus', focus);
-			element.removeEventListener('blur', this.later);
+			element.removeEventListener('blur', blur);
 			element.removeEventListener('keydown', escape);
 			element.removeEventListener('click', this.close);
 		};

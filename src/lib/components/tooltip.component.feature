@@ -66,3 +66,11 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     Then the tooltip "More actions" shows
     When the Owner scrolls the page down by 400 pixels
     Then no tooltip says "More actions"
+
+  @violation @component
+  Scenario: A dialog that opens over ✕ hides its tooltip at once
+    Given a page with a FAB, with a full-screen dialog open
+    When the Owner tabs to "Close"
+    Then the tooltip "Close" shows
+    When the "Discard changes?" dialog opens over the full-screen dialog
+    Then no tooltip says "Close"

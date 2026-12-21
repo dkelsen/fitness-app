@@ -2,7 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { exit, motionMs } from './motion.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
 
@@ -110,9 +110,21 @@
 		event.stopPropagation();
 		event.preventDefault();
 	}
+
+	const leave = (node: HTMLElement, slide: boolean) =>
+		exit(node, {
+			skip: () => closing,
+			style: slide ? (shown) => `transform: translateY(${(1 - shown) * 100}%)` : undefined
+		});
 </script>
 
-<button class="scrim" class:closing aria-label="Close" tabindex="-1" onclick={() => void close()}
+<button
+	class="scrim"
+	class:closing
+	aria-label="Close"
+	tabindex="-1"
+	onclick={() => void close()}
+	out:leave={false}
 ></button>
 <div
 	class="sheet"
@@ -129,6 +141,7 @@
 	onpointerdown={down}
 	onclickcapture={click}
 	onkeydown={keydown}
+	out:leave={true}
 >
 	<button
 		class="grab"

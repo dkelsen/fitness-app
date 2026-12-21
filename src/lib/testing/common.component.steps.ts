@@ -80,6 +80,21 @@ Then(
 	}
 );
 
+Then(
+	'the {string} sheet slides down and its scrim fades in a {int} ms exit',
+	async (_world: unknown, name: string, ms: number) => {
+		const isSheet = (element: Element | null) =>
+			!!element?.matches('[role="dialog"]') && labelOf(element) === name;
+		await Promise.all([
+			expectExit(({ target, props }) => isSheet(target) && props.includes('transform'), ms),
+			expectExit(
+				({ nextWhenStarted, props }) => isSheet(nextWhenStarted) && props.includes('opacity'),
+				ms
+			)
+		]);
+	}
+);
+
 Then('the snackbar leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
 	await expectExit(
 		({ target }) =>

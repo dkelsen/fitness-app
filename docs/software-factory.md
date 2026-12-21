@@ -45,6 +45,7 @@ flowchart TB
         direction LR
         code[Tests first,<br/>then code<br/>atdd, tdd] --> review[Fresh reviews<br/>fidelity, module,<br/>code-review]
         review --> pr[PR ready<br/>for review<br/>pr]
+        bug([Bug]) --> diag[Failing test,<br/>cause, fix<br/>diagnose] --> review
     end
     subgraph ship [4. Ship]
         direction LR
@@ -57,9 +58,9 @@ flowchart TB
     classDef main fill:#bfdbfe,stroke:#1d4ed8,color:#000
     classDef sub fill:#bbf7d0,stroke:#15803d,color:#000
     classDef gh fill:#e5e7eb,stroke:#374151,color:#000
-    class idea,ok1,ok2 owner
+    class idea,bug,ok1,ok2 owner
     class big,map,grill,spec,tickets,pr main
-    class code,review sub
+    class code,diag,review sub
     class ci,prod gh
 ```
 
@@ -130,6 +131,8 @@ Other skills support these steps: `material-behaviour` (how the UI behaves, per 
 ## The build loop
 
 `implement-spec` builds a spec ticket by ticket. Tests come first at two levels: the Scenarios from the spec, then smaller tests under them.
+
+A bug skips the plan and the spec. In `diagnose`, one implementer proves the bug with a failing test, finds the cause and fixes it. Then the main session runs the same fresh reviews (the fidelity review only if the bug added a Scenario) and opens the PR.
 
 ```mermaid
 sequenceDiagram

@@ -510,6 +510,27 @@ Then(
 	}
 );
 
+const colourOfToken = (name: string) => {
+	const probe = document.createElement('div');
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).color;
+	probe.remove();
+	return colour;
+};
+
+Then(
+	'the counts of {string}, {string} and {string} are all in the muted colour',
+	async (world: World, ...names: string[]) => {
+		for (const name of names) {
+			const link = groupLink(world, name);
+			await expect.element(link).toBeVisible();
+			const count = [...link.element().querySelectorAll('span')].at(-1)!;
+			expect(getComputedStyle(count).color, name).toBe(colourOfToken('--muted'));
+		}
+	}
+);
+
 Then('the page has no {string} link', async (world: World, name: string) => {
 	await expect.element(groupLink(world, 'Chest')).toBeVisible();
 	expect(world.screen.getByRole('link', { name: new RegExp(`^${name}`) }).elements()).toEqual([]);

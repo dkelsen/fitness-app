@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Fix a bug test-first. Use when something is broken, throws, fails or is slow, or to work on a Bug issue.
+description: Fix a bug test-first: prove it with a failing test, find the cause, then fix. Use for any bug, including a Bug issue.
 ---
 
 # Diagnose
@@ -11,13 +11,17 @@ Adapted from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/ski
 
 Read `GLOSSARY.md` and the ADRs in the area of the bug. Read `docs/agents/verify.md`.
 
+Before the first commit, create the branch or worktree with the `git-workflow` skill. The work for one bug goes in one PR.
+
+Redact every secret in the logs and data you collect or show (tokens, cookies, auth headers, passwords): write `<REDACTED>` in its place.
+
 ## 1. Prove it
 
 Write a test that shows the user's exact symptom: the wrong value, the error text, the lost record.
 
 - Put it at the lowest level that sees the symptom (the test-level guide in the `tdd` skill). A sync bug goes through `src/lib/testing/sync-world.ts`.
 - When the bug breaks a business rule that has a Feature File, add a Scenario to that file with the `atdd` skill. The Owner approves a new Scenario in the PR, so name it in your report. Otherwise, write a plain test.
-- For a bug that happens only sometimes, raise the rate: run the trigger 100 times, pin the clock with `src/lib/testing/fake-timers.ts`, fix the order of ids.
+- For a bug that happens only sometimes, raise the rate: run the trigger 100 times, pin the clock with `src/lib/testing/fake-timers.ts`, and make the order of ids fixed (the rule on order in `docs/agents/verify.md`).
 
 Done when you have one command that you ran, and its output shows the test red for the right reason: the symptom, not a setup error. It gives the same result on each run and takes seconds. Keep the output for your report.
 
@@ -26,6 +30,8 @@ Then cut the test down: remove inputs, steps and data one at a time, and run it 
 Commit the failing test alone (`test(<scope>): reproduce <bug> (#<issue>)`) and push it.
 
 When you cannot make a test go red, stop. Report what you tried, and ask for what would reproduce it: a Device, a log, steps, data. Find the cause only after the test is red.
+
+When no test can reach the real path of the bug (for example, the bug needs two callers but the seam has one), that is a finding. Report it, with the `codebase-design` words, as a seam to add.
 
 ## 2. Find the cause
 
@@ -40,7 +46,3 @@ Done when a probe confirms one prediction, and you can state the cause in one se
 2. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation` when verify.md says so.
 3. Remove every `[DEBUG-` log (`grep -rn "DEBUG-" src`) and all throwaway code.
 4. Commit the fix as `fix(<scope>): <what> (#<issue>)`. State the cause in the commit message, so the next person learns it.
-
-When no test can reach the real path of the bug (for example, the bug needs two callers but the seam has one), that is a finding. Report it, with the `codebase-design` words, as a seam to add.
-
-The work for one bug goes in one PR (the `git-workflow` skill).

@@ -136,8 +136,8 @@ When('the Owner swipes the snackbar {int} px sideways', (_world: World, distance
 	at('pointerup', box.left + 10 + distance);
 });
 
-After(() => {
-	document.documentElement.style.removeProperty('--snackbar-gap');
+After(async () => {
+	await Promise.resolve(document.documentElement.style.removeProperty('--snackbar-gap'));
 });
 
 Given("the shell's snackbar gap is {int} px", (_world: World, gap: number) => {

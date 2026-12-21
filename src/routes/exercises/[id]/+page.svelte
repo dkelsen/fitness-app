@@ -93,11 +93,7 @@
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
-		<IconButton
-			label={action.label}
-			icon={ACTION_ICONS[action.kind]}
-			onclick={act}
-		/>
+		<IconButton label={action.label} icon={ACTION_ICONS[action.kind]} onclick={act} />
 	{/if}
 {/snippet}
 

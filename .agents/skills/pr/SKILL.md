@@ -159,7 +159,12 @@ You may use one of these, you may use several, it is unlikely you will use all o
 
 Concrete evidence that the change works. Show a before and after.
 
-Screenshots are S-tier - when the environment is set up for it and the change is visual.
+Screenshots are S-tier. A visual change (a `.svelte` or `.css` file, or anything else the user sees) needs before and after screenshots:
+
+- **Before:** the screen on `origin/main` (or the base branch). **After:** the same screen on the branch. Use the same steps and a phone-sized viewport (412 × 915).
+- Take them with a Playwright script in `test-results/`, as `design-review` does. Reuse design-review screenshots when they show the same screen.
+- Attach them with `--attach './path.png#alt text'` on `gh pr create`, `gh pr edit` or `gh pr comment`. In a `--body-file`, put `![alt](./path.png)` where the image goes, with the path relative to the body file; gh uploads the file and rewrites the reference to its URL. An attachment with no reference is appended to the body.
+- Keep screenshots out of git.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 

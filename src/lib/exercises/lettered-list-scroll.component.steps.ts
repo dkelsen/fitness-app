@@ -177,3 +177,23 @@ When(
 		await commands.pressUp();
 	}
 );
+
+When(
+	'the Owner drags the fast-scroll thumb {float} of the way down and holds it',
+	async (world: DragWorld, part: number) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		const track = boxOf(thumb()!.parentElement!);
+		const pixels = part * track.height;
+		world.drag = commands.dragDown(page.elementLocator(thumb()!).selector, pixels, 1000);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+	}
+);
+
+Then('the thumb shows the letter of the header under the top app bar', async (world: DragWorld) => {
+	const bar = boxOf(topAppBar());
+	const under = document.elementFromPoint(bar.left + bar.width / 2, bar.bottom + 2);
+	const stuck = under?.closest('section')?.getAttribute('aria-label');
+	const bubble = document.querySelector('.fast-scroll .bubble')?.textContent?.trim();
+	await world.drag;
+	expect(bubble).toBe(stuck);
+});

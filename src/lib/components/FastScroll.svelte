@@ -45,10 +45,11 @@
 	});
 
 	function letterAtTop(): string {
-		const top = (document.querySelector('main header')?.getBoundingClientRect().bottom ?? 0) + 1;
-		const bottom = track?.getBoundingClientRect().bottom ?? innerHeight;
-		const line = top + progress * (bottom - top);
 		const sections = [...(list?.querySelectorAll<HTMLElement>(':scope > section') ?? [])];
+		const header = sections[0]?.firstElementChild;
+		const stick = header ? parseFloat(getComputedStyle(header).top) || 0 : 0;
+		const line = (root?.getBoundingClientRect().top ?? 0) + stick + 1;
+		if (progress >= 1) return sections.at(-1)?.getAttribute('aria-label') ?? '';
 		const current = sections.findLast((section) => section.getBoundingClientRect().top <= line);
 		return (current ?? sections[0])?.getAttribute('aria-label') ?? '';
 	}

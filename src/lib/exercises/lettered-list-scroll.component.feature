@@ -57,3 +57,16 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner scrolls down to the middle of the "B" Exercises
     When the Owner long-presses the fast-scroll thumb over a row's ⋮ button
     Then no Exercise opens and no row menu opens
+
+  @nominal @component
+  Scenario Outline: While the Owner drags the fast-scroll thumb, its letter matches the header at the top
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner drags the fast-scroll thumb <part> of the way down and holds it
+    Then the thumb shows the letter of the header under the top app bar
+
+    Examples:
+      | part |
+      | 0.3  |
+      | 0.5  |
+      | 0.7  |

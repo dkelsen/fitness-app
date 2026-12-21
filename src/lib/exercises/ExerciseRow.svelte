@@ -3,12 +3,14 @@
 	import { onMount } from 'svelte';
 	import { keepFocusNear, noteRowsNear } from '#lib/components/focus.js';
 	import { listKeys } from '#lib/components/list-keys.js';
+	import { collapse } from '#lib/components/motion.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
 	import type { Exercise, ExerciseLibrary } from './exercises.js';
 	import { ACTION_ICONS, itemAction } from './item-action.js';
 	import { muscleName } from './muscles.js';
+	import { takeReturning } from './row-motion.js';
 
 	let {
 		exercise,
@@ -31,10 +33,18 @@
 
 	let box = $state<HTMLElement>();
 
+	let removing = false;
+
 	function keepFocus(remove: () => Promise<boolean>): () => Promise<boolean> {
+		const removeAndCollapse = async () => {
+			removing = true;
+			const removed = await remove();
+			removing = removed;
+			return removed;
+		};
 		return () => {
 			const item = box?.closest<HTMLElement>('.exrow');
-			return item ? keepFocusNear(item, '.exrow', remove) : remove();
+			return item ? keepFocusNear(item, '.exrow', removeAndCollapse) : removeAndCollapse();
 		};
 	}
 
@@ -67,27 +77,33 @@
 	</a>
 {/snippet}
 
-{#if action}
-	<SwipeRow
-		class="exrow"
-		label={action.label}
-		name={exercise.name}
-		icon={ACTION_ICONS[action.kind]}
-		danger={action.danger}
-		run={keepFocus(action.run)}
-	>
-		<div class="with-menu" class:tall bind:this={box} {@attach listKeys('.exrow')}>
-			{@render line()}
-			<OverflowMenu
-				name={`row-menu:${exercise.id}`}
-				label={`More actions for ${exercise.name}`}
-				items={[{ label: action.label, danger: action.danger, run: keepFocus(action.run) }]}
-			/>
-		</div>
-	</SwipeRow>
-{:else}
-	<div class="exrow plain" {@attach listKeys('.exrow')}>{@render line()}</div>
-{/if}
+<div
+	class="row-item"
+	in:collapse={{ when: () => takeReturning(exercise.id) }}
+	out:collapse={{ when: () => removing }}
+>
+	{#if action}
+		<SwipeRow
+			class="exrow"
+			label={action.label}
+			name={exercise.name}
+			icon={ACTION_ICONS[action.kind]}
+			danger={action.danger}
+			run={keepFocus(action.run)}
+		>
+			<div class="with-menu" class:tall bind:this={box} {@attach listKeys('.exrow')}>
+				{@render line()}
+				<OverflowMenu
+					name={`row-menu:${exercise.id}`}
+					label={`More actions for ${exercise.name}`}
+					items={[{ label: action.label, danger: action.danger, run: keepFocus(action.run) }]}
+				/>
+			</div>
+		</SwipeRow>
+	{:else}
+		<div class="exrow plain" {@attach listKeys('.exrow')}>{@render line()}</div>
+	{/if}
+</div>
 
 <style>
 	:global(.exrow) {
@@ -122,7 +138,7 @@
 	.row.two {
 		min-height: 72px;
 	}
-	:global(.exrow + .exrow) {
+	:global(.row-item + .row-item) {
 		border-top: 1px solid var(--line);
 	}
 	.name {

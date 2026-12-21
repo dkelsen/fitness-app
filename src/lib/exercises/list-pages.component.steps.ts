@@ -795,3 +795,31 @@ Then('the search bar shows right under the top app bar', async (world: World) =>
 	const gap = searchBar(world).element().getBoundingClientRect().top - topBarBottom(world);
 	expect(gap).toBeLessThanOrEqual(16);
 });
+
+Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
+	await moreButton(world, name).click();
+	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
+	await expect.element(rowLink(world, name)).not.toBeInTheDocument();
+	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
+async function topsOver(element: () => Element | null, ms: number): Promise<number[]> {
+	const tops: number[] = [];
+	const end = performance.now() + ms;
+	while (performance.now() < end) {
+		const top = element()?.getBoundingClientRect().top;
+		if (top !== undefined && tops.at(-1) !== top) tops.push(top);
+		await new Promise(requestAnimationFrame);
+	}
+	return tops;
+}
+
+Then(
+	/^"([^"]*)" moves (up|down) over several frames$/,
+	async (world: World, name: string, way: string) => {
+		const tops = await topsOver(() => rowLink(world, name).query(), 800);
+		expect(tops.length, `tops ${tops.join(', ')}`).toBeGreaterThanOrEqual(3);
+		const moved = tops.at(-1)! - tops[0];
+		expect(way === 'up' ? moved < 0 : moved > 0, `tops ${tops.join(', ')}`).toBe(true);
+	}
+);

@@ -1,4 +1,5 @@
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+import { markReturning } from './row-motion.js';
 import type { CommandResult, Exercise, ExerciseAction, ExerciseLibrary } from './exercises.js';
 
 export interface ItemAction {
@@ -59,6 +60,7 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 				action: {
 					label: 'Undo',
 					async run() {
+						markReturning(id);
 						const undone = await undo();
 						if (!undone.ok) showSnackbar({ text: undone.problem });
 					}

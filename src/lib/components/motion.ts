@@ -1,3 +1,5 @@
+import { slide } from 'svelte/transition';
+
 export function motionMs(token: `--motion-${string}`): number {
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const value = getComputedStyle(document.documentElement)
@@ -23,7 +25,7 @@ function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => 
 	};
 }
 
-function curveOf(token: `--motion-${string}`): (t: number) => number {
+export function curveOf(token: `--motion-${string}`): (t: number) => number {
 	const value = getComputedStyle(document.documentElement).getPropertyValue(token);
 	const points = value.match(/-?[\d.]+/g)?.map(Number);
 	return points?.length === 4 ? bezier(points[0], points[1], points[2], points[3]) : (t) => t;
@@ -52,4 +54,13 @@ export function exit(
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
 		css: reduced ? (shown) => `opacity: ${shown}` : style
 	};
+}
+
+export function collapse(node: HTMLElement, { when = () => true }: { when?: () => boolean } = {}) {
+	if (!when()) return { duration: 0 };
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	return slide(node, {
+		duration: motionMs('--motion-spatial-fast'),
+		easing: reduced ? (t: number) => t : curveOf('--motion-spatial')
+	});
 }

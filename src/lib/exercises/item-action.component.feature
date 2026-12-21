@@ -98,3 +98,16 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the snackbar is gone
     And the "Add Exercise" button has not moved
     And "Sissy Squat" is on the Device again
+
+  @nominal @motion @component
+  Scenario: The row below a deleted row moves up over several frames
+    Given the Owner added "Gap Squat 1" and "Gap Squat 2" and is on the Added by you page
+    When the Owner picks "Delete" in the ⋮ menu of "Gap Squat 1"
+    Then "Gap Squat 2" moves up over several frames
+
+  @nominal @motion @component
+  Scenario: Undo makes room for the row again over several frames
+    Given the Owner added "Gap Squat 1" and "Gap Squat 2" and is on the Added by you page
+    And the Owner deleted "Gap Squat 1" with its ⋮ menu
+    When the Owner taps Undo in the snackbar
+    Then "Gap Squat 2" moves down over several frames

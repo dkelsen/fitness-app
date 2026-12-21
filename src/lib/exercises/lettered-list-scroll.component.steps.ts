@@ -79,29 +79,19 @@ Then('the fast-scroll thumb hides again within 3 s', async () => {
 	await expect.poll(shownThumb, { timeout: 3000 }).toBeNull();
 });
 
-interface DragWorld {
-	drag: Promise<void>;
-}
+When('the Owner drags the fast-scroll thumb to the bottom of its track', async () => {
+	await expect.poll(shownThumb).not.toBeNull();
+	await commands.dragAndHold(page.elementLocator(thumb()!).selector, innerHeight);
+});
 
-When(
-	'the Owner drags the fast-scroll thumb to the bottom of its track',
-	async (world: DragWorld) => {
-		await expect.poll(shownThumb).not.toBeNull();
-		world.drag = commands.dragDown(page.elementLocator(thumb()!).selector, innerHeight, 600);
-	}
-);
-
-Then(
-	'while the Owner drags, the thumb shows the letter of the last section',
-	async (world: DragWorld) => {
-		const sections = page.getByRole('main').getByRole('region').elements();
-		const last = sections.at(-1)!.getAttribute('aria-label');
-		await expect
-			.poll(() => document.querySelector('.fast-scroll .bubble')?.textContent?.trim())
-			.toBe(last);
-		await world.drag;
-	}
-);
+Then('while the Owner drags, the thumb shows the letter of the last section', async () => {
+	const sections = page.getByRole('main').getByRole('region').elements();
+	const last = sections.at(-1)!.getAttribute('aria-label');
+	await expect
+		.poll(() => document.querySelector('.fast-scroll .bubble')?.textContent?.trim())
+		.toBe(last);
+	await commands.pressUp();
+});
 
 Then('the list has scrolled to its end', async () => {
 	const root = scroller();
@@ -180,21 +170,20 @@ When(
 
 When(
 	'the Owner drags the fast-scroll thumb {float} of the way down and holds it',
-	async (world: DragWorld, part: number) => {
+	async (_world: unknown, part: number) => {
 		await expect.poll(shownThumb).not.toBeNull();
 		const track = boxOf(thumb()!.parentElement!);
 		const pixels = part * track.height;
-		world.drag = commands.dragDown(page.elementLocator(thumb()!).selector, pixels, 1000);
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await commands.dragAndHold(page.elementLocator(thumb()!).selector, pixels);
 	}
 );
 
-Then('the thumb shows the letter of the header under the top app bar', async (world: DragWorld) => {
+Then('the thumb shows the letter of the header under the top app bar', async () => {
 	const bar = boxOf(topAppBar());
 	const under = document.elementFromPoint(bar.left + bar.width / 2, bar.bottom + 2);
 	const stuck = under?.closest('section')?.getAttribute('aria-label');
 	const bubble = document.querySelector('.fast-scroll .bubble')?.textContent?.trim();
-	await world.drag;
+	await commands.pressUp();
 	expect(bubble).toBe(stuck);
 });
 
@@ -252,22 +241,19 @@ const shownBubble = () => {
 	return bubble?.textContent?.trim() && getComputedStyle(bubble).opacity !== '0' ? bubble : null;
 };
 
-Then(
-	'while the Owner drags, the bubble is 56 px tall and its text fits inside it',
-	async (world: DragWorld) => {
-		await expect.poll(shownBubble).not.toBeNull();
-		const bubble = shownBubble()!;
-		expect(bubble.textContent!.trim().length).toBeGreaterThan(1);
-		expect(Math.round(boxOf(bubble).height)).toBe(56);
-		expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
-		expect(boxOf(bubble).left).toBeGreaterThanOrEqual(0);
-		await world.drag;
-	}
-);
+Then('while the Owner drags, the bubble is 56 px tall and its text fits inside it', async () => {
+	await expect.poll(shownBubble).not.toBeNull();
+	const bubble = shownBubble()!;
+	expect(bubble.textContent.trim().length).toBeGreaterThan(1);
+	expect(Math.round(boxOf(bubble).height)).toBe(56);
+	expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
+	expect(boxOf(bubble).left).toBeGreaterThanOrEqual(0);
+	await commands.pressUp();
+});
 
-Then('while the Owner drags, the bubble is a 56 px square', async (world: DragWorld) => {
+Then('while the Owner drags, the bubble is a 56 px square', async () => {
 	await expect.poll(shownBubble).not.toBeNull();
 	const box = boxOf(shownBubble()!);
 	expect([Math.round(box.width), Math.round(box.height)]).toEqual([56, 56]);
-	await world.drag;
+	await commands.pressUp();
 });

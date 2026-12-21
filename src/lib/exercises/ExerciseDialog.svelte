@@ -161,10 +161,7 @@
 		class="body"
 		bind:this={form}
 		novalidate
-		onsubmit={(event) => {
-			event.preventDefault();
-			void submit();
-		}}
+		onsubmit={(event) => event.preventDefault()}
 	>
 		<div class="field">
 			<label class="label" for="exercise-name">Name <span aria-hidden="true">*</span></label>
@@ -174,6 +171,10 @@
 				bind:value={name}
 				placeholder="e.g. Belt Squat"
 				autocomplete="off"
+				enterkeyhint="done"
+				onkeydown={(event) => {
+					if (event.key === 'Enter') event.currentTarget.blur();
+				}}
 				required
 				aria-invalid={!!nameError}
 				aria-describedby={nameError ? 'exercise-name-error' : undefined}

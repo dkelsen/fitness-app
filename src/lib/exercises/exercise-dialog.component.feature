@@ -31,3 +31,11 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     Then the "Edit Exercise" dialog shows the labels "Primary Muscle" and "Secondary Muscles"
     When the Owner opens the primary Muscle list
     Then the sheet is named "Primary Muscle" and shows the label "Primary Muscle"
+
+  @nominal @component
+  Scenario: Enter in the Name field closes the keyboard and does not run Save
+    Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
+    And the Owner writes "Zercher Squat" as the Name
+    When the Owner presses Enter in the Name field
+    Then the Exercise is not saved
+    And the Name field no longer has the focus

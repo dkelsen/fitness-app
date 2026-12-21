@@ -84,6 +84,15 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner presses Shift+Tab
     Then the primary Muscle "Glutes" has the focus
 
+  @limit @component
+  Scenario: A Muscle sheet can't scroll sideways, and the Done label ends at the list's right edge
+    Given the Owner edits "Hip Thrust", which has no primary Muscle yet
+    When the Owner opens the primary Muscle sheet
+    Then the primary Muscle sheet can't scroll sideways, and its Done label ends at the list's right edge
+    When the Owner presses Esc
+    And the Owner opens the secondary Muscle sheet
+    Then the secondary Muscle sheet can't scroll sideways, and its Done label ends at the list's right edge
+
   @nominal @component
   Scenario: The Muscle sheet headers name the Muscles only, with no how-to text
     Given the Owner edits "Hip Thrust", which has no primary Muscle yet

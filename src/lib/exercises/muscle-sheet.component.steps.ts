@@ -396,3 +396,18 @@ Then(
 		}
 	}
 );
+
+Then(
+	/^the (primary|secondary) Muscle sheet can't scroll sideways, and its Done label ends at the list's right edge$/,
+	(world: World, which: Which) => {
+		const list = choices(world, which).element();
+		const scroller = list.parentElement!;
+		expect(scroller.scrollWidth).toBe(scroller.clientWidth);
+		const done = sheet(world, which).getByRole('button', { name: 'Done', exact: true }).element();
+		const label = document.createRange();
+		label.selectNodeContents(done);
+		expect(
+			Math.abs(label.getBoundingClientRect().right - list.getBoundingClientRect().right)
+		).toBeLessThanOrEqual(1);
+	}
+);

@@ -391,9 +391,9 @@
 		background: var(--raised);
 	}
 	.done {
+		min-width: 48px;
 		min-height: 48px;
-		margin-right: -12px;
-		padding: 0 12px;
+		padding: 0 0 0 12px;
 		border-radius: var(--radius);
 		color: var(--accent);
 		font: 500 14px var(--font-ui);

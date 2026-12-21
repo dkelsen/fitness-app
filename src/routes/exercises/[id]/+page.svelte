@@ -26,6 +26,13 @@
 	const exercise = $derived(leaving ?? live);
 	const action = $derived(exercise && library && itemAction(library, exercise));
 
+	let lastEdited = $state<Exercise>();
+	$effect(() => {
+		if (!isSheetOpen('exercise-edit')) lastEdited = undefined;
+		else if (exercise) lastEdited = exercise;
+	});
+	const editing = $derived(exercise ?? lastEdited);
+
 	async function act() {
 		if (!action || leaving) return;
 		const deleting = action.kind === 'delete';
@@ -95,12 +102,12 @@
 	{/if}
 {/snippet}
 
-{#if exercise && isSheetOpen('exercise-edit')}
+{#if editing && isSheetOpen('exercise-edit')}
 	<ExerciseDialog
-		editing={exercise}
+		{editing}
 		{loggedAsFixed}
 		exercises={$all ?? []}
-		onsave={(draft: ExerciseDraft) => save(exercise.id, draft)}
+		onsave={(draft: ExerciseDraft) => save(editing.id, draft)}
 	/>
 {/if}
 

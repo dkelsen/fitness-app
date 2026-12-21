@@ -29,3 +29,13 @@ Feature: An edit changes only what the Owner changed
     Then the Exercise page shows "Secondary Muscles" as "None"
     When the Owner opens the edit sheet
     Then the edit sheet shows the secondary Muscles as "None"
+
+  @violation @component
+  Scenario: An Exercise deleted elsewhere keeps the edit sheet and what was typed, and Save says why it fails
+    Given the Owner is on the page of "Gone Squat", primary Muscle "quads", with the edit sheet open
+    And the Owner changed the name to "Gone Squat Wide"
+    When "Gone Squat" is deleted on another Device
+    Then the "Edit Exercise" sheet is open
+    And the Name field holds "Gone Squat Wide"
+    When the Owner taps Save on the edit sheet
+    Then "Couldn't save changes" asks

@@ -6,7 +6,8 @@ interface World {
 	fades: { pseudo: string; start: number; end: number }[];
 }
 
-After((world: World) => {
+After(async (world: World) => {
+	await Promise.resolve();
 	world.page?.remove();
 	delete document.documentElement.dataset.transition;
 });

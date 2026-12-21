@@ -121,7 +121,7 @@ Then(
 
 Then(
 	'search grows on the spatial curve and changes colour on the effects curve, apart',
-	async () => {
+	() => {
 		const view = document.querySelector<HTMLElement>(
 			'[role=dialog][aria-label="Search Exercises"]'
 		);

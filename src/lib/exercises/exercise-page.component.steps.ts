@@ -338,3 +338,15 @@ Then(
 		expect(new Set(seen)).toEqual(new Set([aliasOf(world, name)]));
 	}
 );
+
+When('{string} is deleted on another Device', async (world: World, name: string) => {
+	const { deviceExercises } = await import('#lib/device-store.js');
+	const library = await deviceExercises();
+	const id = router.params.id;
+	expect((await library.remove(id)).ok).toBe(true);
+	await expect.element(title(world, name)).not.toBeInTheDocument();
+});
+
+When('the Owner taps Save on the edit sheet', async (world: World) => {
+	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
+});

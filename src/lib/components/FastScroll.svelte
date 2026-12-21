@@ -145,8 +145,7 @@
 		border-radius: var(--radius);
 		background: var(--raised);
 		color: var(--accent);
-		font-size: 28px;
-		font-weight: 700;
+		font: 700 28px var(--font-ui);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.fast-scroll {

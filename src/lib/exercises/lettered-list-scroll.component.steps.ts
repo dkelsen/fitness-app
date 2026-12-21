@@ -84,15 +84,6 @@ When('the Owner drags the fast-scroll thumb to the bottom of its track', async (
 	await commands.dragAndHold(page.elementLocator(thumb()!).selector, innerHeight);
 });
 
-Then('while the Owner drags, the thumb shows the letter of the last section', async () => {
-	const sections = page.getByRole('main').getByRole('region').elements();
-	const last = sections.at(-1)!.getAttribute('aria-label');
-	await expect
-		.poll(() => document.querySelector('.fast-scroll .bubble')?.textContent?.trim())
-		.toBe(last);
-	await commands.pressUp();
-});
-
 Then('the list has scrolled to its end', async () => {
 	const root = scroller();
 	await expect

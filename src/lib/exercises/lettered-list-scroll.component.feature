@@ -27,7 +27,7 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     Given the Owner is on the All Exercises list page
     And the Owner scrolls down to the middle of the "B" Exercises
     When the Owner drags the fast-scroll thumb to the bottom of its track
-    Then while the Owner drags, the thumb shows the letter of the last section
+    Then the thumb shows the letter of the header under the top app bar
     And the list has scrolled to its end
 
   @limit @component

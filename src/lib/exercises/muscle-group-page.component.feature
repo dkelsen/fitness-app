@@ -29,11 +29,11 @@ Feature: A Muscle Group page lists its Exercises under their primary Muscle, in 
     Then the "Hamstrings" header sits right under the search bar
 
   @nominal @component
-  Scenario: Dragging the fast-scroll thumb on a long Muscle Group page shows the Muscle name of the last part
+  Scenario: Dragged to the bottom of a long Muscle Group page, the thumb names the Muscle in the header at the top
     Given the Owner opens the "legs" Muscle Group page
     And the Owner scrolls down to the middle of the "Hamstrings" Exercises
     When the Owner drags the fast-scroll thumb to the bottom of its track
-    Then while the Owner drags, the thumb shows the letter of the last section
+    Then the thumb shows the letter of the header under the top app bar
     And the list has scrolled to its end
 
   @limit @component

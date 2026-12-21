@@ -20,7 +20,7 @@ Redact every secret in the logs and data you collect or show (tokens, cookies, a
 Write a test that shows the user's exact symptom: the wrong value, the error text, the lost record.
 
 - Put it at the lowest level that sees the symptom (the test-level guide in the `tdd` skill). A sync bug goes through `src/lib/testing/sync-world.ts`.
-- When the bug breaks a business rule that has a Feature File, add a Scenario to that file with the `atdd` skill. The Owner approves a new Scenario in the PR, so name it in your report. Otherwise, write a plain test.
+- When the bug breaks a business rule that has a Feature File, add a Scenario to that file with the `atdd` skill. A bug's Scenario is approved in the PR review: do not wait for approval, and name the Scenario in your report. Otherwise, write a plain test.
 - For a bug that happens only sometimes, raise the rate: run the trigger 100 times, pin the clock with `src/lib/testing/fake-timers.ts`, and make the order of ids fixed (the rule on order in `docs/agents/verify.md`).
 
 Done when you have one command that you ran, and its output shows the test red for the right reason: the symptom, not a setup error. It gives the same result on each run and takes seconds. Keep the output for your report.

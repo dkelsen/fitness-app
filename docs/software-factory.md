@@ -157,7 +157,7 @@ sequenceDiagram
 
 Key points:
 
-- **Scenarios first.** A Scenario is a concrete example of one business rule, in Given/When/Then form. One `.feature` file holds the Scenarios of one rule. The Owner approves the Scenarios before any code.
+- **Scenarios first.** A Scenario is a concrete example of one business rule, in Given/When/Then form. One `.feature` file holds the Scenarios of one rule. The Owner approves the Scenarios before any code. A bug's Scenario (`diagnose`) is the exception: it is approved in the PR review.
 - **Red before green.** The Scenario tests must fail first, for the right reason, in their own commit. Then `tdd` adds tests and code until they pass.
 - **Fresh eyes.** The implementer never reviews its own work. The fidelity review checks that the tests still say what the approved Scenarios say ([fidelity-review.md](../.agents/skills/atdd/fidelity-review.md)). The module review checks the ticket's module design ([module-review.md](../.agents/skills/implement-spec/module-review.md)).
 - **One PR per spec.** Each ticket's branch merges into the spec's branch. The PR stays a draft until the review is done.

@@ -11,6 +11,7 @@ import type { MuscleKey } from './muscles.js';
 
 interface World extends AliasWorld {
 	screen: RenderResult<Component, typeof AppShell>;
+	titles?: Promise<string[]>;
 }
 
 const main = (world: World) => world.screen.getByRole('main');
@@ -182,6 +183,17 @@ Given(
 );
 
 When('the Owner taps Delete in the bar', async (world: World) => {
+	world.titles = new Promise((resolve) => {
+		const seen: string[] = [];
+		const end = performance.now() + 400;
+		const sample = () => {
+			const heading = document.querySelector('main h1');
+			seen.push(heading?.textContent?.trim() ?? '');
+			if (performance.now() < end) requestAnimationFrame(sample);
+			else resolve(seen);
+		};
+		requestAnimationFrame(sample);
+	});
 	await main(world).getByRole('button', { name: 'Delete', exact: true }).click();
 });
 
@@ -317,3 +329,12 @@ Then('the page of {string} is still open', async (world: World, name: string) =>
 	await expect.element(title(world, name)).toBeVisible();
 	expect(currentSnackbar()?.text ?? '').not.toContain(aliasOf(world, name));
 });
+
+Then(
+	'the page showed {string} all along, and never {string}',
+	async (world: World, name: string, never: string) => {
+		const seen = await world.titles!;
+		expect(seen).not.toContain(never);
+		expect(new Set(seen)).toEqual(new Set([aliasOf(world, name)]));
+	}
+);

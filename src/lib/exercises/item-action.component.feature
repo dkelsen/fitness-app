@@ -60,6 +60,13 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And searching the Exercises page for "Pendulum Squat" offers Add "Pendulum Squat"
 
   @nominal @component
+  Scenario: Delete in the bar keeps the Exercise on the page while the page leaves
+    Given the Owner came to the page of "Leaving Squat" from the Exercises page
+    When the Owner taps Delete in the bar
+    Then the app went back to "/exercises"
+    And the page showed "Leaving Squat" all along, and never "Nothing here"
+
+  @nominal @component
   Scenario: The bar of an unused Exercise has Edit before Delete, and no ⋮ or Archive
     Given the Owner is on the page of "Hack Squat", primary Muscle "quads"
     Then the bar shows Edit before Delete, both at least 48 px wide, above the title

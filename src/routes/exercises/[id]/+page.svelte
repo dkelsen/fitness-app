@@ -21,12 +21,18 @@
 		all = library.live();
 	});
 
-	const exercise = $derived($all?.find((candidate) => candidate.id === page.params.id));
+	let leaving = $state<Exercise>();
+	const live = $derived($all?.find((candidate) => candidate.id === page.params.id));
+	const exercise = $derived(leaving ?? live);
 	const action = $derived(exercise && library && itemAction(library, exercise));
 
 	async function act() {
-		if (!action) return;
-		if ((await action.run()) && action.kind === 'delete') await back();
+		if (!action || leaving) return;
+		const deleting = action.kind === 'delete';
+		if (deleting) leaving = live;
+		const done = await action.run();
+		if (done && deleting) await back();
+		else leaving = undefined;
 	}
 
 	async function startEditing(id: string) {

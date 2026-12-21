@@ -7,6 +7,7 @@ import { resetDeviceStore } from '#lib/device-store.js';
 import { resetKeptDrafts } from '#lib/exercises/kept-draft.js';
 import { closeProblem } from '#lib/problem/problem.svelte.js';
 import { resetRouter } from './fake-router.svelte.js';
+import { forgetMotions } from './motion-recorder.js';
 
 vi.mock('$app/state', () => import('./fake-router.svelte.js'));
 vi.mock('$app/navigation', () => import('./fake-router.svelte.js'));
@@ -55,6 +56,7 @@ function deleteDeviceDatabase(): Promise<void> {
 }
 
 async function resetScenarioState() {
+	forgetMotions();
 	resetKeptDrafts();
 	closeProblem();
 	await resetRouter();

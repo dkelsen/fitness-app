@@ -1,6 +1,7 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page } from 'vitest/browser';
+import { labelOf, motionsStarted, type StartedMotion } from './motion-recorder.js';
 import { longPressByTouch } from './press.js';
 
 const startingWith = (text: string) =>
@@ -32,32 +33,32 @@ Then(
 	}
 );
 
-async function expectExit(element: Element | null | undefined, ms: number) {
-	expect(element, 'still on the screen as it leaves').toBeTruthy();
+async function expectExit(leaving: (motion: StartedMotion) => boolean, ms: number) {
 	await expect
-		.poll(() => element!.getAnimations().map((motion) => motion.effect?.getTiming().duration), {
-			interval: 10
-		})
+		.poll(() => motionsStarted(leaving).map((motion) => motion.ms), { interval: 10 })
 		.toContain(ms);
-	await expect.poll(() => element!.isConnected).toBe(false);
+	const element = motionsStarted(leaving).find((motion) => motion.ms === ms)!.target;
+	await expect.poll(() => element.isConnected).toBe(false);
 }
 
 Then('the menu leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
-	await expectExit(document.querySelector('[role="menu"]'), ms);
+	await expectExit(({ target }) => target.matches('[role="menu"]'), ms);
 });
 
 Then('the search leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
-	await expectExit(document.querySelector('[role="dialog"][aria-label="Search Exercises"]'), ms);
+	await expectExit(
+		({ target }) => target.matches('[role="dialog"][aria-label="Search Exercises"]'),
+		ms
+	);
 });
 
 Then(
 	'the {string} sheet leaves with a {int} ms exit',
 	async (_world: unknown, name: string, ms: number) => {
-		const sheet = [...document.querySelectorAll('[role="dialog"]')].find(
-			(dialog) =>
-				document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent === name
+		await expectExit(
+			({ target }) => target.matches('[role="dialog"]') && labelOf(target) === name,
+			ms
 		);
-		await expectExit(sheet, ms);
 	}
 );
 
@@ -70,15 +71,19 @@ When('the Owner holds {string} down by touch', async (_world: unknown, label: st
 Then(
 	'the {string} dialog and its scrim leave with a {int} ms exit',
 	async (_world: unknown, name: string, ms: number) => {
-		const dialog = page.getByRole('alertdialog', { name, exact: true }).element();
-		const scrim = dialog.previousElementSibling;
-		await Promise.all([expectExit(dialog, ms), expectExit(scrim, ms)]);
+		const isDialog = (element: Element | null) =>
+			!!element?.matches('[role="alertdialog"]') && labelOf(element) === name;
+		await Promise.all([
+			expectExit(({ target }) => isDialog(target), ms),
+			expectExit(({ nextWhenStarted }) => isDialog(nextWhenStarted), ms)
+		]);
 	}
 );
 
 Then('the snackbar leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
 	await expectExit(
-		document.querySelector('[role=status] [aria-label="Close message"]')?.closest('.snackbar'),
+		({ target }) =>
+			target.matches('.snackbar') && !!target.querySelector('[aria-label="Close message"]'),
 		ms
 	);
 });

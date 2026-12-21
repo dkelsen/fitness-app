@@ -1,6 +1,7 @@
 import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { motionsStarted } from '#lib/testing/motion-recorder.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const tip = (text: string) => page.getByText(text, { exact: true });
@@ -46,9 +47,9 @@ Then('no tooltip says {string}', async (_world: World, text: string) => {
 Then('the tooltip {string} grew down from its button', async (_world: World, text: string) => {
 	await expect.element(tip(text)).toBeVisible();
 	const element = tipElement(text)!;
-	const frames = element
-		.getAnimations()
-		.flatMap((motion) => (motion.effect as KeyframeEffect).getKeyframes());
+	const frames = motionsStarted(({ target }) => target === element).flatMap(
+		(motion) => motion.frames
+	);
 	expect(frames.map((frame) => frame.clipPath)).toContain('inset(0px 0px 100%)');
 	const button = page.getByRole('button', { name: text, exact: true }).element();
 	expect(element.getBoundingClientRect().top).toBeGreaterThan(
@@ -59,13 +60,12 @@ Then('the tooltip {string} grew down from its button', async (_world: World, tex
 Then(
 	'the tooltip {string} leaves with a {int} ms exit',
 	async (_world: World, text: string, ms: number) => {
-		const element = tipElement(text)!;
-		await expect
-			.poll(() => element.getAnimations().map((motion) => motion.effect?.getTiming().duration), {
-				timeout: 3000,
-				interval: 10
-			})
-			.toContain(ms);
-		await expect.poll(() => element.isConnected).toBe(false);
+		const exits = () =>
+			motionsStarted(
+				({ target, ms: length }) =>
+					length === ms && target.matches('[data-tooltip]') && target.textContent?.trim() === text
+			);
+		await expect.poll(() => exits().length, { timeout: 3000, interval: 10 }).toBeGreaterThan(0);
+		await expect.poll(() => exits()[0].target.isConnected).toBe(false);
 	}
 );

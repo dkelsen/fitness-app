@@ -21,6 +21,27 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     And the row's link did not open
     And the action has not run
 
+  @nominal @component
+  Scenario: A scroll closes an open row
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    When the list scrolls
+    Then the row is closed
+
+  @nominal @component
+  Scenario: A tap on another row closes the open row and opens nothing
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the Owner taps the second row
+    Then the row is closed
+    And the second row did not open
+
+  @nominal @component
+  Scenario: The removal of another row closes the open row
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the second row is removed
+    Then the row is closed
+
   @limit @component
   Scenario: Past the full-swipe point the action area fills with the danger colour, and a drag back runs nothing
     Given a row "Arm Squat" with the dangerous action "Delete"

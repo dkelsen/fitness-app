@@ -17,13 +17,16 @@ interface World {
 	transforms: string[];
 	offWhenRun?: number;
 	motionOn?: boolean;
+	second: RenderResult<typeof SwipeRow>;
+	secondFollowed: Mock<(event: Event) => void>;
+	secondName: string;
 }
 
 After(async (world: World) => {
 	if (world.motionOn) await commands.emulateMotion('reduce');
 });
 
-const link = (world: World) => world.row.getByRole('link');
+const link = (world: World) => world.row.getByRole('link', { name: world.name, exact: true });
 const front = (world: World) =>
 	link(world).element().closest<HTMLElement>('[role="presentation"]')!;
 const actionButton = (world: World) =>
@@ -226,4 +229,40 @@ Then("the row's link did not open", (world: World) => {
 
 Then('the row had slid fully off when the action ran', (world: World) => {
 	expect(world.offWhenRun).toBeGreaterThanOrEqual(-1);
+});
+
+const secondLink = (world: World) =>
+	world.second.getByRole('link', { name: world.secondName, exact: true });
+
+Given('a second row {string}', async (world: World, name: string) => {
+	world.secondName = name;
+	world.secondFollowed = vi.fn((event: Event) => event.preventDefault());
+	world.second = await render(SwipeRow, {
+		label: 'Delete',
+		name,
+		icon: 'M4 7h16',
+		danger: true,
+		run: () => Promise.resolve(true),
+		children: createRawSnippet(() => ({ render: () => `<a href="#second-opened">${name}</a>` }))
+	});
+	secondLink(world).element().addEventListener('click', world.secondFollowed);
+});
+
+When('the list scrolls', async () => {
+	document.dispatchEvent(new Event('scroll'));
+	await nextFrame();
+});
+
+When('the Owner taps the second row', async (world: World) => {
+	await userEvent.click(secondLink(world));
+	await nextFrame();
+});
+
+When('the second row is removed', async (world: World) => {
+	await world.second.unmount();
+	await nextFrame();
+});
+
+Then('the second row did not open', (world: World) => {
+	expect(world.secondFollowed).not.toHaveBeenCalled();
 });

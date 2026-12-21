@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import { direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
 	import { motionMs } from './motion.js';
 
@@ -44,10 +44,36 @@
 		if (armed) navigator.vibrate?.(10);
 	});
 
+	let stopWatching: (() => void) | undefined;
+
 	function close() {
 		offset = 0;
 		open = false;
+		stopWatching?.();
 		if (closeOpen === close) closeOpen = undefined;
+	}
+
+	function watchOutside() {
+		stopWatching?.();
+		const swallow = (event: Event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			removeEventListener('click', swallow, true);
+		};
+		const press = (event: PointerEvent) => {
+			removeEventListener('click', swallow, true);
+			if (row?.contains(event.target as Node)) return;
+			addEventListener('click', swallow, true);
+			close();
+		};
+		const scrolled = () => close();
+		addEventListener('pointerdown', press, true);
+		addEventListener('scroll', scrolled, { capture: true, passive: true });
+		stopWatching = () => {
+			removeEventListener('pointerdown', press, true);
+			removeEventListener('scroll', scrolled, true);
+			stopWatching = undefined;
+		};
 	}
 
 	function opened() {
@@ -55,7 +81,14 @@
 		closeOpen = close;
 		offset = OPEN;
 		open = true;
+		watchOutside();
 	}
+
+	onDestroy(() => {
+		stopWatching?.();
+		if (closeOpen === close) closeOpen = undefined;
+		else closeOpen?.();
+	});
 
 	async function slidOff() {
 		await tick();

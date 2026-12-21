@@ -82,3 +82,29 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | no       |
+
+  @limit @domain
+  Scenario: Undo archives a restored Exercise again when nothing uses it any more
+    Given the library holds:
+      | name       | primary Muscle | Archived |
+      | Belt Squat | quads          | yes      |
+    And nothing uses "Belt Squat" any more
+    And the Owner uses the item action of "Belt Squat"
+    When the Owner presses Undo in the snackbar
+    Then the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | yes      |
+
+  @violation @domain
+  Scenario: An Undo that no longer fits says why
+    Given the library holds:
+      | name       | primary Muscle |
+      | Belt Squat | quads          |
+    And "Belt Squat" is used
+    And the Owner uses the item action of "Belt Squat"
+    And the Owner restores "Belt Squat"
+    When the Owner presses Undo in the snackbar
+    Then the snackbar says "This Exercise is not archived."
+    And the list shows, in this order:
+      | name       | Archived |
+      | Belt Squat | no       |

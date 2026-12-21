@@ -272,6 +272,11 @@ export function exerciseLibrary(
 			return { ok: true };
 		},
 
+		async undoRestore(id: string): Promise<CommandResult> {
+			await store.write(EXERCISE.name, id, { archived: true });
+			return { ok: true };
+		},
+
 		async restore(id: string): Promise<CommandResult> {
 			const exercise = await find(id);
 			if (exercise && !exercise.archived) return { ok: false, problem: NOT_ARCHIVED };

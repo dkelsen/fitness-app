@@ -43,11 +43,17 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 				showSnackbar({ text: result.problem });
 				return false;
 			}
-			const undo = kind === 'restore' ? act.archive : act.restore;
+			const undo = kind === 'restore' ? () => library.undoRestore(id) : act.restore;
 			showSnackbar({
 				text: `${name} ${DONE[kind]}`,
 				subject: name,
-				action: { label: 'Undo', run: undo }
+				action: {
+					label: 'Undo',
+					async run() {
+						const undone = await undo();
+						if (!undone.ok) showSnackbar({ text: undone.problem });
+					}
+				}
 			});
 			return true;
 		}

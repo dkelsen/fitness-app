@@ -49,7 +49,6 @@ test('a production build sends the Google token request to Google, even with GOO
 	const origin = `http://localhost:${port}`;
 	const stop = await serve(VERSION_BUILDS.next, port, {
 		DATABASE_URL: `postgres://postgres@${pg.getServerConn()}/postgres`,
-		PGMAX: '1',
 		ORIGIN: origin,
 		GOOGLE_FAKE_URL: fakeGoogle.url,
 		GOOGLE_CLIENT_ID: 'test-client-id',

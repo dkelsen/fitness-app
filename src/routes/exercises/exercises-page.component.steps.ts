@@ -6,7 +6,7 @@ import type AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, deviceStore } from '#lib/device-store.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { addToDevice } from '#lib/testing/exercise-screens.js';
-import { boxOf, middleOf } from '#lib/testing/measure.js';
+import { boxOf, colorOf, middleOf } from '#lib/testing/measure.js';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
 import { expectNoBrowserPressLook, expectStateLayer, holdPress } from '#lib/testing/press.js';
 
@@ -157,5 +157,36 @@ Then(
 			easing: 'cubic-bezier(0.34, 0.8, 0.34, 1)',
 			ms: 200
 		});
+	}
+);
+
+const tokenColour = (token: string) => {
+	const probe = document.createElement('span');
+	probe.style.color = `var(${token})`;
+	document.body.append(probe);
+	const colour = colorOf(probe);
+	probe.remove();
+	return colour;
+};
+
+Then(
+	'the page shows its count as a muted lead line that reads "n Exercises"',
+	async (world: World) => {
+		const count = main(world).getByText(/^\d+ Exercises?$/);
+		await expect.element(count).toBeVisible();
+		const line = count.element() as HTMLElement;
+		expect(line.innerText).toMatch(/^\d+ Exercises?$/);
+		expect(colorOf(line)).toBe(tokenColour('--muted'));
+		expect(getComputedStyle(line).fontFamily).toBe(
+			getComputedStyle(main(world).element()).fontFamily
+		);
+	}
+);
+
+Then(
+	'the {string} link has the text colour of the {string} link',
+	async (world: World, name: string, other: string) => {
+		await expect.element(hubLink(world, name)).toBeVisible();
+		expect(colorOf(hubLink(world, name).element())).toBe(colorOf(hubLink(world, other).element()));
 	}
 );

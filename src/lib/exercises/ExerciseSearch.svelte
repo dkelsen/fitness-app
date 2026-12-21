@@ -19,6 +19,7 @@
 	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
+	import { exerciseCount } from './browse.js';
 	import { searchInList } from './search.js';
 
 	let {
@@ -163,7 +164,7 @@
 		{#if q}
 			<div role="status">
 				{#if total}
-					<div class="label sec">{total} found</div>
+					<p class="lead">{exerciseCount(total)}</p>
 				{:else}
 					<div class="empty">
 						<p class="title-small">No Exercise matches “{q}”</p>

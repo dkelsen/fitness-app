@@ -30,7 +30,7 @@
 
 <ExerciseSearch exercises={$all} {onPage} title="Exercises" searchAppBar>
 	{#if $all}
-		<div class="label">{exerciseCount(shown.length)}</div>
+		<p class="lead">{exerciseCount(shown.length)}</p>
 		<div class="big">
 			{#each MUSCLE_GROUPS as group (group.name)}
 				<a
@@ -62,9 +62,6 @@
 </ExerciseSearch>
 
 <style>
-	.big {
-		margin-top: 8px;
-	}
 	.big a,
 	.small a {
 		display: flex;
@@ -97,7 +94,7 @@
 		font-size: 20px;
 		font-weight: 500;
 		padding-block: 6px;
-		color: var(--muted);
+		color: var(--ink);
 	}
 	.n {
 		font: 400 14px var(--font-num);

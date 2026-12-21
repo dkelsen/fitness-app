@@ -341,9 +341,9 @@ Then(
 
 Then('the search says how many it found', async (world: World) => {
 	await vi.waitFor(() =>
-		expect(searchView(world).getByRole('status').element().textContent?.trim()).toMatch(
-			/^\d+ found$/
-		)
+		expect(
+			(searchView(world).getByRole('status').element() as HTMLElement).innerText.trim()
+		).toMatch(/^\d+ Exercises?$/)
 	);
 });
 

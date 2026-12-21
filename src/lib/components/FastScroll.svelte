@@ -25,6 +25,9 @@
 		if (!root) return;
 		const scroller = root;
 		const measure = () => (long = scroller.scrollHeight > scroller.clientHeight * LONG_PAGES);
+		const resize = new ResizeObserver(measure);
+		resize.observe(scroller);
+		if (list) resize.observe(list);
 		const scroll = () => {
 			const range = scroller.scrollHeight - scroller.clientHeight;
 			progress = range > 0 ? scroller.scrollTop / range : 0;
@@ -40,6 +43,7 @@
 		scroller.addEventListener('scroll', scroll, { passive: true });
 		return () => {
 			scroller.removeEventListener('scroll', scroll);
+			resize.disconnect();
 			clearTimeout(hide);
 		};
 	});

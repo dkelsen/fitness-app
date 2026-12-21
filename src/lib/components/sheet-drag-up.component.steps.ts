@@ -44,6 +44,11 @@ When(
 	(_world: World, pixels: number, name: string) => swipeUp(muscle(name), pixels)
 );
 
+When(
+	'the Owner swipes down with a finger by {int} pixels on {string}',
+	(_world: World, pixels: number, name: string) => commands.swipe(muscle(name).selector, pixels)
+);
+
 Then('the {string} list is still at its top', (_world: World, name: string) => {
 	expect(listOf(name).scrollTop).toBe(0);
 });

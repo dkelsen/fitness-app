@@ -63,7 +63,7 @@
 
 	function down(event: PointerEvent) {
 		if (event.button !== 0 || closing) return;
-		const scroller = (event.target as Element).closest('.content');
+		const scroller = expanded && (event.target as Element).closest('.content');
 		if (scroller && scroller.scrollTop > 0) return;
 		press = { id: event.pointerId, y: event.clientY, time: event.timeStamp };
 		addEventListener('pointermove', move);

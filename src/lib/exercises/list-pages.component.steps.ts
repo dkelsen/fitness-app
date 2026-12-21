@@ -15,6 +15,8 @@ import AllPage from '../../routes/exercises/all/+page.svelte';
 import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
+import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
+import RoutedPages from '../testing/RoutedPages.svelte';
 
 interface World extends AliasWorld {
 	search: RenderResult<Component, typeof AppShell>;
@@ -102,6 +104,39 @@ Given(
 		await addToDevice(aliasOf(world, second), 'biceps');
 		await openPage(world, AddedPage);
 		await expect.element(rowLink(world, second)).toBeVisible();
+	}
+);
+
+async function openFromAdded(world: World, names: string[], opened: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.aliased = names;
+	const ids = new Map<string, string>();
+	for (const name of names) ids.set(name, await addToDevice(aliasOf(world, name), 'biceps'));
+	await resetRouter('/exercises/added');
+	world.startUrl = router.url.href;
+	router.params = { id: ids.get(opened)! };
+	const pages = { '/exercises/added': AddedPage, [`/exercises/${ids.get(opened)}`]: ExercisePage };
+	world.screen = await render(RoutedPages, { pages }, { wrapper: AppShell });
+	for (const name of names) await expect.element(rowLink(world, name)).toBeVisible();
+	await rowLink(world, opened).click();
+	await expect
+		.element(
+			world.screen.getByRole('heading', { level: 1, name: aliasOf(world, opened), exact: true })
+		)
+		.toBeVisible();
+}
+
+Given(
+	'the Owner added {string} and opened its page from the Added by you page',
+	async (world: World, name: string) => {
+		await openFromAdded(world, [name], name);
+	}
+);
+
+Given(
+	'the Owner added {string} and {string}, and opened {string} from the Added by you page',
+	async (world: World, first: string, second: string, opened: string) => {
+		await openFromAdded(world, [first, second], opened);
 	}
 );
 

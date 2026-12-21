@@ -36,29 +36,3 @@ test('a full swipe deletes the row at once; Undo brings it back', async ({ page 
 	await snackbar(page).getByRole('button', { name: 'Undo' }).click();
 	await expect(link(page, name)).toBeVisible();
 });
-
-test('Back from an Exercise page gives the focus back to its row', async ({ page }) => {
-	const name = unique('Focus Squat');
-	await addAndList(page, name);
-	await link(page, name).click();
-	await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
-
-	await page.goBack();
-
-	await expect(link(page, name)).toBeFocused();
-});
-
-test('Delete on an Exercise page goes back with the focus on the row that took its place', async ({
-	page
-}) => {
-	const name = unique('Gone Squat');
-	await addExercise(page, `${name} B`, 'Quads');
-	await addAndList(page, `${name} A`);
-	await expect(link(page, `${name} B`)).toBeVisible();
-	await link(page, `${name} A`).click();
-	await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click();
-
-	await expect(page).toHaveURL('/exercises/added');
-	await expect(snackbar(page)).toContainText(`${name} A deleted`);
-	await expect(link(page, `${name} B`)).toBeFocused();
-});

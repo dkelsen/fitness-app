@@ -118,3 +118,17 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And the Owner deleted "Gap Squat 1" with its ⋮ menu
     When the Owner taps Undo in the snackbar
     Then "Gap Squat 2" moves down over several frames
+
+  @nominal @component
+  Scenario: Back from an Exercise page gives the focus back to its row
+    Given the Owner added "Focus Squat" and opened its page from the Added by you page
+    When the Owner goes Back
+    Then "Focus Squat" in the list has the focus
+
+  @nominal @component
+  Scenario: Delete on an Exercise page goes back with the focus on the row that took its place
+    Given the Owner added "Gone Squat A" and "Gone Squat B", and opened "Gone Squat A" from the Added by you page
+    When the Owner taps Delete in the bar
+    Then the app went back to "/exercises/added"
+    And the snackbar says "Gone Squat A" deleted
+    And "Gone Squat B" in the list has the focus

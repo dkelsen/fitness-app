@@ -12,6 +12,8 @@ Give the fresh subagent only pointers:
 - the ticket issue;
 - this file, `.agents/skills/implement-spec/module-review.md`, as its brief.
 
+For a bug (the `diagnose` skill), the integration branch is `origin/main` and the ticket issue is the Bug issue.
+
 ## Checks
 
 First call the Skill tool with `codebase-design` and read its `DEEPENING.md`. Use their words (module, interface, depth, seam, adapter, leverage, locality) in every finding. Read `GLOSSARY.md` and the ADRs in the area the diff touches.

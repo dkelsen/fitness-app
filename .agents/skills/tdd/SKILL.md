@@ -7,7 +7,7 @@ description: Test-driven development. Use when the user wants to build features 
 
 TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
 
-For a bug, call the Skill tool with `diagnose` first, unless `diagnose` sent you here: it proves the bug with a failing test, then finds the cause.
+For a bug, call the Skill tool with `diagnose` first, unless `diagnose` sent you here: it proves the bug with a failing test, then finds the cause. As a subagent, report the bug to the main session instead.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 

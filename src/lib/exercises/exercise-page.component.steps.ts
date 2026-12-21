@@ -194,6 +194,19 @@ Then(
 	}
 );
 
+Then(
+	'{string} and {string} in the bar show filled icons',
+	async (world: World, ...labels: string[]) => {
+		for (const label of labels) {
+			const button = main(world).getByRole('button', { name: label, exact: true });
+			await expect.element(button).toBeVisible();
+			const icon = getComputedStyle(button.element().querySelector('svg') as SVGElement);
+			expect(icon.fill, label).not.toBe('none');
+			expect(icon.stroke, label).toBe('none');
+		}
+	}
+);
+
 Then('the bar has no {string} and no {string}', async (world: World, ...labels: string[]) => {
 	await expect
 		.element(main(world).getByRole('button', { name: 'Delete', exact: true }))

@@ -58,6 +58,11 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the bar shows Edit before Delete, both at least 48 px wide, above the title
     And the bar has no "More actions" and no "Archive"
 
+  @nominal @component
+  Scenario: The bar shows Edit and Delete as filled icons
+    Given the Owner is on the page of "Filled Squat", primary Muscle "quads"
+    Then "Edit" and "Delete" in the bar show filled icons
+
   @limit @motion @component
   Scenario: The Undo message stays until the Owner acts, above the Add Exercise button
     Given the Owner is on the All Exercises list page with "Sissy Squat"

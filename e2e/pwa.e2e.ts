@@ -21,6 +21,11 @@ test('FitAlly opens offline with its fonts after the first visit', async ({ page
 	await page.reload();
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+	await page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: /^Exercises/ })
+		.click();
+	await expect(page.getByRole('link', { name: /^Chest/ })).toBeVisible();
 	expect(await loadedFonts(page)).toEqual(
 		expect.arrayContaining(['Space Grotesk', 'JetBrains Mono'])
 	);

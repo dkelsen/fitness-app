@@ -72,4 +72,22 @@ describe('ci-mutation-report.ts', () => {
 		expect(result.annotations).toEqual([]);
 		expect(result.fail).toBe(false);
 	});
+
+	it('scores and lists only the mutated files when it gets their list', () => {
+		const json: MutationJson = {
+			files: {
+				...mutants(9, 1).files,
+				'src/lib/exercises/starters.ts': mutants(0, 20).files['src/lib/sync/merge.ts']
+			}
+		};
+
+		const result = report(json, 85, ['src/lib/sync/merge.ts']);
+
+		expect(result.summary).toContain('Score: 90.00% (10 mutants)');
+		expect(result.summary).not.toContain('starters.ts');
+		expect(result.annotations).toEqual([
+			'::warning file=src/lib/sync/merge.ts,line=10::ConditionalExpression survived'
+		]);
+		expect(result.fail).toBe(false);
+	});
 });

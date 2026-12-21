@@ -3,6 +3,7 @@
 Read `docs/software-factory.md`, "What stops a bad change", for the checks and what they cover.
 
 - `pnpm test:e2e` needs Docker running. It starts Postgres 18 in a container (`scripts/e2e-db.ts`) and stops it at the end.
+- Run end-to-end tests with `pnpm test:e2e`, not `playwright test`. The script gives the Postgres URL (`DATABASE_URL`) to Playwright, so the app server and the tests use the same database. Pass Playwright options after it, for example `pnpm test:e2e e2e/production-build.e2e.ts --project=firefox`.
 - Report evidence: the command you ran and its result, not only "tests pass".
 - A test that conflicts with the spec is a question for the human. Stop and report it, and keep the test as it is.
 - Add tests and assertions freely. When a change removes or skips tests, the `Tests kept` check fails, and only the human can allow it.

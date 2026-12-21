@@ -31,7 +31,7 @@ export default defineConfig({
 			reuseExistingServer: false
 		},
 		{
-			command: 'pnpm build && node scripts/e2e-db.ts node scripts/start.js',
+			command: 'pnpm build && node scripts/start.js',
 			port,
 			env: {
 				PORT: String(port),

@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { expect, test } from '@playwright/test';
-import { createMigratedDb } from '../src/lib/server/db/pglite.js';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import postgres from 'postgres';
+import { migrationsFolder } from '../src/lib/server/db/index.js';
 import { OWNER_EMAIL } from './fake-google/browser.js';
 import { signInOverHttp } from './fake-google/server.js';
 import { VERSION_BUILDS } from './global-setup.js';
@@ -15,6 +17,18 @@ function serverNodeHonoursEnvProxy() {
 	const version = execFileSync('node', ['-p', 'process.versions.node']).toString().trim();
 	const [major, minor] = version.split('.').map(Number);
 	return major > PROXY_SUPPORT[0] || (major === PROXY_SUPPORT[0] && minor >= PROXY_SUPPORT[1]);
+}
+
+async function migratedDatabase() {
+	const url = process.env.DATABASE_URL;
+	if (!url) throw new Error('DATABASE_URL is not set. Run the tests with pnpm test:e2e.');
+	const sql = postgres(url, { max: 1, onnotice: () => {} });
+	try {
+		await migrate(drizzle(sql), { migrationsFolder });
+	} finally {
+		await sql.end();
+	}
+	return url;
 }
 
 async function recorder() {
@@ -42,13 +56,11 @@ test('a production build sends the Google token request to Google, even with GOO
 	);
 	const fakeGoogle = await recorder();
 	const internet = await recorder();
-	const testDb = await createMigratedDb();
-	const pg = new PGLiteSocketServer({ db: testDb.client, port: 0 });
-	await pg.start();
+	const databaseUrl = await migratedDatabase();
 	const port = await freePort();
 	const origin = `http://localhost:${port}`;
 	const stop = await serve(VERSION_BUILDS.next, port, {
-		DATABASE_URL: `postgres://postgres@${pg.getServerConn()}/postgres`,
+		DATABASE_URL: databaseUrl,
 		ORIGIN: origin,
 		GOOGLE_FAKE_URL: fakeGoogle.url,
 		GOOGLE_CLIENT_ID: 'test-client-id',
@@ -81,9 +93,7 @@ test('a production build sends the Google token request to Google, even with GOO
 		expect(fakeGoogle.seen).toEqual([]);
 		expect(internet.seen).toContain('CONNECT oauth2.googleapis.com:443');
 	} finally {
-		await pg.stop();
 		await stop();
-		await testDb.close();
 		await fakeGoogle.close();
 		await internet.close();
 	}

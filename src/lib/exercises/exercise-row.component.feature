@@ -36,3 +36,8 @@ Feature: A row shows the Exercise's name and its primary Muscle, and not how it 
     When the Owner holds a press on the row
     Then the row shows a state layer of its text colour at 10% while it is pressed
     And the row shows no browser tap highlight or text selection
+
+  @nominal @component
+  Scenario: The swipe action uses the filled icon, as the item page does
+    Given a row for "Icon Curl", primary Muscle "biceps", logged as weight × reps
+    Then the row's swipe action icon is filled

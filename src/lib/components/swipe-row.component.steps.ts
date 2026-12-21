@@ -47,7 +47,7 @@ async function renderRow(world: World, name: string, action: string) {
 	world.row = await render(SwipeRow, {
 		label: action,
 		name,
-		icon: 'M4 7h16',
+		icon: { d: 'M4 7h16' },
 		danger: true,
 		run: world.run,
 		children: createRawSnippet(() => ({ render: () => `<a href="#row-opened">${name}</a>` }))
@@ -241,7 +241,7 @@ Given('a second row {string}', async (world: World, name: string) => {
 	world.second = await render(SwipeRow, {
 		label: 'Delete',
 		name,
-		icon: 'M4 7h16',
+		icon: { d: 'M4 7h16' },
 		danger: true,
 		run: (world.secondRun = vi.fn(() => Promise.resolve(true))),
 		children: createRawSnippet(() => ({ render: () => `<a href="#second-opened">${name}</a>` }))

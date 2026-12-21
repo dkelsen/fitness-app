@@ -5,6 +5,8 @@
 <script lang="ts">
 	import { onDestroy, tick, type Snippet } from 'svelte';
 	import { DECIDE_AFTER, direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
+	import type { Icon as IconPath } from '#lib/navigation/destinations.js';
+	import Icon from './Icon.svelte';
 	import { motionMs } from './motion.js';
 
 	let {
@@ -18,7 +20,7 @@
 	}: {
 		label: string;
 		name: string;
-		icon: string;
+		icon: IconPath;
 		danger?: boolean;
 		run: () => Promise<boolean>;
 		class?: string;
@@ -200,7 +202,7 @@
 			onclick={() => void act()}
 			style:width="{OPEN}px"
 		>
-			<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={icon} /></svg>
+			<Icon {icon} />
 			<span>{label}</span>
 		</button>
 	</div>
@@ -275,15 +277,10 @@
 		font-size: 12px;
 		font-weight: 500;
 	}
-	.behind svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.behind :global(svg) {
 		transition: transform var(--motion-spatial-fast) var(--motion-spatial);
 	}
-	.armed svg {
+	.armed :global(svg) {
 		transform: scale(1.25);
 	}
 	.front {
@@ -300,7 +297,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.front,
-		.behind svg {
+		.behind :global(svg) {
 			transition: none;
 		}
 		.behind {

@@ -10,7 +10,7 @@
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { back } from '#lib/navigation/browser-history.js';
-	import { FILLED_ACTION_ICONS, itemAction } from '#lib/exercises/item-action.js';
+	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -76,13 +76,13 @@
 		{#if action.kind !== 'restore'}
 			<IconButton
 				label="Edit"
-				icon={{ d: FILLED_ACTION_ICONS.edit, filled: true }}
+				icon={EDIT_ICON}
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
 		<IconButton
 			label={action.label}
-			icon={{ d: FILLED_ACTION_ICONS[action.kind], filled: true }}
+			icon={ACTION_ICONS[action.kind]}
 			danger={action.danger}
 			onclick={act}
 		/>

@@ -35,6 +35,8 @@
 	let open = $state(false);
 	let start: { x: number; y: number; from: number; pointer: number; at: number } | undefined;
 	let way: 'sideways' | 'scroll' | undefined;
+	let trail: { offset: number; at: number }[] = [];
+	const FLING_WINDOW_MS = 100;
 	let swallowClick = false;
 
 	const width = () => row?.clientWidth ?? 0;
@@ -128,6 +130,7 @@
 			at: event.timeStamp
 		};
 		way = undefined;
+		trail = [];
 	}
 
 	function move(event: PointerEvent) {
@@ -140,6 +143,17 @@
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		}
 		offset = Math.min(width(), Math.max(0, start.from - dx));
+		trail = [
+			...trail.filter((point) => event.timeStamp - point.at <= FLING_WINDOW_MS),
+			{ offset, at: event.timeStamp }
+		];
+	}
+
+	function velocity(now: number) {
+		const first = trail.find((point) => now - point.at <= FLING_WINDOW_MS);
+		trail = [];
+		if (!first || now <= first.at) return 0;
+		return (offset - first.offset) / (now - first.at);
 	}
 
 	function up(event: PointerEvent) {
@@ -157,7 +171,7 @@
 		}
 		dragging = false;
 		swallowClick = true;
-		const end = settle(offset, width(), OPEN);
+		const end = settle(offset, width(), OPEN, velocity(event.timeStamp));
 		if (end === 'full') void act();
 		else if (end === 'open') opened();
 		else close();

@@ -77,3 +77,9 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner swipes the second row 70 px to the left by touch
     And the Owner taps the second row's action
     Then the second row's action ran once
+
+  @nominal @component
+  Scenario: A fast fling past the open action runs it
+    Given a row "Fling Squat" with the dangerous action "Delete"
+    When the Owner flings the row 120 px to the left
+    Then the action ran once

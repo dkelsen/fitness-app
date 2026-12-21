@@ -28,6 +28,24 @@ describe('settle', () => {
 	});
 });
 
+describe('settle with a fling', () => {
+	it('does the action on a fast fling past the open width', () => {
+		expect(settle(100, 350, 88, 1.2)).toBe('full');
+	});
+
+	it('stays open on a slow move past the open width', () => {
+		expect(settle(100, 350, 88, 0.3)).toBe('open');
+	});
+
+	it('stays open on a fast fling short of the open width', () => {
+		expect(settle(80, 350, 88, 1.2)).toBe('open');
+	});
+
+	it('closes on a fast fling back', () => {
+		expect(settle(100, 350, 88, -1.2)).toBe('closed');
+	});
+});
+
 describe('direction', () => {
 	it('waits until the finger moves 10px', () => {
 		expect(direction(-9, 0)).toBeUndefined();

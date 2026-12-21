@@ -310,3 +310,7 @@ When("the Owner taps the second row's action", async (world: World) => {
 Then("the second row's action ran once", async (world: World) => {
 	await vi.waitFor(() => expect(world.secondRun).toHaveBeenCalledOnce());
 });
+
+When('the Owner flings the row {int} px to the left', async (world: World, px: number) => {
+	await drag(world, [[-px, 0]]);
+});

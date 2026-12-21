@@ -261,3 +261,28 @@ Then(
 		await expect.element(picker.getByText(value, { exact: true })).toBeVisible();
 	}
 );
+
+const token = (name: string) =>
+	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const motionOf = (element: Element) => {
+	const style = getComputedStyle(element);
+	return { duration: style.animationDuration, curve: style.animationTimingFunction };
+};
+
+Then(
+	'the {string} dialog grows open in {int}ms on the spatial curve',
+	async (world: World, name: string, ms: number) => {
+		const dialog = world.screen.getByRole('alertdialog', { name });
+		await expect.element(dialog).toBeVisible();
+		expect(motionOf(dialog.element())).toEqual({
+			duration: `${ms / 1000}s`,
+			curve: token('--motion-spatial')
+		});
+	}
+);
+
+Then('its scrim fades in {int}ms on the effects curve', (world: World, ms: number) => {
+	const scrim = discard(world).element().previousElementSibling!;
+	expect(motionOf(scrim)).toEqual({ duration: `${ms / 1000}s`, curve: token('--motion-effects') });
+});

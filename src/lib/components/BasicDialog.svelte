@@ -50,7 +50,7 @@
 		position: fixed;
 		inset: 0;
 		background: var(--scrim);
-		animation: fade var(--motion-reduced-duration) linear;
+		animation: fade var(--motion-effects-duration) var(--motion-effects);
 		z-index: 12;
 	}
 	.dialog {
@@ -68,7 +68,7 @@
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		padding: 24px 24px 16px;
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-default) var(--motion-spatial);
 	}
 	.dialog:focus {
 		outline: none;
@@ -114,6 +114,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.scrim,
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}

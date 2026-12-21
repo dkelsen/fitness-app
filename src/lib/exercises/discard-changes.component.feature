@@ -30,3 +30,10 @@ Feature: Closing a changed sheet asks "Discard changes?" first
     When the Owner taps "Discard" in the "Discard changes?" dialog
     Then the "Edit Exercise" sheet is closed
     And the Exercise page is titled "Leg Press"
+
+  @nominal @motion @component
+  Scenario: "Discard changes?" grows open on the spatial curve, over a scrim that fades on the effects curve
+    Given the Owner is on the page of "Leg Raise", primary Muscle "abs", with the edit sheet open
+    And the Owner changed the name to "Leg Raise Hanging" and tapped ✕
+    Then the "Discard changes?" dialog grows open in 500ms on the spatial curve
+    And its scrim fades in 200ms on the effects curve

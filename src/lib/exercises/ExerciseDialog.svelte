@@ -271,7 +271,7 @@
 		<div
 			class="list"
 			role={picking === 'primary' ? 'radiogroup' : 'group'}
-			{@attach picking === 'primary' ? centrePickedUntilTouched : undefined}
+			{@attach centrePickedUntilTouched}
 			aria-label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		>
 			{#each MUSCLE_GROUPS as group (group.name)}

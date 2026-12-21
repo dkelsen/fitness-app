@@ -73,6 +73,17 @@ Given(
 		edit(world, name, muscle.toLowerCase() as MuscleKey)
 );
 
+Given(
+	'the Owner edits {string}, whose primary Muscle is {string} and secondary Muscles are {string} and {string}',
+	(world: World, name: string, primary: string, ...secondary: string[]) =>
+		edit(
+			world,
+			name,
+			primary.toLowerCase() as MuscleKey,
+			secondary.map((muscle) => muscle.toLowerCase() as MuscleKey)
+		)
+);
+
 Given('the Owner edits {string}, which has no primary Muscle yet', (world: World, name: string) =>
 	edit(world, name)
 );

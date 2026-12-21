@@ -55,7 +55,7 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
   Scenario: All Exercises adds a new Exercise from its search and opens its page
     Given the Owner is on the All Exercises list page
     When the Owner adds "Landmine Curl" from search with primary Muscle "Biceps"
-    Then the "New Exercise" sheet is closed
+    Then the "Add Exercise" sheet is closed
     And the app went to the page of "Landmine Curl"
 
   @nominal @component

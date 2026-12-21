@@ -50,7 +50,7 @@
 {#if dialog}
 	<FullScreenDialog
 		name="exercise-add"
-		title="New Exercise"
+		title="Add Exercise"
 		dirty={() => false}
 		keep={() => {}}
 		onsave={() => {}}

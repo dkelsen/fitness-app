@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Add Exercise' });
 const muscles = (page: Page) => page.getByRole('dialog', { name: /Muscles?$/ });
 
 async function openExercises(page: Page) {

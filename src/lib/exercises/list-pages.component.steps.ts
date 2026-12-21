@@ -251,7 +251,7 @@ Then('the search opens again with an empty field', async (world: World) => {
 const main = (world: World) => world.screen.getByRole('main');
 const groupLink = (world: World, group: string) =>
 	world.screen.getByRole('link', { name: new RegExp(`^${group} \\d+$`) });
-const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'New Exercise' });
+const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Add Exercise' });
 const alreadyHave = (world: World) =>
 	addSheet(world).getByRole('region', { name: 'Already have it?' });
 const matchButton = (world: World, name: string) =>

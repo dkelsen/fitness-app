@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
 export async function addExercise(page: Page, name: string, primary = 'Side delts') {
-	const sheet = page.getByRole('dialog', { name: 'New Exercise' });
+	const sheet = page.getByRole('dialog', { name: 'Add Exercise' });
 	await page.goto('/exercises');
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();

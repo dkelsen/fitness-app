@@ -18,7 +18,7 @@ Given('a page with a FAB, with a full-screen dialog open', async (world: World) 
 	const { default: ShellStage } = await import('#lib/testing/ShellStage.svelte');
 	const { render } = await import('vitest-browser-svelte');
 	world.stage = await render(ShellStage, { dialog: true });
-	await expect.element(page.getByRole('dialog', { name: 'New Exercise' })).toBeVisible();
+	await expect.element(page.getByRole('dialog', { name: 'Add Exercise' })).toBeVisible();
 });
 
 Then('search still says {string}', async (_world: World, text: string) => {
@@ -26,7 +26,7 @@ Then('search still says {string}', async (_world: World, text: string) => {
 });
 
 Then('the full-screen dialog is still open', async () => {
-	await expect.element(page.getByRole('dialog', { name: 'New Exercise' })).toBeVisible();
+	await expect.element(page.getByRole('dialog', { name: 'Add Exercise' })).toBeVisible();
 });
 
 Then('the snackbar still says {string}', async (_world: World, text: string) => {

@@ -55,7 +55,7 @@
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
-	const title = editing ? 'Edit Exercise' : 'New Exercise';
+	const title = editing ? 'Edit Exercise' : 'Add Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;

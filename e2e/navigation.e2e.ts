@@ -55,7 +55,7 @@ test('opened at a sub-page, the page shows with no motion; History, then Back la
 });
 
 test('back with a dialog open closes it and the page stays', async ({ page }) => {
-	const dialog = page.getByRole('dialog', { name: 'New Exercise' });
+	const dialog = page.getByRole('dialog', { name: 'Add Exercise' });
 	await page.goto('/');
 	await pick(page, 'Exercises');
 	await addFab(page).click();

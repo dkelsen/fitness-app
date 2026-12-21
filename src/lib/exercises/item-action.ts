@@ -38,7 +38,7 @@ const LABEL: Record<ExerciseAction, string> = {
 };
 const DONE: Record<ExerciseAction, string> = {
 	delete: 'deleted',
-	archive: 'archived',
+	archive: 'Archived',
 	restore: 'restored'
 };
 

@@ -99,3 +99,34 @@ export function takeFocus(
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
 	};
 }
+
+const WAIT_FOR_LIST_MS = 1000;
+
+export function focusAfterBack(left: string): void {
+	const main = document.querySelector<HTMLElement>('main');
+	if (!main) return;
+	let given: HTMLElement | undefined;
+	const focus = () => {
+		const now = document.activeElement;
+		if (now && now !== main && now !== document.body && now.isConnected) return;
+		given = main.querySelector<HTMLElement>(`a[href="${CSS.escape(left)}"]`) ?? main;
+		if (given !== now) giveFocus(given);
+	};
+	const observer = new MutationObserver(focus);
+	const elsewhere = (event: FocusEvent) => {
+		if (event.target !== given) stop();
+	};
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+		removeEventListener('focusin', elsewhere, true);
+	};
+	focus();
+	observer.observe(main, { childList: true, subtree: true });
+	const timer = setTimeout(stop, WAIT_FOR_LIST_MS);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	addEventListener('focusin', elsewhere, true);
+}

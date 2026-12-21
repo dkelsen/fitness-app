@@ -34,7 +34,10 @@
 		return () => {
 			void tick().then(() => {
 				const back =
-					opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+					opener instanceof HTMLElement &&
+					opener !== document.body &&
+					opener.tagName !== 'MAIN' &&
+					opener.isConnected
 						? opener
 						: returnTo?.();
 				if (back) giveFocus(back);

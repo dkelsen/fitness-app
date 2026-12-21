@@ -8,12 +8,15 @@ let closeShown: (() => void) | undefined;
 export class TooltipState {
 	open = $state(false);
 	#hide: ReturnType<typeof setTimeout> | undefined;
+	#scroller: HTMLElement | null = null;
 
 	show = () => {
 		clearTimeout(this.#hide);
 		if (closeShown !== this.close) closeShown?.();
 		closeShown = this.close;
 		this.open = true;
+		this.#scroller = document.getElementById('page-scroll');
+		this.#scroller?.addEventListener('scroll', this.close, { passive: true });
 	};
 
 	later = () => {
@@ -23,6 +26,8 @@ export class TooltipState {
 
 	close = () => {
 		clearTimeout(this.#hide);
+		this.#scroller?.removeEventListener('scroll', this.close);
+		this.#scroller = null;
 		this.open = false;
 		if (closeShown === this.close) closeShown = undefined;
 	};

@@ -80,3 +80,20 @@ When('the Owner clicks {string} with a mouse', async (_world: World, label: stri
 Then('the {string} dialog shows', async (_world: World, name: string) => {
 	await expect.element(page.getByRole('dialog', { name, exact: true })).toBeVisible();
 });
+
+Given('a long page with a FAB', async (world: World) => {
+	await page.viewport(412, 915);
+	const { default: ShellStage } = await import('#lib/testing/ShellStage.svelte');
+	const { default: AppShell } = await import('./AppShell.svelte');
+	const { render } = await import('vitest-browser-svelte');
+	world.stage = await render(ShellStage, {}, { wrapper: AppShell });
+	const filler = document.createElement('div');
+	filler.style.height = '3000px';
+	document.querySelector('#page-scroll main')!.append(filler);
+});
+
+When('the Owner tabs to {string}', async (_world: World, label: string) => {
+	const button = page.getByRole('button', { name: label, exact: true }).element();
+	for (let step = 0; step < 20 && document.activeElement !== button; step++) await userEvent.tab();
+	expect(document.activeElement).toBe(button);
+});

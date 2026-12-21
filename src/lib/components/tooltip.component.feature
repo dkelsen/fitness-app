@@ -58,3 +58,11 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     When the Owner clicks "Edit" with a mouse
     Then the "Edit Exercise" dialog shows
     And no tooltip says "Edit"
+
+  @violation @component
+  Scenario: Scrolling the page hides the tooltip of a focused ⋮
+    Given a long page with a FAB
+    When the Owner tabs to "More actions for Row One"
+    Then the tooltip "More actions" shows
+    When the Owner scrolls the page down by 400 pixels
+    Then no tooltip says "More actions"

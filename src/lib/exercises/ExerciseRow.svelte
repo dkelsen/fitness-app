@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { keepFocusNear } from '#lib/components/focus.js';
+	import { listKeys } from '#lib/components/list-keys.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
@@ -74,7 +75,7 @@
 		danger={action.danger}
 		run={keepFocus(action.run)}
 	>
-		<div class="with-menu" class:tall bind:this={box}>
+		<div class="with-menu" class:tall bind:this={box} {@attach listKeys('.exrow')}>
 			{@render line()}
 			<OverflowMenu
 				name={`row-menu:${exercise.id}`}
@@ -84,7 +85,7 @@
 		</div>
 	</SwipeRow>
 {:else}
-	<div class="exrow plain">{@render line()}</div>
+	<div class="exrow plain" {@attach listKeys('.exrow')}>{@render line()}</div>
 {/if}
 
 <style>

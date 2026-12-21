@@ -163,3 +163,29 @@ Then('the row is filled with surface', () => {
 Then('the row is {int} px tall', async (_world: World, height: number) => {
 	await expect.poll(() => boxOf(link().element().closest('.exrow')!).height).toBe(height);
 });
+
+const rowLink = (name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
+
+Given('the Owner focused the row {string}', async (_world: World, name: string) => {
+	await expect
+		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
+		.toBeVisible();
+	rowLink(name).element().focus();
+	await expect.element(rowLink(name)).toHaveFocus();
+});
+
+When('the Owner presses ArrowDown twice', () => userEvent.keyboard('{ArrowDown}{ArrowDown}'));
+
+When(/^the Owner presses (ArrowUp|ArrowRight|ArrowLeft)$/, (_world: World, key: string) =>
+	userEvent.keyboard(`{${key}}`)
+);
+
+Then('the focus is on the row {string}', async (_world: World, name: string) => {
+	await expect.element(rowLink(name)).toHaveFocus();
+});
+
+Then('the focus is on ⋮ of {string}', async (_world: World, name: string) => {
+	await expect
+		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
+		.toHaveFocus();
+});

@@ -46,3 +46,16 @@ Feature: An Exercise row is a Material 3 list item, with dividers between rows a
     Then the row is 72 px tall
     Given an Exercise row for "Short Press" with no Muscle line, with the page margins
     Then the row is 56 px tall
+
+  @nominal @component
+  Scenario: Arrow keys move between rows, and between a row and its ⋮
+    Given a lettered list of "Barbell Curl", "Barbell Row" and "Bench Dip", with the page margins
+    And the Owner focused the row "Barbell Curl"
+    When the Owner presses ArrowDown twice
+    Then the focus is on the row "Bench Dip"
+    When the Owner presses ArrowUp
+    Then the focus is on the row "Barbell Row"
+    When the Owner presses ArrowRight
+    Then the focus is on ⋮ of "Barbell Row"
+    When the Owner presses ArrowLeft
+    Then the focus is on the row "Barbell Row"

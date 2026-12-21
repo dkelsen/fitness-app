@@ -2,13 +2,12 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { heightOf } from '#lib/testing/measure.js';
+import { handle, sheet } from '#lib/testing/sheet-locators.js';
 
 interface World {
 	halfHeight: number;
 }
 
-const sheet = (name: string) => page.getByRole('dialog', { name, exact: true });
-const handle = (name: string) => sheet(name).getByRole('button', { name: /sheet$/ });
 const sheetHeight = (name: string) => heightOf(sheet(name).element());
 
 async function settled(name: string) {

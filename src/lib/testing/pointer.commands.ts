@@ -1,4 +1,13 @@
-import type { BrowserCommand } from 'vitest/node';
+import type { BrowserCommand, BrowserCommandContext } from 'vitest/node';
+
+async function centreOf(context: BrowserCommandContext, selector: string, action: string) {
+	const target = context.iframe.locator(selector);
+	const box = await target.boundingBox();
+	if (!box) throw new Error(`Nothing to ${action} at ${selector}`);
+	const frameHeight = await target.evaluate((element) => element.getBoundingClientRect().height);
+	const scale = frameHeight > 0 ? box.height / frameHeight : 1;
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2, scale };
+}
 
 export const dragDown: BrowserCommand<[selector: string, pixels: number, holdMs?: number]> = async (
 	context,
@@ -6,13 +15,7 @@ export const dragDown: BrowserCommand<[selector: string, pixels: number, holdMs?
 	pixels,
 	holdMs = 0
 ) => {
-	const target = context.iframe.locator(selector);
-	const box = await target.boundingBox();
-	if (!box) throw new Error(`Nothing to drag at ${selector}`);
-	const frameHeight = await target.evaluate((element) => element.getBoundingClientRect().height);
-	const scale = frameHeight > 0 ? box.height / frameHeight : 1;
-	const x = box.x + box.width / 2;
-	const y = box.y + box.height / 2;
+	const { x, y, scale } = await centreOf(context, selector, 'drag');
 	await context.page.mouse.move(x, y);
 	await context.page.mouse.down();
 	await context.page.mouse.move(x, y + pixels * scale, { steps: 12 });
@@ -25,13 +28,10 @@ export const swipe: BrowserCommand<[selector: string, pixels: number]> = async (
 	selector,
 	pixels
 ) => {
-	const target = context.iframe.locator(selector);
-	const box = await target.boundingBox();
-	if (!box) throw new Error(`Nothing to swipe at ${selector}`);
-	const frameHeight = await target.evaluate((element) => element.getBoundingClientRect().height);
-	const scale = frameHeight > 0 ? box.height / frameHeight : 1;
-	const x = box.x + box.width / 2;
-	const y = box.y + box.height / 2;
+	const browser = context.page.context().browser()?.browserType().name();
+	if (browser !== 'chromium')
+		throw new Error(`swipe needs Chromium for CDP touch events, not ${browser}`);
+	const { x, y, scale } = await centreOf(context, selector, 'swipe');
 	const cdp = await context.page.context().newCDPSession(context.page);
 	const at = (dy: number) => [{ x, y: y + dy * scale, id: 1 }];
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });

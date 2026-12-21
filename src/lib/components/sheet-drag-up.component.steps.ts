@@ -1,18 +1,14 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { commands, page, type Locator } from 'vitest/browser';
+import { commands, type Locator } from 'vitest/browser';
 import { heightOf } from '#lib/testing/measure.js';
+import { handle, sheet } from '#lib/testing/sheet-locators.js';
 
 interface World {
 	fullHeight: number;
 }
 
-const sheet = (name: string) => page.getByRole('dialog', { name, exact: true });
 const muscle = (name: string) => sheet('Primary muscle').getByRole('radio', { name, exact: true });
-const PARTS: Record<string, () => Locator> = {
-	'Muscle list': () => muscle('Lats'),
-	'drag handle': () => sheet('Primary muscle').getByRole('button', { name: /sheet$/ })
-};
 
 function listOf(name: string): Element {
 	let element: Element | null = sheet(name).getByRole('radiogroup').element();
@@ -35,12 +31,12 @@ Given(
 
 When(
 	'the Owner swipes up with a finger by {int} pixels on the Muscle list',
-	(_world: World, pixels: number) => swipeUp(PARTS['Muscle list'](), pixels)
+	(_world: World, pixels: number) => swipeUp(muscle('Lats'), pixels)
 );
 
 When(
 	'the Owner swipes up with a finger by {int} pixels on the drag handle',
-	(_world: World, pixels: number) => swipeUp(PARTS['drag handle'](), pixels)
+	(_world: World, pixels: number) => swipeUp(handle('Primary muscle'), pixels)
 );
 
 When(

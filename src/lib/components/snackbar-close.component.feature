@@ -14,3 +14,10 @@ Feature: Esc or a sideways swipe closes a snackbar
     And a snackbar says "Row One deleted" with Undo
     When the Owner swipes the snackbar 300 px sideways
     Then no snackbar shows
+
+  @nominal @motion @component
+  Scenario: ✕ closes the snackbar with a 200 ms exit
+    Given a page with a FAB
+    And a snackbar says "Row One deleted" with Undo
+    When the Owner taps "Close message"
+    Then the snackbar leaves with a 200 ms exit

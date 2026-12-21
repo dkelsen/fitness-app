@@ -24,7 +24,7 @@
 <Row label={syncedLine($syncStatus, now)} note={syncedNote($syncStatus)} />
 <Row label={waitingLine($syncStatus.waiting)} />
 {#if alert}
-	<Row label={alert} note="Your changes wait on this device" dot={showsDot($syncStatus, true)} />
+	<Row label={alert} note="Your changes wait on this Device" dot={showsDot($syncStatus, true)} />
 {/if}
 {@render children?.()}
 <WideButton variant="outlined" onclick={onsignout}>Sign out</WideButton>

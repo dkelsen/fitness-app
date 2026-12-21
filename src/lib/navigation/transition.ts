@@ -1,6 +1,6 @@
 import type { onNavigate } from '$app/navigation';
 import { muscleGroupOfSlug } from '#lib/exercises/muscles.js';
-import { destinationOf } from './destinations.js';
+import { destinationOf, segmentsOf } from './destinations.js';
 
 type OnNavigate = Parameters<Parameters<typeof onNavigate>[0]>[0];
 
@@ -21,7 +21,7 @@ function isExercisePage(segments: string[]): boolean {
 }
 
 function levelOf(pathname: string): number {
-	const segments = pathname.split('/').filter(Boolean);
+	const segments = segmentsOf(pathname);
 	const belowItsList = isExercisePage(segments) ? 1 : 0;
 	return segments.length + belowItsList;
 }

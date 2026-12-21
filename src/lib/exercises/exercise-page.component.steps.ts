@@ -2,6 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
@@ -10,6 +11,7 @@ import type { MuscleKey } from './muscles.js';
 
 interface World extends AliasWorld {
 	screen: RenderResult<Component, typeof AppShell>;
+	titles?: Promise<string[]>;
 }
 
 const main = (world: World) => world.screen.getByRole('main');
@@ -17,7 +19,7 @@ const title = (world: World, name: string) =>
 	main(world).getByRole('heading', { level: 1, name: aliasOf(world, name), exact: true });
 const editSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Edit Exercise' });
 const nameField = (world: World) => editSheet(world).getByRole('textbox', { name: 'Name' });
-const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /muscles?$/ });
+const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /Muscles?$/ });
 const discard = (world: World) =>
 	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
 
@@ -75,6 +77,16 @@ Given('the Owner changed the name to {string} and tapped ✕', async (world: Wor
 	await expect.element(discard(world)).toBeVisible();
 });
 
+Given(
+	'the Owner is on the page of {string}, primary Muscle {string}, with the edit sheet open and settled',
+	async (world: World, name: string, primaryMuscle: string) => {
+		await openExercisePage(world, name, primaryMuscle);
+		await openEdit(world);
+		const sheet = editSheet(world).element();
+		await Promise.all(sheet.getAnimations().map((motion) => motion.finished));
+	}
+);
+
 When('the Owner opens the edit sheet', async (world: World) => {
 	await openEdit(world);
 });
@@ -93,7 +105,7 @@ When(
 
 When('the Owner sets the primary Muscle to {string}', async (world: World, primary: string) => {
 	await editSheet(world)
-		.getByRole('button', { name: /^Primary muscle/ })
+		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
@@ -103,7 +115,7 @@ When(
 	'the Owner picks the secondary Muscles {string} and {string}, then goes Back',
 	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
-			.getByRole('button', { name: /^Secondary muscle/ })
+			.getByRole('button', { name: /^Secondary Muscle/ })
 			.click();
 		for (const muscle of secondary) {
 			await muscleList(world).getByRole('checkbox', { name: muscle, exact: true }).click();
@@ -171,6 +183,17 @@ Given(
 );
 
 When('the Owner taps Delete in the bar', async (world: World) => {
+	world.titles = new Promise((resolve) => {
+		const seen: string[] = [];
+		const end = performance.now() + 400;
+		const sample = () => {
+			const heading = document.querySelector('main h1');
+			seen.push(heading?.textContent?.trim() ?? '');
+			if (performance.now() < end) requestAnimationFrame(sample);
+			else resolve(seen);
+		};
+		requestAnimationFrame(sample);
+	});
 	await main(world).getByRole('button', { name: 'Delete', exact: true }).click();
 });
 
@@ -191,6 +214,19 @@ Then(
 			.element()
 			.getBoundingClientRect();
 		expect(editBox.y).toBeLessThan(heading.y);
+	}
+);
+
+Then(
+	'{string} and {string} in the bar show filled icons',
+	async (world: World, ...labels: string[]) => {
+		for (const label of labels) {
+			const button = main(world).getByRole('button', { name: label, exact: true });
+			await expect.element(button).toBeVisible();
+			const icon = getComputedStyle(button.element().querySelector('svg') as SVGElement);
+			expect(icon.fill, label).not.toBe('none');
+			expect(icon.stroke, label).toBe('none');
+		}
 	}
 );
 
@@ -230,4 +266,87 @@ Then('each field on the Exercise page is 12 px below the one above', (world: Wor
 		const gap = term.getBoundingClientRect().top - values[at].getBoundingClientRect().bottom;
 		expect(gap, term.textContent ?? '').toBe(12);
 	});
+});
+
+Then(
+	'the Exercise page shows {string} as {string}',
+	async (world: World, label: string, value: string) => {
+		const term = main(world).getByText(label, { exact: true });
+		await expect.element(term).toBeVisible();
+		expect(term.element().nextElementSibling?.textContent?.trim()).toBe(value);
+	}
+);
+
+Then(
+	'the edit sheet shows the secondary Muscles as {string}',
+	async (world: World, value: string) => {
+		const picker = editSheet(world).getByRole('button', { name: /^Secondary Muscle/i });
+		await expect.element(picker.getByText(value, { exact: true })).toBeVisible();
+	}
+);
+
+const token = (name: string) =>
+	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const motionOf = (element: Element) => {
+	const style = getComputedStyle(element);
+	return { duration: style.animationDuration, curve: style.animationTimingFunction };
+};
+
+Then(
+	'the {string} dialog grows open in {int}ms on the spatial curve',
+	async (world: World, name: string, ms: number) => {
+		const dialog = world.screen.getByRole('alertdialog', { name });
+		await expect.element(dialog).toBeVisible();
+		expect(motionOf(dialog.element())).toEqual({
+			duration: `${ms / 1000}s`,
+			curve: token('--motion-spatial')
+		});
+	}
+);
+
+Then('its scrim fades in {int}ms on the effects curve', (world: World, ms: number) => {
+	const scrim = discard(world).element().previousElementSibling!;
+	expect(motionOf(scrim)).toEqual({ duration: `${ms / 1000}s`, curve: token('--motion-effects') });
+});
+
+Then(
+	'the {string} sheet is open and did not slide in again',
+	async (world: World, sheet: string) => {
+		const dialog = world.screen.getByRole('dialog', { name: sheet });
+		await expect.element(dialog).toBeVisible();
+		expect(
+			dialog
+				.element()
+				.getAnimations()
+				.map((motion) => motion.playState)
+		).toEqual([]);
+	}
+);
+
+Then('the page of {string} is still open', async (world: World, name: string) => {
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	await expect.element(title(world, name)).toBeVisible();
+	expect(currentSnackbar()?.text ?? '').not.toContain(aliasOf(world, name));
+});
+
+Then(
+	'the page showed {string} all along, and never {string}',
+	async (world: World, name: string, never: string) => {
+		const seen = await world.titles!;
+		expect(seen).not.toContain(never);
+		expect(new Set(seen)).toEqual(new Set([aliasOf(world, name)]));
+	}
+);
+
+When('{string} is deleted on another Device', async (world: World, name: string) => {
+	const { deviceExercises } = await import('#lib/device-store.js');
+	const library = await deviceExercises();
+	const id = router.params.id;
+	expect((await library.remove(id)).ok).toBe(true);
+	await expect.element(title(world, name)).not.toBeInTheDocument();
+});
+
+When('the Owner taps Save on the edit sheet', async (world: World) => {
+	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });

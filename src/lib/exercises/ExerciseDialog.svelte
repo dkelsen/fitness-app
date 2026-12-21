@@ -55,7 +55,7 @@
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
-	const title = editing ? 'Edit Exercise' : 'New Exercise';
+	const title = editing ? 'Edit Exercise' : 'Add Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
@@ -205,7 +205,7 @@
 				aria-describedby={muscleError ? 'exercise-muscle-error' : undefined}
 				onclick={() => pick('primary')}
 			>
-				<span class="label">Primary muscle <span aria-hidden="true">*</span></span>
+				<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
 				<span class="value" class:need={!primaryMuscle}>
 					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
 					<span>›</span>
@@ -215,7 +215,7 @@
 				<p class="warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
 			{/if}
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
-				<span class="label">Secondary muscle(s)</span>
+				<span class="label">Secondary Muscles</span>
 				<span class="value" class:none={!secondaryMuscles.length}>
 					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
 					<span>›</span>
@@ -236,14 +236,14 @@
 {/if}
 
 {#if openSheetName() === 'exercise-muscles' && picking}
-	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
+	<Sheet label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}>
 		<div class="label">
-			{picking === 'primary' ? 'Primary muscle' : 'Secondary muscle(s)'}
+			{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		</div>
 		<div
 			class="list"
 			role={picking === 'primary' ? 'radiogroup' : 'group'}
-			aria-label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}
+			aria-label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		>
 			{#each MUSCLE_GROUPS as group (group.name)}
 				<div class="label grp" aria-hidden="true">{group.name}</div>
@@ -293,13 +293,17 @@
 		font: 500 22px var(--font-ui);
 		color: var(--ink);
 		background: var(--surface);
-		border: 1px solid var(--line);
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		padding: 12px;
 	}
+	input.name::placeholder {
+		color: var(--muted);
+	}
 	input.name:focus {
 		outline: none;
-		border-color: var(--accent);
+		border: 2px solid var(--accent);
+		padding: 11px;
 	}
 	.warn {
 		margin: 0;
@@ -431,6 +435,9 @@
 	}
 	input.name[aria-invalid='true'] {
 		border-color: var(--danger);
+	}
+	input.name[aria-invalid='true']:focus {
+		border-width: 2px;
 	}
 	.hint {
 		margin: 0;

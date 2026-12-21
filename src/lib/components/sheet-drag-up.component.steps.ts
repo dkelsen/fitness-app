@@ -8,7 +8,7 @@ interface World {
 	fullHeight: number;
 }
 
-const muscle = (name: string) => sheet('Primary muscle').getByRole('radio', { name, exact: true });
+const muscle = (name: string) => sheet('Primary Muscle').getByRole('radio', { name, exact: true });
 
 function listOf(name: string): Element {
 	let element: Element | null = sheet(name).getByRole('radiogroup').element();
@@ -36,7 +36,7 @@ When(
 
 When(
 	'the Owner swipes up with a finger by {int} pixels on the drag handle',
-	(_world: World, pixels: number) => swipeUp(handle('Primary muscle'), pixels)
+	(_world: World, pixels: number) => swipeUp(handle('Primary Muscle'), pixels)
 );
 
 When(

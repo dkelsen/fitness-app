@@ -2,6 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { exit } from './motion.js';
 
 	let {
 		headline,
@@ -26,7 +27,8 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => void closeSheet()}></button>
+<button class="scrim" aria-label="Close" tabindex="-1" out:exit onclick={() => void closeSheet()}
+></button>
 <div
 	class="dialog"
 	role="alertdialog"
@@ -36,6 +38,7 @@
 	aria-describedby="{id}-text"
 	tabindex="-1"
 	bind:this={box}
+	out:exit
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
@@ -49,8 +52,8 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: #000a;
-		animation: fade var(--motion-reduced-duration) linear;
+		background: var(--scrim);
+		animation: fade var(--motion-effects-duration) var(--motion-effects);
 		z-index: 12;
 	}
 	.dialog {
@@ -68,7 +71,7 @@
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		padding: 24px 24px 16px;
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-default) var(--motion-spatial);
 	}
 	.dialog:focus {
 		outline: none;
@@ -114,6 +117,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.scrim,
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}

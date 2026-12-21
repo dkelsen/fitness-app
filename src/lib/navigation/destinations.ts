@@ -56,8 +56,12 @@ export type Page = (typeof list)[number]['id'];
 
 export const destinations: readonly (Destination & { id: Page })[] = list;
 
+export function segmentsOf(pathname: string): string[] {
+	return pathname.split('/').filter(Boolean);
+}
+
 export function destinationOf(pathname: string): Destination & { id: Page } {
-	const first = pathname.split('/').filter(Boolean)[0] ?? 'home';
+	const first = segmentsOf(pathname)[0] ?? 'home';
 	return destinations.find((destination) => destination.id === first) ?? destinations[0];
 }
 

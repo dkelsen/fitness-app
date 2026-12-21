@@ -128,7 +128,9 @@ jobs:
           ' "$config"
           pnpm exec stryker run "$config" --mutate "$FILES" --reporters clear-text,progress,html,json
       - if: always() && hashFiles('reports/mutation/mutation.json') != ''
-        run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json
+        env:
+          FILES: ${{ needs.quick.outputs.mutate }}
+        run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json "$FILES"
       - if: always() && hashFiles('reports/mutation/**') != ''
         uses: actions/upload-artifact@v7
         with:

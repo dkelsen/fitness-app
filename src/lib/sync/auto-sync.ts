@@ -17,6 +17,7 @@ export interface Timers {
 
 export interface AutoSyncOptions {
 	signedIn: () => boolean;
+	signedOut?: () => void;
 	ready?: () => Promise<void>;
 	timers?: Timers;
 	window?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -52,6 +53,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			state.set('idle');
 			return true;
 		} catch (error) {
+			if (error instanceof SyncError && error.status === 401) options.signedOut?.();
 			state.set(stateAfter(error));
 			return false;
 		}

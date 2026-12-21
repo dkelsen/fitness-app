@@ -32,6 +32,7 @@ body {
 	color: var(--ink);
 	font: 16px/1.4 var(--font-ui);
 	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
 }
 
 button {
@@ -63,6 +64,11 @@ a {
 	text-transform: uppercase;
 }
 
+.label.sec {
+	margin-top: 28px;
+	color: var(--accent);
+}
+
 .lead {
 	color: var(--muted);
 	line-height: 1.5;
@@ -71,6 +77,10 @@ a {
 
 .state-layer {
 	transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+}
+a.state-layer {
+	-webkit-touch-callout: none;
+	user-select: none;
 }
 .state-layer:active,
 .state-layer[aria-expanded='true'] {
@@ -109,22 +119,24 @@ a {
 :root[data-transition='forward']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='forward']::view-transition-new(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 :root[data-transition='back']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='back']::view-transition-new(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
 	:root[data-transition]::view-transition-old(page) {

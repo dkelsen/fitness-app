@@ -3,6 +3,7 @@
 	import IconButton from './IconButton.svelte';
 	import type { SearchAction } from './search-action.js';
 	import SearchBar from './SearchBar.svelte';
+	import { fitSize } from './fit-text.js';
 	import { back as goBack } from '#lib/navigation/browser-history.js';
 
 	let {
@@ -71,7 +72,7 @@
 </header>
 {#if kind === 'medium'}
 	<div class="expanded">
-		<h1 class="headline" bind:this={marker}>{title}</h1>
+		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
 		{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
 	</div>
 {:else}
@@ -120,7 +121,7 @@
 	}
 	.collapsed-title {
 		opacity: 0;
-		transition: opacity 150ms;
+		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.scrolled .collapsed-title {
 		opacity: 1;
@@ -150,9 +151,11 @@
 	.headline {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
 		white-space: normal;
+		text-overflow: clip;
 		font-size: 28px;
 		letter-spacing: -0.01em;
 		line-height: 1.15;

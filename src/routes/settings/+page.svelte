@@ -59,7 +59,7 @@
 {#if openSheetName() === 'signout'}
 	<BasicDialog
 		headline="Sign out?"
-		text="Your data stays on this device. It stops syncing until you sign in again."
+		text="Your data stays on this Device. It stops syncing until you sign in again."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn" onclick={() => void confirmSignOut()}>Sign out</button>
@@ -69,7 +69,7 @@
 {#if openSheetName() === 'denied'}
 	<BasicDialog
 		headline="Use another Google account?"
-		text="This Google account isn't allowed. Your data stays on this device."
+		text="This Google account isn't allowed. Your data stays on this Device."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
 		<button class="btn" onclick={() => void signIn()}>Use another account</button>

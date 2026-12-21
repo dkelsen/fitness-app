@@ -14,6 +14,13 @@ Feature: A Device keeps its Auth Session until the server says the Owner is sign
     Then this Device is signed in as "owner@example.com"
     And after a restart this Device is still signed in as "owner@example.com"
 
+  @nominal @domain
+  Scenario: The Device forgets the Owner when the server says the Auth Session is not valid
+    Given the Owner signed in on this Device as "owner@example.com"
+    When the server answers with error 401
+    Then this Device is signed out
+    And after a restart this Device is still signed out
+
   @limit @domain
   Scenario: The Device stays signed in when the server answers with an error
     Given the Owner signed in on this Device as "owner@example.com"

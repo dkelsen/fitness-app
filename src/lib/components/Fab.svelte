@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { dockFab } from './fab.svelte.js';
+	import Tooltip from './Tooltip.svelte';
+	import { TooltipState } from './tooltip.svelte.js';
 
 	let {
 		label,
@@ -10,37 +12,21 @@
 	} = $props();
 
 	let button = $state<HTMLButtonElement>();
-	let tip = $state(false);
-	let hide: ReturnType<typeof setTimeout> | undefined;
-
-	function show() {
-		clearTimeout(hide);
-		tip = true;
-	}
-	function later() {
-		clearTimeout(hide);
-		hide = setTimeout(() => (tip = false), 1500);
-	}
+	const tooltip = new TooltipState();
 </script>
 
 <button
 	class="fab"
 	aria-label={label}
 	{@attach dockFab}
+	{@attach tooltip.anchor}
 	bind:this={button}
 	onclick={() => button && onclick(button)}
-	onpointerenter={(event) => event.pointerType === 'mouse' && show()}
-	onpointerleave={later}
-	onfocus={() => button?.matches(':focus-visible') && show()}
-	onblur={later}
-	onkeydown={(event) => event.key === 'Escape' && tip && (tip = false)}
 >
 	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 		<path d="M12 5v14M5 12h14" />
 	</svg>
-	{#if tip}
-		<span class="tip" aria-hidden="true" data-testid="fab-tooltip">{label}</span>
-	{/if}
+	<Tooltip tip={tooltip} text={label} align="end" />
 </button>
 
 <style>
@@ -60,31 +46,6 @@
 	}
 	.fab:active {
 		filter: brightness(0.9);
-	}
-	.tip {
-		position: absolute;
-		bottom: calc(100% + 4px);
-		right: 0;
-		padding: 4px 8px;
-		min-height: 24px;
-		border-radius: 4px;
-		background: var(--ink);
-		color: var(--bg);
-		font-size: 12px;
-		line-height: 16px;
-		white-space: nowrap;
-		pointer-events: none;
-		animation: fade var(--motion-effects-fast-duration) var(--motion-effects-fast);
-	}
-	@keyframes fade {
-		from {
-			opacity: 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.tip {
-			animation: fade var(--motion-reduced-duration) linear;
-		}
 	}
 	svg {
 		fill: none;

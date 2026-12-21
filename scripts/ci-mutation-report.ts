@@ -12,12 +12,13 @@ export type Report = { fail: boolean; summary: string; annotations: string[] };
 
 const minimum = 10;
 
-export function report(json: MutationJson, breakAt: number): Report {
+export function report(json: MutationJson, breakAt: number, mutated?: string[]): Report {
 	let detected = 0;
 	let missed = 0;
 	const rows: string[] = [];
 	const annotations: string[] = [];
 	for (const [file, { mutants }] of Object.entries(json.files)) {
+		if (mutated && !mutated.includes(file)) continue;
 		for (const mutant of mutants) {
 			if (mutant.status === 'Killed' || mutant.status === 'Timeout') detected++;
 			if (mutant.status !== 'Survived' && mutant.status !== 'NoCoverage') continue;
@@ -60,7 +61,8 @@ function main() {
 	const config = JSON.parse(readFileSync(resolve(root, 'stryker.config.json'), 'utf8')) as {
 		thresholds: { break: number };
 	};
-	const result = report(json, config.thresholds.break);
+	const mutated = process.argv[3]?.split(',').filter(Boolean);
+	const result = report(json, config.thresholds.break, mutated);
 	for (const annotation of result.annotations) console.log(annotation);
 	const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 	if (summaryFile) appendFileSync(summaryFile, result.summary);

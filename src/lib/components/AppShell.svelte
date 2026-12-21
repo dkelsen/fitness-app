@@ -1,10 +1,18 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { focusAfterBack } from './focus.js';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
+
+	afterNavigate((navigation) => {
+		if (navigation.type !== 'popstate' || navigation.delta >= 0) return;
+		const { from, to } = navigation;
+		if (from && to && from.url.pathname !== to.url.pathname) focusAfterBack(from.url.pathname);
+	});
 
 	const snackbarRoom = $derived(
 		snackbarHeight() ? `calc(${snackbarHeight()}px + var(--snackbar-gap))` : '0px'

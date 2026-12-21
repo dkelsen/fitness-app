@@ -1,8 +1,8 @@
-import { Given, Then, When } from 'quickpickle';
+import { After, Given, Then, When } from 'quickpickle';
 import { entryUrl } from '#lib/testing/fake-router.svelte.js';
 import { createRawSnippet } from 'svelte';
 import { expect, vi, type Mock } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import SwipeRow from './SwipeRow.svelte';
 import { nextFrame } from '#lib/testing/measure.js';
@@ -15,9 +15,19 @@ interface World {
 	name: string;
 	colours: string[];
 	transforms: string[];
+	offWhenRun?: number;
+	motionOn?: boolean;
+	second: RenderResult<typeof SwipeRow>;
+	secondFollowed: Mock<(event: Event) => void>;
+	secondName: string;
+	secondRun: Mock<() => Promise<boolean>>;
 }
 
-const link = (world: World) => world.row.getByRole('link');
+After(async (world: World) => {
+	if (world.motionOn) await commands.emulateMotion('reduce');
+});
+
+const link = (world: World) => world.row.getByRole('link', { name: world.name, exact: true });
 const front = (world: World) =>
 	link(world).element().closest<HTMLElement>('[role="presentation"]')!;
 const actionButton = (world: World) =>
@@ -37,7 +47,7 @@ async function renderRow(world: World, name: string, action: string) {
 	world.row = await render(SwipeRow, {
 		label: action,
 		name,
-		icon: 'M4 7h16',
+		icon: { d: 'M4 7h16' },
 		danger: true,
 		run: world.run,
 		children: createRawSnippet(() => ({ render: () => `<a href="#row-opened">${name}</a>` }))
@@ -95,6 +105,20 @@ Given(
 );
 
 Given(
+	'a row {string} with the dangerous action {string}, with motion on',
+	async (world: World, name: string, action: string) => {
+		world.motionOn = true;
+		await commands.emulateMotion('no-preference');
+		await renderRow(world, name, action);
+		world.run.mockImplementation(() => {
+			const row = front(world).parentElement!.getBoundingClientRect();
+			world.offWhenRun = row.left - front(world).getBoundingClientRect().right;
+			return Promise.resolve(true);
+		});
+	}
+);
+
+Given(
 	'a row {string} with the dangerous action {string}, swiped open',
 	async (world: World, name: string, action: string) => {
 		await renderRow(world, name, action);
@@ -112,6 +136,18 @@ When(
 
 When('the Owner swipes the row {int} px to the left', async (world: World, px: number) => {
 	await drag(world, [[-px, 0]]);
+});
+
+When('the Owner presses the row for {int} ms and lets go', async (world: World, ms: number) => {
+	const box = link(world).element().getBoundingClientRect();
+	const [x, y] = [box.left + 10, box.top + box.height / 2];
+	pointer(link(world).element(), 'pointerdown', x, y);
+	await new Promise((resolve) => setTimeout(resolve, ms));
+	pointer(link(world).element(), 'pointerup', x, y);
+	link(world)
+		.element()
+		.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+	await nextFrame();
 });
 
 When('the Owner taps the row', async (world: World) => {
@@ -190,4 +226,91 @@ Then(
 Then("the row's link did not open", (world: World) => {
 	expect(world.followed).not.toHaveBeenCalled();
 	expect(entryUrl().hash).not.toBe('#row-opened');
+});
+
+Then('the row had slid fully off when the action ran', (world: World) => {
+	expect(world.offWhenRun).toBeGreaterThanOrEqual(-1);
+});
+
+const secondLink = (world: World) =>
+	world.second.getByRole('link', { name: world.secondName, exact: true });
+
+Given('a second row {string}', async (world: World, name: string) => {
+	world.secondName = name;
+	world.secondFollowed = vi.fn((event: Event) => event.preventDefault());
+	world.second = await render(SwipeRow, {
+		label: 'Delete',
+		name,
+		icon: { d: 'M4 7h16' },
+		danger: true,
+		run: (world.secondRun = vi.fn(() => Promise.resolve(true))),
+		children: createRawSnippet(() => ({ render: () => `<a href="#second-opened">${name}</a>` }))
+	});
+	secondLink(world).element().addEventListener('click', world.secondFollowed);
+});
+
+When('the list scrolls', async () => {
+	document.dispatchEvent(new Event('scroll'));
+	await nextFrame();
+});
+
+When('the Owner taps the second row', async (world: World) => {
+	await userEvent.click(secondLink(world));
+	await nextFrame();
+});
+
+When('the second row is removed', async (world: World) => {
+	await world.second.unmount();
+	await nextFrame();
+});
+
+Then('the second row did not open', (world: World) => {
+	expect(world.secondFollowed).not.toHaveBeenCalled();
+});
+
+When(
+	'the Owner swipes the second row {int} px to the left by touch',
+	async (world: World, px: number) => {
+		const target = secondLink(world).element();
+		const box = target.getBoundingClientRect();
+		const y = box.top + box.height / 2;
+		const at = (type: string, x: number) =>
+			target.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					pointerType: 'touch',
+					button: 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX: x,
+					clientY: y
+				})
+			);
+		const start = box.right - 40;
+		at('pointerdown', start);
+		for (let step = 1; step <= 8; step++) at('pointermove', start - (px * step) / 8);
+		at('pointerup', start - px);
+		await nextFrame();
+		await expect
+			.element(
+				world.second.getByRole('button', { name: `Delete ${world.secondName}`, exact: true })
+			)
+			.toBeVisible();
+	}
+);
+
+When("the Owner taps the second row's action", async (world: World) => {
+	await userEvent.click(
+		world.second.getByRole('button', { name: `Delete ${world.secondName}`, exact: true })
+	);
+	await nextFrame();
+});
+
+Then("the second row's action ran once", async (world: World) => {
+	await vi.waitFor(() => expect(world.secondRun).toHaveBeenCalledOnce());
+});
+
+When('the Owner flings the row {int} px to the left', async (world: World, px: number) => {
+	await drag(world, [[-px, 0]]);
 });

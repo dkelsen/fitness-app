@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addFromSearch, searchFor } from './search.js';
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'New Exercise' });
-const muscles = (page: Page) => page.getByRole('dialog', { name: /muscles?$/ });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Add Exercise' });
+const muscles = (page: Page) => page.getByRole('dialog', { name: /Muscles?$/ });
 
 async function openExercises(page: Page) {
 	await page.goto('/exercises');
@@ -16,7 +16,7 @@ async function startAdding(page: Page, name: string, primary = 'Side delts') {
 	await expect(sheet(page)).toBeVisible();
 	await expect(sheet(page).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
 	await sheet(page)
-		.getByRole('button', { name: /^Primary muscle/ })
+		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscles(page).getByRole('radio', { name: primary, exact: true }).click();
 	await expect(muscles(page)).toBeHidden();
@@ -30,7 +30,7 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 
 	await startAdding(page, name);
 	await sheet(page)
-		.getByRole('button', { name: /^Secondary muscle/ })
+		.getByRole('button', { name: /^Secondary Muscle/ })
 		.click();
 	await muscles(page).getByRole('checkbox', { name: 'Traps', exact: true }).click();
 	await expect(muscles(page).getByRole('button', { name: 'Done' })).toHaveCount(0);

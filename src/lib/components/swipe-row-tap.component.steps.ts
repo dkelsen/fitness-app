@@ -19,7 +19,7 @@ Given('a swipeable row {string}', async (world: World, name: string) => {
 	world.screen = await render(SwipeRow, {
 		label: 'Delete',
 		name,
-		icon: 'M6 6l12 12',
+		icon: { d: 'M6 6l12 12' },
 		danger: true,
 		run: () => {
 			world.runs++;

@@ -7,6 +7,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
+	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
 	import { deviceExercises } from '#lib/device-store.js';
 	import {
 		cameByMenuTo,
@@ -21,7 +22,7 @@
 	import { searchInList } from './search.js';
 
 	let {
-		exercises,
+		exercises: loaded,
 		onPage,
 		canAdd = true,
 		title,
@@ -30,7 +31,7 @@
 		searchAppBar = false,
 		children
 	}: {
-		exercises: readonly Exercise[];
+		exercises: readonly Exercise[] | undefined;
 		onPage: (exercise: Exercise) => boolean;
 		canAdd?: boolean;
 		title: string;
@@ -42,8 +43,12 @@
 
 	const HINT = 'Search Exercises';
 
+	const exercises = $derived(loaded ?? []);
+	const searchable = $derived(!loaded || loaded.some(onPage));
+
 	let query = $state('');
 	let focusField = $state(true);
+	let resultLeft = $state<string>();
 	let draftName = $state('');
 	let fabBox = $state<DOMRect>();
 	let barBox = $state<DOMRect>();
@@ -72,6 +77,7 @@
 		}
 		query = text;
 		focusField = false;
+		resultLeft = page.state.searchResult;
 		barBox = undefined;
 		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
 	});
@@ -84,15 +90,17 @@
 		barBox = bar.getBoundingClientRect();
 		query = '';
 		focusField = true;
+		resultLeft = undefined;
 		void openSheet('search');
 	}
 
 	async function openResult(exercise: Exercise) {
 		const text = query;
+		const path = resolve('/exercises/[id]', { id: exercise.id });
 		leaving = true;
 		await closeSheetsFrom('search');
-		await replaceState('', { sheets: page.state.sheets, search: text });
-		await goto(resolve('/exercises/[id]', { id: exercise.id }));
+		await replaceState('', { sheets: page.state.sheets, search: text, searchResult: path });
+		await goto(path);
 	}
 
 	function startAdding(name: string, fab?: HTMLElement) {
@@ -124,11 +132,13 @@
 	{title}
 	{subtitle}
 	{back}
-	search={searchAppBar ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
+	search={searchAppBar && searchable
+		? { hint: HINT, onclick: openSearch, attach: keepBar }
+		: undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar}<div class="bar">
+	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
 			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
 		</div>{/if}
 	{@render children()}
@@ -145,6 +155,7 @@
 		hint={HINT}
 		bind:query
 		focus={focusField}
+		{resultLeft}
 		from={barBox}
 		returnTo={() => bar}
 		onclose={() => void closeSheet()}
@@ -195,11 +206,28 @@
 
 <style>
 	.bar {
-		margin-bottom: 24px;
+		position: sticky;
+		top: calc(var(--top-bar-height) + var(--safe-top));
+		z-index: 1;
+		margin: 0 calc(-1 * var(--page-margin)) 16px;
+		padding: 0 var(--page-margin) 8px;
+		background: var(--bg);
+		transition:
+			transform var(--motion-spatial-fast) var(--motion-spatial),
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
-	.sec {
-		margin-top: 20px;
-		color: var(--accent);
+	.bar:global(.pinned) {
+		background: var(--surface-container);
+	}
+	.bar:global(.away) {
+		transform: translateY(calc(-100% - 1px));
+		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
+		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			transition: none;
+		}
 	}
 	.empty {
 		padding: 40px 0 8px;

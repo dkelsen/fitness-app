@@ -1,8 +1,15 @@
+<script lang="ts" module>
+	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
+
+	const returning: { to?: SheetName } = {};
+</script>
+
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
+	import IconButton from './IconButton.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { exit, motionMs } from './motion.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -35,23 +42,26 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const grows = !!from;
+	const back = returning.to === name;
+	returning.to = undefined;
+	// svelte-ignore state_referenced_locally
+	const grows = !!from && !back;
 
 	let discarded = false;
 
 	let box = $state<HTMLDivElement>();
-	let leaving = $state(false);
 
 	onMount(() => {
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
-		if (from && box) grow(box, from);
+		if (grows && from && box) grow(box, from);
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
+				returning.to = name;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};
@@ -70,8 +80,8 @@
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-spatial-slow'),
-				easing: getComputedStyle(element).getPropertyValue('--motion-spatial')
+				duration: motionMs('--motion-full-screen-enter-duration'),
+				easing: getComputedStyle(element).getPropertyValue('--motion-full-screen-enter')
 			}
 		);
 	}
@@ -81,9 +91,6 @@
 			void openSheet('discard');
 			return;
 		}
-		if (leaving) return;
-		leaving = true;
-		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
 		await closeSheetsFrom(name);
 	}
 
@@ -103,7 +110,11 @@
 <div
 	class="dialog"
 	class:grows
-	class:leaving
+	class:back
+	out:exit={{
+		style: (shown: number) => `transform: translateY(${(1 - shown) * 100}%)`,
+		skip: () => !discarded && dirty()
+	}}
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"
@@ -112,7 +123,7 @@
 	onkeydown={keydown}
 >
 	<header>
-		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
+		<IconButton label="Close" icon={{ d: 'M6 6l12 12M18 6 6 18' }} onclick={() => void close()} />
 		<h2 id="{name}-title">{title}</h2>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
@@ -136,13 +147,11 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--bg);
-		animation: up var(--motion-spatial-slow) var(--motion-spatial);
+		animation: up var(--motion-full-screen-enter-duration) var(--motion-full-screen-enter);
 	}
-	.grows {
+	.grows,
+	.back {
 		animation: none;
-	}
-	.dialog.leaving {
-		animation: down var(--motion-exit-duration) var(--motion-exit) both;
 	}
 	header {
 		flex: none;
@@ -163,9 +172,6 @@
 		min-width: 48px;
 		min-height: 48px;
 	}
-	.icon {
-		font-size: 20px;
-	}
 	.save {
 		padding: 0 16px;
 		border-radius: var(--radius);
@@ -182,18 +188,8 @@
 			transform: translateY(100%);
 		}
 	}
-	@keyframes down {
-		to {
-			transform: translateY(100%);
-		}
-	}
 	@keyframes fade {
 		from {
-			opacity: 0;
-		}
-	}
-	@keyframes fade-out {
-		to {
 			opacity: 0;
 		}
 	}
@@ -201,8 +197,8 @@
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
-		.dialog.leaving {
-			animation: fade-out var(--motion-reduced-duration) linear both;
+		.dialog.back {
+			animation: none;
 		}
 	}
 </style>

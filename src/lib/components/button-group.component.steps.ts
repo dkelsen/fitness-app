@@ -1,12 +1,12 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { commands } from 'vitest/browser';
 import {
 	WCAG_MIN_BOUNDARY_CONTRAST,
 	wcagBoundaryContrastOnBackground
 } from '#lib/testing/contrast.js';
 import { boxOf } from '#lib/testing/measure.js';
+import { holdPress, releasePress } from '#lib/testing/press.js';
 import ButtonGroup from './ButtonGroup.svelte';
 
 interface World {
@@ -114,10 +114,8 @@ Then('each button label in the group is 16 px at weight 500', (world: World) => 
 	}
 });
 
-const HOLD_MS = 600;
-
 When('the Owner holds a press on {string}', (world: World, name: string) => {
-	world.press = commands.dragDown(button(world, name).selector, 0, HOLD_MS);
+	world.press = holdPress(button(world, name));
 });
 
 const stateLayerOf = (element: Element) =>
@@ -129,6 +127,7 @@ Then(
 	'{string} shows a state layer at about 10% opacity in its own shape, with no motion',
 	async (world: World, name: string) => {
 		const element = button(world, name).element();
+		await world.press;
 		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0.1');
 		const layer = stateLayerOf(element)!;
 		expect(
@@ -141,7 +140,7 @@ Then(
 			'shape'
 		).toEqual(cornersOf(element));
 		expect(layer.transitionDuration, 'motion').toBe('0s');
-		await world.press;
+		await releasePress();
 		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0');
 	}
 );

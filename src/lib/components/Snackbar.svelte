@@ -7,6 +7,8 @@
 	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
 	import { fitLines } from './fit-text.js';
+	import IconButton from './IconButton.svelte';
+	import { exit } from './motion.js';
 	import { dockSnackbar } from './snackbar-height.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
@@ -81,6 +83,7 @@
 <div
 	class="host"
 	class:animate
+	role="status"
 	aria-live="polite"
 	style:bottom="calc({floor} + var(--snackbar-gap))"
 >
@@ -98,9 +101,10 @@
 				onpointercancel={() => ((press = undefined), (offset = 0))}
 				onfocusin={focusin}
 				bind:this={box}
+				out:exit|global={{ skip: () => !!currentSnackbar() }}
 				{@attach dockSnackbar}
 			>
-				<div class="message" role="status">
+				<div class="message">
 					<span class="text">
 						<span class="visually-hidden">{message.text}</span>
 						<span class="shown" aria-hidden="true" {@attach fitLines(parts.subject, parts.outcome)}
@@ -111,9 +115,15 @@
 							{message.action.label}
 						</button>
 					{/if}
-					<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
-						✕
-					</button>
+					<IconButton
+						label="Close message"
+						icon={{ d: 'M6 6l12 12M18 6 6 18' }}
+						muted
+						tip="above"
+						align="end"
+						onclick={close}
+						onkeydown={escape}
+					/>
 				</div>
 			</div>
 		{/key}
@@ -173,9 +183,6 @@
 	}
 	.action {
 		color: var(--accent);
-	}
-	.close {
-		color: var(--muted);
 	}
 	@keyframes expand {
 		from {

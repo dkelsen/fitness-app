@@ -34,26 +34,41 @@ function whenGone(item: Element, root: Element, then: () => void): void {
 	addEventListener('keydown', stop, true);
 }
 
+function hrefsNear(item: HTMLElement, rows: string): string[] {
+	const region = item.closest<HTMLElement>('main, [role=dialog]');
+	const siblings = [...(region ?? document).querySelectorAll(rows)];
+	const at = siblings.indexOf(item);
+	return [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()]
+		.map((element) => element.querySelector('a[href]')?.getAttribute('href'))
+		.filter((href) => href !== undefined && href !== null);
+}
+
+const linkIn = (root: ParentNode, hrefs: string[]) =>
+	hrefs
+		.map((href) => root.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
+		.find((element) => element) ?? undefined;
+
+const rowsNearLeft = new Map<string, string[]>();
+
+export function noteRowsNear(link: HTMLElement, rows: string): void {
+	const item = link.closest<HTMLElement>(rows);
+	const href = link.getAttribute('href');
+	if (item && href) rowsNearLeft.set(href, hrefsNear(item, rows));
+}
+
 export async function keepFocusNear(
 	item: HTMLElement,
 	rows: string,
 	remove: () => Promise<boolean>
 ): Promise<boolean> {
 	const region = item.closest<HTMLElement>('main, [role=dialog]');
-	const siblings = [...(region ?? document).querySelectorAll(rows)];
-	const at = siblings.indexOf(item);
-	const near = [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()]
-		.map((element) => element.querySelector('a[href]')?.getAttribute('href'))
-		.filter((href) => href !== undefined && href !== null);
+	const near = hrefsNear(item, rows);
 	const removed = await remove();
 	if (!removed) return removed;
 	const moveFocus = () => {
 		const now = document.activeElement;
 		if (now && now !== document.body && now.isConnected) return;
-		const link = near
-			.map((href) => region?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
-			.find((element) => element);
-		const target = link ?? region;
+		const target = (region && linkIn(region, near)) ?? region;
 		if (target) giveFocus(target);
 	};
 	if (item.isConnected) whenGone(item, region ?? document.body, moveFocus);
@@ -98,4 +113,38 @@ export function takeFocus(
 	return () => {
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
 	};
+}
+
+const WAIT_FOR_LIST_MS = 1000;
+
+export function focusAfterBack(
+	left: string,
+	root = document.querySelector<HTMLElement>('main') ?? undefined
+): void {
+	if (!root) return;
+	const hrefs = [left, ...(rowsNearLeft.get(left) ?? [])];
+	let given: HTMLElement | undefined;
+	const focus = () => {
+		const now = document.activeElement;
+		if (now && now !== root && now !== document.body && now.isConnected) return;
+		given = linkIn(root, hrefs) ?? root;
+		if (given !== now) giveFocus(given);
+	};
+	const observer = new MutationObserver(focus);
+	const elsewhere = (event: FocusEvent) => {
+		if (event.target !== given) stop();
+	};
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+		removeEventListener('focusin', elsewhere, true);
+	};
+	focus();
+	observer.observe(root, { childList: true, subtree: true });
+	const timer = setTimeout(stop, WAIT_FOR_LIST_MS);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	addEventListener('focusin', elsewhere, true);
 }

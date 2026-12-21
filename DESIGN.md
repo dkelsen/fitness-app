@@ -152,6 +152,16 @@ components:
   top-app-bar-scrolled:
     backgroundColor: '{colors.surface-container}'
     textColor: '{colors.ink}'
+  button-group:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.muted}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    height: 48px
+  button-group-on:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.accent-ink}'
+    rounded: 24px
   selection-control:
     textColor: '{colors.muted}'
     rounded: 4px
@@ -270,6 +280,8 @@ Settings also shows how many changes wait to be sent. When changes wait and the 
 ## Components
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
+
+- `ButtonGroup`: M3's connected button group, for one choice of two to five options in a row, such as "Logged as". It fills the width of its surface. The pressed button fills in `accent` and becomes fully round, so the state shows by shape as well as by colour. (`selection-controls.md` rules 4 and 12)
 
 ## Interaction rules
 

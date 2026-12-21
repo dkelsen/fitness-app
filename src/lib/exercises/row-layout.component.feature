@@ -32,3 +32,37 @@ Feature: An Exercise row is a Material 3 list item, with dividers between rows a
     When the Owner taps outside the menu
     Then the menu is closed
     And ⋮ has the focus
+
+  @nominal @component
+  Scenario: A row runs edge to edge on surface, and its text keeps the page margin
+    Given an Exercise row for "Edge Press", primary Muscle "Quads", with the page margins
+    Then the row spans the full width of the page, past the page margins
+    And the name starts at the page margin
+    And the row is filled with surface
+
+  @nominal @component
+  Scenario: A row of two lines is 72 px tall, and a row of one line 56 px
+    Given an Exercise row for "Tall Press", primary Muscle "Quads", with the page margins
+    Then the row is 72 px tall
+    Given an Exercise row for "Short Press" with no Muscle line, with the page margins
+    Then the row is 56 px tall
+
+  @nominal @component
+  Scenario: Arrow keys move between rows, and between a row and its ⋮
+    Given a lettered list of "Barbell Curl", "Barbell Row" and "Bench Dip", with the page margins
+    And the Owner focused the row "Barbell Curl"
+    When the Owner presses ArrowDown twice
+    Then the focus is on the row "Bench Dip"
+    When the Owner presses ArrowUp
+    Then the focus is on the row "Barbell Row"
+    When the Owner presses ArrowRight
+    Then the focus is on ⋮ of "Barbell Row"
+    When the Owner presses ArrowLeft
+    Then the focus is on the row "Barbell Row"
+
+  @nominal @component
+  Scenario: Space on a focused row opens it
+    Given a lettered list of "Barbell Curl", "Barbell Row" and "Bench Dip", with the page margins
+    And the Owner focused the row "Barbell Row"
+    When the Owner presses Space
+    Then the row "Barbell Row" opened once

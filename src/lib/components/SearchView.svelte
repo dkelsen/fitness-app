@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
-	import { giveFocus, keepTabInside } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { focusAfterBack, giveFocus, keepTabInside } from './focus.js';
+	import IconButton from './IconButton.svelte';
+	import { exit, motionMs } from './motion.js';
 
 	let {
 		hint,
 		query = $bindable(''),
 		focus = true,
+		resultLeft,
 		from,
 		returnTo,
 		onclose,
@@ -16,6 +18,7 @@
 		hint: string;
 		query?: string;
 		focus?: boolean;
+		resultLeft?: string;
 		from?: DOMRect;
 		returnTo?: () => HTMLElement | undefined;
 		onclose: () => void;
@@ -30,11 +33,15 @@
 		const opener = document.activeElement;
 		if (from && box) grow(box, from);
 		if (focus) input?.focus();
+		else if (box && resultLeft) focusAfterBack(resultLeft, box);
 		else box?.focus();
 		return () => {
 			void tick().then(() => {
 				const back =
-					opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+					opener instanceof HTMLElement &&
+					opener !== document.body &&
+					opener.tagName !== 'MAIN' &&
+					opener.isConnected
 						? opener
 						: returnTo?.();
 				if (back) giveFocus(back);
@@ -53,14 +60,23 @@
 		element.animate(
 			[
 				{
-					clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${origin.height / 2}px)`,
-					backgroundColor: style.getPropertyValue('--raised')
+					clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${origin.height / 2}px)`
 				},
-				{ clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: style.backgroundColor }
+				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-spatial-fast'),
-				easing: style.getPropertyValue('--motion-spatial')
+				duration: motionMs('--motion-search-enter-duration'),
+				easing: style.getPropertyValue('--motion-search-enter')
+			}
+		);
+		element.animate(
+			[
+				{ backgroundColor: style.getPropertyValue('--raised') },
+				{ backgroundColor: style.backgroundColor }
+			],
+			{
+				duration: motionMs('--motion-effects-duration'),
+				easing: style.getPropertyValue('--motion-effects')
 			}
 		);
 	}
@@ -87,16 +103,13 @@
 	aria-label={hint}
 	tabindex="-1"
 	bind:this={box}
+	out:exit
 	{@attach coverNav}
 	onkeydown={keydown}
 	onpointerdown={() => (tabbed = false)}
 >
 	<div class="bar">
-		<button class="icon" aria-label="Back" onclick={onclose}>
-			<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-				<path d="M20 12H4M10 6l-6 6 6 6" />
-			</svg>
-		</button>
+		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={onclose} />
 		<input
 			type="search"
 			aria-label={hint}
@@ -109,14 +122,19 @@
 			onkeydown={(event) => event.key === 'Enter' && input?.blur()}
 		/>
 		{#if query}
-			<button class="icon" aria-label="Clear search" onclick={clear}>
-				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-					<path d="M6 6l12 12M18 6 6 18" />
-				</svg>
-			</button>
+			<IconButton
+				label="Clear search"
+				icon={{ d: 'M6 6l12 12M18 6 6 18' }}
+				align="end"
+				onclick={clear}
+			/>
 		{/if}
 	</div>
-	<div class="results">
+	<div
+		class="results"
+		onpointerdown={(event) => event.pointerType !== 'mouse' && input?.blur()}
+		role="presentation"
+	>
 		{@render children()}
 	</div>
 </div>
@@ -141,23 +159,6 @@
 		height: 88px;
 		padding: 24px calc(var(--page-margin) + 4px) 8px;
 		box-shadow: inset 0 -1px 0 var(--line);
-	}
-	.icon {
-		flex: none;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 48px;
-		height: 48px;
-		border-radius: 24px;
-		color: var(--ink);
-	}
-	svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
 	}
 	input {
 		flex: 1;

@@ -1,0 +1,56 @@
+import type { Attachment } from 'svelte/attachments';
+import { longPress } from './long-press.js';
+
+export const HIDE_TOOLTIP_AFTER_MS = 1500;
+
+let closeShown: (() => void) | undefined;
+
+export class TooltipState {
+	open = $state(false);
+	#hide: ReturnType<typeof setTimeout> | undefined;
+
+	show = () => {
+		clearTimeout(this.#hide);
+		if (closeShown !== this.close) closeShown?.();
+		closeShown = this.close;
+		this.open = true;
+	};
+
+	later = () => {
+		clearTimeout(this.#hide);
+		this.#hide = setTimeout(this.close, HIDE_TOOLTIP_AFTER_MS);
+	};
+
+	close = () => {
+		clearTimeout(this.#hide);
+		this.open = false;
+		if (closeShown === this.close) closeShown = undefined;
+	};
+
+	anchor: Attachment<HTMLElement> = (element) => {
+		const stopPress = longPress(this.show, this.later)(element);
+		const enter = (event: PointerEvent) => {
+			if (event.pointerType === 'mouse') this.show();
+		};
+		const focus = () => {
+			if (element.matches(':focus-visible')) this.show();
+		};
+		const escape = (event: KeyboardEvent) => {
+			if (event.key === 'Escape' && this.open) this.close();
+		};
+		element.addEventListener('pointerenter', enter);
+		element.addEventListener('pointerleave', this.later);
+		element.addEventListener('focus', focus);
+		element.addEventListener('blur', this.later);
+		element.addEventListener('keydown', escape);
+		return () => {
+			stopPress?.();
+			this.close();
+			element.removeEventListener('pointerenter', enter);
+			element.removeEventListener('pointerleave', this.later);
+			element.removeEventListener('focus', focus);
+			element.removeEventListener('blur', this.later);
+			element.removeEventListener('keydown', escape);
+		};
+	};
+}

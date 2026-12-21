@@ -52,7 +52,7 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | name       | primary Muscle | Archived |
       | Belt Squat | quads          | yes      |
     When the Owner deletes "Belt Squat"
-    Then the delete is refused: "This Exercise is archived. Restore it first."
+    Then the delete is refused: "This Exercise is Archived. Restore it first."
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |
@@ -86,7 +86,7 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | Belt Squat | quads          | yes      |
     And nothing uses "Belt Squat" any more
     When the Owner deletes "Belt Squat"
-    Then the delete is refused: "This Exercise is archived. Restore it first."
+    Then the delete is refused: "This Exercise is Archived. Restore it first."
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |
@@ -120,7 +120,7 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | name       | primary Muscle |
       | Belt Squat | quads          |
     When the Owner restores "Belt Squat"
-    Then the restore is refused: "This Exercise is not archived."
+    Then the restore is refused: "This Exercise is not Archived."
     And nothing is written
 
   @violation @domain
@@ -133,7 +133,7 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | primary Muscle    | quads         |
       | secondary Muscles |               |
       | Logged as         | weight × reps |
-    Then the edit is refused: "This Exercise is archived. Restore it first."
+    Then the edit is refused: "This Exercise is Archived. Restore it first."
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |

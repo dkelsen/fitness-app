@@ -17,6 +17,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
    - the URL of each page to review, and for a prototype each `?variant=` key,
    - what the UI is for: the design question of a prototype, or the issue of a change,
    - the files that the work adds or changes,
+   - the diff: `git diff origin/main...HEAD`. The review judges only what it adds or changes.
    - the elements the UI shows, and the `material-behaviour` pattern file for each (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`). Always add `touch-targets-and-accessibility.md`, `back-navigation.md` and `motion-and-transitions.md`.
 
 2. **Review.** Start one fresh general-purpose subagent for each area below, all in one message so they run in parallel. Give each one the scope from step 1, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI.
@@ -30,7 +31,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
 
 3. **Check coverage.** For each rule reviewer, compare its table with the rules in its files. Each rule needs a row, and each Pass and Fail needs evidence. Send a reviewer with a missing row or a row without evidence back to finish its table. The step is done when every rule of every area has a verdict with evidence.
 
-4. **Fix.** Give each Fail row, and each Native feel finding with a clear fix, to an implementer subagent. It fixes each Fail by following the rule it cites. If a rule seems wrong for this UI, keep the Fail for the Owner and leave the rule as it is.
+4. **Fix.** Give each Fail row, and each Native feel finding with a clear fix, to an implementer subagent. It fixes each Fail by following the rule it cites. If a rule seems wrong for this UI, keep the Fail for the Owner and leave the rule as it is. Fix only Fails that the change caused. Open no issue and make no fix for anything else.
 
 5. **Review again.** Do steps 2 to 4 again with new subagents for all areas, because a fix can break a rule in another area. Stop when every rule passes, or after 3 rounds.
 
@@ -57,6 +58,8 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
 > - Type in each field, and check what the on-screen keyboard covers.
 > - Scroll until the top app bar changes.
 > - Reach each data state you can: empty, one item, many items, a very long name, Archived, loading, and offline (`context.setOffline(true)`).
+>
+> **Scope.** Judge only what this change adds or changes, and how it fits the screen it is on. Leave out each thing the change did not touch, even if it breaks a rule. A `DESIGN.md` App rule replaces the M3 rule it names: follow the App rule and do not report it as a Fail.
 >
 > Report only what you saw in the running app or read in the code. Change no repo file outside `test-results/`. After your table, list each state that you could not reach.
 

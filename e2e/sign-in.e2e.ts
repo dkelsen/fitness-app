@@ -41,7 +41,7 @@ async function openSignOutDialog(page: Page) {
 	await account(page).getByRole('button', { name: 'Sign out' }).click();
 	await expect(signOutDialog(page)).toBeVisible();
 	await expect(signOutDialog(page)).toContainText(
-		'Your data stays on this device. It stops syncing until you sign in again.'
+		'Your data stays on this Device. It stops syncing until you sign in again.'
 	);
 }
 

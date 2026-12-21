@@ -4,7 +4,7 @@ Feature: Sign out asks first, and Cancel or back keeps the Auth Session
   Scenario: The sign-out dialog says the data stays, takes focus, and has buttons 48 px tall
     Given the Owner is signed in as "owner@example.com" on Settings
     When the Owner presses Sign out
-    Then the "Sign out?" dialog says "Your data stays on this device. It stops syncing until you sign in again."
+    Then the "Sign out?" dialog says "Your data stays on this Device. It stops syncing until you sign in again."
     And the "Sign out?" dialog puts the focus on Cancel
     And the Cancel and Sign out buttons of the "Sign out?" dialog are at least 48 px tall
 

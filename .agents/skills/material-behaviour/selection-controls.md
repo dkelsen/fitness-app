@@ -51,7 +51,9 @@ Pick between a switch, a checkbox, a radio button and a connected button group. 
     > "A selected button should change shape from round to square, or square to round."
     > "The connected button group should span the width of the page or surface it's placed on"
 
-    **Our choice:** for our look, show the selected button with the `accent` color. Keep square-ish `--radius` corners and round the selected one, or the reverse, so shape still changes.
+    **Our choice:** use M3's segmented button (<https://m3.material.io/components/segmented-buttons/guidelines>) in place of the shape change. A selected segment shows a check mark icon. The quote is not yet checked against the M3 site (see `refresh.md`).
+
+    For our look, the options are connected with square-ish `--radius` outer corners and square inner corners. The selected option fills in `accent` and shows a ✓ before its label, so the choice never shows by colour only.
 
 ## Keyboard and targets
 

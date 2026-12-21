@@ -70,17 +70,37 @@ Then('{string} is the only pressed button in the group', async (world: World, na
 	expect(pressed.map((each) => each.textContent?.trim())).toEqual([name]);
 });
 
-Then('{string} is fully round', (world: World, name: string) => {
-	const element = button(world, name).element();
-	const half = `${boxOf(element).height / 2}px`;
-	expect(cornersOf(element)).toEqual([half, half, half, half]);
-});
+const labelBox = (element: Element) => {
+	const text = [...element.childNodes].find(
+		(node) => node.textContent?.trim() && !(node instanceof SVGElement)
+	)!;
+	const range = document.createRange();
+	range.selectNodeContents(text);
+	return range.getBoundingClientRect();
+};
 
-Then('{string} has the shared radius on its inner corners', (world: World, name: string) => {
-	const element = button(world, name).element();
-	const [, topRight, bottomRight] = cornersOf(element);
-	expect([topRight, bottomRight]).toEqual([token('--radius'), token('--radius')]);
-});
+Then(
+	'{string} shows a check mark before its label, and {string} none',
+	async (world: World, pressed: string, other: string) => {
+		const element = button(world, pressed).element();
+		await expect.poll(() => element.querySelector('svg')).not.toBeNull();
+		const check = boxOf(element.querySelector('svg')!);
+		expect(check.width, 'check mark width').toBeGreaterThan(0);
+		expect(check.right, 'check mark before the label').toBeLessThanOrEqual(labelBox(element).left);
+		expect(button(world, other).element().querySelector('svg')).toBeNull();
+	}
+);
+
+Then(
+	'{string} has the shared radius on its outer corners and square inner corners',
+	(world: World, name: string) => {
+		const element = button(world, name).element();
+		const first = element === buttons(world)[0];
+		const radius = token('--radius');
+		const outer = first ? [radius, '0px', '0px', radius] : ['0px', radius, radius, '0px'];
+		expect(cornersOf(element)).toEqual(outer);
+	}
+);
 
 Then('{string} fills in accent with accent-ink text', (world: World, name: string) => {
 	const style = getComputedStyle(button(world, name).element());

@@ -23,33 +23,41 @@
 			aria-pressed={option.value === value}
 			onclick={() => (value = option.value)}
 		>
-			{option.label}
+			{#if option.value === value}<svg
+					class="check"
+					viewBox="0 0 24 24"
+					width="18"
+					height="18"
+					aria-hidden="true"
+				>
+					<path d="M5 12.5l4.5 4.5L19 7.5" />
+				</svg>{/if}{option.label}
 		</button>
 	{/each}
 </div>
 
 <style>
 	.group {
-		--height: 48px;
-		--full: calc(var(--height) / 2);
 		display: flex;
-		gap: 2px;
 		width: 100%;
 	}
 	button {
 		position: relative;
 		isolation: isolate;
 		flex: 1;
-		min-height: var(--height);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 48px;
 		padding: 10px;
 		border: 1px solid var(--muted);
-		border-radius: var(--radius);
+		border-radius: 0;
 		background: var(--surface);
 		color: var(--muted);
 		font-weight: 500;
 		-webkit-tap-highlight-color: transparent;
 		transition:
-			border-radius var(--motion-spatial-fast) var(--motion-spatial),
 			border-color var(--motion-effects-duration) var(--motion-effects),
 			background-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
@@ -68,17 +76,27 @@
 	button:active::after {
 		opacity: 0.1;
 	}
+	button + button {
+		border-left: none;
+	}
 	button:first-child {
-		border-radius: var(--full) var(--radius) var(--radius) var(--full);
+		border-radius: var(--radius) 0 0 var(--radius);
 	}
 	button:last-child {
-		border-radius: var(--radius) var(--full) var(--full) var(--radius);
+		border-radius: 0 var(--radius) var(--radius) 0;
 	}
 	button.on {
-		border-radius: var(--full);
 		border-color: var(--accent);
 		background: var(--accent);
 		color: var(--accent-ink);
+	}
+	.check {
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		button {

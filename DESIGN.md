@@ -161,7 +161,7 @@ components:
   button-group-on:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.accent-ink}'
-    rounded: 24px
+    rounded: '{rounded.md}'
   selection-control:
     textColor: '{colors.muted}'
     rounded: 4px
@@ -281,7 +281,7 @@ Settings also shows how many changes wait to be sent. When changes wait and the 
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
 
-- `ButtonGroup`: M3's connected button group, for one choice of two to five options in a row, such as "Logged as". It fills the width of its surface. The pressed button fills in `accent` and becomes fully round, so the state shows by shape as well as by colour. (`selection-controls.md` rules 4 and 12)
+- `ButtonGroup`: M3's segmented button, for one choice of two to five options in a row, such as "Logged as". It fills the width of its surface. The options are connected, with `rounded.md` outer corners and square inner corners. The pressed option fills in `accent` and shows a ✓ check mark before its label, so the state shows by an icon as well as by colour. (`selection-controls.md` rules 4 and 12)
 
 ## Interaction rules
 

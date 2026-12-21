@@ -27,16 +27,6 @@ const secondaryMuscles = (world: World) =>
 const secondaryValue = (world: World, text: string | RegExp = /\S ›$/) =>
 	secondaryMuscles(world).getByText(text, { exact: true });
 
-const shapeOf = (element: Element) => {
-	const style = getComputedStyle(element);
-	return [
-		style.borderTopLeftRadius,
-		style.borderTopRightRadius,
-		style.borderBottomRightRadius,
-		style.borderBottomLeftRadius
-	].join(' ');
-};
-
 Given(
 	'the Owner edits {string} with the secondary Muscles {string} and {string}',
 	async (world: World, name: string, first: string, second: string) => {
@@ -125,13 +115,12 @@ When('the Owner taps {string} in Logged as', async (world: World, option: string
 });
 
 Then(
-	'{string} is pressed, with a different shape from {string}',
+	'{string} is pressed, with a check mark that {string} has not',
 	async (world: World, pressed: string, other: string) => {
 		await expect.element(loggedAs(world, pressed)).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(loggedAs(world, other)).toHaveAttribute('aria-pressed', 'false');
-		expect(shapeOf(loggedAs(world, pressed).element())).not.toBe(
-			shapeOf(loggedAs(world, other).element())
-		);
+		expect(loggedAs(world, pressed).element().querySelector('svg')).not.toBeNull();
+		expect(loggedAs(world, other).element().querySelector('svg')).toBeNull();
 	}
 );
 

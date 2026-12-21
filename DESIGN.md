@@ -304,4 +304,5 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 - Do use one `accent` button per screen, for the main action.
 - Do make the dismiss action of a two-action dialog (such as Cancel) a `muted` text button, and keep the confirm `accent`, or `danger` when it destroys data. **App rule:** M3 uses one colour for both; ours makes the confirm stand out. `muted` on `raised` is 4.9:1. (`dialog-and-full-screen-form.md` rule 6)
 - Do use `danger` for the confirm button of a destructive action, a destructive ⋮ menu item and the background of a destructive swipe. Don't use it for an app bar icon, such as Delete on an item page: that icon is `ink`, like Edit. Don't use it for an action that keeps the data, such as Sign out.
+- Do use outline icons, drawn by `Icon`, in the app bar, the swipe and everywhere else. **App rule:** the Owner chose outline icons. This replaces "Use filled icons" in `app-bar-and-actions.md` rule 9; the rest of rule 9 stays. (`src/lib/components/Icon.svelte`)
 - Do use a token for every motion; read it from script with `motionMs()`.

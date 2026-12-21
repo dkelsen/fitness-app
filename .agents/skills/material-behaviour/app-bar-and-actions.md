@@ -39,8 +39,6 @@ The app bar is the bar at the top of a page. It holds the page's headline, its n
    > "Place most-used actions closest to the leading edge."
    > "Use filled icons when possible for the best visibility."
 
-   Our look: outline icons, not filled ones, by the Owner's choice. This App rule replaces "Use filled icons" (see `DESIGN.md`, "Do's and Don'ts").
-
 10. **When a page has more actions than two, put them in a toolbar. Use an overflow menu (⋮) in the app bar only when no other place works.** M3 confirmed.
     > "If the product has many actions, place those in a toolbar. Avoid placing an overflow menu in the app bar when possible."
     > "Avoid using these buttons to open a menu with more actions. If more actions are needed, place them in a toolbar instead."

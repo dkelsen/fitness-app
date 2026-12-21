@@ -60,14 +60,23 @@
 		element.animate(
 			[
 				{
-					clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${origin.height / 2}px)`,
-					backgroundColor: style.getPropertyValue('--raised')
+					clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${origin.height / 2}px)`
 				},
-				{ clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: style.backgroundColor }
+				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
 				duration: motionMs('--motion-spatial-fast'),
 				easing: style.getPropertyValue('--motion-spatial')
+			}
+		);
+		element.animate(
+			[
+				{ backgroundColor: style.getPropertyValue('--raised') },
+				{ backgroundColor: style.backgroundColor }
+			],
+			{
+				duration: motionMs('--motion-effects-duration'),
+				easing: style.getPropertyValue('--motion-effects')
 			}
 		);
 	}

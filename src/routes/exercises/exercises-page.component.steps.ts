@@ -118,3 +118,30 @@ Then(
 		expectNoBrowserPressLook(hubLink(world, name).element());
 	}
 );
+
+Then(
+	'search grows on the spatial curve and changes colour on the effects curve, apart',
+	async () => {
+		const view = document.querySelector<HTMLElement>(
+			'[role=dialog][aria-label="Search Exercises"]'
+		);
+		expect(view).toBeTruthy();
+		const motions = view!.getAnimations().map((motion) => {
+			const effect = motion.effect as KeyframeEffect;
+			const props = Object.keys(effect.getKeyframes()[0]).filter(
+				(key) => !['offset', 'easing', 'composite', 'computedOffset'].includes(key)
+			);
+			return { props, easing: effect.getTiming().easing, ms: effect.getTiming().duration };
+		});
+		expect(motions).toContainEqual({
+			props: ['clipPath'],
+			easing: 'cubic-bezier(0.27, 1.06, 0.18, 1)',
+			ms: 350
+		});
+		expect(motions).toContainEqual({
+			props: ['backgroundColor'],
+			easing: 'cubic-bezier(0.34, 0.8, 0.34, 1)',
+			ms: 200
+		});
+	}
+);

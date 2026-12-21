@@ -51,3 +51,9 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
       | link          |
       | Chest         |
       | All Exercises |
+
+  @nominal @motion @component
+  Scenario: Search grows from the bar on the spatial curve, and changes colour on the effects curve
+    Given the Owner opens the Exercises page
+    When the Owner taps the search bar
+    Then search grows on the spatial curve and changes colour on the effects curve, apart

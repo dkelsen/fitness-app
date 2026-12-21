@@ -34,7 +34,6 @@
 			measure();
 			if (!long) return;
 			shown = true;
-			if (dragging) letter = letterAtTop();
 			clearTimeout(hide);
 			hide = setTimeout(() => {
 				if (!dragging) shown = false;
@@ -50,11 +49,19 @@
 
 	function letterAtTop(): string {
 		const sections = [...(list?.querySelectorAll<HTMLElement>(':scope > section') ?? [])];
-		const header = sections[0]?.firstElementChild;
-		const stick = header ? parseFloat(getComputedStyle(header).top) || 0 : 0;
-		const line = (root?.getBoundingClientRect().top ?? 0) + stick + 1;
-		const current = sections.findLast((section) => section.getBoundingClientRect().top <= line);
+		const headerOverRows = (section: HTMLElement) => {
+			const header = section.firstElementChild;
+			const row = header?.nextElementSibling;
+			return !!row && header.getBoundingClientRect().bottom > row.getBoundingClientRect().top + 0.5;
+		};
+		const current = sections.findLast(headerOverRows);
 		return (current ?? sections[0])?.getAttribute('aria-label') ?? '';
+	}
+
+	function followHeaders() {
+		if (!dragging || !list?.isConnected) return;
+		letter = letterAtTop();
+		requestAnimationFrame(followHeaders);
 	}
 
 	function moveTo(clientY: number) {
@@ -73,7 +80,7 @@
 		start = { x: event.clientX, y: event.clientY, at: event.timeStamp };
 		moved = false;
 		dragging = true;
-		letter = letterAtTop();
+		followHeaders();
 	}
 
 	function move(event: PointerEvent) {

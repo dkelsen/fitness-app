@@ -248,3 +248,30 @@ Then('while the Owner drags, the bubble is a 56 px square', async () => {
 	expect([Math.round(box.width), Math.round(box.height)]).toEqual([56, 56]);
 	await commands.pressUp();
 });
+
+When(
+	'the page scrolls up until the top of the {string} Exercises is {int} px under the top app bar',
+	async (_world: unknown, letter: string, gap: number) => {
+		const box = boxOf(section(letter).element());
+		scroller().scrollTop -= boxOf(topAppBar()).bottom + gap - box.top;
+		await twoFrames();
+	}
+);
+
+Then(
+	'once the header stops sliding, the thumb shows the letter of the header under the search bar',
+	async () => {
+		const stuck = () => {
+			const bar = boxOf(searchSlot());
+			const under = document.elementFromPoint(bar.left + bar.width / 2, bar.bottom + 2);
+			const part = under?.closest('section');
+			const header = part?.firstElementChild;
+			if (!header || Math.round(boxOf(header).top - bar.bottom) !== 0) return null;
+			return part.getAttribute('aria-label');
+		};
+		await expect.poll(stuck).not.toBeNull();
+		const bubble = () => document.querySelector('.fast-scroll .bubble')?.textContent?.trim();
+		await expect.poll(bubble).toBe(stuck());
+		await commands.pressUp();
+	}
+);

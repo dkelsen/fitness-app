@@ -92,3 +92,12 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner scrolls down to the middle of the "B" Exercises
     When the Owner drags the fast-scroll thumb to the bottom of its track
     Then while the Owner drags, the bubble is a 56 px square
+
+  @limit @component
+  Scenario: While the header slides down under the search bar, the thumb's letter follows the header
+    Given the Device asks for full motion
+    And the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "C" Exercises
+    And the Owner presses and holds the fast-scroll thumb
+    When the page scrolls up until the top of the "C" Exercises is 10 px under the top app bar
+    Then once the header stops sliding, the thumb shows the letter of the header under the search bar

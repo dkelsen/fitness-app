@@ -19,7 +19,7 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     And "Keep editing" in the "Discard changes?" dialog has the focus
 
   @nominal @component
-  Scenario: In the Add Exercise dialog, Logged as and each "Already have it?" match are 48 pixels tall
+  Scenario: In the New Exercise dialog, Logged as and each "Already have it?" match are 48 pixels tall
     Given the Owner adds a new Exercise named "Hack" next to "Hack Squat", whose primary Muscle is "Quads"
     Then "Weight × reps" and "Seconds held" are at least 48 pixels tall
     And the "Already have it?" match "Hack Squat" says "Quads" and is at least 48 pixels tall

@@ -9,10 +9,11 @@ ATDD is the outer loop. Each business rule becomes **Scenarios**: concrete examp
 
 An acceptance test is not an end-to-end test. A Scenario checks a rule at the lowest level that sees its result (the test-level guide in `tdd`).
 
-Two workflows use this skill:
+Three workflows use this skill:
 
 - **Writing a spec** (`to-spec`): do "Write the Scenarios" and "Review the Scenarios".
 - **Implementing a ticket** (`implement-spec`): do "Write the Scenario tests" and "Show them red". The fidelity review follows, in [fidelity-review.md](fidelity-review.md).
+- **Fixing a bug** (`diagnose`): do all four. The Owner approves the Scenario in the Bug issue, before the Scenario tests.
 
 Read `GLOSSARY.md` first. Scenarios use its words.
 

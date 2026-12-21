@@ -9,7 +9,7 @@ import {
 	stopFakeAuthServer
 } from './src/lib/testing/fake-auth-server.commands.js';
 import { emulateMotion } from './src/lib/testing/motion.commands.js';
-import { dragDown, pressDown, pressUp } from './src/lib/testing/pointer.commands.js';
+import { dragDown, pressDown, pressUp, swipe } from './src/lib/testing/pointer.commands.js';
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
@@ -83,6 +83,7 @@ export default defineConfig({
 							dragDown,
 							pressDown,
 							pressUp,
+							swipe,
 							emulateMotion
 						}
 					}

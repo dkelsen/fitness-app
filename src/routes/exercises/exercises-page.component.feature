@@ -39,3 +39,15 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
     Given the Owner opens the Archived page
     Then the search bar says "Search Exercises"
     And the page offers no "Add Exercise"
+
+  @nominal @component
+  Scenario Outline: A press on "<link>" shows a state layer, and no browser tap highlight or text selection
+    Given the Owner opens the Exercises page
+    When the Owner holds a press on the "<link>" link
+    Then the "<link>" link shows a state layer of its text colour at 10% while it is pressed
+    And the "<link>" link shows no browser tap highlight or text selection
+
+    Examples:
+      | link          |
+      | Chest         |
+      | All Exercises |

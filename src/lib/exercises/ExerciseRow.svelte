@@ -51,7 +51,7 @@
 
 {#snippet line()}
 	<a
-		class="row"
+		class="row state-layer"
 		class:dim
 		class:two={muscle && !!exercise.primaryMuscle}
 		draggable="false"

@@ -29,3 +29,10 @@ Feature: A row shows the Exercise's name and its primary Muscle, and not how it 
       | Meta  |
       | Shift |
       | Alt   |
+
+  @nominal @component
+  Scenario: A press on a row shows a state layer, and no browser tap highlight or text selection
+    Given a row for "Press Row", primary Muscle "chest", logged as weight × reps
+    When the Owner holds a press on the row
+    Then the row shows a state layer of its text colour at 10% while it is pressed
+    And the row shows no browser tap highlight or text selection

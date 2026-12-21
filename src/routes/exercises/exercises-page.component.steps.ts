@@ -4,6 +4,7 @@ import { expect } from 'vitest';
 import type { RenderResult } from 'vitest-browser-svelte';
 import type AppShell from '#lib/components/AppShell.svelte';
 import { boxOf, middleOf } from '#lib/testing/measure.js';
+import { expectNoBrowserPressLook, expectStateLayer, holdPress } from '#lib/testing/press.js';
 
 interface World {
 	screen: RenderResult<Component, typeof AppShell>;
@@ -92,3 +93,28 @@ Then('the page offers no {string}', async (world: World, name: string) => {
 	await expect.element(main(world)).toBeVisible();
 	expect(world.screen.getByRole('button', { name, exact: true }).elements()).toHaveLength(0);
 });
+
+const hubLink = (world: World, name: string) =>
+	main(world).getByRole('link', { name: new RegExp(`^${name}`) });
+
+When(
+	'the Owner holds a press on the {string} link',
+	async (world: World & { press: Promise<void> }, name: string) => {
+		await expect.element(hubLink(world, name)).toBeVisible();
+		world.press = holdPress(hubLink(world, name));
+	}
+);
+
+Then(
+	'the {string} link shows a state layer of its text colour at 10% while it is pressed',
+	async (world: World & { press: Promise<void> }, name: string) => {
+		await expectStateLayer(hubLink(world, name).element(), world.press);
+	}
+);
+
+Then(
+	'the {string} link shows no browser tap highlight or text selection',
+	(world: World, name: string) => {
+		expectNoBrowserPressLook(hubLink(world, name).element());
+	}
+);

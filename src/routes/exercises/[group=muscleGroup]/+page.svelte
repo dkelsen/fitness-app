@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ExerciseRow from '#lib/exercises/ExerciseRow.svelte';
+	import SectionedList from '#lib/exercises/SectionedList.svelte';
 	import { byPrimaryMuscle, countByMuscleGroup, exerciseCount } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleGroupOfSlug, muscleName } from '#lib/exercises/muscles.js';
@@ -21,16 +21,17 @@
 		!exercise.archived &&
 		!!exercise.primaryMuscle &&
 		muscleGroupOf(exercise.primaryMuscle) === group;
+	const sections = $derived(
+		$all && group
+			? byPrimaryMuscle($all, group).map(([muscle, list]) => [muscleName(muscle), list] as const)
+			: []
+	);
+	const heading = (name: string, list: readonly Exercise[]) => `${name} · ${list.length}`;
 </script>
 
 <ExerciseSearch exercises={$all} {onPage} title={group ?? ''} subtitle="Muscle Group" back>
 	{#if $all && group}
 		<p class="lead">{exerciseCount(count)}</p>
-		{#each byPrimaryMuscle($all, group) as [muscle, list] (muscle)}
-			<section aria-label={muscleName(muscle)}>
-				<div class="label sec">{muscleName(muscle)} · {list.length}</div>
-				{#each list as exercise (exercise.id)}<ExerciseRow {exercise} muscle={false} />{/each}
-			</section>
-		{/each}
+		<SectionedList {sections} {heading} muscle={false} />
 	{/if}
 </ExerciseSearch>

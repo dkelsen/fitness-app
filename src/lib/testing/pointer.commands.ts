@@ -20,8 +20,21 @@ export const dragDown: BrowserCommand<[selector: string, pixels: number, holdMs?
 	await context.page.mouse.up();
 };
 
+export const pressDown: BrowserCommand<[selector: string]> = async (context, selector) => {
+	const box = await context.iframe.locator(selector).boundingBox();
+	if (!box) throw new Error(`Nothing to press at ${selector}`);
+	await context.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await context.page.mouse.down();
+};
+
+export const pressUp: BrowserCommand<[]> = async (context) => {
+	await context.page.mouse.up();
+};
+
 declare module 'vitest/browser' {
 	interface BrowserCommands {
 		dragDown: (selector: string, pixels: number, holdMs?: number) => Promise<void>;
+		pressDown: (selector: string) => Promise<void>;
+		pressUp: () => Promise<void>;
 	}
 }

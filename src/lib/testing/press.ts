@@ -1,29 +1,45 @@
 import { expect } from 'vitest';
 import { commands, type Locator } from 'vitest/browser';
 
-const HOLD_MS = 600;
+let held = false;
 
-export function holdPress(target: Locator): Promise<void> {
-	return commands.dragDown(target.selector, 0, HOLD_MS);
+export async function holdPress(target: Locator): Promise<void> {
+	held = true;
+	await commands.pressDown(target.selector);
 }
 
+export async function releasePress(): Promise<void> {
+	if (!held) return;
+	held = false;
+	await commands.pressUp();
+}
+
+const number = String.raw`(-?[\d.]+(?:e-?\d+)?)`;
+const srgb = new RegExp(String.raw`^color\(srgb ${number} ${number} ${number}(?: / ${number})?\)$`);
+const rgb = new RegExp(String.raw`^rgba?\(${number}, ${number}, ${number}(?:, ${number})?\)$`);
+
 const rgbaOf = (color: string): number[] => {
-	const context = document.createElement('canvas').getContext('2d')!;
-	context.fillStyle = color;
-	context.fillRect(0, 0, 1, 1);
-	const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
-	return [r, g, b, Math.round((a / 255) * 100) / 100];
+	const exact = srgb.exec(color);
+	if (exact) {
+		const [, r, g, b, a = '1'] = exact;
+		return [...[r, g, b].map((part) => Number(part) * 255), Number(a)];
+	}
+	const bytes = rgb.exec(color);
+	if (!bytes) throw new Error(`Can't read the colour "${color}"`);
+	const [, r, g, b, a = '1'] = bytes;
+	return [Number(r), Number(g), Number(b), Number(a)];
 };
 
 const near = (actual: number[], expected: number[]) =>
 	actual.every((value, at) => Math.abs(value - expected[at]) <= (at === 3 ? 0.01 : 4));
 
 export async function expectStateLayer(element: Element, press: Promise<void>): Promise<void> {
+	await press;
 	const [r, g, b] = rgbaOf(getComputedStyle(element).color);
 	await expect
 		.poll(() => rgbaOf(getComputedStyle(element).backgroundColor))
 		.toSatisfy((layer: number[]) => near(layer, [r, g, b, 0.1]));
-	await press;
+	await releasePress();
 }
 
 export function expectNoBrowserPressLook(element: Element): void {

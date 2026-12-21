@@ -24,6 +24,7 @@ A few terms first:
 - **Scenario**: one concrete example of a business rule, in Given/When/Then form. It later runs as a test.
 - **Subagent**: a separate agent session that the main session starts for one task. It starts with an empty context and reports back.
 - **Fidelity review**: a fresh subagent checks that the tests still say exactly what the approved Scenarios say.
+- **Module review**: a fresh subagent checks the design of a ticket's code: how deep its modules are, where its seams are, and what leaks through its interfaces.
 - **CI** (continuous integration): the checks that GitHub Actions runs on each push.
 
 ```mermaid
@@ -42,7 +43,7 @@ flowchart TB
     end
     subgraph build [3. Build]
         direction LR
-        code[Tests first,<br/>then code<br/>atdd, tdd] --> review[Fresh reviews<br/>fidelity, code-review]
+        code[Tests first,<br/>then code<br/>atdd, tdd] --> review[Fresh reviews<br/>fidelity, module,<br/>code-review]
         review --> pr[PR ready<br/>for review<br/>pr]
     end
     subgraph ship [4. Ship]
@@ -94,7 +95,7 @@ flowchart LR
 | Owner                  | The one human. Decides what to build, answers questions, approves the specs and Scenarios, reviews each PR in GitHub, adds the labels that only a human may add, and merges.                                           |
 | Main agent session     | The orchestrator. It plans, gives each piece of work to a subagent, passes feedback between subagents and the Owner, and checks the results. It makes only tiny changes itself (about two lines that need no thought). |
 | Implementer subagent   | Does one ticket in its own worktree (a separate copy of the repo on its own branch): failing Scenario tests first, then the code.                                                                                      |
-| Reviewer subagents     | Fresh subagents that did not write the code. They check the work against the spec and the rules: fidelity review, `code-review`, `design-review`. They report; the implementer fixes.                                  |
+| Reviewer subagents     | Fresh subagents that did not write the code. They check the work against the spec and the rules: fidelity review, module review, `code-review`, `design-review`. They report; the implementer fixes.                   |
 | GitHub                 | Holds the issues (types Discovery, Spec, Ticket, Bug), the PRs, the labels and CI. Two rulesets guard `main` (see [The rules on `main`](#the-rules-on-main)).                                                          |
 | Staging and production | Two apps on Dokploy, the tool that runs the app on the Owner's server. A merge to `main` deploys production. The PR label `deploy-staging` deploys a PR to staging ([deploy.md](deploy.md)).                           |
 
@@ -123,7 +124,7 @@ A **skill** is a written procedure that an agent follows. The skills are in `.ag
 
 \* Only the Owner starts these skills.
 
-Other skills support these steps: `material-behaviour` (how the UI behaves, per Material 3), `codebase-design` (words for module design), `c4-diff` (architecture diagrams of a change) and `writing-for-agents` (how to write a skill).
+Other skills support these steps: `material-behaviour` (how the UI behaves, per Material 3), `codebase-design` (words for module design, used by the module review), `c4-diff` (architecture diagrams of a change) and `writing-for-agents` (how to write a skill).
 
 ## The build loop
 
@@ -143,7 +144,7 @@ sequenceDiagram
     I->>G: RED commit: the tests fail for the right reason
     I->>I: tdd: red → green until the Scenarios pass
     I->>M: Done, with the RED commit SHA
-    M->>R: Fidelity review
+    M->>R: Fidelity review and module review, in parallel
     R-->>M: OK, or findings for the implementer to fix
     M->>R: code-review on the whole branch
     R-->>M: Standards and Spec reports
@@ -157,7 +158,7 @@ Key points:
 
 - **Scenarios first.** A Scenario is a concrete example of one business rule, in Given/When/Then form. One `.feature` file holds the Scenarios of one rule. The Owner approves the Scenarios before any code.
 - **Red before green.** The Scenario tests must fail first, for the right reason, in their own commit. Then `tdd` adds tests and code until they pass.
-- **Fresh eyes.** The implementer never reviews its own work. The fidelity review checks that the tests still say what the approved Scenarios say ([fidelity-review.md](../.agents/skills/atdd/fidelity-review.md)).
+- **Fresh eyes.** The implementer never reviews its own work. The fidelity review checks that the tests still say what the approved Scenarios say ([fidelity-review.md](../.agents/skills/atdd/fidelity-review.md)). The module review checks the ticket's module design ([module-review.md](../.agents/skills/implement-spec/module-review.md)).
 - **One PR per spec.** Each ticket's branch merges into the spec's branch. The PR stays a draft until the review is done.
 
 ## Where a test goes

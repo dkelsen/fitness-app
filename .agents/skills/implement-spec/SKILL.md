@@ -33,7 +33,11 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - reports the RED commit's SHA;
    - merges the integration branch tip into its own branch before reporting done
 
-5. Once an **implementer subagent** completes, start a fresh **fidelity reviewer subagent** with `.agents/skills/atdd/fidelity-review.md` as its brief. Send its findings to the implementer to fix, and review again with a fresh reviewer until the verdict is OK. Then merge the work to the integration branch with a **merger subagent**.
+5. Once an **implementer subagent** completes, start two fresh reviewer subagents in parallel:
+   - a **fidelity reviewer subagent**, with `.agents/skills/atdd/fidelity-review.md` as its brief;
+   - a **module reviewer subagent**, with [module-review.md](module-review.md) as its brief.
+
+   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. Run each review again with a fresh reviewer until both verdicts are OK. Then merge the work to the integration branch with a **merger subagent**.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 

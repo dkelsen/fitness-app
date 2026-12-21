@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
-	import { giveFocus, keepTabInside } from './focus.js';
+	import { focusAfterBack, giveFocus, keepTabInside } from './focus.js';
 	import { motionMs } from './motion.js';
 
 	let {
 		hint,
 		query = $bindable(''),
 		focus = true,
+		resultLeft,
 		from,
 		returnTo,
 		onclose,
@@ -16,6 +17,7 @@
 		hint: string;
 		query?: string;
 		focus?: boolean;
+		resultLeft?: string;
 		from?: DOMRect;
 		returnTo?: () => HTMLElement | undefined;
 		onclose: () => void;
@@ -30,6 +32,7 @@
 		const opener = document.activeElement;
 		if (from && box) grow(box, from);
 		if (focus) input?.focus();
+		else if (box && resultLeft) focusAfterBack(resultLeft, box);
 		else box?.focus();
 		return () => {
 			void tick().then(() => {

@@ -45,6 +45,7 @@
 
 	let query = $state('');
 	let focusField = $state(true);
+	let resultLeft = $state<string>();
 	let draftName = $state('');
 	let fabBox = $state<DOMRect>();
 	let barBox = $state<DOMRect>();
@@ -73,6 +74,7 @@
 		}
 		query = text;
 		focusField = false;
+		resultLeft = page.state.searchResult;
 		barBox = undefined;
 		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
 	});
@@ -85,15 +87,17 @@
 		barBox = bar.getBoundingClientRect();
 		query = '';
 		focusField = true;
+		resultLeft = undefined;
 		void openSheet('search');
 	}
 
 	async function openResult(exercise: Exercise) {
 		const text = query;
+		const path = resolve('/exercises/[id]', { id: exercise.id });
 		leaving = true;
 		await closeSheetsFrom('search');
-		await replaceState('', { sheets: page.state.sheets, search: text });
-		await goto(resolve('/exercises/[id]', { id: exercise.id }));
+		await replaceState('', { sheets: page.state.sheets, search: text, searchResult: path });
+		await goto(path);
 	}
 
 	function startAdding(name: string, fab?: HTMLElement) {
@@ -146,6 +150,7 @@
 		hint={HINT}
 		bind:query
 		focus={focusField}
+		{resultLeft}
 		from={barBox}
 		returnTo={() => bar}
 		onclose={() => void closeSheet()}

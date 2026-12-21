@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import NavBar from '../components/NavBar.svelte';
 import ExerciseSearch from './ExerciseSearch.svelte';
@@ -195,3 +195,14 @@ Then(
 		await expect.element(searchView(world).getByRole('status')).toHaveTextContent(text);
 	}
 );
+
+When('the Owner comes back to the Exercises page', async (world: World) => {
+	await back();
+	world.search = await renderSearch(world, 'All');
+});
+
+Then('the result {string} has the focus', async (world: World, name: string) => {
+	await expect
+		.element(searchView(world).getByRole('link', { name: new RegExp(`^${name}`) }))
+		.toHaveFocus();
+});

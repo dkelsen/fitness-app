@@ -48,15 +48,17 @@ test('Back from an Exercise page gives the focus back to its row', async ({ page
 	await expect(link(page, name)).toBeFocused();
 });
 
-test('Delete on an Exercise page goes back with the focus in the page, not on body', async ({
+test('Delete on an Exercise page goes back with the focus on the row that took its place', async ({
 	page
 }) => {
 	const name = unique('Gone Squat');
-	await addAndList(page, name);
-	await link(page, name).click();
+	await addExercise(page, `${name} B`, 'Quads');
+	await addAndList(page, `${name} A`);
+	await expect(link(page, `${name} B`)).toBeVisible();
+	await link(page, `${name} A`).click();
 	await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click();
 
 	await expect(page).toHaveURL('/exercises/added');
-	await expect(snackbar(page)).toContainText(`${name} deleted`);
-	await expect(page.getByRole('main')).toBeFocused();
+	await expect(snackbar(page)).toContainText(`${name} A deleted`);
+	await expect(link(page, `${name} B`)).toBeFocused();
 });

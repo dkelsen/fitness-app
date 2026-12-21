@@ -74,3 +74,13 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     Then the search bar is out of sight under the top app bar
     When the Owner scrolls the page up by 40 px
     Then the search bar shows right under the top app bar
+
+  @nominal @component
+  Scenario: Back from a result gives the focus to that result in the search
+    Given the Owner opened the result "Pec Deck" of the search "pec" on the Exercises page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+      | Pec Fly  |           | chest          |
+    When the Owner comes back to the Exercises page
+    Then the search is open with "pec"
+    And the result "Pec Deck" has the focus

@@ -7,6 +7,7 @@ declare global {
 		interface PageState {
 			sheets?: import('#lib/navigation/navigation.js').Sheet[];
 			search?: string;
+			searchResult?: string;
 		}
 	}
 }

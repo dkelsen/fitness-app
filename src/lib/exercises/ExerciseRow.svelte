@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { keepFocusNear } from '#lib/components/focus.js';
+	import { keepFocusNear, noteRowsNear } from '#lib/components/focus.js';
 	import { listKeys } from '#lib/components/list-keys.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
@@ -41,7 +41,8 @@
 	let height = $state(0);
 	const tall = $derived(height >= 88);
 
-	function open(event: MouseEvent) {
+	function open(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
+		noteRowsNear(event.currentTarget, '.exrow');
 		if (!onopen || event.defaultPrevented || event.button !== 0) return;
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();

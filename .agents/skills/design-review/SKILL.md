@@ -33,7 +33,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
 
 4. **Fix.** Give each Fail row, and each Native feel finding with a clear fix, to an implementer subagent. It fixes each Fail by following the rule it cites. If a rule seems wrong for this UI, keep the Fail for the Owner and leave the rule as it is. Fix only Fails that the change caused. Open no issue and make no fix for anything else.
 
-5. **Review again.** Do steps 2 to 4 again with new subagents for all areas, because a fix can break a rule in another area. Stop when every rule passes, or after 3 rounds.
+5. **Review again.** Do steps 2 to 4 again with new subagents. From the second round on, start a reviewer again only for an area that had a Fail in the last round, or that the last fixes changed. Stop when every rule passes, or after 3 rounds.
 
 6. **Mark.** When every rule passes, run `scripts/design-review-check.sh --mark`. This tells the Stop hook that the review of this UI passed on the current branch.
 

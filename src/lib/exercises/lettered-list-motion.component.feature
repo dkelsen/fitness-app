@@ -16,3 +16,10 @@ Feature: The fast-scroll thumb and the sticky letter header move with the search
     And the Owner scrolls up a little
     When the Owner scrolls down a little
     Then the "B" header moves with the same duration and curve as the search bar
+
+  @nominal @component
+  Scenario: While the search bar shows over the list, the fast-scroll track starts below it
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner scrolls up a little
+    Then the fast-scroll track starts below the search bar

@@ -137,7 +137,7 @@
 	.fast-scroll {
 		position: fixed;
 		z-index: 2;
-		top: calc(var(--safe-top) + var(--top-bar-height));
+		top: calc(var(--safe-top) + var(--top-bar-height) + var(--bar-room, 0px));
 		right: var(--safe-right);
 		bottom: calc(var(--nav-height) + var(--fab-room));
 		width: 48px;

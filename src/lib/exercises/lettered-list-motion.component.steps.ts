@@ -1,7 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { page } from 'vitest/browser';
 import { expect } from 'vitest';
-import { nextFrame, twoFrames } from '#lib/testing/measure.js';
+import { boxOf, nextFrame, twoFrames } from '#lib/testing/measure.js';
 
 const scroller = () => document.getElementById('page-scroll')!;
 const searchSlot = () =>
@@ -40,3 +40,10 @@ Then(
 		);
 	}
 );
+
+Then('the fast-scroll track starts below the search bar', async () => {
+	await expect.poll(() => getComputedStyle(track()).opacity).not.toBe('0');
+	await expect
+		.poll(() => Math.round(boxOf(track()).top - boxOf(searchSlot()).bottom))
+		.toBeGreaterThanOrEqual(0);
+});

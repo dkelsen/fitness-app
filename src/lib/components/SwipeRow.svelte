@@ -210,7 +210,7 @@
 	}
 	.front {
 		position: relative;
-		background: var(--bg);
+		background: var(--surface);
 		touch-action: pan-y;
 		transition: transform var(--motion-spatial-fast) var(--motion-spatial);
 	}

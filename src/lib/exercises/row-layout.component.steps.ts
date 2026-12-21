@@ -125,3 +125,41 @@ When('the Owner taps outside the menu', async () => {
 Then('⋮ has the focus', async () => {
 	await expect.element(more()).toHaveFocus();
 });
+
+const rowOf = () => link().element().closest('.exrow')!;
+const PAGE_MARGIN = 24;
+const SURFACE = 'rgb(23, 25, 29)';
+
+Given(
+	'an Exercise row for {string} with no Muscle line, with the page margins',
+	async (world: World, name: string) => {
+		world.margins?.remove();
+		await render(
+			ExerciseRow,
+			{ exercise: exercise(name), muscle: false },
+			{ baseElement: pageMargins(world) }
+		);
+		await expect.element(page.getByRole('link', { name })).toBeVisible();
+	}
+);
+
+Then('the row spans the full width of the page, past the page margins', (world: World) => {
+	const row = boxOf(rowOf());
+	const pageBox = boxOf(world.margins!);
+	expect(row.left).toBe(pageBox.left);
+	expect(row.right).toBe(pageBox.right);
+});
+
+Then('the name starts at the page margin', (world: World) => {
+	const name = boxOf(link().element().children[0]);
+	expect(name.left - boxOf(world.margins!).left).toBe(PAGE_MARGIN);
+});
+
+Then('the row is filled with surface', () => {
+	const front = link().element().closest('[role="presentation"]')!;
+	expect(getComputedStyle(front).backgroundColor).toBe(SURFACE);
+});
+
+Then('the row is {int} px tall', async (_world: World, height: number) => {
+	await expect.poll(() => boxOf(link().element().closest('.exrow')!).height).toBe(height);
+});

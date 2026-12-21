@@ -52,6 +52,7 @@
 	<a
 		class="row"
 		class:dim
+		class:two={muscle && !!exercise.primaryMuscle}
 		draggable="false"
 		href={resolve('/exercises/[id]', { id: exercise.id })}
 		bind:clientHeight={height}
@@ -83,13 +84,21 @@
 		</div>
 	</SwipeRow>
 {:else}
-	<div class="exrow">{@render line()}</div>
+	<div class="exrow plain">{@render line()}</div>
 {/if}
 
 <style>
+	:global(.exrow) {
+		margin-inline: calc(-1 * var(--page-margin));
+	}
+	.plain {
+		padding-right: var(--page-margin);
+		background: var(--surface);
+	}
 	.with-menu {
 		display: flex;
 		align-items: center;
+		padding-right: calc(var(--page-margin) - 12px);
 	}
 	.with-menu.tall {
 		align-items: flex-start;
@@ -102,11 +111,14 @@
 		justify-content: center;
 		gap: 2px;
 		width: 100%;
-		min-height: 48px;
-		padding: 12px 0;
+		min-height: 56px;
+		padding: 12px 0 12px var(--page-margin);
 		text-align: left;
 		text-decoration: none;
 		color: inherit;
+	}
+	.row.two {
+		min-height: 72px;
 	}
 	:global(.exrow + .exrow) {
 		border-top: 1px solid var(--line);

@@ -123,7 +123,11 @@
 			</button>
 		{/if}
 	</div>
-	<div class="results">
+	<div
+		class="results"
+		onpointerdown={(event) => event.pointerType !== 'mouse' && input?.blur()}
+		role="presentation"
+	>
 		{@render children()}
 	</div>
 </div>

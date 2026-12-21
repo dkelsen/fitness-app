@@ -823,3 +823,25 @@ Then(
 		expect(way === 'up' ? moved < 0 : moved > 0, `tops ${tops.join(', ')}`).toBe(true);
 	}
 );
+
+When('the Owner touches the results to scroll them', async (world: World) => {
+	await expect.element(searchField(world)).toHaveFocus();
+	const results = searchView(world).getByRole('status').element();
+	const box = results.getBoundingClientRect();
+	results.dispatchEvent(
+		new PointerEvent('pointerdown', {
+			bubbles: true,
+			pointerId: 9,
+			pointerType: 'touch',
+			isPrimary: true,
+			button: 0,
+			buttons: 1,
+			clientX: box.left + 10,
+			clientY: box.top + 10
+		})
+	);
+});
+
+Then('the search field no longer has the focus', async (world: World) => {
+	await expect.element(searchField(world)).not.toHaveFocus();
+});

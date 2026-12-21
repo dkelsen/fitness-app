@@ -58,3 +58,9 @@ Feature: Search opens full screen from the search bar at the top of a list page
     When the Owner goes Back
     Then the "New Exercise" sheet is closed
     And the search is open with "Zottman Twist"
+
+  @nominal @component
+  Scenario: Touching the results to scroll them hides the keyboard
+    Given the Owner is on the Exercises list page, searching for "bench"
+    When the Owner touches the results to scroll them
+    Then the search field no longer has the focus

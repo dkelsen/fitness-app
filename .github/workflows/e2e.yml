@@ -24,9 +24,6 @@ permissions:
 jobs:
   e2e:
     name: ${{ inputs.browser }}
-    # No job-level `if`: GitHub does not evaluate the name of a skipped job,
-    # so the required check would report as "inputs.browser" (#129).
-    # Each step checks inputs.run instead.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

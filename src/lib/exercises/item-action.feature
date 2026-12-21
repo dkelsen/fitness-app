@@ -104,7 +104,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And the Owner uses the item action of "Belt Squat"
     And the Owner restores "Belt Squat"
     When the Owner presses Undo in the snackbar
-    Then the snackbar says "This Exercise is not archived."
+    Then the snackbar says "This Exercise is not Archived."
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | no       |

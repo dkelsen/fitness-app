@@ -303,3 +303,11 @@ Then("the Name field behind the sheet can't take the focus", (world: World) => {
 Then('the focus is back on the primary Muscle row', async (world: World) => {
 	await expect.element(pickRow(world, 'primary')).toHaveFocus();
 });
+
+Then(
+	'the Muscle buttons are named {string} and {string}',
+	async (world: World, primary: string, secondary: string) => {
+		await expect.element(pickRow(world, 'primary')).toHaveAccessibleName(primary);
+		await expect.element(pickRow(world, 'secondary')).toHaveAccessibleName(secondary);
+	}
+);

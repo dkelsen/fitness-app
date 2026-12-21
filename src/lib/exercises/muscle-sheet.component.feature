@@ -126,3 +126,8 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner presses Esc
     Then the secondary Muscle sheet is closed
     And the secondary Muscles are "None"
+
+  @nominal @component
+  Scenario: A screen reader reads the Muscle buttons without the "›" arrow
+    When the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    Then the Muscle buttons are named "Primary Muscle Quads" and "Secondary Muscles None"

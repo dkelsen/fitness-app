@@ -224,7 +224,7 @@
 				<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
 				<span class="value" class:none={!primaryMuscle}>
 					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
-					<span>›</span>
+					<span aria-hidden="true">›</span>
 				</span>
 			</button>
 			{#if muscleError}
@@ -234,7 +234,7 @@
 				<span class="label">Secondary Muscles</span>
 				<span class="value" class:none={!secondaryMuscles.length}>
 					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
-					<span>›</span>
+					<span aria-hidden="true">›</span>
 				</span>
 			</button>
 		</div>

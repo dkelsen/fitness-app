@@ -15,6 +15,7 @@
 	let shown = $state(false);
 	let dragging = $state(false);
 	let letter = $state('');
+	let pinnedTop = $state(0);
 	let grab = 0;
 	let start = { x: 0, y: 0, at: 0 };
 	let moved = false;
@@ -78,6 +79,7 @@
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		grab = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
 		start = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+		pinnedTop = track?.getBoundingClientRect().top ?? 0;
 		moved = false;
 		dragging = true;
 		followHeaders();
@@ -117,7 +119,13 @@
 </script>
 
 {#if root && long}
-	<div class="fast-scroll" class:shown={shown || dragging} aria-hidden="true" bind:this={track}>
+	<div
+		class="fast-scroll"
+		class:shown={shown || dragging}
+		style:top={dragging ? `${pinnedTop}px` : undefined}
+		aria-hidden="true"
+		bind:this={track}
+	>
 		<div
 			role="presentation"
 			class="thumb"

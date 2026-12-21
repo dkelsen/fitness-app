@@ -47,10 +47,17 @@ export const dragAndHold: BrowserCommand<[selector: string, pixels: number]> = a
 	await context.page.mouse.move(x, y + pixels * scale, { steps: 12 });
 };
 
+let held = { x: 0, y: 0, scale: 1 };
+
 export const pressDown: BrowserCommand<[selector: string]> = async (context, selector) => {
-	const { x, y } = await centreOf(context, selector, 'press');
-	await context.page.mouse.move(x, y);
+	held = await centreOf(context, selector, 'press');
+	await context.page.mouse.move(held.x, held.y);
 	await context.page.mouse.down();
+};
+
+export const moveHeldBy: BrowserCommand<[pixels: number]> = async (context, pixels) => {
+	held = { ...held, y: held.y + pixels * held.scale };
+	await context.page.mouse.move(held.x, held.y);
 };
 
 export const pressUp: BrowserCommand<[]> = async (context) => {
@@ -88,5 +95,6 @@ declare module 'vitest/browser' {
 		dragAndHold: (selector: string, pixels: number) => Promise<void>;
 		pressDown: (selector: string) => Promise<void>;
 		pressUp: () => Promise<void>;
+		moveHeldBy: (pixels: number) => Promise<void>;
 	}
 }

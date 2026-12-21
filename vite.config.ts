@@ -13,6 +13,7 @@ import {
 	dragAndHold,
 	dragBy,
 	dragDown,
+	moveHeldBy,
 	pressDown,
 	pressUp,
 	swipe
@@ -90,6 +91,7 @@ export default defineConfig({
 							dragAndHold,
 							dragBy,
 							dragDown,
+							moveHeldBy,
 							pressDown,
 							pressUp,
 							swipe,

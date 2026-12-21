@@ -281,3 +281,48 @@ Then('the menu of that row opens with no focus ring on its first item', async ()
 	await expect.element(first).toHaveFocus();
 	expect(first.element().matches(':focus-visible')).toBe(false);
 });
+
+interface StepDragWorld {
+	steps: { thumbGap: number; scrollGap: number }[];
+	barRoom: { before: string; after: string };
+	scrollPerPixel: number;
+}
+
+const barRoom = () => scroller().style.getPropertyValue('--bar-room');
+
+When(
+	'the Owner drags the fast-scroll thumb down 4 px at a time, while the search bar hides',
+	async (world: StepDragWorld) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		const root = scroller();
+		const thumbTop = boxOf(thumb()!).top;
+		const scrollTop = root.scrollTop;
+		const room = boxOf(thumb()!.parentElement!).height - 48;
+		world.scrollPerPixel = (root.scrollHeight - root.clientHeight) / room;
+		world.barRoom = { before: barRoom(), after: '' };
+		world.steps = [];
+		await commands.pressDown(page.elementLocator(thumb()!).selector);
+		for (let travel = 4; travel <= 40; travel += 4) {
+			await commands.moveHeldBy(4);
+			await twoFrames();
+			if (travel <= 8) continue;
+			world.steps.push({
+				thumbGap: Math.round(boxOf(thumb()!).top - thumbTop - travel),
+				scrollGap: Math.round(root.scrollTop - scrollTop - travel * world.scrollPerPixel)
+			});
+		}
+		world.barRoom.after = barRoom();
+		await commands.pressUp();
+	}
+);
+
+Then('at each step the thumb stayed under the finger', (world: StepDragWorld) => {
+	expect(world.barRoom.before).not.toBe('0px');
+	expect(world.barRoom.after).toBe('0px');
+	for (const step of world.steps) expect(Math.abs(step.thumbGap)).toBeLessThanOrEqual(1);
+});
+
+Then('at each step the list scrolled in step with the finger', (world: StepDragWorld) => {
+	const slack = Math.ceil(world.scrollPerPixel);
+	for (const step of world.steps) expect(Math.abs(step.scrollGap)).toBeLessThanOrEqual(slack);
+});

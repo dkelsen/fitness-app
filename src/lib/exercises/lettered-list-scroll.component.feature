@@ -108,3 +108,12 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner scrolls down to the middle of the "B" Exercises
     When the Owner taps the ⋮ button that sits under the fast-scroll thumb
     Then the menu of that row opens with no focus ring on its first item
+
+  @limit @component
+  Scenario: When the search bar hides during a thumb drag, the thumb stays under the finger and the list does not jump
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    And the Owner scrolls up a little
+    When the Owner drags the fast-scroll thumb down 4 px at a time, while the search bar hides
+    Then at each step the thumb stayed under the finger
+    And at each step the list scrolled in step with the finger

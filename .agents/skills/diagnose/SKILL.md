@@ -1,13 +1,19 @@
 ---
 name: diagnose
-description: Fix a bug test-first: prove it with a failing test, find the cause, then fix. Use for any bug or regression, when something is broken, to debug, or for a Bug issue.
+description: "Fix a bug test-first: prove it with a failing test, find the cause, then fix. Use for any bug or regression, when something is broken, to debug, or for a Bug issue."
+metadata:
+  credits:
+    - skill: diagnosing-bugs
+      author: Matt Pocock
+      source: https://github.com/mattpocock/skills/blob/f3fc5632f401156837ee3872f14fe33ccf1024ea/skills/engineering/diagnosing-bugs/SKILL.md
+    - skill: test-driven-development (Prove-It pattern)
+      author: Addy Osmani
+      source: https://github.com/addyosmani/agent-skills/blob/df50a6db5341ff9664ddf6b12715fef9ded5ebe0/skills/test-driven-development/SKILL.md
 ---
 
 # Diagnose
 
 Prove the bug before you fix it: a failing test first, then the cause, then the fix. This is the **Prove-It** pattern. A test that goes **red** on the bug is the whole method: with it, the cause follows; without it, a fix is a guess.
-
-Adapted from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/f3fc5632f401156837ee3872f14fe33ccf1024ea/skills/engineering/diagnosing-bugs/SKILL.md) skill and the Prove-It pattern in Addy Osmani's [`test-driven-development`](https://github.com/addyosmani/agent-skills/blob/df50a6db5341ff9664ddf6b12715fef9ded5ebe0/skills/test-driven-development/SKILL.md) skill.
 
 Redact every secret in the logs and data you collect or show (tokens, cookies, auth headers, passwords): write `<REDACTED>` in its place.
 

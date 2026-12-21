@@ -115,6 +115,7 @@ A **skill** is a written procedure that an agent follows. The skills are in `.ag
 | 3     | `to-tickets`\*                     | The Owner approved the spec's Scenarios                      | Ticket issues, each a thin end-to-end slice, with blocking links                 |
 | 4     | `implement-spec`\*                 | The tickets exist                                            | The whole spec on one branch, in one PR, built by subagents                      |
 | 4     | `tdd`                              | Inside each ticket, after the RED commit                     | Lower-level tests and the code, one red → green step at a time                   |
+| 4     | `diagnose`                         | Something is broken, or a Bug issue is open                  | A failing test that proves the bug, its cause, then the fix                      |
 | 4     | `design-review`                    | A UI change or prototype, before the Owner sees it           | A verdict on each `DESIGN.md` and `material-behaviour` rule                      |
 | 5     | `code-review`                      | All tickets are done                                         | Two reports from parallel subagents: Standards and Spec                          |
 | 5     | `pr`                               | Writing the PR body                                          | Summary, Evidence (before and after), Merge Danger                               |

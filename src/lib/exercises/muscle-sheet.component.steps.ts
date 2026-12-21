@@ -214,7 +214,7 @@ Given('the focus wrapped to the first control of the secondary Muscle sheet', (w
 });
 
 Then(
-	'the {string} dialog is open, with the focus on Secondary Muscle\\(s)',
+	'the {string} dialog is open, with the focus on Secondary Muscles',
 	async (world: World, name: string) => {
 		await expect.element(world.screen.getByRole('dialog', { name, exact: true })).toBeVisible();
 		await expect.element(pickRow(world, 'secondary')).toHaveFocus();

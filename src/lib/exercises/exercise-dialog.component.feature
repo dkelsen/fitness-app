@@ -28,6 +28,6 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
   Scenario: The Edit dialog writes Muscle with a capital letter, as GLOSSARY.md does
     Given the Owner is on the page of "Barbell Bench Press"
     When the Owner presses Edit
-    Then the "Edit Exercise" dialog shows the labels "Primary Muscle" and "Secondary Muscle(s)"
+    Then the "Edit Exercise" dialog shows the labels "Primary Muscle" and "Secondary Muscles"
     When the Owner opens the primary Muscle list
     Then the sheet is named "Primary Muscle" and shows the label "Primary Muscle"

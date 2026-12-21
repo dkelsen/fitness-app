@@ -61,7 +61,7 @@
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
-			<dt class="label">Secondary Muscle(s)</dt>
+			<dt class="label">Secondary Muscles</dt>
 			<dd class:none={!exercise.secondaryMuscles.length}>
 				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
 			</dd>

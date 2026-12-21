@@ -215,7 +215,7 @@
 				<p class="warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
 			{/if}
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
-				<span class="label">Secondary Muscle(s)</span>
+				<span class="label">Secondary Muscles</span>
 				<span class="value" class:none={!secondaryMuscles.length}>
 					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
 					<span>›</span>
@@ -238,7 +238,7 @@
 {#if openSheetName() === 'exercise-muscles' && picking}
 	<Sheet label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}>
 		<div class="label">
-			{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscle(s)'}
+			{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		</div>
 		<div
 			class="list"

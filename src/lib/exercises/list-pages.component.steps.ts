@@ -699,7 +699,9 @@ Then('the {string} button is not animating', (world: World, label: string) => {
 });
 
 Then('the snackbar is gone', async (world: World) => {
-	await expect.element(world.screen.getByRole('status')).not.toBeInTheDocument();
+	await expect
+		.element(world.screen.getByRole('status').getByRole('button', { name: 'Close message' }))
+		.not.toBeInTheDocument();
 });
 
 Then('{string} is on the Device again', async (world: World, name: string) => {

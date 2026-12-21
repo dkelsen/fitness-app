@@ -15,7 +15,9 @@ export interface World {
 	positions: number[];
 }
 
-const status = () => document.querySelector<HTMLElement>('[role=status]');
+const status = () =>
+	document.querySelector<HTMLElement>('[role=status] [aria-label="Close message"]')
+		?.parentElement ?? null;
 const fab = () => document.querySelector<HTMLElement>('button[aria-label="Add Exercise"]');
 
 async function stage(world: World, searching: boolean) {
@@ -114,7 +116,7 @@ Then('Undo ran', (world: World) => {
 });
 
 Then('no snackbar shows', async () => {
-	await expect.element(page.getByRole('status')).not.toBeInTheDocument();
+	await expect.poll(status).toBeNull();
 });
 
 Then('the page has the focus', async () => {
@@ -122,7 +124,7 @@ Then('the page has the focus', async () => {
 });
 
 When('the Owner swipes the snackbar {int} px sideways', (_world: World, distance: number) => {
-	const target = page.getByRole('status').element();
+	const target = status()!;
 	const box = target.getBoundingClientRect();
 	const y = box.top + box.height / 2;
 	const at = (type: string, x: number) =>

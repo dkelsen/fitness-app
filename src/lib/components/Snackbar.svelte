@@ -81,6 +81,7 @@
 <div
 	class="host"
 	class:animate
+	role="status"
 	aria-live="polite"
 	style:bottom="calc({floor} + var(--snackbar-gap))"
 >
@@ -100,7 +101,7 @@
 				bind:this={box}
 				{@attach dockSnackbar}
 			>
-				<div class="message" role="status">
+				<div class="message">
 					<span class="text">
 						<span class="visually-hidden">{message.text}</span>
 						<span class="shown" aria-hidden="true" {@attach fitLines(parts.subject, parts.outcome)}

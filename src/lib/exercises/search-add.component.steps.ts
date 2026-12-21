@@ -173,11 +173,11 @@ When('the Owner searches for {string}', async (world: World, typed: string) => {
 });
 
 Then('the search says {string}', async (world: World, text: string) => {
-	await expect.element(world.search.getByRole('status')).toHaveTextContent(text);
+	await expect.element(searchView(world).getByRole('status')).toHaveTextContent(text);
 });
 
 Then('the search offers no Add', async (world: World) => {
-	await expect.element(world.search.getByRole('status')).toBeVisible();
+	await expect.element(searchView(world).getByRole('status')).toBeVisible();
 	expect(world.search.getByRole('button', { name: /^Add “/ }).elements()).toHaveLength(0);
 });
 
@@ -192,6 +192,6 @@ Then(
 	async (world: World, typed: string, text: string) => {
 		await world.search.getByRole('button', { name: 'Search Exercises', exact: true }).click();
 		await world.search.getByRole('searchbox', { name: 'Search Exercises' }).fill(typed);
-		await expect.element(world.search.getByRole('status')).toHaveTextContent(text);
+		await expect.element(searchView(world).getByRole('status')).toHaveTextContent(text);
 	}
 );

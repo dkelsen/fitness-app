@@ -201,8 +201,9 @@
 	.content {
 		min-height: 0;
 		overflow-y: auto;
+		touch-action: none;
 	}
-	.tall .content {
+	.expanded .content {
 		touch-action: pan-y;
 	}
 	@keyframes up {

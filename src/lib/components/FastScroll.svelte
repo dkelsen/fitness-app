@@ -117,7 +117,7 @@
 			onpointerup={up}
 			onpointercancel={up}
 		>
-			{#if dragging && letter}<span class="bubble">{letter}</span>{/if}
+			<span class="bubble">{letter}</span>
 			<span class="bar"></span>
 		</div>
 	</div>
@@ -174,6 +174,12 @@
 		background: var(--raised);
 		color: var(--accent);
 		font: 700 28px var(--font-ui);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.dragging .bubble:not(:empty) {
+		opacity: 1;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.fast-scroll {
@@ -181,6 +187,9 @@
 		}
 		.bar {
 			transition: none;
+		}
+		.bubble {
+			transition: opacity var(--motion-reduced-duration) linear;
 		}
 	}
 </style>

@@ -1,4 +1,4 @@
-import { Then, When } from 'quickpickle';
+import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { boxOf, twoFrames } from '#lib/testing/measure.js';
@@ -197,3 +197,51 @@ Then('the thumb shows the letter of the header under the top app bar', async (wo
 	await world.drag;
 	expect(bubble).toBe(stuck);
 });
+
+interface MotionWorld {
+	motionOn?: boolean;
+	pressedAt: number;
+}
+
+After(async (world: MotionWorld) => {
+	if (world.motionOn) await commands.emulateMotion('reduce');
+});
+
+Given('the Device asks for {word} motion', async (world: MotionWorld, motion: string) => {
+	world.motionOn = motion === 'full';
+	await commands.emulateMotion(world.motionOn ? 'no-preference' : 'reduce');
+});
+
+When('the Owner presses and holds the fast-scroll thumb', async (world: MotionWorld) => {
+	await expect.poll(shownThumb).not.toBeNull();
+	await commands.pressDown(page.elementLocator(thumb()!).selector);
+	world.pressedAt = performance.now();
+});
+
+When('the Owner lifts the finger from the fast-scroll thumb', async (world: MotionWorld) => {
+	const held = performance.now() - world.pressedAt;
+	await new Promise((resolve) => setTimeout(resolve, Math.max(0, 600 - held)));
+	await commands.pressUp();
+});
+
+const letterFade = () => {
+	const bubble = document.querySelector('.fast-scroll .bubble');
+	if (!bubble) return null;
+	const style = getComputedStyle(bubble);
+	return {
+		property: style.transitionProperty,
+		duration: style.transitionDuration,
+		curve: style.transitionTimingFunction,
+		opacity: Math.round(Number(style.opacity))
+	};
+};
+
+Then(
+	'the letter fades {word} with the {string} curve',
+	async (world: MotionWorld, way: string, curve: string) => {
+		const opacity = way === 'in' ? 1 : 0;
+		// The component tests set the reduced-motion time to 0 ms, so only full motion shows 150 ms.
+		const duration = world.motionOn ? '0.15s' : expect.any(String);
+		await expect.poll(letterFade).toEqual({ property: 'opacity', duration, curve, opacity });
+	}
+);

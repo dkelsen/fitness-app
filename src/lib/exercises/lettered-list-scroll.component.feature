@@ -70,3 +70,18 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
       | 0.3  |
       | 0.5  |
       | 0.7  |
+
+  @nominal @component
+  Scenario Outline: The fast-scroll letter fades in and out, with <motion> motion
+    Given the Device asks for <motion> motion
+    And the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner presses and holds the fast-scroll thumb
+    Then the letter fades in with the "<curve>" curve
+    When the Owner lifts the finger from the fast-scroll thumb
+    Then the letter fades out with the "<curve>" curve
+
+    Examples:
+      | motion  | curve                              |
+      | full    | cubic-bezier(0.31, 0.94, 0.34, 1)  |
+      | reduced | linear                             |

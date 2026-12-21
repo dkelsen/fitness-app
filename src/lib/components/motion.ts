@@ -7,3 +7,44 @@ export function motionMs(token: `--motion-${string}`): number {
 	if (Number.isNaN(ms)) return 0;
 	return value.endsWith('ms') ? ms : ms * 1000;
 }
+
+function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+	const at = (a: number, b: number, s: number) =>
+		3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
+	return (t) => {
+		let low = 0;
+		let high = 1;
+		for (let step = 0; step < 30; step++) {
+			const middle = (low + high) / 2;
+			if (at(x1, x2, middle) < t) low = middle;
+			else high = middle;
+		}
+		return at(y1, y2, (low + high) / 2);
+	};
+}
+
+function curveOf(token: `--motion-${string}`): (t: number) => number {
+	const value = getComputedStyle(document.documentElement).getPropertyValue(token);
+	const points = value.match(/-?[\d.]+/g)?.map(Number);
+	return points?.length === 4 ? bezier(points[0], points[1], points[2], points[3]) : (t) => t;
+}
+
+export interface Exit {
+	duration: number;
+	easing: (t: number) => number;
+	css: (shown: number) => string;
+}
+
+export function exit(
+	node: HTMLElement,
+	{ style = (shown: number) => `opacity: ${shown}`, skip = () => false } = {}
+): Exit {
+	node.inert = true;
+	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	return {
+		duration: motionMs('--motion-exit-duration'),
+		easing: reduced ? (t) => t : curveOf('--motion-exit'),
+		css: reduced ? (shown) => `opacity: ${shown}` : style
+	};
+}

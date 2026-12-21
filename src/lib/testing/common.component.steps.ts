@@ -30,3 +30,32 @@ Then(
 		await expect.element(box.getByRole('button', { name: button, exact: true })).toHaveFocus();
 	}
 );
+
+async function expectExit(element: Element | null | undefined, ms: number) {
+	expect(element, 'still on the screen as it leaves').toBeTruthy();
+	await expect
+		.poll(() => element!.getAnimations().map((motion) => motion.effect?.getTiming().duration), {
+			interval: 10
+		})
+		.toContain(ms);
+	await expect.poll(() => element!.isConnected).toBe(false);
+}
+
+Then('the menu leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
+	await expectExit(document.querySelector('[role="menu"]'), ms);
+});
+
+Then('the search leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
+	await expectExit(document.querySelector('[role="dialog"][aria-label="Search Exercises"]'), ms);
+});
+
+Then(
+	'the {string} sheet leaves with a {int} ms exit',
+	async (_world: unknown, name: string, ms: number) => {
+		const sheet = [...document.querySelectorAll('[role="dialog"]')].find(
+			(dialog) =>
+				document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent === name
+		);
+		await expectExit(sheet, ms);
+	}
+);

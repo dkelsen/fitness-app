@@ -2,7 +2,7 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
 	import { focusAfterBack, giveFocus, keepTabInside } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { exit, motionMs } from './motion.js';
 
 	let {
 		hint,
@@ -93,6 +93,7 @@
 	aria-label={hint}
 	tabindex="-1"
 	bind:this={box}
+	out:exit
 	{@attach coverNav}
 	onkeydown={keydown}
 	onpointerdown={() => (tabbed = false)}

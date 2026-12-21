@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
+	import { exit } from './motion.js';
 
 	let {
 		name,
@@ -36,9 +37,11 @@
 		right = innerWidth - rect.right;
 	});
 
+	let menu = $state<HTMLElement>();
 	let wasOpen = false;
 	$effect(() => {
-		const lost = !document.activeElement || document.activeElement === document.body;
+		const now = document.activeElement;
+		const lost = !now || now === document.body || !!menu?.contains(now);
 		if (wasOpen && !open && lost && button?.isConnected) button.focus();
 		wasOpen = open;
 	});
@@ -110,6 +113,8 @@
 		role="menu"
 		aria-labelledby="{id}-more"
 		tabindex="-1"
+		bind:this={menu}
+		out:exit
 		style:top="{top}px"
 		style:right="{right}px"
 		onkeydown={keys}

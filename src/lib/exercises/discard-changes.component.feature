@@ -45,3 +45,16 @@ Feature: Closing a changed sheet asks "Discard changes?" first
     When the Owner goes Back
     Then "Discard changes?" asks
     And the "Edit Exercise" sheet is open and did not slide in again
+
+  @nominal @motion @component
+  Scenario: Back with no changes closes the edit sheet with a 200 ms exit
+    Given the Owner is on the page of "Leg Curl", primary Muscle "hamstrings", with the edit sheet open and settled
+    When the Owner goes Back
+    Then the "Edit Exercise" sheet leaves with a 200 ms exit
+
+  @nominal @motion @component
+  Scenario: Discard closes the edit sheet with a 200 ms exit
+    Given the Owner is on the page of "Leg Press", primary Muscle "quads", with the edit sheet open and settled
+    And the Owner changed the name to "Leg Press Wide" and tapped ✕
+    When the Owner taps "Discard" in the "Discard changes?" dialog
+    Then the "Edit Exercise" sheet leaves with a 200 ms exit

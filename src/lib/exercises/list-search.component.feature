@@ -84,3 +84,12 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     When the Owner comes back to the Exercises page
     Then the search is open with "pec"
     And the result "Pec Deck" has the focus
+
+  @nominal @motion @component
+  Scenario: Back closes the search with a 200 ms exit
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner goes Back
+    Then the search leaves with a 200 ms exit

@@ -29,6 +29,13 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the menu is closed
     And the Added by you list shows "Box Squat"
 
+  @nominal @motion @component
+  Scenario: Back closes the ⋮ menu of a row with a 200 ms exit
+    Given the Owner added "Exit Squat" and is on the Added by you page, with its ⋮ menu open
+    When the Owner goes Back
+    Then the menu leaves with a 200 ms exit
+    And the ⋮ button of "Exit Squat" has the focus
+
   @nominal @component
   Scenario: Escape closes the ⋮ menu of a row and gives the focus back to ⋮
     Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open

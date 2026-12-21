@@ -8,7 +8,7 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import { keepTabInside, takeFocus } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { exit, motionMs } from './motion.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -49,7 +49,6 @@
 	let discarded = false;
 
 	let box = $state<HTMLDivElement>();
-	let leaving = $state(false);
 
 	onMount(() => {
 		const path = entryUrl().pathname;
@@ -91,9 +90,6 @@
 			void openSheet('discard');
 			return;
 		}
-		if (leaving) return;
-		leaving = true;
-		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
 		await closeSheetsFrom(name);
 	}
 
@@ -114,7 +110,10 @@
 	class="dialog"
 	class:grows
 	class:back
-	class:leaving
+	out:exit={{
+		style: (shown: number) => `transform: translateY(${(1 - shown) * 100}%)`,
+		skip: () => !discarded && dirty()
+	}}
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"
@@ -152,9 +151,6 @@
 	.grows,
 	.back {
 		animation: none;
-	}
-	.dialog.leaving {
-		animation: down var(--motion-exit-duration) var(--motion-exit) both;
 	}
 	header {
 		flex: none;
@@ -194,27 +190,14 @@
 			transform: translateY(100%);
 		}
 	}
-	@keyframes down {
-		to {
-			transform: translateY(100%);
-		}
-	}
 	@keyframes fade {
 		from {
-			opacity: 0;
-		}
-	}
-	@keyframes fade-out {
-		to {
 			opacity: 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
-		}
-		.dialog.leaving {
-			animation: fade-out var(--motion-reduced-duration) linear both;
 		}
 	}
 </style>

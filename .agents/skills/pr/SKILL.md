@@ -161,8 +161,8 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier. A visual change (a `.svelte` or `.css` file, or anything else the user sees) needs before and after screenshots:
 
-- **Before:** the screen on `origin/main` (or the base branch). **After:** the same screen on the branch. Use the same steps and a phone-sized viewport (412 × 915).
-- Take them with a Playwright script in `test-results/`, as `design-review` does. Reuse design-review screenshots when they show the same screen.
+- **Before:** the screen on `origin/main` (or the base branch); run it from a temporary worktree. **After:** the same screen on the branch. Use the same steps, a phone-sized viewport (412 × 915) and touch on.
+- Take them with a Playwright script in `test-results/`, as `design-review` does. A design-review screenshot of the same screen can be the after screenshot.
 - Attach them with `--attach './path.png#alt text'` on `gh pr create`, `gh pr edit` or `gh pr comment`. In a `--body-file`, put `![alt](./path.png)` where the image goes, with the path relative to the body file; gh uploads the file and rewrites the reference to its URL. An attachment with no reference is appended to the body.
 - Keep screenshots out of git.
 

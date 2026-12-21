@@ -22,7 +22,7 @@ Feature: Two Exercises never have the same name, ignoring case and extra spaces
       | Plank (2)  | Plank     | abs            |
       | Cable Curl |           | biceps         |
     When the Owner searches for "<typed>"
-    Then the search says "1 found"
+    Then the search says "1 Exercise"
     And the search offers no Add
 
     Examples:

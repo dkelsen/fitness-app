@@ -8,7 +8,7 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     And the Owner searches for "pec"
     When the Owner presses Escape
     Then the search is closed
-    And when the Owner searches for "deck", the search says "1 found"
+    And when the Owner searches for "deck", the search says "1 Exercise"
 
   @nominal @component
   Scenario: A result opens its Exercise page and closes the search
@@ -36,7 +36,7 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
       | name     | stored as | primary Muscle |
       | Pec Deck |           | chest          |
     Then the search is open with "pec deck"
-    And the search says "1 found"
+    And the search says "1 Exercise"
   @nominal @component
   Scenario: Added by you shows its own matches first and finds the starters elsewhere
     Given the Owner added "Zercher Curl" and is on the Added by you page

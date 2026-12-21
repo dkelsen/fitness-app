@@ -1,0 +1,52 @@
+name: End-to-end tests
+
+on:
+  workflow_call:
+    inputs:
+      browser:
+        description: The Playwright project and browser to test, for example firefox
+        type: string
+        required: true
+      ref:
+        description: The ref to check out. Empty means the ref of the calling run.
+        type: string
+        default: ''
+      run:
+        description: Run the tests. False skips the job, but the check still appears.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: ${{ inputs.browser }}
+    if: inputs.run
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/setup
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
+      - env:
+          BROWSER: ${{ inputs.browser }}
+        run: pnpm exec playwright install --with-deps "$BROWSER"
+      - env:
+          BROWSER: ${{ inputs.browser }}
+        run: pnpm test:e2e --project="$BROWSER"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ inputs.browser }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

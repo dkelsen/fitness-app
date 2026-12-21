@@ -137,6 +137,19 @@ When('the Owner opens the result {string}', async (world: World, name: string) =
 	await label.click();
 });
 
+When(
+	'the Owner opens the result {string} with the keyboard',
+	async (world: World, name: string) => {
+		const link = searchView(world).getByRole('link', { name: new RegExp(`^${name}`) });
+		await expect
+			.element(searchView(world).getByRole('button', { name: `More actions for ${name}` }))
+			.toBeVisible();
+		(link.element() as HTMLElement).focus();
+		await expect.element(link).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+	}
+);
+
 Then('the search is closed', async (world: World) => {
 	await expect.element(searchView(world)).not.toBeInTheDocument();
 	expect(router.state.sheets ?? []).toEqual([]);

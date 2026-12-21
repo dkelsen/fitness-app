@@ -14,18 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect code changes
+  quick:
+    name: Quick checks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      mutate: ${{ steps.mutate.outputs.list }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - id: diff
+      - name: Detect code changes
+        id: diff
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -39,6 +41,29 @@ jobs:
           fi
           code="$(scripts/ci-changed-code.sh "$range")"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: List the files to mutate
+        id: mutate
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          files="$(scripts/ci-mutate-files.sh "origin/$BASE_REF...HEAD")"
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+          if [[ -z $files ]]; then
+            echo "No changed file to mutate. Skipping Stryker."
+          else
+            echo "Files to mutate: $files"
+          fi
+      - name: No AI trailers in commits
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
+      - name: Shipped starters unchanged
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
 
   checks:
     name: Type check, lint and unit tests
@@ -47,12 +72,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - id: playwright
         run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
@@ -66,106 +86,38 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:migrations
 
-  commits:
-    name: No AI trailers in commits
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-      - env:
-          BASE_REF: ${{ github.base_ref }}
-        run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
-
-  starters:
-    name: Shipped starters unchanged
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - env:
-          BASE_REF: ${{ github.base_ref }}
-        run: scripts/check-starters-frozen.sh "origin/$BASE_REF"
-
   e2e:
     name: End-to-end tests
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: quick
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/e2e.yml
+    with:
+      browser: firefox
+      run: ${{ needs.quick.outputs.code == 'true' }}
+
+  mutation:
+    name: Mutation testing (changed files)
+    needs: quick
+    if: ${{ !cancelled() && needs.quick.outputs.mutate != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - id: playwright
         run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-firefox
-      - run: pnpm exec playwright install --with-deps firefox
-      - run: pnpm test:e2e --project=firefox
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-
-  mutation:
-    name: Mutation testing (changed files)
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: files
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          files="$(scripts/ci-mutate-files.sh "origin/$BASE_REF...HEAD")"
-          echo "list=$files" >> "$GITHUB_OUTPUT"
-          if [[ -z $files ]]; then
-            echo "No changed file to mutate. Skipping Stryker."
-          else
-            echo "Files to mutate: $files"
-          fi
-      - if: steps.files.outputs.list != ''
-        uses: pnpm/action-setup@v6
-      - if: steps.files.outputs.list != ''
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - if: steps.files.outputs.list != ''
-        run: pnpm install --frozen-lockfile
-      - if: steps.files.outputs.list != ''
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
-      - if: steps.files.outputs.list != ''
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - if: steps.files.outputs.list != ''
-        run: pnpm exec playwright install --with-deps chromium
-      - if: steps.files.outputs.list != ''
-        env:
-          FILES: ${{ steps.files.outputs.list }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-main-${{ github.run_id }}
+          restore-keys: stryker-main-
+      - env:
+          FILES: ${{ needs.quick.outputs.mutate }}
         run: |
           config="$RUNNER_TEMP/stryker.config.json"
           node -e '
@@ -174,7 +126,7 @@ jobs:
           config.thresholds.break = null;
           fs.writeFileSync(process.argv[1], JSON.stringify(config));
           ' "$config"
-          pnpm exec stryker run "$config" --mutate "$FILES" --force --reporters clear-text,progress,html,json
+          pnpm exec stryker run "$config" --mutate "$FILES" --reporters clear-text,progress,html,json
       - if: always() && hashFiles('reports/mutation/mutation.json') != ''
         run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json
       - if: always() && hashFiles('reports/mutation/**') != ''
@@ -186,10 +138,10 @@ jobs:
 
   deploy:
     name: Deploy to Dokploy
-    needs: [changes, checks, e2e]
+    needs: [quick, checks, e2e]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      needs.changes.outputs.code == 'true' &&
+      needs.quick.outputs.code == 'true' &&
       needs.checks.result == 'success' && needs.e2e.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5

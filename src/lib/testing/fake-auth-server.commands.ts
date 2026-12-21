@@ -3,12 +3,18 @@ import type { BrowserCommand } from 'vitest/node';
 const API = '**/api/**';
 const requests = new Map<string, string[]>();
 
-const sessionOf = (email: string) => ({
-	user: { id: 'owner', email, name: 'Owner' },
-	session: { id: 'auth-session', userId: 'owner' }
-});
+const sessionOf = (email: string | null) =>
+	email
+		? {
+				user: { id: 'owner', email, name: 'Owner' },
+				session: { id: 'auth-session', userId: 'owner' }
+			}
+		: null;
 
-export const startFakeAuthServer: BrowserCommand<[email: string]> = async (context, email) => {
+export const startFakeAuthServer: BrowserCommand<[email: string | null]> = async (
+	context,
+	email
+) => {
 	const paths: string[] = [];
 	requests.set(context.sessionId, paths);
 	await context.page.unroute(API);
@@ -31,7 +37,7 @@ export const stopFakeAuthServer: BrowserCommand<[]> = async (context) => {
 
 declare module 'vitest/browser' {
 	interface BrowserCommands {
-		startFakeAuthServer: (email: string) => Promise<void>;
+		startFakeAuthServer: (email: string | null) => Promise<void>;
 		fakeAuthServerRequests: () => Promise<string[]>;
 		stopFakeAuthServer: () => Promise<void>;
 	}

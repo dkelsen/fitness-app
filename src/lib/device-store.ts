@@ -10,11 +10,24 @@ export type { SyncStatus };
 
 let opened: Promise<SyncingStore> | undefined;
 let resetting: Promise<void> | undefined;
+let authSessionRefreshed: Promise<void> | undefined;
+
+function refreshAuthSessionOnce(): Promise<void> {
+	authSessionRefreshed ??= refreshAuthSession();
+	return authSessionRefreshed;
+}
 
 export function deviceStore(): Promise<SyncingStore> {
 	opened ??= (resetting ?? Promise.resolve())
 		.then(() => openStore({ recordTypes, schemaVersion, safetyRules }))
-		.then((store) => autoSync(store, { signedIn: () => authSession.signedIn, window, document }));
+		.then((store) =>
+			autoSync(store, {
+				signedIn: () => authSession.signedIn,
+				ready: refreshAuthSessionOnce,
+				window,
+				document
+			})
+		);
 	return opened;
 }
 
@@ -31,7 +44,7 @@ export async function deviceExercises(): Promise<ExerciseLibrary> {
 }
 
 export async function refreshAuthSessionAndSync(): Promise<void> {
-	await refreshAuthSession();
+	await refreshAuthSessionOnce();
 	if (authSession.signedIn) await (await deviceStore()).sync();
 }
 

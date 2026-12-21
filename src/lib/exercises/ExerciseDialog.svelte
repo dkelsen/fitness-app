@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
@@ -16,6 +17,11 @@
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
 	import { closeMatchTag, closeMatches } from './search.js';
+
+	const LOGGED_AS_OPTIONS = [
+		{ value: false, label: 'Weight × reps' },
+		{ value: true, label: 'Seconds held' }
+	];
 
 	let {
 		draftName = '',
@@ -188,19 +194,7 @@
 
 		{#if !loggedAsFixed}
 			<div class="label">Logged as</div>
-			<div class="seg" role="group" aria-label="Logged as">
-				<button
-					type="button"
-					class:on={!timed}
-					aria-pressed={!timed}
-					onclick={() => (timed = false)}
-				>
-					Weight × reps
-				</button>
-				<button type="button" class:on={timed} aria-pressed={timed} onclick={() => (timed = true)}>
-					Seconds held
-				</button>
-			</div>
+			<ButtonGroup label="Logged as" options={LOGGED_AS_OPTIONS} bind:value={timed} />
 		{/if}
 
 		<div class="rows">
@@ -212,8 +206,9 @@
 				onclick={() => pick('primary')}
 			>
 				<span class="label">Primary muscle <span aria-hidden="true">*</span></span>
-				<span class:need={!primaryMuscle}>
-					{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'} ›
+				<span class="value" class:need={!primaryMuscle}>
+					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
+					<span>›</span>
 				</span>
 			</button>
 			{#if muscleError}
@@ -221,8 +216,9 @@
 			{/if}
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
 				<span class="label">Secondary muscle(s)</span>
-				<span class:none={!secondaryMuscles.length}>
-					{secondaryMuscles.map(muscleName).join(', ') || 'None'} ›
+				<span class="value" class:none={!secondaryMuscles.length}>
+					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
+					<span>›</span>
 				</span>
 			</button>
 		</div>
@@ -242,7 +238,7 @@
 {#if openSheetName() === 'exercise-muscles' && picking}
 	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
 		<div class="label">
-			{picking === 'primary' ? 'Primary muscle · pick one' : 'Secondary muscle(s) · pick any'}
+			{picking === 'primary' ? 'Primary muscle' : 'Secondary muscle(s)'}
 		</div>
 		<div
 			class="list"
@@ -329,22 +325,6 @@
 		font-size: 14px;
 		color: var(--muted);
 	}
-	.seg {
-		display: flex;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-	.seg button {
-		flex: 1;
-		min-height: 48px;
-		padding: 10px;
-		color: var(--muted);
-	}
-	.seg .on {
-		background: var(--surface);
-		color: var(--accent);
-	}
 	.pick {
 		display: flex;
 		justify-content: space-between;
@@ -360,8 +340,13 @@
 	.pick .label {
 		flex: none;
 	}
+	.value {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		column-gap: 4px;
+	}
 	.none {
-		color: var(--dim);
+		color: var(--muted);
 	}
 	.need {
 		color: var(--accent);

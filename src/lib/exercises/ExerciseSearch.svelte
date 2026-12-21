@@ -87,18 +87,12 @@
 		void openSheet('search');
 	}
 
-	async function openResult(event: MouseEvent) {
-		const link = (event.target as Element).closest('a[href]');
-		if (!link || event.defaultPrevented || event.button !== 0) return;
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		event.preventDefault();
-		const href = link.getAttribute('href') ?? '';
+	async function openResult(exercise: Exercise) {
 		const text = query;
 		leaving = true;
 		await closeSheetsFrom('search');
 		await replaceState('', { sheets: page.state.sheets, search: text });
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- a resolved link on a row
-		await goto(href);
+		await goto(resolve('/exercises/[id]', { id: exercise.id }));
 	}
 
 	function startAdding(name: string, fab?: HTMLElement) {
@@ -155,42 +149,43 @@
 		returnTo={() => bar}
 		onclose={() => void closeSheet()}
 	>
-		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div onclick={openResult}>
-			{#if q}
-				<div role="status">
-					{#if total}
-						<div class="label sec">{total} found</div>
-					{:else}
-						<div class="empty">
-							<p class="title-small">No Exercise matches “{q}”</p>
-						</div>
-					{/if}
-				</div>
-				{#if results.here.length}
-					<section aria-label="On this page">
-						{#each results.here as exercise (exercise.id)}
-							<ExerciseRow {exercise} dim={exercise.archived} />
-						{/each}
-					</section>
+		{#if q}
+			<div role="status">
+				{#if total}
+					<div class="label sec">{total} found</div>
+				{:else}
+					<div class="empty">
+						<p class="title-small">No Exercise matches “{q}”</p>
+					</div>
 				{/if}
-				{#if results.elsewhere.length}
-					<section aria-label="Elsewhere">
-						<div class="label sec">Elsewhere</div>
-						{#each results.elsewhere as exercise (exercise.id)}<ExerciseRow {exercise} />{/each}
-					</section>
-				{/if}
-				{#if results.archived.length}
-					<section aria-label="Archived">
-						<div class="label sec">Archived</div>
-						{#each results.archived as exercise (exercise.id)}<ExerciseRow {exercise} dim />{/each}
-					</section>
-				{/if}
-				{#if canAdd && !exists}
-					<button class="text-btn" onclick={() => startAdding(q)}>Add “{q}”</button>
-				{/if}
+			</div>
+			{#if results.here.length}
+				<section aria-label="On this page">
+					{#each results.here as exercise (exercise.id)}
+						<ExerciseRow {exercise} dim={exercise.archived} onopen={openResult} />
+					{/each}
+				</section>
 			{/if}
-		</div>
+			{#if results.elsewhere.length}
+				<section aria-label="Elsewhere">
+					<div class="label sec">Elsewhere</div>
+					{#each results.elsewhere as exercise (exercise.id)}
+						<ExerciseRow {exercise} onopen={openResult} />
+					{/each}
+				</section>
+			{/if}
+			{#if results.archived.length}
+				<section aria-label="Archived">
+					<div class="label sec">Archived</div>
+					{#each results.archived as exercise (exercise.id)}
+						<ExerciseRow {exercise} dim onopen={openResult} />
+					{/each}
+				</section>
+			{/if}
+			{#if canAdd && !exists}
+				<button class="text-btn" onclick={() => startAdding(q)}>Add “{q}”</button>
+			{/if}
+		{/if}
 	</SearchView>
 {/if}
 

@@ -17,7 +17,18 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
       | Pec Deck |           | chest          |
     And the Owner searches for "pec"
     When the Owner opens the result "Pec Deck"
-    Then the app opened the page of "Pec Deck"
+    Then the search is closed
+    And the app opened the page of "Pec Deck"
+
+  @nominal @component
+  Scenario: A result opens its Exercise page from the keyboard
+    Given the Owner is on the All page, next to:
+      | name     | stored as | primary Muscle |
+      | Pec Deck |           | chest          |
+    And the Owner searches for "pec"
+    When the Owner opens the result "Pec Deck" with the keyboard
+    Then the search is closed
+    And the app opened the page of "Pec Deck"
 
   @nominal @component
   Scenario: Back from a result opens the search again with the same text

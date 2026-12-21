@@ -57,14 +57,14 @@
 >
 	{#if exercise}
 		<dl>
+			<dt class="label">Logged as</dt>
+			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			{#if exercise.secondaryMuscles.length}
 				<dt class="label">Secondary Muscle(s)</dt>
 				<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ')}</dd>
 			{/if}
-			<dt class="label">Logged as</dt>
-			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 		</dl>
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
@@ -80,7 +80,9 @@
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
-		<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
+		<span class="action" class:danger={action.kind === 'delete'}>
+			<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
+		</span>
 	{/if}
 {/snippet}
 
@@ -98,10 +100,16 @@
 		margin: 0;
 	}
 	dt:not(:first-child) {
-		margin-top: 16px;
+		margin-top: 12px;
 	}
 	dd {
 		margin: 4px 0 0;
 		font-size: 17px;
+	}
+	.action {
+		display: contents;
+	}
+	.danger :global(.icon-button) {
+		color: var(--danger);
 	}
 </style>

@@ -1,6 +1,8 @@
 import type { BrowserCommand } from 'vitest/node';
 
 const API = '**/api/**';
+const NO_SYNC_SERVER = 503;
+const NOT_SIGNED_IN = 401;
 const requests = new Map<string, string[]>();
 
 const sessionOf = (email: string | null) =>
@@ -23,8 +25,7 @@ export const startFakeAuthServer: BrowserCommand<[email: string | null]> = async
 		paths.push(path);
 		if (path === '/api/auth/get-session') return route.fulfill({ json: sessionOf(email) });
 		if (path === '/api/auth/sign-out') return route.fulfill({ json: { success: true } });
-		// This fake has no sync server. A 401 would sign a signed-in Owner out (#122).
-		return route.fulfill({ status: email ? 503 : 401 });
+		return route.fulfill({ status: email ? NO_SYNC_SERVER : NOT_SIGNED_IN });
 	});
 };
 

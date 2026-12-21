@@ -17,7 +17,6 @@ export interface Timers {
 
 export interface AutoSyncOptions {
 	signedIn: () => boolean;
-	/** Called when the server says the Auth Session is not valid (401). */
 	signedOut?: () => void;
 	ready?: () => Promise<void>;
 	timers?: Timers;

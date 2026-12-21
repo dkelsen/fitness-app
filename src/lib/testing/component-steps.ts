@@ -5,6 +5,7 @@ import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
 import { resetKeptDrafts } from '#lib/exercises/kept-draft.js';
+import { closeProblem } from '#lib/problem/problem.svelte.js';
 import { resetRouter } from './fake-router.svelte.js';
 
 vi.mock('$app/state', () => import('./fake-router.svelte.js'));
@@ -55,6 +56,7 @@ function deleteDeviceDatabase(): Promise<void> {
 
 async function resetScenarioState() {
 	resetKeptDrafts();
+	closeProblem();
 	await resetRouter();
 }
 

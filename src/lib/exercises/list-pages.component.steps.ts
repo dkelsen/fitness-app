@@ -780,6 +780,21 @@ When('the Owner taps Undo in the snackbar', async (world: World) => {
 	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
 });
 
+Given('the Owner tapped Undo in the snackbar', async (world: World) => {
+	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
+});
+
+Given('{string} came back on the Device another way', async (world: World) => {
+	expect(await (await deviceExercises()).restore(world.deleting)).toEqual({ ok: true });
+});
+
+When('the Owner presses OK on the {string} dialog', async (world: World, name: string) => {
+	await world.screen
+		.getByRole('alertdialog', { name })
+		.getByRole('button', { name: 'OK', exact: true })
+		.click();
+});
+
 Then('the snackbar says {string} deleted', async (world: World, name: string) => {
 	await expect.element(snackbar(world)).toBeVisible();
 	const message = snackbar(world).element();

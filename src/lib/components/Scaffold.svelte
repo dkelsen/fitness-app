@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { SearchAction } from './search-action.js';
+	import ProblemDialog from './ProblemDialog.svelte';
 	import Snackbar from './Snackbar.svelte';
 	import TopAppBar from './TopAppBar.svelte';
 
@@ -34,6 +35,7 @@
 	<div class="content" class:fab={!!fab}>{@render children()}</div>
 </main>
 <Snackbar fallback={() => region} />
+<ProblemDialog />
 {@render fab?.()}
 
 <style>

@@ -144,3 +144,19 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the app went back to "/exercises/added"
     And the snackbar says "Gone Squat A" deleted
     And "Gone Squat B" in the list has the focus
+
+  @violation @component
+  Scenario: An Undo that no longer fits says why in a dialog, not in a snackbar
+    Given the Owner is on the All Exercises list page and deleted "Sissy Squat" with its item action
+    And "Sissy Squat" came back on the Device another way
+    When the Owner taps Undo in the snackbar
+    Then the "Couldn't undo" dialog says "This Exercise is not Archived."
+    And the snackbar is gone
+
+  @nominal @component
+  Scenario: OK closes the dialog that says why the Undo did not fit
+    Given the Owner is on the All Exercises list page and deleted "Sissy Squat" with its item action
+    And "Sissy Squat" came back on the Device another way
+    And the Owner tapped Undo in the snackbar
+    When the Owner presses OK on the "Couldn't undo" dialog
+    Then the "Couldn't undo" dialog is closed

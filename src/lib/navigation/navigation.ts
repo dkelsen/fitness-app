@@ -16,6 +16,7 @@ export type Sheet =
 	| 'exercise-muscles'
 	| 'exercise-menu'
 	| 'save-failed'
+	| 'problem'
 	| `row-menu:${string}`
 	| 'discard';
 

@@ -1,4 +1,5 @@
 import type { Icon } from '#lib/navigation/destinations.js';
+import { showProblem } from '#lib/problem/problem.svelte.js';
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { markReturning } from './row-motion.js';
 import type { CommandResult, Exercise, ExerciseAction, ExerciseLibrary } from './exercises.js';
@@ -56,7 +57,7 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 		async run() {
 			const result = await act[kind]();
 			if (!result.ok) {
-				showSnackbar({ text: result.problem });
+				showProblem({ headline: `Couldn't ${LABEL[kind].toLowerCase()}`, text: result.problem });
 				return false;
 			}
 			const undo = kind === 'restore' ? () => library.undoRestore(id) : act.restore;
@@ -68,7 +69,7 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 					async run() {
 						markReturning(id);
 						const undone = await undo();
-						if (!undone.ok) showSnackbar({ text: undone.problem });
+						if (!undone.ok) showProblem({ headline: "Couldn't undo", text: undone.problem });
 					}
 				}
 			});

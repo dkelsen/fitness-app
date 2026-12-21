@@ -80,8 +80,8 @@
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-spatial-slow'),
-				easing: getComputedStyle(element).getPropertyValue('--motion-spatial')
+				duration: motionMs('--motion-full-screen-enter-duration'),
+				easing: getComputedStyle(element).getPropertyValue('--motion-full-screen-enter')
 			}
 		);
 	}
@@ -147,7 +147,7 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--bg);
-		animation: up var(--motion-spatial-slow) var(--motion-spatial);
+		animation: up var(--motion-full-screen-enter-duration) var(--motion-full-screen-enter);
 	}
 	.grows,
 	.back {

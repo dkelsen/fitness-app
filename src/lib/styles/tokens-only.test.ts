@@ -36,3 +36,43 @@ describe('styles use the DESIGN.md tokens', () => {
 		expect(timed).toEqual([]);
 	});
 });
+
+function designMotion(): Record<string, { duration: string; timingFunction: string }> {
+	const front = readFileSync('DESIGN.md', 'utf8').split(/^---$/m)[1];
+	const block = front.split(/^motion:$/m)[1].split(/^\S/m)[0];
+	return Object.fromEntries(
+		[...block.matchAll(/^ {2}([\w-]+):\n((?: {4}.*\n)+)/gm)].map(([, name, body]) => [
+			name,
+			{
+				duration: /duration: (.+)/.exec(body)![1].trim(),
+				timingFunction: /timingFunction: (.+)/.exec(body)![1].trim()
+			}
+		])
+	);
+}
+
+function cssToken(name: string): string {
+	const tokens = readFileSync('src/lib/styles/tokens.css', 'utf8');
+	const value = new RegExp(`^\\s*${name}:\\s*(.+);$`, 'm').exec(tokens)?.[1].trim();
+	const alias = value && /^var\((--[\w-]+)\)$/.exec(value);
+	return alias ? cssToken(alias[1]) : (value ?? `${name} is missing`);
+}
+
+describe('tokens.css has each DESIGN.md enter motion', () => {
+	const enters = Object.entries(designMotion()).filter(([name]) => name.endsWith('-enter'));
+
+	it('finds the enter motions in DESIGN.md', () => {
+		expect(enters.map(([name]) => name).sort()).toEqual([
+			'full-screen-enter',
+			'search-enter',
+			'sheet-enter'
+		]);
+	});
+
+	it.each(enters)('--motion-%s has the DESIGN.md curve and duration', (name, motion) => {
+		expect({
+			duration: cssToken(`--motion-${name}-duration`),
+			timingFunction: cssToken(`--motion-${name}`)
+		}).toEqual(motion);
+	});
+});

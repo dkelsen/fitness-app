@@ -65,8 +65,8 @@
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-spatial-fast'),
-				easing: style.getPropertyValue('--motion-spatial')
+				duration: motionMs('--motion-search-enter-duration'),
+				easing: style.getPropertyValue('--motion-search-enter')
 			}
 		);
 		element.animate(

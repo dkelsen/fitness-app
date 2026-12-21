@@ -12,7 +12,9 @@ on:
         type: string
         default: ''
       run:
-        description: Run the tests. False skips the job, but the check still appears.
+        description: >-
+          Run the tests. False skips every step, but the job still runs, so the
+          check reports under its real name, for example "End-to-end tests / firefox".
         type: boolean
         default: true
 
@@ -22,27 +24,37 @@ permissions:
 jobs:
   e2e:
     name: ${{ inputs.browser }}
-    if: inputs.run
+    # No job-level `if`: GitHub does not evaluate the name of a skipped job,
+    # so the required check would report as "inputs.browser" (#129).
+    # Each step checks inputs.run instead.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - if: ${{ !inputs.run }}
+        run: echo "The run input is false, so the end-to-end tests are skipped."
+      - if: inputs.run
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: ./.github/actions/setup
-      - id: playwright
+      - if: inputs.run
+        uses: ./.github/actions/setup
+      - if: inputs.run
+        id: playwright
         run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - if: inputs.run
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
-      - env:
+      - if: inputs.run
+        env:
           BROWSER: ${{ inputs.browser }}
         run: pnpm exec playwright install --with-deps "$BROWSER"
-      - env:
+      - if: inputs.run
+        env:
           BROWSER: ${{ inputs.browser }}
         run: pnpm test:e2e --project="$BROWSER"
-      - if: failure()
+      - if: inputs.run && failure()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ inputs.browser }}

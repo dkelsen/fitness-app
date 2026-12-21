@@ -39,6 +39,10 @@
 		background: var(--bg);
 		transition: top var(--motion-spatial-fast) var(--motion-spatial);
 	}
+	:global(#page-scroll:has(.away)) .sticky {
+		transition-duration: var(--motion-exit-duration);
+		transition-timing-function: var(--motion-exit);
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.sticky {
 			transition: none;

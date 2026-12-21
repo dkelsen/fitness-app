@@ -65,6 +65,18 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     And the "Edit Exercise" dialog is open, with the focus on Secondary Muscles
 
   @nominal @component
+  Scenario: Tab and Shift+Tab from the picked primary Muscle stay inside the sheet, the dialog behind it is inert, and Done gives the focus back
+    Given the Owner edits "Calf Raise", which has no primary Muscle yet
+    And the Owner picked "Glutes" as the primary Muscle
+    And the Owner opens the primary Muscle sheet with the focus on "Glutes"
+    When the Owner presses Tab 4 times and Shift+Tab 4 times
+    Then the focus stayed in the primary Muscle sheet at each press
+    And the Name field behind the sheet can't take the focus
+    When the Owner taps Done in the primary Muscle sheet
+    Then the primary Muscle sheet is closed
+    And the focus is back on the primary Muscle row
+
+  @nominal @component
   Scenario: The Muscle sheet headers name the Muscles only, with no how-to text
     Given the Owner edits "Hip Thrust", which has no primary Muscle yet
     When the Owner opens the primary Muscle sheet

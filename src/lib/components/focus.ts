@@ -85,6 +85,28 @@ function focusables(box: HTMLElement): HTMLElement[] {
 	);
 }
 
+const radio = (element: Element | null): element is HTMLInputElement =>
+	element instanceof HTMLInputElement && element.type === 'radio' && element.name !== '';
+
+function oneStop(at: Element | null, stop: HTMLElement): boolean {
+	if (at === stop) return true;
+	return radio(at) && radio(stop) && at.name === stop.name && at.form === stop.form;
+}
+
+export function inertBehind(box: HTMLElement, ...keep: (Element | undefined)[]): () => void {
+	const made: HTMLElement[] = [];
+	for (let node: HTMLElement = box; node.parentElement; node = node.parentElement) {
+		for (const other of node.parentElement.children) {
+			if (other === node || keep.includes(other) || !(other instanceof HTMLElement)) continue;
+			if (other.inert) continue;
+			other.inert = true;
+			made.push(other);
+		}
+		if (node.parentElement === document.body) break;
+	}
+	return () => made.forEach((element) => (element.inert = false));
+}
+
 export function keepTabInside(event: KeyboardEvent, box: HTMLElement): void {
 	if (event.key !== 'Tab') return;
 	const list = focusables(box);
@@ -95,10 +117,10 @@ export function keepTabInside(event: KeyboardEvent, box: HTMLElement): void {
 	}
 	const first = list[0];
 	const last = list[list.length - 1];
-	if (event.shiftKey && (at === first || at === box)) {
+	if (event.shiftKey && (oneStop(at, first) || at === box)) {
 		event.preventDefault();
 		last.focus();
-	} else if (!event.shiftKey && at === last) {
+	} else if (!event.shiftKey && oneStop(at, last)) {
 		event.preventDefault();
 		first.focus();
 	}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { keepTabInside, takeFocus } from './focus.js';
+	import { inertBehind, keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
@@ -10,6 +10,7 @@
 	const FLING = 0.5;
 
 	let sheet = $state<HTMLDivElement>();
+	let scrim = $state<HTMLButtonElement>();
 	let body = $state<HTMLDivElement>();
 	let tall = $state(false);
 	let expanded = $state(false);
@@ -26,7 +27,14 @@
 		return () => observer.disconnect();
 	});
 
-	onMount(() => takeFocus(sheet));
+	onMount(() => {
+		const free = sheet ? inertBehind(sheet, scrim) : () => {};
+		const giveBack = takeFocus(sheet);
+		return () => {
+			free();
+			giveBack();
+		};
+	});
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
@@ -120,6 +128,7 @@
 
 <button
 	class="scrim"
+	bind:this={scrim}
 	class:closing
 	aria-label="Close"
 	tabindex="-1"

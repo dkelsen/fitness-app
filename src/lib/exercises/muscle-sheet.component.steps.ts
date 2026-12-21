@@ -269,3 +269,37 @@ Then(
 		await expect.poll(middleOffset).toBeLessThanOrEqual(row.getBoundingClientRect().height / 2);
 	}
 );
+
+interface TrapWorld extends World {
+	outside: number;
+}
+
+When(
+	'the Owner presses Tab {int} times and Shift+Tab {int} times',
+	async (world: TrapWorld, forward: number, back: number) => {
+		const box = sheet(world, 'primary').element();
+		world.outside = 0;
+		const keys: string[] = [
+			...Array<string>(forward).fill('{Tab}'),
+			...Array<string>(back).fill('{Shift>}{Tab}{/Shift}')
+		];
+		for (const key of keys) {
+			await userEvent.keyboard(key);
+			if (!box.contains(document.activeElement)) world.outside++;
+		}
+	}
+);
+
+Then('the focus stayed in the primary Muscle sheet at each press', (world: TrapWorld) => {
+	expect(world.outside).toBe(0);
+});
+
+Then("the Name field behind the sheet can't take the focus", (world: World) => {
+	const name = world.screen.getByRole('textbox', { name: /^Name/, includeHidden: true });
+	name.element().focus();
+	expect(document.activeElement).not.toBe(name.element());
+});
+
+Then('the focus is back on the primary Muscle row', async (world: World) => {
+	await expect.element(pickRow(world, 'primary')).toHaveFocus();
+});

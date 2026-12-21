@@ -40,8 +40,9 @@ Feature: Each top-level page shows its title and only what is built
       | History  | No Workout Sessions yet | lands here             |
 
   @limit @component
-  Scenario: With no Program yet, Home says "NO PROGRAM YET" and no how-to text
+  Scenario: With no Program yet, Home shows only the empty card "No Program yet" and no how-to text
     Given the Owner opens the Home page
-    Then the page says "NO PROGRAM YET"
+    Then the page shows the empty card "No Program yet"
+    And the page does not say "Cycle"
     And the page does not say "Build one in Programs"
     And the page has no link to Programs

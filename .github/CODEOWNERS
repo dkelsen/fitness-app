@@ -1,8 +1,8 @@
 # Sensitive files: a PR that changes one merges only with the owner's approving review.
-# The rule "require review from code owners" in the `main` ruleset enforces this.
-# GitHub reads this file from the base branch, so a PR can't change its own reviewers.
+# See docs/software-factory.md, "The rules on `main`".
 
 /.github/CODEOWNERS @dkelsen
+/docs/agents/machine-account.md @dkelsen
 
 # Decisions and agent instructions
 /GLOSSARY.md @dkelsen

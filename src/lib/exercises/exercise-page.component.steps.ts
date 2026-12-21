@@ -75,6 +75,16 @@ Given('the Owner changed the name to {string} and tapped ✕', async (world: Wor
 	await expect.element(discard(world)).toBeVisible();
 });
 
+Given(
+	'the Owner is on the page of {string}, primary Muscle {string}, with the edit sheet open and settled',
+	async (world: World, name: string, primaryMuscle: string) => {
+		await openExercisePage(world, name, primaryMuscle);
+		await openEdit(world);
+		const sheet = editSheet(world).element();
+		await Promise.all(sheet.getAnimations().map((motion) => motion.finished));
+	}
+);
+
 When('the Owner opens the edit sheet', async (world: World) => {
 	await openEdit(world);
 });
@@ -286,3 +296,17 @@ Then('its scrim fades in {int}ms on the effects curve', (world: World, ms: numbe
 	const scrim = discard(world).element().previousElementSibling!;
 	expect(motionOf(scrim)).toEqual({ duration: `${ms / 1000}s`, curve: token('--motion-effects') });
 });
+
+Then(
+	'the {string} sheet is open and did not slide in again',
+	async (world: World, sheet: string) => {
+		const dialog = world.screen.getByRole('dialog', { name: sheet });
+		await expect.element(dialog).toBeVisible();
+		expect(
+			dialog
+				.element()
+				.getAnimations()
+				.map((motion) => motion.playState)
+		).toEqual([]);
+	}
+);

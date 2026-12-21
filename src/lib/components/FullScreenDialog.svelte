@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
+
+	let returning: SheetName | undefined;
+</script>
+
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
@@ -35,7 +41,10 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const grows = !!from;
+	const back = returning === name;
+	returning = undefined;
+	// svelte-ignore state_referenced_locally
+	const grows = !!from && !back;
 
 	let discarded = false;
 
@@ -45,13 +54,14 @@
 	onMount(() => {
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
-		if (from && box) grow(box, from);
+		if (grows && from && box) grow(box, from);
 		return () => {
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
+				returning = name;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};
@@ -103,6 +113,7 @@
 <div
 	class="dialog"
 	class:grows
+	class:back
 	class:leaving
 	role="dialog"
 	aria-modal="true"
@@ -138,7 +149,8 @@
 		background: var(--bg);
 		animation: up var(--motion-spatial-slow) var(--motion-spatial);
 	}
-	.grows {
+	.grows,
+	.back {
 		animation: none;
 	}
 	.dialog.leaving {

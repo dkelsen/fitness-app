@@ -37,3 +37,11 @@ Feature: Closing a changed sheet asks "Discard changes?" first
     And the Owner changed the name to "Leg Raise Hanging" and tapped ✕
     Then the "Discard changes?" dialog grows open in 500ms on the spatial curve
     And its scrim fades in 200ms on the effects curve
+
+  @violation @motion @component
+  Scenario: Back with changes asks "Discard changes?" over the edit sheet, which does not slide in again
+    Given the Owner is on the page of "Leg Extension", primary Muscle "quads", with the edit sheet open and settled
+    And the Owner changed the name to "Leg Extension Single"
+    When the Owner goes Back
+    Then "Discard changes?" asks
+    And the "Edit Exercise" sheet is open and did not slide in again

@@ -129,6 +129,12 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     When the Owner opens the secondary Muscle sheet and watches each frame until the sheet stops
     Then "Glutes" was in the middle of the Muscle list, or the list was scrolled to its end, in each frame of the slide
 
+  @nominal @component @motion
+  Scenario: With motion on, the picked Muscle "Calves" does not move inside the primary Muscle sheet while it slides up
+    Given the Owner edits "Calf Raise", whose primary Muscle is "Calves"
+    When the Owner opens the primary Muscle sheet and watches each frame until the sheet stops
+    Then "Calves" stayed at one place inside the sheet, and the sheet kept one height, in each frame of the slide
+
   @violation @component
   Scenario: Esc after a tap closes the primary Muscle sheet and keeps the primary Muscle as it was
     Given the Owner edits "Split Squat", whose primary Muscle is "Quads"

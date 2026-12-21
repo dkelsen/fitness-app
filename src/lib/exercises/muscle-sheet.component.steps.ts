@@ -16,6 +16,8 @@ interface Frame {
 	fromMiddle: Record<string, number>;
 	rowHeight: number;
 	atEnd: boolean;
+	inSheet: Record<string, number>;
+	sheetHeight: number;
 }
 
 const SHEETS = { primary: 'Primary Muscle', secondary: 'Secondary Muscles' } as const;
@@ -359,15 +361,18 @@ function frameOf(world: World, which: Which): Frame {
 	const box = scroller.getBoundingClientRect();
 	const top = list.previousElementSibling!.getBoundingClientRect().bottom;
 	const middle = (top + box.bottom) / 2;
+	const sheetBox = sheet(world, which).element().getBoundingClientRect();
 	const fromMiddle: Record<string, number> = {};
+	const inSheet: Record<string, number> = {};
 	let rowHeight = 0;
 	for (const row of list.querySelectorAll('label')) {
 		const rect = row.getBoundingClientRect();
 		fromMiddle[row.textContent.trim()] = Math.abs(rect.top + rect.height / 2 - middle);
+		inSheet[row.textContent.trim()] = rect.top - sheetBox.top;
 		rowHeight = rect.height;
 	}
 	const atEnd = scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1;
-	return { fromMiddle, rowHeight, atEnd };
+	return { fromMiddle, rowHeight, atEnd, inSheet, sheetHeight: sheetBox.height };
 }
 
 When(
@@ -393,6 +398,18 @@ Then(
 		for (const frame of world.frames) {
 			if (frame.atEnd) continue;
 			expect(frame.fromMiddle[name]).toBeLessThanOrEqual(frame.rowHeight / 2);
+		}
+	}
+);
+
+Then(
+	'{string} stayed at one place inside the sheet, and the sheet kept one height, in each frame of the slide',
+	(world: World, name: string) => {
+		expect(world.frames.length).toBeGreaterThan(10);
+		const [first] = world.frames;
+		for (const frame of world.frames) {
+			expect(Math.abs(frame.inSheet[name] - first.inSheet[name])).toBeLessThanOrEqual(1);
+			expect(Math.abs(frame.sheetHeight - first.sheetHeight)).toBeLessThanOrEqual(1);
 		}
 	}
 );

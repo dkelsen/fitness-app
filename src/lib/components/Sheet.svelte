@@ -17,6 +17,7 @@
 	let offset = $state(0);
 	let dragging = $state(false);
 	let closing = $state(false);
+	let opened = $state(false);
 
 	$effect(() => {
 		if (!body) return;
@@ -141,6 +142,7 @@
 	class:tall
 	class:dragging
 	class:closing
+	class:opened
 	role="dialog"
 	aria-modal="true"
 	aria-label={label}
@@ -149,6 +151,7 @@
 	style:transform={offset ? `translateY(${offset}px)` : undefined}
 	onpointerdown={down}
 	onclickcapture={click}
+	onanimationend={(event) => (opened ||= event.target === sheet)}
 	onkeydown={keydown}
 	out:leave={true}
 >
@@ -190,10 +193,13 @@
 		border-radius: 12px 12px 0 0;
 		padding: 0 var(--page-margin) calc(24px + var(--safe-bottom));
 		animation: up var(--motion-spatial-default) var(--motion-spatial);
+		transition: transform var(--motion-spatial-default) var(--motion-spatial);
+		touch-action: none;
+	}
+	.sheet.opened {
 		transition:
 			transform var(--motion-spatial-default) var(--motion-spatial),
 			max-height var(--motion-spatial-default) var(--motion-spatial);
-		touch-action: none;
 	}
 	.sheet.tall:not(.expanded) {
 		max-height: 50dvh;
@@ -243,7 +249,8 @@
 			animation: fade var(--motion-reduced-duration) linear;
 			transition: opacity var(--motion-reduced-duration) linear;
 		}
-		.sheet {
+		.sheet,
+		.sheet.opened {
 			animation: fade var(--motion-reduced-duration) linear;
 			transition: none;
 		}

@@ -23,3 +23,15 @@ Feature: A ⋮ menu opens alone and closes on Esc or a press outside it
     And the Owner presses outside the menu and the click lands on the link "Row One"
     Then no menu is open
     And the row did not open
+
+  @nominal @component
+  Scenario: A ⋮ menu opened by keyboard rings its first item
+    Given a page with a FAB
+    When the Owner tabs to "More actions for Row One" and presses "Enter"
+    Then the first menu item has the focus ring
+
+  @nominal @component
+  Scenario: A ⋮ menu opened by a tap does not ring its first item
+    Given a page with a FAB
+    When the Owner taps "More actions for Row One"
+    Then the first menu item has the focus but no focus ring

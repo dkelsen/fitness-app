@@ -275,3 +275,9 @@ Then(
 		await commands.pressUp();
 	}
 );
+
+Then('the menu of that row opens with no focus ring on its first item', async () => {
+	const first = page.getByRole('menuitem').first();
+	await expect.element(first).toHaveFocus();
+	expect(first.element().matches(':focus-visible')).toBe(false);
+});

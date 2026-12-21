@@ -135,7 +135,8 @@
 				disabled={item.disabled}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index === items.findIndex((first) => !first.disabled)) element.focus();
+					if (index === items.findIndex((first) => !first.disabled))
+						element.focus({ focusVisible: button?.matches(':focus-visible') });
 				}}
 			>
 				{item.label}

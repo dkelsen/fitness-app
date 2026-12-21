@@ -95,6 +95,7 @@
 		const below = document.elementFromPoint(start.x, start.y);
 		thumb.style.pointerEvents = '';
 		shown = false;
+		if (below instanceof HTMLElement) below.focus({ focusVisible: false });
 		below?.dispatchEvent(
 			new MouseEvent('click', {
 				bubbles: true,

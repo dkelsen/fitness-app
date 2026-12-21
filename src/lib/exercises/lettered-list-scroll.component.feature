@@ -101,3 +101,10 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner presses and holds the fast-scroll thumb
     When the page scrolls up until the top of the "C" Exercises is 10 px under the top app bar
     Then once the header stops sliding, the thumb shows the letter of the header under the search bar
+
+  @nominal @component
+  Scenario: A tap on the fast-scroll thumb opens the ⋮ menu under it with no focus ring, as a tap on ⋮ does
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner taps the ⋮ button that sits under the fast-scroll thumb
+    Then the menu of that row opens with no focus ring on its first item

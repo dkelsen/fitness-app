@@ -60,3 +60,27 @@ When(
 Then('the row did not open', (world: World) => {
 	expect(world.rowOpened).toBe(0);
 });
+
+When(
+	'the Owner tabs to {string} and presses {string}',
+	async (_world: World, name: string, key: string) => {
+		const target = page.getByRole('button', { name }).element();
+		for (let tabs = 0; tabs < 30 && document.activeElement !== target; tabs++) {
+			await userEvent.keyboard('{Tab}');
+		}
+		expect(document.activeElement).toBe(target);
+		await userEvent.keyboard(`{${key}}`);
+	}
+);
+
+const firstItem = () => page.getByRole('menuitem').first();
+
+Then('the first menu item has the focus ring', async () => {
+	await expect.element(firstItem()).toHaveFocus();
+	expect(firstItem().element().matches(':focus-visible')).toBe(true);
+});
+
+Then('the first menu item has the focus but no focus ring', async () => {
+	await expect.element(firstItem()).toHaveFocus();
+	expect(firstItem().element().matches(':focus-visible')).toBe(false);
+});

@@ -754,3 +754,44 @@ Then(
 			.toBeVisible();
 	}
 );
+
+const scroller = () => document.getElementById('page-scroll')!;
+const topBarBottom = (world: World) =>
+	world.screen.getByRole('main').element().querySelector('header')!.getBoundingClientRect().bottom;
+
+async function scrollBy(px: number) {
+	const steps = 8;
+	for (let step = 0; step < steps; step++) {
+		scroller().scrollTop += px / steps;
+		scroller().dispatchEvent(new Event('scroll'));
+		await twoFrames();
+	}
+}
+
+Given('the Owner is on the All Exercises list page, with its rows shown', async (world: World) => {
+	await openPage(world, AllPage);
+	await expect.element(world.screen.getByRole('link').first()).toBeVisible();
+	await expect.poll(() => scroller().scrollHeight - scroller().clientHeight).toBeGreaterThan(1000);
+});
+
+When('the Owner scrolls the page down by {int} px', async (_world: World, px: number) => {
+	await scrollBy(px);
+});
+
+When('the Owner scrolls the page up by {int} px', async (_world: World, px: number) => {
+	await scrollBy(-px);
+});
+
+Then('the search bar is out of sight under the top app bar', async (world: World) => {
+	await expect
+		.poll(() => searchBar(world).element().getBoundingClientRect().bottom)
+		.toBeLessThanOrEqual(topBarBottom(world));
+});
+
+Then('the search bar shows right under the top app bar', async (world: World) => {
+	await expect
+		.poll(() => searchBar(world).element().getBoundingClientRect().top - topBarBottom(world))
+		.toBeGreaterThanOrEqual(0);
+	const gap = searchBar(world).element().getBoundingClientRect().top - topBarBottom(world);
+	expect(gap).toBeLessThanOrEqual(16);
+});

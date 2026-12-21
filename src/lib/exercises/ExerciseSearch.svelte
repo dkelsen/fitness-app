@@ -7,6 +7,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
+	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
 	import { deviceExercises } from '#lib/device-store.js';
 	import {
 		cameByMenuTo,
@@ -128,7 +129,7 @@
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar}<div class="bar">
+	{#if !searchAppBar}<div class="bar" {@attach comeBackOnScrollUp}>
 			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
 		</div>{/if}
 	{@render children()}
@@ -195,7 +196,27 @@
 
 <style>
 	.bar {
-		margin-bottom: 24px;
+		position: sticky;
+		top: calc(var(--top-bar-height) + var(--safe-top));
+		z-index: 1;
+		margin: 0 calc(-1 * var(--page-margin)) 16px;
+		padding: 0 var(--page-margin) 8px;
+		background: var(--bg);
+		transition:
+			transform var(--motion-spatial-fast) var(--motion-spatial),
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.bar:global(.pinned) {
+		background: var(--surface-container);
+	}
+	.bar:global(.away) {
+		transform: translateY(calc(-100% - 1px));
+		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			transition: none;
+		}
 	}
 	.sec {
 		margin-top: 20px;

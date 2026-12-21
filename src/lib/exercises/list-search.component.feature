@@ -66,3 +66,11 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     When the Owner picks Exercises in the navigation bar, and the Exercises page opens
     Then the app is on "/exercises" with the search closed
     And after a reload of the page, the search stays closed
+
+  @nominal @component
+  Scenario: The search bar scrolls away with the list and comes back on scroll up
+    Given the Owner is on the All Exercises list page, with its rows shown
+    When the Owner scrolls the page down by 800 px
+    Then the search bar is out of sight under the top app bar
+    When the Owner scrolls the page up by 40 px
+    Then the search bar shows right under the top app bar

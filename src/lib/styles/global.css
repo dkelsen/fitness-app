@@ -119,22 +119,24 @@ a.state-layer {
 :root[data-transition='forward']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='forward']::view-transition-new(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 :root[data-transition='back']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
 :root[data-transition='back']::view-transition-new(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
 	:root[data-transition]::view-transition-old(page) {

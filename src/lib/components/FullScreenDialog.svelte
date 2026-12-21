@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
 
-	const returning = new Set<SheetName>();
+	const returning: { to?: SheetName } = {};
 </script>
 
 <script lang="ts">
@@ -41,7 +41,8 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const back = returning.delete(name);
+	const back = returning.to === name;
+	returning.to = undefined;
 	// svelte-ignore state_referenced_locally
 	const grows = !!from && !back;
 
@@ -59,7 +60,7 @@
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
-				returning.add(name);
+				returning.to = name;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};

@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
 import { entryUrl, go, isNewEntry, leaveFor, replaceEntry } from './browser-history.js';
-import { destination, destinationOf, type Page } from './destinations.js';
+import { destination, destinationOf, segmentsOf, type Page } from './destinations.js';
 
 export type { Page };
 
@@ -20,7 +20,7 @@ export type Sheet =
 	| 'discard';
 
 function levelOf(pathname: string): number {
-	return pathname.split('/').filter(Boolean).length;
+	return segmentsOf(pathname).length;
 }
 
 let openedAt: URL | undefined;
@@ -36,7 +36,7 @@ export async function climbToOpenedPage(): Promise<void> {
 	if (!openedAt) return;
 	const target = openedAt;
 	openedAt = undefined;
-	const segments = target.pathname.split('/').filter(Boolean);
+	const segments = segmentsOf(target.pathname);
 	for (let level = 1; level < segments.length; level++) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- a prefix of the app's own URL
 		await goto(`/${segments.slice(0, level).join('/')}`);

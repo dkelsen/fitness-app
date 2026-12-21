@@ -35,7 +35,7 @@ When(
 When(
 	'the Owner drags the drag handle down by {int} pixels and holds it for {int} ms',
 	async (_world: World, pixels: number, holdMs: number) => {
-		await commands.dragDown(handle('Primary muscle').selector, pixels, holdMs);
+		await commands.dragDown(handle('Primary Muscle').selector, pixels, holdMs);
 	}
 );
 
@@ -52,15 +52,15 @@ Then('the Name is still {string}', async (_world: World, name: string) => {
 Given(
 	'the drag handle is drawn in rgb\\({int}, {int}, {int})',
 	(_world: World, ...rgb: number[]) => {
-		const line = handle('Primary muscle').element().querySelector('span')!;
+		const line = handle('Primary Muscle').element().querySelector('span')!;
 		expect(getComputedStyle(line).backgroundColor).toBe(`rgb(${rgb.join(', ')})`);
 	}
 );
 
 When('the Owner presses Enter on the drag handle twice', async () => {
-	handle('Primary muscle').element().focus();
+	handle('Primary Muscle').element().focus();
 	await userEvent.keyboard('{Enter}');
-	await expect.element(handle('Primary muscle')).toHaveAccessibleName('Close sheet');
+	await expect.element(handle('Primary Muscle')).toHaveAccessibleName('Close sheet');
 	await userEvent.keyboard('{Enter}');
 });
 
@@ -85,7 +85,7 @@ Then(
 	'{string} closes it, and the {string} dialog is open',
 	async (_world: World, button: string, dialog: string) => {
 		await page.getByRole('button', { name: button, exact: true }).click();
-		await expect.element(sheet('Primary muscle')).not.toBeInTheDocument();
+		await expect.element(sheet('Primary Muscle')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('dialog', { name: dialog, exact: true })).toBeVisible();
 	}
 );

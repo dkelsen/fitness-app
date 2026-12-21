@@ -17,7 +17,7 @@ const title = (world: World, name: string) =>
 	main(world).getByRole('heading', { level: 1, name: aliasOf(world, name), exact: true });
 const editSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Edit Exercise' });
 const nameField = (world: World) => editSheet(world).getByRole('textbox', { name: 'Name' });
-const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /muscles?$/ });
+const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /Muscles?$/ });
 const discard = (world: World) =>
 	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
 
@@ -93,7 +93,7 @@ When(
 
 When('the Owner sets the primary Muscle to {string}', async (world: World, primary: string) => {
 	await editSheet(world)
-		.getByRole('button', { name: /^Primary muscle/ })
+		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
@@ -103,7 +103,7 @@ When(
 	'the Owner picks the secondary Muscles {string} and {string}, then goes Back',
 	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
-			.getByRole('button', { name: /^Secondary muscle/ })
+			.getByRole('button', { name: /^Secondary Muscle/ })
 			.click();
 		for (const muscle of secondary) {
 			await muscleList(world).getByRole('checkbox', { name: muscle, exact: true }).click();

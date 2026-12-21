@@ -6,9 +6,9 @@ export async function addExercise(page: Page, name: string, primary = 'Side delt
 	await page.goto('/exercises');
 	await searchFor(page, name);
 	await addFromSearch(page, name).click();
-	await sheet.getByRole('button', { name: /^Primary muscle/ }).click();
+	await sheet.getByRole('button', { name: /^Primary Muscle/ }).click();
 	await page
-		.getByRole('dialog', { name: 'Primary muscle' })
+		.getByRole('dialog', { name: 'Primary Muscle' })
 		.getByRole('radio', { name: primary, exact: true })
 		.click();
 	await sheet.getByRole('button', { name: 'Save' }).click();

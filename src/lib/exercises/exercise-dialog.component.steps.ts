@@ -109,3 +109,22 @@ Then(
 		expect(heightOf(match.element())).toBeGreaterThanOrEqual(48);
 	}
 );
+
+const labelTexts = (scope: Element) =>
+	[...scope.querySelectorAll('.label')].map((label) => label.firstChild?.textContent?.trim());
+
+Then(
+	'the {string} dialog shows the labels {string} and {string}',
+	(world: World, name: string, ...labels: string[]) => {
+		expect(labelTexts(dialog(world, name).element())).toEqual(expect.arrayContaining(labels));
+	}
+);
+
+Then(
+	'the sheet is named {string} and shows the label {string}',
+	async (world: World, name: string, label: string) => {
+		const sheet = dialog(world, name);
+		await expect.element(sheet).toBeVisible();
+		expect(labelTexts(sheet.element())).toContain(label);
+	}
+);

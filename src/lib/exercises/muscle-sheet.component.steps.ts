@@ -11,14 +11,14 @@ interface World {
 	subheaderColor: string;
 }
 
-const SHEETS = { primary: 'Primary muscle', secondary: 'Secondary muscles' } as const;
+const SHEETS = { primary: 'Primary Muscle', secondary: 'Secondary Muscles' } as const;
 type Which = keyof typeof SHEETS;
 
 const sheet = (world: World, which: Which) =>
 	world.screen.getByRole('dialog', { name: SHEETS[which], exact: true });
 const pickRow = (world: World, which: Which) =>
 	world.screen.getByRole('button', {
-		name: new RegExp(`^${which === 'primary' ? 'Primary' : 'Secondary'} muscle`)
+		name: new RegExp(`^${which === 'primary' ? 'Primary' : 'Secondary'} Muscle`)
 	});
 const radio = (world: World, name: string) =>
 	sheet(world, 'primary').getByRole('radio', { name, exact: true });
@@ -214,7 +214,7 @@ Given('the focus wrapped to the first control of the secondary Muscle sheet', (w
 });
 
 Then(
-	'the {string} dialog is open, with the focus on Secondary muscle\\(s)',
+	'the {string} dialog is open, with the focus on Secondary Muscle\\(s)',
 	async (world: World, name: string) => {
 		await expect.element(world.screen.getByRole('dialog', { name, exact: true })).toBeVisible();
 		await expect.element(pickRow(world, 'secondary')).toHaveFocus();
@@ -222,7 +222,7 @@ Then(
 );
 
 Then('the sheet header is {string}', async (world: World, header: string) => {
-	const open = world.screen.getByRole('dialog', { name: /^(Primary|Secondary) muscles?$/ });
+	const open = world.screen.getByRole('dialog', { name: /^(Primary|Secondary) Muscles?$/ });
 	await expect.element(open).toBeVisible();
 	await expect.element(open.getByText(header, { exact: true })).toBeVisible();
 });

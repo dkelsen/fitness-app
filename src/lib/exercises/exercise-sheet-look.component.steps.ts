@@ -20,7 +20,7 @@ const loggedAs = (world: World, option: string) =>
 		.getByRole('button', { name: option, exact: true });
 
 const secondaryMuscles = (world: World) =>
-	world.screen.getByRole('button', { name: /^Secondary muscle/ });
+	world.screen.getByRole('button', { name: /^Secondary Muscle/ });
 
 const secondaryValue = (world: World, text: string | RegExp = /\S ›$/) =>
 	secondaryMuscles(world).getByText(text, { exact: true });

@@ -260,9 +260,9 @@ const countLine = (world: World) => world.screen.getByText(/^\d+ Exercises?$/);
 
 async function pickPrimaryAndSave(world: World, muscle: string) {
 	await addSheet(world)
-		.getByRole('button', { name: /^Primary muscle/ })
+		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
-	const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+	const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
 	await expect.element(muscles).not.toBeInTheDocument();
 	await addSheet(world).getByRole('button', { name: 'Save' }).click();
@@ -292,9 +292,9 @@ Given(
 		await world.screen.getByRole('button', { name: button, exact: true }).click();
 		await addSheet(world).getByRole('textbox', { name: 'Name' }).fill(name);
 		await addSheet(world)
-			.getByRole('button', { name: /^Primary muscle/ })
+			.getByRole('button', { name: /^Primary Muscle/ })
 			.click();
-		const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+		const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
 		await expect.element(muscles).not.toBeInTheDocument();
 	}

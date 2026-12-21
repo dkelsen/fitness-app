@@ -23,3 +23,11 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     Given the Owner adds a new Exercise named "Hack" next to "Hack Squat", whose primary Muscle is "Quads"
     Then "Weight × reps" and "Seconds held" are at least 48 pixels tall
     And the "Already have it?" match "Hack Squat" says "Quads" and is at least 48 pixels tall
+
+  @nominal @component
+  Scenario: The Edit dialog writes Muscle with a capital letter, as GLOSSARY.md does
+    Given the Owner is on the page of "Barbell Bench Press"
+    When the Owner presses Edit
+    Then the "Edit Exercise" dialog shows the labels "Primary Muscle" and "Secondary Muscle(s)"
+    When the Owner opens the primary Muscle list
+    Then the sheet is named "Primary Muscle" and shows the label "Primary Muscle"

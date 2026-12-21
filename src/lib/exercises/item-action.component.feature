@@ -13,6 +13,12 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     When the Owner opens the ⋮ menu of the row
     Then "Delete" in the menu shows below the row, in full
 
+  @limit @component
+  Scenario: The tooltip of a row's ⋮ shows in full, on a 412 px wide screen
+    Given the Owner added "Tip Squat" and is on the Added by you page, 412 px wide
+    When the Owner holds the ⋮ of "Tip Squat" down by touch
+    Then the tooltip "More actions" shows in full, on the screen and over the row
+
   @nominal @component
   Scenario: The ⋮ menu of a row deletes the Exercise at once, and the list stays
     Given the Owner added "Menu Squat" and is on the Added by you page

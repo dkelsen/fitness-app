@@ -1,11 +1,12 @@
 import { Given, Then, When } from 'quickpickle';
 import { flushSync, type Component } from 'svelte';
 import { expect, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
 import { placeOf, twoFrames } from '#lib/testing/measure.js';
+import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
@@ -92,6 +93,46 @@ Given(
 		await openAddedWith(world, name);
 		await moreButton(world, name).click();
 		await expect.element(world.screen.getByRole('menu')).toBeVisible();
+	}
+);
+
+Given(
+	'the Owner added {string} and is on the Added by you page, {int} px wide',
+	async (world: World, name: string, width: number) => {
+		await page.viewport(width, 915);
+		await openAddedWith(world, name);
+	}
+);
+
+When('the Owner holds the ⋮ of {string} down by touch', async (world: World, name: string) => {
+	await expect.element(moreButton(world, name)).toBeVisible();
+	await longPressByTouch(moreButton(world, name).element() as HTMLElement);
+});
+
+Then(
+	'the tooltip {string} shows in full, on the screen and over the row',
+	async (_world: World, text: string) => {
+		const tip = () =>
+			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')].find(
+				(element) => element.textContent?.trim() === text
+			);
+		await expect.poll(() => tip()?.checkVisibility()).toBe(true);
+		await twoFrames();
+		const box = tip()!.getBoundingClientRect();
+		expect(box.left, 'left edge').toBeGreaterThanOrEqual(0);
+		expect(box.right, 'right edge').toBeLessThanOrEqual(innerWidth);
+		expect(box.top, 'top edge').toBeGreaterThanOrEqual(0);
+		expect(box.bottom, 'bottom edge').toBeLessThanOrEqual(innerHeight);
+		const corners = [
+			[box.left + 4, box.top + 4],
+			[box.right - 4, box.top + 4],
+			[box.left + 4, box.bottom - 4],
+			[box.right - 4, box.bottom - 4]
+		];
+		tip()!.style.pointerEvents = 'auto';
+		const shown = corners.map(([x, y]) => tip()!.contains(document.elementFromPoint(x, y)));
+		tip()!.style.pointerEvents = '';
+		expect(shown, 'each corner shows, not hidden by the row').toEqual([true, true, true, true]);
 	}
 );
 

@@ -33,3 +33,29 @@ export function expectNoBrowserPressLook(element: Element): void {
 	);
 	expect(style.userSelect, 'text selection').toBe('none');
 }
+
+const LONG_PRESS_HOLD_MS = 500;
+
+function touch(element: Element, type: string) {
+	const box = element.getBoundingClientRect();
+	element.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			pointerId: 7,
+			pointerType: 'touch',
+			isPrimary: true,
+			button: 0,
+			buttons: type === 'pointerup' ? 0 : 1,
+			clientX: box.left + box.width / 2,
+			clientY: box.top + box.height / 2
+		})
+	);
+}
+
+export async function longPressByTouch(element: HTMLElement): Promise<void> {
+	touch(element, 'pointerdown');
+	await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_HOLD_MS));
+	touch(element, 'pointerup');
+	element.click();
+	await new Promise(requestAnimationFrame);
+}

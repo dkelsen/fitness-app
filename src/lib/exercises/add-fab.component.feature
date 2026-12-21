@@ -18,6 +18,13 @@ Feature: The Add Exercise button floats at the lower right, above the navigation
     Then the tooltip is gone
 
   @nominal @component
+  Scenario: A long press on the Add Exercise button shows its tooltip and opens nothing
+    Given the Owner is on the All Exercises list page
+    When the Owner holds "Add Exercise" down by touch
+    Then the tooltip says "Add Exercise"
+    And the "New Exercise" sheet is closed
+
+  @nominal @component
   Scenario: Tabbing to the Add Exercise button shows its tooltip
     Given the Owner is on the All Exercises list page
     When the Owner tabs to the "Add Exercise" button

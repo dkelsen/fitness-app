@@ -2,6 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
@@ -310,3 +311,9 @@ Then(
 		).toEqual([]);
 	}
 );
+
+Then('the page of {string} is still open', async (world: World, name: string) => {
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	await expect.element(title(world, name)).toBeVisible();
+	expect(currentSnackbar()?.text ?? '').not.toContain(aliasOf(world, name));
+});

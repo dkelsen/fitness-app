@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dockFab } from './fab.svelte.js';
+	import { longPress } from './long-press.js';
 
 	let {
 		label,
@@ -27,6 +28,7 @@
 	class="fab"
 	aria-label={label}
 	{@attach dockFab}
+	{@attach longPress(show, later)}
 	bind:this={button}
 	onclick={() => button && onclick(button)}
 	onpointerenter={(event) => event.pointerType === 'mouse' && show()}

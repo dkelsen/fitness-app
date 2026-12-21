@@ -1,6 +1,7 @@
-import { Then } from 'quickpickle';
+import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page } from 'vitest/browser';
+import { longPressByTouch } from './press.js';
 
 const startingWith = (text: string) =>
 	new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
@@ -59,3 +60,9 @@ Then(
 		await expectExit(sheet, ms);
 	}
 );
+
+When('the Owner holds {string} down by touch', async (_world: unknown, label: string) => {
+	const button = page.getByRole('button', { name: label, exact: true });
+	await expect.element(button).toBeVisible();
+	await longPressByTouch(button.element() as HTMLElement);
+});

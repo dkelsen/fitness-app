@@ -65,6 +65,13 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the bar shows Edit before Delete, both at least 48 px wide, above the title
     And the bar has no "More actions" and no "Archive"
 
+  @violation @component
+  Scenario: A long press on Delete in the bar shows its tooltip and deletes nothing
+    Given the Owner is on the page of "Long Squat", primary Muscle "quads"
+    When the Owner holds "Delete" down by touch
+    Then the tooltip says "Delete"
+    And the page of "Long Squat" is still open
+
   @nominal @component
   Scenario: The bar shows Edit and Delete as filled icons
     Given the Owner is on the page of "Filled Squat", primary Muscle "quads"

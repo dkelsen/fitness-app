@@ -218,14 +218,14 @@ Then(
 );
 
 Then(
-	'{string} and {string} in the bar show filled icons',
+	'{string} and {string} in the bar show outline icons',
 	async (world: World, ...labels: string[]) => {
 		for (const label of labels) {
 			const button = main(world).getByRole('button', { name: label, exact: true });
 			await expect.element(button).toBeVisible();
 			const icon = getComputedStyle(button.element().querySelector('svg') as SVGElement);
-			expect(icon.fill, label).not.toBe('none');
-			expect(icon.stroke, label).toBe('none');
+			expect(icon.fill, label).toBe('none');
+			expect(icon.stroke, label).not.toBe('none');
 		}
 	}
 );

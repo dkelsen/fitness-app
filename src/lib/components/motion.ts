@@ -35,9 +35,14 @@ export interface Exit {
 	css: (shown: number) => string;
 }
 
+export interface ExitOptions {
+	style?: (shown: number) => string;
+	skip?: () => boolean;
+}
+
 export function exit(
 	node: HTMLElement,
-	{ style = (shown: number) => `opacity: ${shown}`, skip = () => false } = {}
+	{ style = (shown) => `opacity: ${shown}`, skip = () => false }: ExitOptions = {}
 ): Exit {
 	node.inert = true;
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };

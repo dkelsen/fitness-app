@@ -273,7 +273,7 @@
 		height: 100%;
 		color: inherit;
 		font-size: 12px;
-		font-weight: 600;
+		font-weight: 500;
 	}
 	.behind svg {
 		fill: none;

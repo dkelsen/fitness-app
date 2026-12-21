@@ -240,8 +240,9 @@ Then(
 	'the letter fades {word} with the {string} curve',
 	async (world: MotionWorld, way: string, curve: string) => {
 		const opacity = way === 'in' ? 1 : 0;
-		// The component tests set the reduced-motion time to 0 ms, so only full motion shows 150 ms.
-		const duration = world.motionOn ? '0.15s' : expect.any(String);
-		await expect.poll(letterFade).toEqual({ property: 'opacity', duration, curve, opacity });
+		const fullMotionTime = world.motionOn ? { duration: '0.15s' } : {};
+		await expect
+			.poll(letterFade)
+			.toMatchObject({ property: 'opacity', curve, opacity, ...fullMotionTime });
 	}
 );

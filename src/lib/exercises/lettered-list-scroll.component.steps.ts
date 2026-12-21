@@ -118,3 +118,31 @@ Then('no fast-scroll thumb shows', async () => {
 	await new Promise((resolve) => setTimeout(resolve, 200));
 	expect(shownThumb()).toBeNull();
 });
+
+interface TapWorld {
+	menuButton: Element;
+}
+
+When(
+	'the Owner taps the ⋮ button that sits under the fast-scroll thumb',
+	async (world: TapWorld) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		const box = boxOf(thumb()!);
+		const y = box.top + box.height / 2;
+		const buttons = page.getByRole('button', { name: /^More actions for / }).elements();
+		const under = buttons.find((button) => {
+			const it = boxOf(button);
+			return it.top <= y && it.bottom >= y && it.right > box.left;
+		});
+		expect(under, 'a ⋮ button sits under the thumb').toBeDefined();
+		world.menuButton = under!;
+		await commands.pressDown(page.elementLocator(thumb()!).selector);
+		await commands.pressUp();
+	}
+);
+
+Then('the menu of that row opens', async (world: TapWorld) => {
+	await expect
+		.element(page.elementLocator(world.menuButton))
+		.toHaveAttribute('aria-expanded', 'true');
+});

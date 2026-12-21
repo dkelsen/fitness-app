@@ -36,3 +36,10 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner opens the Archived page
     When the Owner scrolls the page
     Then no fast-scroll thumb shows
+
+  @nominal @component
+  Scenario: While the fast-scroll thumb shows over a row's ⋮ button, a tap on the ⋮ button still opens the row menu
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner taps the ⋮ button that sits under the fast-scroll thumb
+    Then the menu of that row opens

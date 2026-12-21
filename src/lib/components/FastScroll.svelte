@@ -4,6 +4,7 @@
 	const LONG_PAGES = 4;
 	const HIDE_MS = 1500;
 	const THUMB = 48;
+	const SLOP = 8;
 
 	let root = $state<HTMLElement | null>(null);
 	let track = $state<HTMLElement>();
@@ -13,6 +14,8 @@
 	let dragging = $state(false);
 	let letter = $state('');
 	let grab = 0;
+	let startY = 0;
+	let moved = false;
 	let hide: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
@@ -61,18 +64,39 @@
 		event.preventDefault();
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		grab = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
+		startY = event.clientY;
+		moved = false;
 		dragging = true;
 		letter = letterAtTop();
 	}
 
 	function move(event: PointerEvent) {
-		if (dragging) moveTo(event.clientY);
+		if (!dragging) return;
+		if (Math.abs(event.clientY - startY) > SLOP) moved = true;
+		if (moved) moveTo(event.clientY);
 	}
 
-	function up() {
+	function tapThrough(event: PointerEvent) {
+		const thumb = event.currentTarget as HTMLElement;
+		thumb.style.pointerEvents = 'none';
+		const below = document.elementFromPoint(event.clientX, event.clientY);
+		thumb.style.pointerEvents = '';
+		shown = false;
+		below?.dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				clientX: event.clientX,
+				clientY: event.clientY
+			})
+		);
+	}
+
+	function up(event: PointerEvent) {
 		if (!dragging) return;
 		dragging = false;
 		clearTimeout(hide);
+		if (!moved && event.type === 'pointerup') return tapThrough(event);
 		hide = setTimeout(() => (shown = false), HIDE_MS);
 	}
 </script>

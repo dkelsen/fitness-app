@@ -59,3 +59,10 @@ Feature: An Exercise row is a Material 3 list item, with dividers between rows a
     Then the focus is on ⋮ of "Barbell Row"
     When the Owner presses ArrowLeft
     Then the focus is on the row "Barbell Row"
+
+  @nominal @component
+  Scenario: Space on a focused row opens it
+    Given a lettered list of "Barbell Curl", "Barbell Row" and "Bench Dip", with the page margins
+    And the Owner focused the row "Barbell Row"
+    When the Owner presses Space
+    Then the row "Barbell Row" opened once

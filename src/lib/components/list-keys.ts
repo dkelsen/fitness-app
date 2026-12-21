@@ -17,6 +17,11 @@ export function listKeys(rows: string): Attachment<HTMLElement> {
 			const stops = stopsIn(row);
 			const at = stops.indexOf(from);
 			if (at < 0) return;
+			if (event.key === ' ' && from instanceof HTMLAnchorElement) {
+				event.preventDefault();
+				from.click();
+				return;
+			}
 			let to: HTMLElement | undefined;
 			if (event.key === 'ArrowRight') to = stops[at + 1];
 			else if (event.key === 'ArrowLeft') to = stops[at - 1];

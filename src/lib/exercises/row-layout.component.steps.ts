@@ -12,6 +12,7 @@ import { boxOf, middleOf } from '#lib/testing/measure.js';
 interface World {
 	margins?: HTMLElement;
 	rows: Element[];
+	opened?: number;
 }
 
 After(async (world: World) => {
@@ -166,10 +167,17 @@ Then('the row is {int} px tall', async (_world: World, height: number) => {
 
 const rowLink = (name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
 
-Given('the Owner focused the row {string}', async (_world: World, name: string) => {
+Given('the Owner focused the row {string}', async (world: World, name: string) => {
 	await expect
 		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
 		.toBeVisible();
+	world.opened = 0;
+	rowLink(name)
+		.element()
+		.addEventListener('click', (event) => {
+			event.preventDefault();
+			world.opened!++;
+		});
 	rowLink(name).element().focus();
 	await expect.element(rowLink(name)).toHaveFocus();
 });
@@ -188,4 +196,9 @@ Then('the focus is on ⋮ of {string}', async (_world: World, name: string) => {
 	await expect
 		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
 		.toHaveFocus();
+});
+
+Then('the row {string} opened once', async (world: World, name: string) => {
+	await expect.element(rowLink(name)).toHaveFocus();
+	expect(world.opened).toBe(1);
 });

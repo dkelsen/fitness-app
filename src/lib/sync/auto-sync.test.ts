@@ -191,3 +191,55 @@ describe('when getting ready fails', () => {
 		expect(get(device.syncState)).toBe('error');
 	});
 });
+
+describe('when the server answers the sync', () => {
+	let world: SyncWorld;
+
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [note] });
+	});
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
+	async function syncWith(fetch: (input: string, init?: RequestInit) => Promise<Response>) {
+		let signedOut = 0;
+		const store = await world.device({ fetch });
+		device = autoSync(store, { signedIn: () => true, signedOut: () => signedOut++ });
+		await device.sync();
+		return { signedOut: () => signedOut, device };
+	}
+
+	it('with 401, signs out once and asks to sign in', async () => {
+		const { signedOut, device } = await syncWith(world.fetchAs('no-auth-session=1'));
+
+		expect(signedOut()).toBe(1);
+		expect(get(device.syncState)).toBe('sign-in');
+	});
+
+	it('with 403, stays signed in and asks to sign in', async () => {
+		const { signedOut, device } = await syncWith(
+			world.fetchAs(world.ownerCookie, { allowedEmail: 'someone-else@example.com' })
+		);
+
+		expect(signedOut()).toBe(0);
+		expect(get(device.syncState)).toBe('sign-in');
+	});
+
+	it('when it cannot reach the server, stays signed in', async () => {
+		const { signedOut, device } = await syncWith(() =>
+			Promise.reject(new TypeError('Failed to fetch'))
+		);
+
+		expect(signedOut()).toBe(0);
+		expect(get(device.syncState)).toBe('offline');
+	});
+
+	it('with 200, stays signed in', async () => {
+		const { signedOut, device } = await syncWith(world.ownerFetch);
+
+		expect(signedOut()).toBe(0);
+		expect(get(device.syncState)).toBe('idle');
+	});
+});

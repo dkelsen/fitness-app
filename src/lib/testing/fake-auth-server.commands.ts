@@ -23,7 +23,8 @@ export const startFakeAuthServer: BrowserCommand<[email: string | null]> = async
 		paths.push(path);
 		if (path === '/api/auth/get-session') return route.fulfill({ json: sessionOf(email) });
 		if (path === '/api/auth/sign-out') return route.fulfill({ json: { success: true } });
-		return route.fulfill({ status: 401 });
+		// This fake has no sync server. A 401 would sign a signed-in Owner out (#122).
+		return route.fulfill({ status: email ? 503 : 401 });
 	});
 };
 

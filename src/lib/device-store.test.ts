@@ -25,7 +25,8 @@ const UNREACHABLE = Symbol('unreachable');
 
 async function launch(
 	signedInAs: string | null,
-	serverSays: string | null | typeof UNREACHABLE = signedInAs
+	serverSays: string | null | typeof UNREACHABLE = signedInAs,
+	syncSays: number | typeof UNREACHABLE = 401
 ) {
 	const items = new Map<string, string>();
 	if (signedInAs) items.set('fitally.session.email', signedInAs);
@@ -48,7 +49,8 @@ async function launch(
 			if (serverSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
 			return Promise.resolve(json(sessionOf(serverSays)));
 		}
-		return Promise.resolve(new Response(null, { status: 401 }));
+		if (syncSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
+		return Promise.resolve(new Response(null, { status: syncSays }));
 	});
 	vi.resetModules();
 	const { deviceStore, refreshAuthSessionAndSync } = await import('./device-store.js');
@@ -56,6 +58,7 @@ async function launch(
 		open: async () => (opened = await deviceStore()),
 		window,
 		refreshAuthSessionAndSync,
+		cachedEmail: () => items.get('fitally.session.email') ?? null,
 		syncs: () => paths.filter((path) => path === '/api/sync'),
 		sessionChecks: () => paths.filter((path) => path === '/api/auth/get-session')
 	};
@@ -129,6 +132,40 @@ it('on launch, when the Auth Session refresh fails, the app syncs with the cache
 	await refreshAuthSessionAndSync();
 
 	expect(syncs().length).toBeGreaterThan(0);
+});
+
+it('when the server answers a sync with 401, the app forgets the sign-in and sends no more syncs', async () => {
+	const { open, refreshAuthSessionAndSync, syncs, cachedEmail } = await launch(
+		'owner@example.com',
+		UNREACHABLE,
+		401
+	);
+
+	const store = await open();
+	await refreshAuthSessionAndSync();
+	const sent = syncs().length;
+	await store.sync();
+
+	expect(sent).toBeGreaterThan(0);
+	expect(syncs()).toHaveLength(sent);
+	expect(cachedEmail()).toBeNull();
+	expect(get(store.syncState)).toBe('sign-in');
+});
+
+it('when a sync cannot reach the server, the app keeps the sign-in', async () => {
+	const { open, refreshAuthSessionAndSync, syncs, cachedEmail } = await launch(
+		'owner@example.com',
+		UNREACHABLE,
+		UNREACHABLE
+	);
+
+	const store = await open();
+	await refreshAuthSessionAndSync();
+	await store.sync();
+
+	expect(syncs().length).toBeGreaterThan(1);
+	expect(cachedEmail()).toBe('owner@example.com');
+	expect(get(store.syncState)).toBe('offline');
 });
 
 function browserThatKeepsData(grants: boolean) {

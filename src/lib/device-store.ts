@@ -1,4 +1,8 @@
-import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
+import {
+	authSession,
+	forgetAuthSession,
+	refreshAuthSession
+} from '#lib/auth/auth-session.svelte.js';
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
 import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
@@ -23,6 +27,7 @@ export function deviceStore(): Promise<SyncingStore> {
 		.then((store) =>
 			autoSync(store, {
 				signedIn: () => authSession.signedIn,
+				signedOut: forgetAuthSession,
 				ready: refreshAuthSessionOnce,
 				window,
 				document

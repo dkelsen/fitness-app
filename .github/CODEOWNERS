@@ -2,7 +2,6 @@
 # See docs/software-factory.md, "The rules on `main`".
 
 /.github/CODEOWNERS @dkelsen
-/docs/agents/machine-account.md @dkelsen
 
 # Decisions and agent instructions
 /GLOSSARY.md @dkelsen

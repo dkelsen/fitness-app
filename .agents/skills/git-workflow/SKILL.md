@@ -23,7 +23,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Owner approval**: agents edit any file without asking, and act on GitHub as the machine account, never as the human. A PR that changes a file that `.github/CODEOWNERS` lists merges only after the human's approving review, and only the human merges (`docs/software-factory.md`, "The rules on `main`").
+**Owner approval**: agents edit any file without asking, and act on GitHub with their own account, never as the human. A PR that changes a file that `.github/CODEOWNERS` lists merges only after the human's approving review, and only the human merges (`docs/software-factory.md`, "The rules on `main`").
 
 **Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
 

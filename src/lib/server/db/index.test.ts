@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createPostgresDb } from './index.js';
 
+const EVENT_THAT_ADAPTER_NODE_EMITS_ON_SHUTDOWN = 'sveltekit:shutdown';
+
 let pg: PGlite;
 let server: PGLiteSocketServer;
 let url: string;
@@ -25,7 +27,7 @@ describe('the Postgres database', () => {
 		const { db } = createPostgresDb(url);
 		await db.execute(sql`select 1`);
 
-		process.emit('sveltekit:shutdown' as never);
+		process.emit(EVENT_THAT_ADAPTER_NODE_EMITS_ON_SHUTDOWN as never);
 
 		await expect
 			.poll(() =>

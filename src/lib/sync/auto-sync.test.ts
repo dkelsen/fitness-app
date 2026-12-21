@@ -122,22 +122,27 @@ describe('sync waits until the app is ready', () => {
 		});
 		let setReady = () => {};
 		const ready = new Promise<void>((resolve) => (setReady = resolve));
+		let readyAsked = 0;
 		device = autoSync(store, {
 			signedIn,
-			ready: () => ready,
+			ready: () => {
+				readyAsked++;
+				return ready;
+			},
 			timers: fakeTimers(),
 			window: page.window,
 			document: page.document
 		});
-		return { server, page, device, setReady };
+		return { server, page, device, setReady, readyAsked: () => readyAsked };
 	}
 
 	it('sends no sync before it is ready, then sends it', async () => {
-		const { server, page, device, setReady } = await startWaiting(() => true);
+		const { server, page, device, setReady, readyAsked } = await startWaiting(() => true);
 
 		page.goOnline();
 		const asked = device.sync();
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(readyAsked()).toBeGreaterThan(0);
+		expect(get(device.syncState)).toBe('idle');
 		expect(server.requests).toHaveLength(0);
 
 		setReady();

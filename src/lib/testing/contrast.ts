@@ -1,3 +1,7 @@
+export const WCAG_MIN_TEXT_CONTRAST = 4.5;
+
+export const WCAG_MIN_BOUNDARY_CONTRAST = 3;
+
 const channels = (color: string): number[] => {
 	const match = color.match(/rgba?\(([^)]+)\)/);
 	if (!match) throw new Error(`Not an rgb() colour: ${color}`);

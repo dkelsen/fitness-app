@@ -2,6 +2,8 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import {
+	WCAG_MIN_BOUNDARY_CONTRAST,
+	WCAG_MIN_TEXT_CONTRAST,
 	wcagBoundaryContrastOnBackground,
 	wcagTextContrastOnBackground
 } from '../testing/contrast.js';
@@ -16,6 +18,12 @@ const loggedAs = (world: World, option: string) =>
 	world.screen
 		.getByRole('group', { name: 'Logged as' })
 		.getByRole('button', { name: option, exact: true });
+
+const secondaryMuscles = (world: World) =>
+	world.screen.getByRole('button', { name: /^Secondary muscle/ });
+
+const secondaryValue = (world: World, text: string | RegExp = /\S ›$/) =>
+	secondaryMuscles(world).getByText(text, { exact: true });
 
 const shapeOf = (element: Element) => {
 	const style = getComputedStyle(element);
@@ -82,10 +90,9 @@ const glyphRects = (element: Element) => {
 Then(
 	'the › of the secondary Muscles sits beside the text, not on a line of its own',
 	async (world: World) => {
-		const button = world.screen.getByRole('button', { name: /^Secondary muscle/ });
-		await expect.element(button).toBeVisible();
-		const value = button.element().querySelector('.label + span')!;
-		const glyphs = glyphRects(value);
+		const value = secondaryValue(world);
+		await expect.element(value).toBeVisible();
+		const glyphs = glyphRects(value.element());
 		const chevron = glyphs.find((glyph) => glyph.char === '›')!.rect;
 		const text = glyphs.filter((glyph) => glyph.char !== '›').map((glyph) => glyph.rect);
 		expect(new Set(text.map((rect) => Math.round(rect.top))).size, 'text lines').toBeGreaterThan(1);
@@ -97,22 +104,17 @@ Then(
 );
 
 Then('the secondary Muscles show {string}', async (world: World, text: string) => {
-	const button = world.screen.getByRole('button', { name: /^Secondary muscle/ });
-	await expect.element(button).toBeVisible();
-	const value = button.element().querySelector('.label + span');
-	expect(value?.textContent?.trim()).toBe(text);
+	await expect.element(secondaryValue(world, text)).toBeVisible();
 });
 
 Then(
 	'the secondary Muscles show {string} with a contrast of at least 4.5:1',
 	async (world: World, text: string) => {
-		const button = world.screen.getByRole('button', { name: /^Secondary muscle/ });
-		await expect.element(button).toBeVisible();
-		const value = [...button.element().querySelectorAll('span')].find(
-			(span) => span.textContent?.trim() === `${text} ›`
+		const value = secondaryValue(world, `${text} ›`);
+		await expect.element(value).toBeVisible();
+		expect(wcagTextContrastOnBackground(value.element())).toBeGreaterThanOrEqual(
+			WCAG_MIN_TEXT_CONTRAST
 		);
-		expect(value, `"${text} ›" in the button`).toBeDefined();
-		expect(wcagTextContrastOnBackground(value!)).toBeGreaterThanOrEqual(4.5);
 	}
 );
 
@@ -139,7 +141,7 @@ Then(
 			expect(
 				wcagBoundaryContrastOnBackground(loggedAs(world, option).element()),
 				option
-			).toBeGreaterThanOrEqual(3);
+			).toBeGreaterThanOrEqual(WCAG_MIN_BOUNDARY_CONTRAST);
 		}
 	}
 );

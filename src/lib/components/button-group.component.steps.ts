@@ -2,7 +2,10 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { commands } from 'vitest/browser';
-import { wcagBoundaryContrastOnBackground } from '#lib/testing/contrast.js';
+import {
+	WCAG_MIN_BOUNDARY_CONTRAST,
+	wcagBoundaryContrastOnBackground
+} from '#lib/testing/contrast.js';
 import { boxOf } from '#lib/testing/measure.js';
 import ButtonGroup from './ButtonGroup.svelte';
 
@@ -13,7 +16,6 @@ interface World {
 }
 
 const MIN_TARGET_PX = 48;
-const MIN_BOUNDARY_CONTRAST = 3;
 
 const group = (world: World) => world.screen.getByRole('group', { name: world.label });
 const button = (world: World, name: string) =>
@@ -89,7 +91,7 @@ Then('{string} fills in accent with accent-ink text', (world: World, name: strin
 Then('each button in the group has a boundary with a contrast of at least 3:1', (world: World) => {
 	for (const each of buttons(world)) {
 		expect(wcagBoundaryContrastOnBackground(each), each.textContent ?? '').toBeGreaterThanOrEqual(
-			MIN_BOUNDARY_CONTRAST
+			WCAG_MIN_BOUNDARY_CONTRAST
 		);
 	}
 });

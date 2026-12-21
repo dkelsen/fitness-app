@@ -311,3 +311,19 @@ Then(
 		await expect.element(pickRow(world, 'secondary')).toHaveAccessibleName(secondary);
 	}
 );
+
+Given(
+	'the Owner opens the primary Muscle sheet with the focus on its drag handle',
+	async (world: World) => {
+		await openSheet(world, 'primary');
+		const handle = sheet(world, 'primary').getByRole('button', { name: /sheet$/ });
+		handle.element().focus();
+		await expect.element(handle).toHaveFocus();
+	}
+);
+
+When('the Owner presses Shift+Tab', () => userEvent.keyboard('{Shift>}{Tab}{/Shift}'));
+
+Then('the primary Muscle {string} has the focus', async (world: World, name: string) => {
+	await expect.element(radio(world, name)).toHaveFocus();
+});

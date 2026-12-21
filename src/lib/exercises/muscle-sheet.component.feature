@@ -77,6 +77,14 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     And the focus is back on the primary Muscle row
 
   @nominal @component
+  Scenario: Shift+Tab from the drag handle wraps the focus to the picked primary Muscle, not the last one
+    Given the Owner edits "Calf Raise", which has no primary Muscle yet
+    And the Owner picked "Glutes" as the primary Muscle
+    And the Owner opens the primary Muscle sheet with the focus on its drag handle
+    When the Owner presses Shift+Tab
+    Then the primary Muscle "Glutes" has the focus
+
+  @nominal @component
   Scenario: The Muscle sheet headers name the Muscles only, with no how-to text
     Given the Owner edits "Hip Thrust", which has no primary Muscle yet
     When the Owner opens the primary Muscle sheet

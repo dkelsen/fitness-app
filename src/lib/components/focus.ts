@@ -119,11 +119,18 @@ export function keepTabInside(event: KeyboardEvent, box: HTMLElement): void {
 	const last = list[list.length - 1];
 	if (event.shiftKey && (oneStop(at, first) || at === box)) {
 		event.preventDefault();
-		last.focus();
+		entryOf(last, list).focus();
 	} else if (!event.shiftKey && oneStop(at, last)) {
 		event.preventDefault();
-		first.focus();
+		entryOf(first, list).focus();
 	}
+}
+
+function entryOf(stop: HTMLElement, list: HTMLElement[]): HTMLElement {
+	if (!radio(stop)) return stop;
+	return (
+		list.find((element) => oneStop(element, stop) && radio(element) && element.checked) ?? stop
+	);
 }
 
 export function takeFocus(

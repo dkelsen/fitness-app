@@ -231,3 +231,20 @@ Then('each field on the Exercise page is 12 px below the one above', (world: Wor
 		expect(gap, term.textContent ?? '').toBe(12);
 	});
 });
+
+Then(
+	'the Exercise page shows {string} as {string}',
+	async (world: World, label: string, value: string) => {
+		const term = main(world).getByText(label, { exact: true });
+		await expect.element(term).toBeVisible();
+		expect(term.element().nextElementSibling?.textContent?.trim()).toBe(value);
+	}
+);
+
+Then(
+	'the edit sheet shows the secondary Muscles as {string}',
+	async (world: World, value: string) => {
+		const picker = editSheet(world).getByRole('button', { name: /^Secondary Muscle/i });
+		await expect.element(picker.getByText(value, { exact: true })).toBeVisible();
+	}
+);

@@ -22,3 +22,10 @@ Feature: An edit changes only what the Owner changed
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
     Then the Exercise page shows "Logged as", "Primary Muscle" and "Secondary Muscle(s)", in that order
     And each field on the Exercise page is 12 px below the one above
+
+  @nominal @component
+  Scenario: With no secondary Muscles, the Exercise page and the edit sheet both show "None"
+    Given the Owner is on the page of "Lone Curl", primary Muscle "biceps"
+    Then the Exercise page shows "Secondary Muscle(s)" as "None"
+    When the Owner opens the edit sheet
+    Then the edit sheet shows the secondary Muscles as "None"

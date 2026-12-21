@@ -61,10 +61,10 @@
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
-			{#if exercise.secondaryMuscles.length}
-				<dt class="label">Secondary Muscle(s)</dt>
-				<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ')}</dd>
-			{/if}
+			<dt class="label">Secondary Muscle(s)</dt>
+			<dd class:none={!exercise.secondaryMuscles.length}>
+				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
+			</dd>
 		</dl>
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
@@ -108,5 +108,8 @@
 	dd {
 		margin: 4px 0 0;
 		font-size: 17px;
+	}
+	.none {
+		color: var(--muted);
 	}
 </style>

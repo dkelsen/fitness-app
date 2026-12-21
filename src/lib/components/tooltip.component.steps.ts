@@ -1,4 +1,4 @@
-import { Given, Then } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
@@ -69,3 +69,14 @@ Then(
 		await expect.poll(() => exits()[0].target.isConnected).toBe(false);
 	}
 );
+
+When('the Owner clicks {string} with a mouse', async (_world: World, label: string) => {
+	const button = page.getByRole('button', { name: label, exact: true });
+	await userEvent.hover(button);
+	await expect.poll(() => tipElement(label)?.checkVisibility()).toBe(true);
+	await userEvent.click(button);
+});
+
+Then('the {string} dialog shows', async (_world: World, name: string) => {
+	await expect.element(page.getByRole('dialog', { name, exact: true })).toBeVisible();
+});

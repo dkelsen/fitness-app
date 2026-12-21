@@ -43,6 +43,7 @@ export class TooltipState {
 		element.addEventListener('focus', focus);
 		element.addEventListener('blur', this.later);
 		element.addEventListener('keydown', escape);
+		element.addEventListener('click', this.close);
 		return () => {
 			stopPress?.();
 			this.close();
@@ -51,6 +52,7 @@ export class TooltipState {
 			element.removeEventListener('focus', focus);
 			element.removeEventListener('blur', this.later);
 			element.removeEventListener('keydown', escape);
+			element.removeEventListener('click', this.close);
 		};
 	};
 }

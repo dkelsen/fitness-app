@@ -4,7 +4,7 @@
 
 <script lang="ts">
 	import { onDestroy, tick, type Snippet } from 'svelte';
-	import { direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
+	import { DECIDE_AFTER, direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
 	import { motionMs } from './motion.js';
 
 	let {
@@ -55,15 +55,28 @@
 
 	function watchOutside() {
 		stopWatching?.();
+		let from: { x: number; y: number } | undefined;
+		const forget = () => {
+			removeEventListener('click', swallow, true);
+			removeEventListener('pointermove', moved, true);
+			removeEventListener('pointerdown', forget, true);
+		};
 		const swallow = (event: Event) => {
 			event.preventDefault();
 			event.stopPropagation();
-			removeEventListener('click', swallow, true);
+			forget();
+		};
+		const moved = (event: PointerEvent) => {
+			if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) >= DECIDE_AFTER)
+				forget();
 		};
 		const press = (event: PointerEvent) => {
-			removeEventListener('click', swallow, true);
+			forget();
 			if (row?.contains(event.target as Node)) return;
+			from = { x: event.clientX, y: event.clientY };
 			addEventListener('click', swallow, true);
+			addEventListener('pointermove', moved, true);
+			addEventListener('pointerdown', forget, true);
 			close();
 		};
 		const scrolled = () => close();

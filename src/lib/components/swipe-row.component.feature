@@ -69,3 +69,11 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner presses the row for 600 ms and lets go
     Then the row's link did not open
     And the action has not run
+
+  @nominal @component
+  Scenario: A swipe that opens another row leaves the next tap working
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the Owner swipes the second row 70 px to the left by touch
+    And the Owner taps the second row's action
+    Then the second row's action ran once

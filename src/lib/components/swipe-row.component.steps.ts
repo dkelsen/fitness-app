@@ -20,6 +20,7 @@ interface World {
 	second: RenderResult<typeof SwipeRow>;
 	secondFollowed: Mock<(event: Event) => void>;
 	secondName: string;
+	secondRun: Mock<() => Promise<boolean>>;
 }
 
 After(async (world: World) => {
@@ -242,7 +243,7 @@ Given('a second row {string}', async (world: World, name: string) => {
 		name,
 		icon: 'M4 7h16',
 		danger: true,
-		run: () => Promise.resolve(true),
+		run: (world.secondRun = vi.fn(() => Promise.resolve(true))),
 		children: createRawSnippet(() => ({ render: () => `<a href="#second-opened">${name}</a>` }))
 	});
 	secondLink(world).element().addEventListener('click', world.secondFollowed);
@@ -265,4 +266,47 @@ When('the second row is removed', async (world: World) => {
 
 Then('the second row did not open', (world: World) => {
 	expect(world.secondFollowed).not.toHaveBeenCalled();
+});
+
+When(
+	'the Owner swipes the second row {int} px to the left by touch',
+	async (world: World, px: number) => {
+		const target = secondLink(world).element();
+		const box = target.getBoundingClientRect();
+		const y = box.top + box.height / 2;
+		const at = (type: string, x: number) =>
+			target.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					pointerType: 'touch',
+					button: 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX: x,
+					clientY: y
+				})
+			);
+		const start = box.right - 40;
+		at('pointerdown', start);
+		for (let step = 1; step <= 8; step++) at('pointermove', start - (px * step) / 8);
+		at('pointerup', start - px);
+		await nextFrame();
+		await expect
+			.element(
+				world.second.getByRole('button', { name: `Delete ${world.secondName}`, exact: true })
+			)
+			.toBeVisible();
+	}
+);
+
+When("the Owner taps the second row's action", async (world: World) => {
+	await userEvent.click(
+		world.second.getByRole('button', { name: `Delete ${world.secondName}`, exact: true })
+	);
+	await nextFrame();
+});
+
+Then("the second row's action ran once", async (world: World) => {
+	await vi.waitFor(() => expect(world.secondRun).toHaveBeenCalledOnce());
 });

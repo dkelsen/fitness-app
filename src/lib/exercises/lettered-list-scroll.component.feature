@@ -50,3 +50,10 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner scrolls down to the middle of the "B" Exercises
     When the Owner swipes sideways from the fast-scroll thumb onto the row under it
     Then no Exercise opens and no row menu opens
+
+  @limit @component
+  Scenario: A long press on the fast-scroll thumb opens nothing
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner long-presses the fast-scroll thumb over a row's ⋮ button
+    Then no Exercise opens and no row menu opens

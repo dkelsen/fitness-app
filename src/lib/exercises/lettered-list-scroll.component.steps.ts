@@ -166,3 +166,14 @@ Then('no Exercise opens and no row menu opens', async (world: SwipeWorld) => {
 	expect(navigations.length).toBe(world.navigationsBefore);
 	expect(document.querySelector('[aria-expanded="true"]')).toBeNull();
 });
+
+When(
+	"the Owner long-presses the fast-scroll thumb over a row's ⋮ button",
+	async (world: SwipeWorld) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		world.navigationsBefore = navigations.length;
+		await commands.pressDown(page.elementLocator(thumb()!).selector);
+		await new Promise((resolve) => setTimeout(resolve, 800));
+		await commands.pressUp();
+	}
+);

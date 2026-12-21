@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { LONG_PRESS_MS } from './long-press.js';
+
 	let { list }: { list: HTMLElement | undefined } = $props();
 
 	const LONG_PAGES = 4;
@@ -14,7 +16,7 @@
 	let dragging = $state(false);
 	let letter = $state('');
 	let grab = 0;
-	let start = { x: 0, y: 0 };
+	let start = { x: 0, y: 0, at: 0 };
 	let moved = false;
 	let hide: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,7 +66,7 @@
 		event.preventDefault();
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		grab = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
-		start = { x: event.clientX, y: event.clientY };
+		start = { x: event.clientX, y: event.clientY, at: event.timeStamp };
 		moved = false;
 		dragging = true;
 		letter = letterAtTop();
@@ -96,7 +98,8 @@
 		if (!dragging) return;
 		dragging = false;
 		clearTimeout(hide);
-		if (!moved && event.type === 'pointerup') return tapThrough(event);
+		const tap = !moved && event.timeStamp - start.at < LONG_PRESS_MS;
+		if (tap && event.type === 'pointerup') return tapThrough(event);
 		hide = setTimeout(() => (shown = false), HIDE_MS);
 	}
 </script>

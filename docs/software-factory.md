@@ -213,9 +213,8 @@ flowchart LR
 | Tests kept (`pnpm test:kept`)           | CI, on each PR                                                                       | A change that deletes tests, removes assertions or skips tests                                                                                     |
 | Starters frozen (`pnpm test:starters`)  | CI, on each PR                                                                       | A change that edits or removes a starter Exercise that has shipped                                                                                 |
 | No AI trailers                          | CI, on each PR                                                                       | A commit with an AI trailer, such as `Co-Authored-By` (`scripts/check-commit-trailers.sh`)                                                         |
-| Owner approval                          | CI, on each PR                                                                       | A commit that changes a sensitive file (`scripts/sensitive-files.txt`) and that the owner has not approved                                         |
 
-"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept, Starters frozen, Mutation testing (changed files), No AI trailers and Owner approval run only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). On the first Monday of each month, the mutation run tests every bug again. On a PR, mutation testing tests only the changed files in `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/` (`scripts/ci-mutate-files.sh`), because a run on all files takes 70 to 150 minutes.
+"CI" means: on every push to `main`, on every push to a PR that is ready for review, and once when a PR is marked ready. CI doesn't run on draft PRs, to save CI minutes. Tests kept, Starters frozen, Mutation testing (changed files) and No AI trailers run only on PRs. When a PR or a push changes only docs or agent files (`*.md`, `docs/`, `.agents/`, `.claude/`, `skills-lock.json`), CI skips the end-to-end tests (`scripts/ci-changed-code.sh`). "Weekly" means: every Monday at 03:00 UTC on `main` (`.github/workflows/weekly.yml`). On the first Monday of each month, the mutation run tests every bug again. On a PR, mutation testing tests only the changed files in `src/lib/server/`, `src/lib/sync/` and `src/lib/exercises/` (`scripts/ci-mutate-files.sh`), because a run on all files takes 70 to 150 minutes.
 
 "Each time the agent stops" is a Claude Code hook (`.claude/settings.json`). When the agent wants to stop with uncommitted changes, the hook runs the type check and the unit tests. If they fail, the agent must keep working. A second hook (`scripts/design-review-check.sh`) checks if the UI changed since the last design review that passed. If it did, the agent must run the `design-review` skill first. This hook blocks only once in a row, so the agent can still stop to ask you a question.
 
@@ -223,23 +222,24 @@ Nothing deploys to production unless every CI check passes. A merge that changes
 
 ### The rules on `main`
 
-Two GitHub rulesets guard `main`:
+Three GitHub rulesets guard `main`:
 
-| Ruleset                        | What it does                                                                                                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it.                                                                                               |
-| main: checks must pass         | A PR merges only when these checks pass: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; Mutation testing (changed files); No tests lost; `owner-approval`. |
+| Ruleset                        | What it does                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| main: changes only through PRs | A change reaches `main` only through a PR. Nobody can delete `main` or force-push to it. A PR that changes a sensitive file needs the Owner's approving review (code-owner review). |
+| main: checks must pass         | A PR merges only when these checks pass: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; Mutation testing (changed files); No tests lost.                |
+| main: only the owner merges    | Only a repository admin, the Owner, can update `main`, and only through a PR. The machine account can't merge.                                                                      |
 
 Quick checks is one CI job that detects code changes, runs No AI trailers and Starters frozen, and lists the files to mutate. One job costs fewer CI minutes than four.
 
-Because `owner-approval` is required, a PR that changes a sensitive file can't merge until the Owner adds the `owner-approved` label.
+Sensitive files are the paths in `.github/CODEOWNERS`, with the Owner (`@dkelsen`) as their code owner. GitHub reads CODEOWNERS from `main`, so a PR can't drop its own review. To set up these rulesets, see [machine-account.md](agents/machine-account.md), step 6.
 
 ### What keeps the agent from going around the checks
 
-The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo:
+Agents act on GitHub as the **machine account**: a second GitHub user with write access, its own token and its own SSH key ([machine-account.md](agents/machine-account.md)). So GitHub tells the agent's actions apart from the Owner's, and the Owner can approve the agent's PRs. The rulesets above bind the machine account. The Claude Code settings (`.claude/settings.json`) apply to every agent session in this repo and add a second layer:
 
-- **The human merges.** The agent can't run `gh pr merge` or push to `main`.
-- **The checks stay as they are.** The agent can edit any file, but a PR that changes a sensitive file merges only after you approve it (see Owner approval below). Sensitive files are the files that set up the checks, the migrations, decisions (`GLOSSARY.md`, ADRs), agent instructions, and dependencies (`package.json`, `pnpm-lock.yaml`); `scripts/sensitive-files.txt` lists them. Look at those diffs closely.
+- **The human merges.** The ruleset "main: only the owner merges" blocks merges by the machine account. The agent also can't run `gh pr merge` or push to `main`.
+- **The checks stay as they are.** The agent can edit any file, but a PR that changes a sensitive file merges only after your approving review. Sensitive files are the files that set up the checks, the migrations, decisions (`GLOSSARY.md`, ADRs), agent instructions, and dependencies (`package.json`, `pnpm-lock.yaml`); `.github/CODEOWNERS` lists them. Look at those diffs closely.
 - **The human makes the migrations.** `drizzle/` is a sensitive file, so a migration merges only with your approval. While a PR is in progress, the tests build their database straight from `src/lib/server/db/schema.ts`, and only `pnpm test:migrations` fails. After you approve the schema, you make the migration as the last commit of the PR (`drizzle/README.md`).
 - **Fewer tests is the human's call.** The agent can't use the `tests-reduced` label.
 - **Commits don't credit an AI.** Claude Code adds no `Co-Authored-By` line to commits. CI fails a PR when one of its commits has an AI trailer anyway (`scripts/check-commit-trailers.sh`).
@@ -251,7 +251,7 @@ Stryker runs in incremental mode. It keeps its last result in `reports/stryker-i
 
 The `break` value is a ratchet. It starts just below the score we have, and goes up when tests get better. It never goes down. In December 2026 the score was 86%, and the `break` value is 85%. Many of the missed bugs are in sign-in code that only the end-to-end tests check, and Stryker can't see those tests.
 
-**Owner approval** (`.github/workflows/owner-approval.yml`) sets the commit status `owner-approval` on each PR head. It fails when the PR changes a file that matches `scripts/sensitive-files.txt`. To approve, the owner reviews those files and adds the label `owner-approved`: that sets success on that commit, and the workflow removes the label. A new push is a new commit, so it needs a new approval. The workflow runs from `main`, so a change to the gate takes effect only after it merges. This is a guard against mistakes, not against a determined agent: agents use the owner's GitHub token, so they could set the status or the label another way. The Claude Code settings block the obvious ways. The real fix is a separate GitHub account for agents.
+**Owner approval** is a code-owner review. `.github/CODEOWNERS` makes the Owner the code owner of each sensitive file, and the ruleset "main: changes only through PRs" requires review from code owners. So a PR that changes a sensitive file merges only after the Owner approves it in GitHub. A new push dismisses the approval, so the Owner approves the newest commit. Only the Owner's own account can give this review: agents use the machine account, and a PR author can't approve their own PR. Other PRs need no approval, but only the Owner merges them.
 
 **Tests kept** compares each changed test file with `main`. A test file must not lose tests or assertions, and must not get more skipped tests. In a `.feature` file, the assertions of a Scenario are its Then steps and the And and But steps after them. A Scenario must not lose one of these. A Scenario that is renamed or removed loses all of them, so renaming a Scenario also needs the label. When a change removes tests on purpose, the owner adds the label `tests-reduced` to the PR. The Claude Code settings block the agent from using this label.
 
@@ -281,14 +281,15 @@ The checks above can't tell if the code does the right thing. They can only tell
 
 The Owner's time goes where no check can help: deciding what is right.
 
-| When      | The Owner                                                                                                  |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown                  |
-| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent`       |
-| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files            |
-| Labels    | Adds `owner-approved` for sensitive files, `tests-reduced` for removed tests, `deploy-staging` to try a PR |
-| Migration | Makes the database migration as the last commit of the PR, after approving the schema                      |
-| Merge     | Merges when every check is green                                                                           |
+| When      | The Owner                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| Planning  | Answers the agent's questions (`grilling`, `wayfinder`) and approves the ticket breakdown            |
+| Spec      | Approves the Scenarios in the spec issue: the first human gate. Then the spec gets `ready-for-agent` |
+| PR        | Reviews the PR in GitHub, not on a local copy: the test names, the risky areas, sensitive files      |
+| Approval  | Approves each PR that changes a sensitive file (code-owner review)                                   |
+| Labels    | Adds `tests-reduced` for removed tests, `deploy-staging` to try a PR                                 |
+| Migration | Makes the database migration as the last commit of the PR, after approving the schema                |
+| Merge     | Merges when every check is green                                                                     |
 
 ## Branches
 

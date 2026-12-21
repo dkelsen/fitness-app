@@ -19,11 +19,11 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Approval**: when the human asks to see text before a commit, their approval covers the exact text they saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first.
 
-**PR path**: short-lived branch → PR → approved review **and** green CI → merge → delete the branch. CI runs the automated checks; the review is a separate approval. A PR merges only when both pass.
+**PR path**: short-lived branch → PR → the human's review **and** green CI → the human merges → delete the branch. CI runs the automated checks; the review is separate. A PR that touches a sensitive file also needs the human's approving review (Owner approval, below).
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/software-factory.md`, "What stops a bad change"). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
+**Owner approval**: agents edit any file without asking. Agents act on GitHub as the machine account, a separate GitHub user (`docs/agents/machine-account.md`), never as the human. A PR that changes a file that `.github/CODEOWNERS` lists merges only after the human's approving review; the `main` ruleset requires it. Only the human merges: a ruleset blocks merges by anyone else. GitHub reads CODEOWNERS from `main`, so a change to it takes effect only after merge.
 
 **Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
 

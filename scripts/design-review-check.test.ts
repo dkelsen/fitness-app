@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -27,6 +27,17 @@ async function stop(input: object = { hook_event_name: 'Stop', stop_hook_active:
 	});
 	child.stdin?.end(JSON.stringify(input));
 	return done;
+}
+
+async function start(session_id: string, source = 'startup') {
+	const child = execFile('bash', [script, '--session-start'], { cwd: dir, env: env() });
+	const closed = new Promise<number>((done) => child.on('close', (code) => done(code ?? -1)));
+	child.stdin?.end(JSON.stringify({ hook_event_name: 'SessionStart', session_id, source }));
+	return closed;
+}
+
+async function stopIn(session_id: string) {
+	return stop({ hook_event_name: 'Stop', stop_hook_active: false, session_id });
 }
 
 async function mark() {
@@ -119,5 +130,95 @@ describe('design-review-check.sh', () => {
 		} finally {
 			await rm(plain, { recursive: true, force: true });
 		}
+	});
+
+	describe('with a session-start record', () => {
+		it('passes when the session changed no UI, even if the branch has an unreviewed UI change', async () => {
+			await writeFile(join(dir, 'src/app.css'), 'body { margin: 0; }\n');
+			await git('commit', '--quiet', '-am', 'style');
+			expect(await start('s1')).toBe(0);
+
+			await writeFile(join(dir, 'src/app.ts'), 'export const a = 1;\n');
+
+			expect((await stopIn('s1')).code).toBe(0);
+		});
+
+		it('blocks when the session changed the UI', async () => {
+			await start('s1');
+
+			await writeFile(join(dir, 'src/routes/+page.svelte'), '<h1>Today</h1>\n');
+
+			expect((await stopIn('s1')).code).toBe(2);
+		});
+
+		it('passes after --mark', async () => {
+			await start('s1');
+			await writeFile(join(dir, 'src/routes/+page.svelte'), '<h1>Today</h1>\n');
+			await mark();
+
+			expect((await stopIn('s1')).code).toBe(0);
+		});
+
+		it('keeps the session-start record when the session resumes or compacts', async () => {
+			await start('s1');
+			await writeFile(join(dir, 'src/routes/+page.svelte'), '<h1>Today</h1>\n');
+
+			await start('s1', 'resume');
+			await start('s1', 'compact');
+
+			expect((await stopIn('s1')).code).toBe(2);
+		});
+
+		it('falls back to the branch check after the session switches to another branch', async () => {
+			await start('s1');
+			await git('switch', '--quiet', 'main');
+			await git('switch', '--quiet', '-c', 'other');
+			await writeFile(join(dir, 'src/app.css'), 'body { margin: 0; }\n');
+			await git('commit', '--quiet', '-am', 'style');
+
+			expect((await stopIn('s1')).code).toBe(2);
+		});
+
+		it('removes session-start records older than 7 days', async () => {
+			await start('old');
+			const gitDir = join(dir, '.git');
+			const old = (await readdir(gitDir)).filter((name) => name.includes('old'));
+			expect(old).toHaveLength(1);
+			const weekAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+			await utimes(join(gitDir, old[0]), weekAgo, weekAgo);
+
+			await start('new');
+
+			expect((await readdir(gitDir)).filter((name) => name.includes('old'))).toHaveLength(0);
+		});
+	});
+
+	it('keeps a review mark per branch', async () => {
+		await writeFile(join(dir, 'src/routes/+page.svelte'), '<h1>Today</h1>\n');
+		await git('commit', '--quiet', '-am', 'today');
+		await mark();
+		await git('switch', '--quiet', 'main');
+		await git('switch', '--quiet', '-c', 'other');
+		await writeFile(join(dir, 'src/app.css'), 'body { margin: 0; }\n');
+		await git('commit', '--quiet', '-am', 'style');
+		await mark();
+
+		await git('switch', '--quiet', 'change');
+
+		expect((await stop()).code).toBe(0);
+	});
+
+	it('removes the review mark of a deleted branch at session start', async () => {
+		await git('switch', '--quiet', '-c', 'feature/gone');
+		await mark();
+		const marks = async () =>
+			(await readdir(join(dir, '.git'))).filter((name) => name.includes('feature-gone'));
+		expect(await marks()).toHaveLength(1);
+		await git('switch', '--quiet', 'change');
+		await git('branch', '--quiet', '-D', 'feature/gone');
+
+		await start('s1');
+
+		expect(await marks()).toHaveLength(0);
 	});
 });

@@ -9,7 +9,7 @@ A **design review** is a set of fresh subagents that play the UI as the Owner wi
 
 Fresh subagents review and the implementer fixes. The implementer sees what it meant to build; a fresh reviewer sees only what is on the screen.
 
-The Stop hook `scripts/design-review-check.sh` blocks the main agent once when the UI changed since the last review that passed.
+The Stop hook `scripts/design-review-check.sh` blocks the main agent once when this session changed the UI and the branch's UI differs from the last review that passed on that branch.
 
 ## Steps
 
@@ -34,7 +34,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
 
 5. **Review again.** Do steps 2 to 4 again with new subagents for all areas, because a fix can break a rule in another area. Stop when every rule passes, or after 3 rounds.
 
-6. **Mark.** When every rule passes, run `scripts/design-review-check.sh --mark`. This tells the Stop hook that the review of this UI passed.
+6. **Mark.** When every rule passes, run `scripts/design-review-check.sh --mark`. This tells the Stop hook that the review of this UI passed on the current branch.
 
 7. **Hand over.** Give the Owner the URLs and a short list: each Fail that is left, with the reason, and the Native feel findings that you kept.
 

@@ -23,3 +23,8 @@ Feature: The top app bar stays at the top and shows the title small once the hea
   Scenario: A very long headline stops shrinking at 24 px and wraps to more lines
     Given a long sub-page titled "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold"
     Then the headline shows "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold" in full, at 24 px
+
+  @limit @component
+  Scenario: A headline too long for 3 lines at 24 px shows 3 lines and ends with "…"
+    Given a long sub-page titled "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold on a Deficit Platform with Tempo and Isometric Bottom Pause for Extra Time Under Tension"
+    Then the headline shows 3 lines at 24 px, cut off with "…"

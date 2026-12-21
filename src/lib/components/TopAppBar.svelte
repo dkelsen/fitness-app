@@ -149,6 +149,11 @@
 		padding: 4px var(--page-margin) 20px;
 	}
 	.headline {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
 		white-space: normal;
 		text-overflow: clip;
 		font-size: 28px;

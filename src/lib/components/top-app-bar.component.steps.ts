@@ -86,3 +86,18 @@ Then(
 		expect(getComputedStyle(element).fontSize).toBe(`${size}px`);
 	}
 );
+
+Then(
+	'the headline shows {int} lines at {int} px, cut off with "…"',
+	async (world: World, lines: number, size: number) => {
+		const heading = world.screen.getByRole('heading', { level: 1 }).last();
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		const style = getComputedStyle(element);
+		expect(style.fontSize).toBe(`${size}px`);
+		expect(linesOf(element), 'laid out').toBeGreaterThan(lines);
+		const height = element.getBoundingClientRect().height;
+		expect(Math.abs(height - lines * parseFloat(style.lineHeight))).toBeLessThanOrEqual(1);
+		expect(style.webkitLineClamp, 'ends with …').toBe(String(lines));
+	}
+);

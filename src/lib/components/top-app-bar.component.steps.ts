@@ -50,3 +50,39 @@ Then('the bar is at the top of the screen', (world: World) => {
 Then('Back is on the screen', async (world: World) => {
 	await expect.element(world.screen.getByRole('button', { name: 'Back' })).toBeInViewport();
 });
+
+const headline = (world: World, title: string) =>
+	world.screen.getByRole('heading', { level: 1, name: title, exact: true });
+
+const linesOf = (element: HTMLElement) => {
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
+
+const shownInFull = (element: HTMLElement) => {
+	const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+	return element.getBoundingClientRect().height >= linesOf(element) * lineHeight - 1;
+};
+
+Then(
+	'the headline shows {string} in full, on {int} lines at most',
+	async (world: World, title: string, lines: number) => {
+		const heading = headline(world, title);
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		expect(shownInFull(element)).toBe(true);
+		expect(linesOf(element)).toBeLessThanOrEqual(lines);
+	}
+);
+
+Then(
+	'the headline shows {string} in full, at {int} px',
+	async (world: World, title: string, size: number) => {
+		const heading = headline(world, title);
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		expect(shownInFull(element)).toBe(true);
+		expect(getComputedStyle(element).fontSize).toBe(`${size}px`);
+	}
+);

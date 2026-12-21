@@ -23,6 +23,19 @@ export const dragDown: BrowserCommand<[selector: string, pixels: number, holdMs?
 	await context.page.mouse.up();
 };
 
+export const dragBy: BrowserCommand<[selector: string, dx: number, dy: number]> = async (
+	context,
+	selector,
+	dx,
+	dy
+) => {
+	const { x, y, scale } = await centreOf(context, selector, 'drag');
+	await context.page.mouse.move(x, y);
+	await context.page.mouse.down();
+	await context.page.mouse.move(x + dx * scale, y + dy * scale, { steps: 12 });
+	await context.page.mouse.up();
+};
+
 export const pressDown: BrowserCommand<[selector: string]> = async (context, selector) => {
 	const { x, y } = await centreOf(context, selector, 'press');
 	await context.page.mouse.move(x, y);
@@ -60,6 +73,7 @@ declare module 'vitest/browser' {
 	interface BrowserCommands {
 		swipe: (selector: string, pixels: number) => Promise<void>;
 		dragDown: (selector: string, pixels: number, holdMs?: number) => Promise<void>;
+		dragBy: (selector: string, dx: number, dy: number) => Promise<void>;
 		pressDown: (selector: string) => Promise<void>;
 		pressUp: () => Promise<void>;
 	}

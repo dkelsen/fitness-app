@@ -2,6 +2,7 @@ import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { boxOf, twoFrames } from '#lib/testing/measure.js';
+import { navigations } from '#lib/testing/fake-router.svelte.js';
 
 const scroller = () => document.getElementById('page-scroll')!;
 const section = (letter: string) => page.getByRole('region', { name: letter, exact: true });
@@ -145,4 +146,23 @@ Then('the menu of that row opens', async (world: TapWorld) => {
 	await expect
 		.element(page.elementLocator(world.menuButton))
 		.toHaveAttribute('aria-expanded', 'true');
+});
+
+interface SwipeWorld {
+	navigationsBefore: number;
+}
+
+When(
+	'the Owner swipes sideways from the fast-scroll thumb onto the row under it',
+	async (world: SwipeWorld) => {
+		await expect.poll(shownThumb).not.toBeNull();
+		world.navigationsBefore = navigations.length;
+		await commands.dragBy(page.elementLocator(thumb()!).selector, -160, 0);
+	}
+);
+
+Then('no Exercise opens and no row menu opens', async (world: SwipeWorld) => {
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	expect(navigations.length).toBe(world.navigationsBefore);
+	expect(document.querySelector('[aria-expanded="true"]')).toBeNull();
 });

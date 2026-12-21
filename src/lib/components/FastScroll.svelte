@@ -14,7 +14,7 @@
 	let dragging = $state(false);
 	let letter = $state('');
 	let grab = 0;
-	let startY = 0;
+	let start = { x: 0, y: 0 };
 	let moved = false;
 	let hide: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,7 +64,7 @@
 		event.preventDefault();
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		grab = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
-		startY = event.clientY;
+		start = { x: event.clientX, y: event.clientY };
 		moved = false;
 		dragging = true;
 		letter = letterAtTop();
@@ -72,22 +72,22 @@
 
 	function move(event: PointerEvent) {
 		if (!dragging) return;
-		if (Math.abs(event.clientY - startY) > SLOP) moved = true;
+		if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > SLOP) moved = true;
 		if (moved) moveTo(event.clientY);
 	}
 
 	function tapThrough(event: PointerEvent) {
 		const thumb = event.currentTarget as HTMLElement;
 		thumb.style.pointerEvents = 'none';
-		const below = document.elementFromPoint(event.clientX, event.clientY);
+		const below = document.elementFromPoint(start.x, start.y);
 		thumb.style.pointerEvents = '';
 		shown = false;
 		below?.dispatchEvent(
 			new MouseEvent('click', {
 				bubbles: true,
 				cancelable: true,
-				clientX: event.clientX,
-				clientY: event.clientY
+				clientX: start.x,
+				clientY: start.y
 			})
 		);
 	}

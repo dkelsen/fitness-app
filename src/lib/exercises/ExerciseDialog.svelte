@@ -121,7 +121,7 @@
 		let gone = false;
 		void sheetSettled(group).then(() => {
 			if (gone) return;
-			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'start' });
+			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'center' });
 		});
 		return () => (gone = true);
 	};

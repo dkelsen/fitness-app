@@ -78,6 +78,7 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     Given the Owner edits "Calf Raise", whose primary Muscle is "Calves"
     When the Owner opens the primary Muscle sheet
     Then "Calves" is picked and in view in the primary Muscle sheet
+    And "Calves" is in the middle of the Muscle list, with the rows above and below it in view
 
   @nominal @component @motion
   Scenario: With motion on, the primary Muscle sheet opens again scrolled so the picked Muscle "Calves" is in view
@@ -85,6 +86,7 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     And the Owner picked "Calves" as the primary Muscle
     When the Owner opens the primary Muscle sheet
     Then "Calves" is picked and in view in the primary Muscle sheet
+    And "Calves" is in the middle of the Muscle list, with the rows above and below it in view
 
   @violation @component
   Scenario: Esc after a tap closes the primary Muscle sheet and keeps the primary Muscle as it was

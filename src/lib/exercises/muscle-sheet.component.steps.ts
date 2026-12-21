@@ -245,3 +245,19 @@ Then(
 			.toBe(true);
 	}
 );
+
+Then(
+	'{string} is in the middle of the Muscle list, with the rows above and below it in view',
+	async (world: World, name: string) => {
+		const list = choices(world, 'primary').element();
+		const row = radio(world, name).element().closest('label')!;
+		const middleOffset = () => {
+			const scroller = list.parentElement!.getBoundingClientRect();
+			const top = list.previousElementSibling!.getBoundingClientRect().bottom;
+			const bottom = Math.min(scroller.bottom, innerHeight);
+			const box = row.getBoundingClientRect();
+			return Math.abs(box.top + box.height / 2 - (top + bottom) / 2);
+		};
+		await expect.poll(middleOffset).toBeLessThanOrEqual(row.getBoundingClientRect().height / 2);
+	}
+);

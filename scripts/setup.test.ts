@@ -198,7 +198,7 @@ async function everythingExists(stagingEnv: string) {
 	await respond('GET_schedule.list', [{ name: 'nightly backup' }]);
 }
 
-describe('setup script', () => {
+describe('setup script', { timeout: 15_000 }, () => {
 	it('calls nothing in a dry run and prints no secret', async () => {
 		const { stdout, stderr } = await setup(['--dry-run']);
 

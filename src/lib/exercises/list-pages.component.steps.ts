@@ -382,6 +382,7 @@ async function pickPrimaryAndSave(world: World, muscle: string) {
 		.click();
 	const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+	await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscles).not.toBeInTheDocument();
 	await addSheet(world).getByRole('button', { name: 'Save' }).click();
 }
@@ -414,6 +415,7 @@ Given(
 			.click();
 		const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+		await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect.element(muscles).not.toBeInTheDocument();
 	}
 );

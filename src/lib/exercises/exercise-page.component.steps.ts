@@ -108,6 +108,7 @@ When('the Owner sets the primary Muscle to {string}', async (world: World, prima
 		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
+	await muscleList(world).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
 });
 

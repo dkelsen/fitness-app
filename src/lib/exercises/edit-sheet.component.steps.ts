@@ -69,6 +69,7 @@ async function openMuscles(world: World, which: 'Primary' | 'Secondary') {
 async function pickPrimary(world: World, muscle: string) {
 	await openMuscles(world, 'Primary');
 	await muscleList(world).getByRole('radio', { name: muscle, exact: true }).click();
+	await muscleList(world).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
 }
 

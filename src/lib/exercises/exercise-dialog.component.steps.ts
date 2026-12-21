@@ -138,6 +138,7 @@ Given(
 		world.screen = await render(ExerciseDialog, { exercises: [], onsave: saves });
 		await world.screen.getByRole('button', { name: /^Primary Muscle/ }).click();
 		await world.screen.getByRole('radio', { name: muscle, exact: true }).click();
+		await world.screen.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect
 			.element(world.screen.getByRole('button', { name: new RegExp(`^Primary Muscle.*${muscle}`) }))
 			.toBeVisible();

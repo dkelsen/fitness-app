@@ -83,9 +83,14 @@ When('the Owner taps {string} in the primary Muscle sheet', async (world: World,
 	await radio(world, name).click();
 });
 
+When('the Owner taps Done in the primary Muscle sheet', async (world: World) => {
+	await sheet(world, 'primary').getByRole('button', { name: 'Done', exact: true }).click();
+});
+
 Given('the Owner picked {string} as the primary Muscle', async (world: World, name: string) => {
 	await openSheet(world, 'primary');
 	await radio(world, name).click();
+	await sheet(world, 'primary').getByRole('button', { name: 'Done', exact: true }).click();
 	await closed(world, 'primary');
 });
 

@@ -1,10 +1,12 @@
 Feature: The primary Muscle is one choice in a radio sheet, and the secondary Muscles are checkboxes
 
   @nominal @component
-  Scenario: A tap on "Glutes" picks it as the primary Muscle and closes the sheet
+  Scenario: A tap on "Glutes" marks it and keeps the sheet open, and Done makes it the primary Muscle
     Given the Owner edits "Hip Thrust", which has no primary Muscle yet
     And the Owner opens the primary Muscle sheet, where no Muscle is picked
     When the Owner taps "Glutes" in the primary Muscle sheet
+    Then the primary Muscle sheet is open with "Glutes" picked
+    When the Owner taps Done in the primary Muscle sheet
     Then the primary Muscle sheet is closed
     And the primary Muscle is "Glutes"
     And the primary Muscle sheet opens again with "Glutes" picked
@@ -18,12 +20,14 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     Then the primary Muscle sheet is open with "Calves" picked
 
   @nominal @component
-  Scenario: Space confirms the primary Muscle that the arrow keys moved to, and closes the sheet
+  Scenario: Space keeps the primary Muscle that the arrow keys moved to, and Done confirms it and closes the sheet
     Given the Owner edits "Calf Raise", which has no primary Muscle yet
     And the Owner picked "Glutes" as the primary Muscle
     And the Owner opens the primary Muscle sheet with the focus on "Glutes"
     And the Owner presses the Down arrow
     When the Owner presses Space
+    Then the primary Muscle sheet is open with "Calves" picked
+    When the Owner taps Done in the primary Muscle sheet
     Then the primary Muscle sheet is closed
     And the primary Muscle is "Calves"
 
@@ -74,3 +78,12 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     Given the Owner edits "Calf Raise", whose primary Muscle is "Calves"
     When the Owner opens the primary Muscle sheet
     Then "Calves" is picked and in view in the primary Muscle sheet
+
+  @violation @component
+  Scenario: Esc after a tap closes the primary Muscle sheet and keeps the primary Muscle as it was
+    Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
+    And the Owner opens the primary Muscle sheet
+    And the Owner taps "Glutes" in the primary Muscle sheet
+    When the Owner presses Esc
+    Then the primary Muscle sheet is closed
+    And the primary Muscle is "Quads"

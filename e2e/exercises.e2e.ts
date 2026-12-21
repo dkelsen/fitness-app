@@ -19,6 +19,7 @@ async function startAdding(page: Page, name: string, primary = 'Side delts') {
 		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscles(page).getByRole('radio', { name: primary, exact: true }).click();
+	await muscles(page).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect(muscles(page)).toBeHidden();
 }
 

@@ -58,6 +58,7 @@
 	// svelte-ignore state_referenced_locally
 	const title = editing ? 'Edit Exercise' : 'Add Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
+	let marked = $state<MuscleKey | undefined>();
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
 	let failed = $state<string>();
@@ -91,6 +92,7 @@
 
 	function pick(which: 'primary' | 'secondary') {
 		picking = which;
+		marked = primaryMuscle;
 		void openSheet('exercise-muscles');
 	}
 
@@ -99,15 +101,15 @@
 		secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
 	}
 
-	function confirmPrimary(event: MouseEvent) {
-		if (event.detail > 0) void closeSheet();
+	function confirmPrimary() {
+		if (marked) choosePrimary(marked);
+		void closeSheet();
 	}
 
-	function radioKey(event: KeyboardEvent, muscle: MuscleKey) {
-		if (event.key !== ' ' && event.key !== 'Enter') return;
+	function radioKey(event: KeyboardEvent) {
+		if (event.key !== 'Enter') return;
 		event.preventDefault();
-		choosePrimary(muscle);
-		void closeSheet();
+		confirmPrimary();
 	}
 
 	const showPicked: Attachment<HTMLElement> = (group) => {
@@ -157,12 +159,7 @@
 	from={growFrom}
 	onsave={() => void submit()}
 >
-	<form
-		class="body"
-		bind:this={form}
-		novalidate
-		onsubmit={(event) => event.preventDefault()}
-	>
+	<form class="body" bind:this={form} novalidate onsubmit={(event) => event.preventDefault()}>
 		<div class="field">
 			<label class="label" for="exercise-name">Name <span aria-hidden="true">*</span></label>
 			<input
@@ -246,8 +243,13 @@
 
 {#if openSheetName() === 'exercise-muscles' && picking}
 	<Sheet label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}>
-		<div class="label">
-			{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
+		<div class="head">
+			<div class="label">
+				{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
+			</div>
+			{#if picking === 'primary'}
+				<button type="button" class="done" onclick={confirmPrimary}>Done</button>
+			{/if}
 		</div>
 		<div
 			class="list"
@@ -265,10 +267,9 @@
 								type="radio"
 								name="primary-muscle"
 								value={muscle}
-								checked={primaryMuscle === muscle}
-								onchange={() => choosePrimary(muscle)}
-								onclick={confirmPrimary}
-								onkeydown={(event) => radioKey(event, muscle)}
+								checked={marked === muscle}
+								onchange={() => (marked = muscle)}
+								onkeydown={radioKey}
 							/>
 						</label>
 					{:else}
@@ -361,6 +362,24 @@
 	}
 	.none {
 		color: var(--muted);
+	}
+	.head {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 48px;
+		background: var(--raised);
+	}
+	.done {
+		min-height: 48px;
+		margin-right: -12px;
+		padding: 0 12px;
+		border-radius: var(--radius);
+		color: var(--accent);
+		font: 500 14px var(--font-ui);
 	}
 	.grp {
 		margin: 20px 0 2px;

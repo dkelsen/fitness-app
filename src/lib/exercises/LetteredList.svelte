@@ -11,10 +11,3 @@
 		{#each list as exercise (exercise.id)}<ExerciseRow {exercise} {dim} />{/each}
 	</section>
 {/each}
-
-<style>
-	.sec {
-		margin-top: 20px;
-		color: var(--accent);
-	}
-</style>

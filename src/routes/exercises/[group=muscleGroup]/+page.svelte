@@ -34,10 +34,3 @@
 		{/each}
 	{/if}
 </ExerciseSearch>
-
-<style>
-	.sec {
-		margin-top: 20px;
-		color: var(--accent);
-	}
-</style>

@@ -64,6 +64,11 @@ a {
 	text-transform: uppercase;
 }
 
+.label.sec {
+	margin-top: 28px;
+	color: var(--accent);
+}
+
 .lead {
 	color: var(--muted);
 	line-height: 1.5;

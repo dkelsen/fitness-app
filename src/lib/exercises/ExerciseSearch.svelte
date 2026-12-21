@@ -223,10 +223,6 @@
 			transition: none;
 		}
 	}
-	.sec {
-		margin-top: 20px;
-		color: var(--accent);
-	}
 	.empty {
 		padding: 40px 0 8px;
 		text-align: center;

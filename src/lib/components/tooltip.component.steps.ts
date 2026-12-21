@@ -1,4 +1,4 @@
-import { Given, Then, When } from 'quickpickle';
+import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { World } from './shell-stage.component.steps.js';

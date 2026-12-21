@@ -3,7 +3,7 @@ import { longPress } from './long-press.js';
 
 export const HIDE_TOOLTIP_AFTER_MS = 1500;
 
-let shown: TooltipState | undefined;
+let closeShown: (() => void) | undefined;
 
 export class TooltipState {
 	open = $state(false);
@@ -11,8 +11,8 @@ export class TooltipState {
 
 	show = () => {
 		clearTimeout(this.#hide);
-		if (shown && shown !== this) shown.close();
-		shown = this;
+		if (closeShown !== this.close) closeShown?.();
+		closeShown = this.close;
 		this.open = true;
 	};
 
@@ -24,7 +24,7 @@ export class TooltipState {
 	close = () => {
 		clearTimeout(this.#hide);
 		this.open = false;
-		if (shown === this) shown = undefined;
+		if (closeShown === this.close) closeShown = undefined;
 	};
 
 	anchor: Attachment<HTMLElement> = (element) => {

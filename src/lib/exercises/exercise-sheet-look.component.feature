@@ -31,3 +31,16 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
   Scenario: The Name placeholder has text contrast
     Given the Owner opens the form to add an Exercise
     Then the Name placeholder "e.g. Belt Squat" has a contrast of at least 4.5:1
+
+  @nominal @component
+  Scenario: The Name field has an outline that can be seen on the sheet
+    Given the Owner opens the form to add an Exercise
+    Then the Name field has a boundary with a contrast of at least 3:1
+
+  @violation @component
+  Scenario: An invalid Name field shows its focus with a 2 px danger border
+    Given the Owner opens the form to add an Exercise
+    When the Owner saves with no name
+    Then the Name field has the focus, with a 2 px "rgb(255, 93, 93)" border
+    When the focus leaves the Name field
+    Then the Name field has a 1 px "rgb(255, 93, 93)" border

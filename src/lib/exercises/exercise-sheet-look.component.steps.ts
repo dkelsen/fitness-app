@@ -164,3 +164,41 @@ Then(
 		expect(wcagContrast(color, background)).toBeGreaterThanOrEqual(WCAG_MIN_TEXT_CONTRAST);
 	}
 );
+
+const nameField = (world: World) => world.screen.getByRole('textbox', { name: 'Name' });
+
+Then('the Name field has a boundary with a contrast of at least 3:1', async (world: World) => {
+	await expect.element(nameField(world)).toBeVisible();
+	expect(wcagBoundaryContrastOnBackground(nameField(world).element())).toBeGreaterThanOrEqual(
+		WCAG_MIN_BOUNDARY_CONTRAST
+	);
+});
+
+When('the Owner saves with no name', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect.element(nameField(world)).toHaveAttribute('aria-invalid', 'true');
+});
+
+When('the focus leaves the Name field', (world: World) => {
+	(nameField(world).element() as HTMLElement).blur();
+});
+
+const expectBorder = (element: Element, width: number, colour: string) => {
+	const style = getComputedStyle(element);
+	expect([style.borderTopWidth, style.borderTopColor]).toEqual([`${width}px`, colour]);
+};
+
+Then(
+	'the Name field has the focus, with a {int} px {string} border',
+	async (world: World, width: number, colour: string) => {
+		await expect.element(nameField(world)).toHaveFocus();
+		expectBorder(nameField(world).element(), width, colour);
+	}
+);
+
+Then(
+	'the Name field has a {int} px {string} border',
+	(world: World, width: number, colour: string) => {
+		expectBorder(nameField(world).element(), width, colour);
+	}
+);

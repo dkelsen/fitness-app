@@ -293,7 +293,7 @@
 		font: 500 22px var(--font-ui);
 		color: var(--ink);
 		background: var(--surface);
-		border: 1px solid var(--line);
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		padding: 12px;
 	}
@@ -302,7 +302,8 @@
 	}
 	input.name:focus {
 		outline: none;
-		border-color: var(--accent);
+		border: 2px solid var(--accent);
+		padding: 11px;
 	}
 	.warn {
 		margin: 0;
@@ -434,6 +435,9 @@
 	}
 	input.name[aria-invalid='true'] {
 		border-color: var(--danger);
+	}
+	input.name[aria-invalid='true']:focus {
+		border-width: 2px;
 	}
 	.hint {
 		margin: 0;

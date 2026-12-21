@@ -1,12 +1,12 @@
 # Machine account for agents
 
-Agents act on GitHub as a **machine account**: a second GitHub user that the Owner creates and invites to this repo. It has write access, its own token and its own SSH key. So GitHub tells an agent's actions apart from the Owner's:
+Agents act on GitHub as a **machine account**: a second GitHub user that you create and invite to this repo. It has write access, its own token and its own SSH key. So GitHub tells an agent's actions apart from yours:
 
-- The Owner can approve an agent's PR. A PR author can't approve their own PR.
-- A PR that changes a sensitive file (a path in `.github/CODEOWNERS`) merges only after the Owner's approving review.
-- Only the Owner merges. A ruleset blocks merges by the machine account.
+- You can approve an agent's PR. A PR author can't approve their own PR.
+- A PR that changes a sensitive file (a path in `.github/CODEOWNERS`) merges only after your approving review.
+- Only you merge. A ruleset blocks merges by the machine account.
 
-The Owner does every step below. Agents never create tokens, keys or accounts, and never change rulesets. The reasons for this setup are in the research note on branch `docs/105-agent-github-identity` (`docs/research/agent-github-identity.md`).
+You do every step below. Agents never create tokens, keys or accounts, and never change rulesets. The reasons for this setup are in the research note on branch `docs/105-agent-github-identity` (`docs/research/agent-github-identity.md`).
 
 In the commands, `BOT` is the login of the machine account:
 
@@ -16,13 +16,14 @@ BOT=<machine-account-login>
 
 ## Order
 
-This PR (issue #105) removes the old `owner-approved` label gate. Do the steps in this order, so that `main` is never without a gate:
+The first time, do the steps in this order, so that `main` always has a gate:
 
-1. Do steps 1 to 5 at any time.
-2. Do step 6 just before you merge this PR. Merge no other PR between step 6 and the merge of this PR. Until CODEOWNERS is on `main`, code-owner review has no effect.
-3. Merge this PR. It deletes the test of the old gate, so it needs the `tests-reduced` label.
-4. Delete the old label: `gh label delete owner-approved --repo dkelsen/fitness-app --yes`.
-5. Do step 7.
+1. Do "Create the account" to "Set up the agent environment", at any time.
+2. Run 6.1 and 6.3 in "Change the rulesets". Code-owner review has no effect until CODEOWNERS is on `main`.
+3. Merge the PR that adds this guide. The old label gate still runs from `main`, so add the `owner-approved` label one last time. The PR deletes the test of the old gate, so it also needs the `tests-reduced` label.
+4. Run 6.2 straight away. Until it runs, every PR stays blocked, because the required check `owner-approval` never reports.
+5. Delete the old label: `gh label delete owner-approved --repo dkelsen/fitness-app --yes`.
+6. Do "Test as the machine account".
 
 ## 1. Create the account
 
@@ -41,7 +42,7 @@ GitHub allows this. The [GitHub Terms of Service, section B.3 "Account Requireme
 1. As yourself: repo **Settings → Collaborators → Add people**, and add `BOT`.
 2. As the machine account: open the invite email or <https://github.com/dkelsen/fitness-app/invitations>, and accept.
 
-On a personal repo, every collaborator gets write access: push, labels, reviews. A finer role needs an organization. The rulesets in step 6 limit what write access can do on `main`.
+On a personal repo, every collaborator gets write access: push, labels, reviews. A finer role needs an organization. The rulesets in "Change the rulesets" limit what write access can do on `main`.
 
 Don't add the machine account to any other repo or organization. Its token reaches every repo the account can reach.
 
@@ -57,7 +58,14 @@ As the machine account: **Settings → Developer settings → Personal access to
 
 Use a classic token, not a fine-grained one. A fine-grained token reaches only repos that its user or that user's organization owns. This repo belongs to your personal account, so a fine-grained token of the machine account can't reach it ([personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)).
 
-Copy the token once into the agent environment (step 5). Don't save it anywhere else.
+**Risk of the `workflow` scope.** The machine account can push a changed workflow to a feature branch. GitHub runs it on the PR from that branch, with the repo's secrets, before you review it. CODEOWNERS only gates the merge, not the run. The setting "Require approval for all external contributors" doesn't help: it covers PRs from forks, and the machine account is a collaborator that pushes branches in this repo ([approving workflow runs from forks](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/approving-workflow-runs-from-public-forks)). Today the Dokploy secrets are repository secrets, so such a workflow can read them. To limit this, move each secret into an environment with a protection rule ([environments](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment)). A job can read environment secrets only after the rules pass:
+
+- Production secrets: an environment whose deployment branches are only `main`.
+- Staging secrets: the `staging` environment with you as a required reviewer.
+
+That this blocks a workflow that the machine account wrote is unconfirmed. GitHub's docs say a job gets environment secrets only after its protection rules pass, but they don't test this case. That is a separate change; it needs its own issue.
+
+Copy the token once into the agent environment ("Set up the agent environment"). Don't save it anywhere else.
 
 ## 4. Make an SSH key
 
@@ -107,15 +115,17 @@ ssh -i ~/.ssh/fitally-agent -T git@github.com   # greets the machine account
 
 ## 6. Change the rulesets
 
-Run these as yourself (the Owner). Read the current state first:
+Run these as yourself. First find the ruleset ids by name, and read the current state:
 
 ```sh
-gh api repos/dkelsen/fitness-app/rulesets --jq '.[] | {id, name}'
-gh api repos/dkelsen/fitness-app/rulesets/30002069 --jq '{name, bypass_actors, rules}'
-gh api repos/dkelsen/fitness-app/rulesets/29998643 --jq '.rules[].parameters.required_status_checks[].context'
+ruleset_id() { gh api repos/dkelsen/fitness-app/rulesets --jq ".[] | select(.name == \"$1\") | .id"; }
+PRS_ID=$(ruleset_id "main: changes only through PRs")
+CHECKS_ID=$(ruleset_id "main: checks must pass")
+gh api "repos/dkelsen/fitness-app/rulesets/$PRS_ID" --jq '{name, bypass_actors, rules}'
+gh api "repos/dkelsen/fitness-app/rulesets/$CHECKS_ID" --jq '.rules[].parameters.required_status_checks[].context'
 ```
 
-On 2026-12-21 the ids were `30002069` ("main: changes only through PRs") and `29998643` ("main: checks must pass"). If the ids differ, use the new ones. A `PUT` replaces the whole ruleset, so each body below holds every rule, not only the changed ones.
+A `PUT` replaces the whole ruleset, so each body below holds every rule, not only the changed ones.
 
 ### 6.1 "main: changes only through PRs": require code-owner review
 
@@ -126,7 +136,7 @@ Changes:
 - Required approvals stay at 0. Everything else stays as it is. The bypass list stays empty.
 
 ```sh
-gh api -X PUT repos/dkelsen/fitness-app/rulesets/30002069 --input - <<'EOF'
+gh api -X PUT "repos/dkelsen/fitness-app/rulesets/$PRS_ID" --input - <<'EOF'
 {
   "name": "main: changes only through PRs",
   "target": "branch",
@@ -161,7 +171,7 @@ Keep `require_last_push_approval` off. It needs an approval from someone other t
 Change: remove the required check `owner-approval`. Its workflow is gone, so every PR would wait for it forever. The other five checks stay, all from GitHub Actions (`integration_id` 15368).
 
 ```sh
-gh api -X PUT repos/dkelsen/fitness-app/rulesets/29998643 --input - <<'EOF'
+gh api -X PUT "repos/dkelsen/fitness-app/rulesets/$CHECKS_ID" --input - <<'EOF'
 {
   "name": "main: checks must pass",
   "target": "branch",
@@ -253,4 +263,4 @@ When done, close both test PRs without merging and delete their branches.
 4. Find how it leaked, and fix that before you go on.
 5. Make a new token and key (steps 3 and 4), and invite the account again (step 2).
 
-The rulesets limit the damage: a leaked token can't push to `main`, merge, or change a sensitive file without your review. It can still push branches, open PRs, add labels and run workflows on PRs.
+The rulesets limit the damage: a leaked token can't push to `main`, merge, or change a sensitive file without your review. It can still push branches, open PRs, add labels and run workflows on PRs, with the repository secrets (see "Risk of the `workflow` scope" in step 3). If a workflow ran that you don't know, rotate those secrets too.

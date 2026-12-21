@@ -170,7 +170,6 @@
 		place-items: center;
 		min-width: 56px;
 		height: 56px;
-		padding-inline: 16px;
 		box-sizing: border-box;
 		white-space: nowrap;
 		border-radius: var(--radius);
@@ -182,6 +181,7 @@
 		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.bubble.word {
+		padding-inline: 16px;
 		font: 700 20px/1.05 var(--font-ui);
 		letter-spacing: -0.02em;
 	}

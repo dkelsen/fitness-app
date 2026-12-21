@@ -164,6 +164,7 @@ Screenshots are S-tier. A visual change (a `.svelte` or `.css` file, or anything
 - **Before:** the screen on `origin/main` (or the base branch); run it from a temporary worktree. **After:** the same screen on the branch. Use the same steps, a phone-sized viewport (412 × 915) and touch on.
 - Take them with a Playwright script in `test-results/`, as `design-review` does. A design-review screenshot of the same screen can be the after screenshot.
 - Attach them with `--attach './path.png#alt text'` on `gh pr create`, `gh pr edit` or `gh pr comment`. In a `--body-file`, put `![alt](./path.png)` where the image goes, with the path relative to the body file; gh uploads the file and rewrites the reference to its URL. An attachment with no reference is appended to the body.
+- Make each screenshot small enough that the reviewer sees all of them without scrolling. After the upload, put before and after side by side in a table, each as `<img src="<uploaded URL>" width="250" alt="...">`, and update the body with `gh pr edit --body-file`. Markdown `![]()` shows a phone screenshot at full width, which is too tall.
 - Keep screenshots out of git.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.

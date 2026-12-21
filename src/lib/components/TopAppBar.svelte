@@ -120,7 +120,7 @@
 	}
 	.collapsed-title {
 		opacity: 0;
-		transition: opacity 150ms;
+		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.scrolled .collapsed-title {
 		opacity: 1;

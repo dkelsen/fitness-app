@@ -49,7 +49,7 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: #000a;
+		background: var(--scrim);
 		animation: fade var(--motion-reduced-duration) linear;
 		z-index: 12;
 	}

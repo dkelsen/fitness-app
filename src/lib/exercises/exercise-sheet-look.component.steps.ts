@@ -8,6 +8,7 @@ import {
 	wcagContrast,
 	wcagTextContrastOnBackground
 } from '../testing/contrast.js';
+import { colorOf } from '../testing/measure.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
 
@@ -200,5 +201,18 @@ Then(
 	'the Name field has a {int} px {string} border',
 	(world: World, width: number, colour: string) => {
 		expectBorder(nameField(world).element(), width, colour);
+	}
+);
+
+Then(
+	'the primary Muscle shows {string} in the same colour as {string} for the secondary Muscles',
+	async (world: World, placeholder: string, none: string) => {
+		const primary = world.screen
+			.getByRole('button', { name: /^Primary Muscle/ })
+			.getByText(placeholder, { exact: true });
+		await expect.element(primary).toBeVisible();
+		const secondary = secondaryValue(world, none);
+		await expect.element(secondary).toBeVisible();
+		expect(colorOf(primary.element())).toBe(colorOf(secondary.element()));
 	}
 );

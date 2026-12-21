@@ -206,7 +206,7 @@
 				onclick={() => pick('primary')}
 			>
 				<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
-				<span class="value" class:need={!primaryMuscle}>
+				<span class="value" class:none={!primaryMuscle}>
 					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
 					<span>›</span>
 				</span>
@@ -351,9 +351,6 @@
 	}
 	.none {
 		color: var(--muted);
-	}
-	.need {
-		color: var(--accent);
 	}
 	.grp {
 		margin: 20px 0 2px;

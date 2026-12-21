@@ -44,3 +44,8 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
     Then the Name field has the focus, with a 2 px "rgb(255, 93, 93)" border
     When the focus leaves the Name field
     Then the Name field has a 1 px "rgb(255, 93, 93)" border
+
+  @nominal @component
+  Scenario: "Pick one" for the primary Muscle is a muted placeholder, like "None", not an accent
+    Given the Owner opens the form to add an Exercise
+    Then the primary Muscle shows "Pick one ›" in the same colour as "None ›" for the secondary Muscles

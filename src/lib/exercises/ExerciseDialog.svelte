@@ -112,11 +112,18 @@
 		confirmPrimary();
 	}
 
+	function sheetSettled(inside: HTMLElement) {
+		const motions = inside.closest('[role="dialog"]')?.getAnimations() ?? [];
+		return Promise.allSettled(motions.map((motion) => motion.finished));
+	}
+
 	const showPicked: Attachment<HTMLElement> = (group) => {
-		const frame = requestAnimationFrame(() =>
-			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'start' })
-		);
-		return () => cancelAnimationFrame(frame);
+		let gone = false;
+		void sheetSettled(group).then(() => {
+			if (gone) return;
+			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'start' });
+		});
+		return () => (gone = true);
 	};
 
 	function toggleSecondary(muscle: MuscleKey) {

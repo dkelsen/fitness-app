@@ -5,6 +5,7 @@ import {
 	WCAG_MIN_BOUNDARY_CONTRAST,
 	WCAG_MIN_TEXT_CONTRAST,
 	wcagBoundaryContrastOnBackground,
+	wcagContrast,
 	wcagTextContrastOnBackground
 } from '../testing/contrast.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
@@ -143,5 +144,23 @@ Then(
 				option
 			).toBeGreaterThanOrEqual(WCAG_MIN_BOUNDARY_CONTRAST);
 		}
+	}
+);
+
+Given('the Owner opens the form to add an Exercise', async (world: World) => {
+	world.screen = await render(ExerciseDialog, {
+		exercises: [],
+		onsave: () => Promise.resolve(undefined)
+	});
+});
+
+Then(
+	'the Name placeholder {string} has a contrast of at least 4.5:1',
+	async (world: World, placeholder: string) => {
+		const field = world.screen.getByRole('textbox', { name: 'Name' });
+		await expect.element(field).toHaveAttribute('placeholder', placeholder);
+		const color = getComputedStyle(field.element(), '::placeholder').color;
+		const background = getComputedStyle(field.element()).backgroundColor;
+		expect(wcagContrast(color, background)).toBeGreaterThanOrEqual(WCAG_MIN_TEXT_CONTRAST);
 	}
 );

@@ -297,6 +297,9 @@
 		border-radius: var(--radius);
 		padding: 12px;
 	}
+	input.name::placeholder {
+		color: var(--muted);
+	}
 	input.name:focus {
 		outline: none;
 		border-color: var(--accent);

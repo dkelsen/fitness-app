@@ -26,3 +26,8 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
   Scenario: Each Logged as button has a boundary that can be seen on the sheet
     Given the Owner edits "Look Pulldown" next to "Look Row"
     Then "Weight × reps" and "Seconds held" in Logged as each have a boundary with a contrast of at least 3:1
+
+  @nominal @component
+  Scenario: The Name placeholder has text contrast
+    Given the Owner opens the form to add an Exercise
+    Then the Name placeholder "e.g. Belt Squat" has a contrast of at least 4.5:1

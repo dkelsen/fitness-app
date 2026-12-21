@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
 	import { motionMs } from './motion.js';
 
@@ -28,6 +28,7 @@
 	const OPEN = 88;
 
 	let row = $state<HTMLElement>();
+	let frontBox = $state<HTMLElement>();
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
@@ -55,9 +56,16 @@
 		open = true;
 	}
 
+	async function slidOff() {
+		await tick();
+		const animations = frontBox?.getAnimations() ?? [];
+		await Promise.all(animations.map((slide) => slide.finished.catch(() => {})));
+	}
+
 	async function act() {
 		offset = width();
 		open = false;
+		await slidOff();
 		if (!(await run())) close();
 		else setTimeout(() => row?.isConnected && close(), motionMs('--motion-spatial-fast'));
 	}
@@ -130,6 +138,7 @@
 	<div
 		class="front"
 		class:dragging
+		bind:this={frontBox}
 		style:transform={offset ? `translateX(${-offset}px)` : undefined}
 		onpointerdown={down}
 		onpointermove={move}

@@ -34,3 +34,10 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner drags the row 40 px to the left and 60 px down
     Then the row never moved
     And the action has not run
+
+  @nominal @component
+  Scenario: A full swipe slides the row off before its action removes it
+    Given a row "Slide Squat" with the dangerous action "Delete", with motion on
+    When the Owner swipes the row 70% of its width to the left
+    Then the action ran once
+    And the row had slid fully off when the action ran

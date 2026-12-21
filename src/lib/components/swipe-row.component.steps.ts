@@ -1,8 +1,8 @@
-import { Given, Then, When } from 'quickpickle';
+import { After, Given, Then, When } from 'quickpickle';
 import { entryUrl } from '#lib/testing/fake-router.svelte.js';
 import { createRawSnippet } from 'svelte';
 import { expect, vi, type Mock } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import SwipeRow from './SwipeRow.svelte';
 import { nextFrame } from '#lib/testing/measure.js';
@@ -15,7 +15,13 @@ interface World {
 	name: string;
 	colours: string[];
 	transforms: string[];
+	offWhenRun?: number;
+	motionOn?: boolean;
 }
+
+After(async (world: World) => {
+	if (world.motionOn) await commands.emulateMotion('reduce');
+});
 
 const link = (world: World) => world.row.getByRole('link');
 const front = (world: World) =>
@@ -91,6 +97,20 @@ Given(
 	'a row {string} with the dangerous action {string}',
 	async (world: World, name: string, action: string) => {
 		await renderRow(world, name, action);
+	}
+);
+
+Given(
+	'a row {string} with the dangerous action {string}, with motion on',
+	async (world: World, name: string, action: string) => {
+		world.motionOn = true;
+		await commands.emulateMotion('no-preference');
+		await renderRow(world, name, action);
+		world.run.mockImplementation(() => {
+			const row = front(world).parentElement!.getBoundingClientRect();
+			world.offWhenRun = row.left - front(world).getBoundingClientRect().right;
+			return Promise.resolve(true);
+		});
 	}
 );
 
@@ -190,4 +210,8 @@ Then(
 Then("the row's link did not open", (world: World) => {
 	expect(world.followed).not.toHaveBeenCalled();
 	expect(entryUrl().hash).not.toBe('#row-opened');
+});
+
+Then('the row had slid fully off when the action ran', (world: World) => {
+	expect(world.offWhenRun).toBeGreaterThanOrEqual(-1);
 });

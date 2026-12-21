@@ -5,6 +5,7 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     Given the Owner is on the page of "Barbell Bench Press"
     When the Owner presses Edit
     Then the focus is in the "Edit Exercise" dialog
+    And "Close" in the "Edit Exercise" dialog has the focus
     And the focus stays in the "Edit Exercise" dialog after each of 15 Tabs and a Shift+Tab
     And after Esc the "Edit Exercise" dialog is closed and Edit has the focus
 
@@ -15,6 +16,7 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     And the Owner changes the Name to "Barbell Bench Press 2"
     When the Owner presses Esc in the dialog
     Then the "Discard changes?" dialog opens
+    And "Keep editing" in the "Discard changes?" dialog has the focus
 
   @nominal @component
   Scenario: In the New Exercise dialog, Logged as and each "Already have it?" match are 48 pixels tall

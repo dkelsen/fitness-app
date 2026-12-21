@@ -1,4 +1,4 @@
-import { Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { closeSnackbar, currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { shownAs, type ExerciseWorld } from '../testing/exercise-world.js';
@@ -12,6 +12,15 @@ interface World extends ExerciseWorld {
 When('the Owner uses the item action of {string}', async (world: World, name: string) => {
 	closeSnackbar();
 	world.itemAction = itemAction(world.exercises, await shownAs(world, name));
+	world.ran = await world.itemAction.run();
+});
+
+Given('the Owner opened the item action of {string}', async (world: World, name: string) => {
+	closeSnackbar();
+	world.itemAction = itemAction(world.exercises, await shownAs(world, name));
+});
+
+When('the Owner runs that item action', async (world: World) => {
 	world.ran = await world.itemAction.run();
 });
 
@@ -29,6 +38,10 @@ Then(
 		expect(world.ran).toBe(true);
 	}
 );
+
+Then('the item action did not run', (world: World) => {
+	expect(world.ran).toBe(false);
+});
 
 Then('the snackbar says {string}', (_world: World, text: string) => {
 	expect(currentSnackbar()?.text).toBe(text);

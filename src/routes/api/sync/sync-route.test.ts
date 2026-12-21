@@ -4,7 +4,7 @@ import {
 	startFakeGoogle,
 	type FakeGoogle
 } from '../../../../e2e/fake-google/server.js';
-import { redirectGoogleApis } from '#lib/server/auth/google.js';
+import { createAuth } from '#lib/server/auth/auth.js';
 import { createTestDb, type TestDb } from '#lib/server/db/pglite.js';
 import type { Change, SyncResponse } from '#lib/sync/protocol.js';
 import { NOT_FOUND_ROUTE, routesServing } from '#lib/testing/routes.js';
@@ -33,16 +33,13 @@ vi.mock(import('#lib/server/db/index.js'), async (importOriginal) => ({
 }));
 
 let google: FakeGoogle;
-let undoRedirect: () => void;
 
 beforeAll(async () => {
 	google = await startFakeGoogle();
-	undoRedirect = redirectGoogleApis(google.url);
 	database.testDb = await createTestDb();
 });
 
 afterAll(async () => {
-	undoRedirect?.();
 	await google?.close();
 	await database.testDb?.close();
 });
@@ -58,9 +55,16 @@ const post = async (cookie: string, changes: Change[]) => {
 };
 
 it('lets the signed-in Owner sync, with sign-in and sync on one database', async () => {
-	const { getAuth } = await import('#lib/server/auth/index.js');
-	const auth = getAuth();
-	const callback = await signInOverHttp((request) => auth.handler(request), ORIGIN, {
+	const signInAuth = createAuth({
+		db: database.testDb!.db,
+		baseURL: ORIGIN,
+		secret: 'test-secret-that-is-at-least-32-characters-long',
+		googleClientId: 'test-client-id',
+		googleClientSecret: 'test-client-secret',
+		allowedEmail: 'owner@example.com',
+		googleApiUrl: google.url
+	});
+	const callback = await signInOverHttp((request) => signInAuth.handler(request), ORIGIN, {
 		email: 'owner@example.com'
 	});
 	const cookie = callback.headers

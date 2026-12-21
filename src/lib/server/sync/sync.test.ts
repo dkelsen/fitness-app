@@ -6,7 +6,6 @@ import {
 } from '../../../../e2e/fake-google/server.js';
 import type { Change, LoggedChange, SyncRequest, SyncResponse } from '../../sync/protocol.js';
 import { createAuth, type Auth } from '../auth/auth.js';
-import { redirectGoogleApis } from '../auth/google.js';
 import { createTestDb, type TestDb } from '../db/pglite.js';
 import { appendInSeqOrder, createSyncHandler } from './sync.js';
 
@@ -16,14 +15,12 @@ const PHONE = '0193b3a0-0000-7000-8000-000000000001';
 const LAPTOP = '0193b3a0-0000-7000-8000-000000000002';
 
 let google: FakeGoogle;
-let undoRedirect: () => void;
 let testDb: TestDb;
 let auth: Auth;
 let ownerCookie: string;
 
 beforeAll(async () => {
 	google = await startFakeGoogle();
-	undoRedirect = redirectGoogleApis(google.url);
 	testDb = await createTestDb();
 	auth = createAuth({
 		db: testDb.db,
@@ -32,13 +29,13 @@ beforeAll(async () => {
 		googleClientId: 'test-client-id',
 		googleClientSecret: 'test-client-secret',
 		allowedEmail: OWNER_EMAIL,
-		rateLimit: false
+		rateLimit: false,
+		googleApiUrl: google.url
 	});
 	ownerCookie = await signIn(OWNER_EMAIL);
 });
 
 afterAll(async () => {
-	undoRedirect?.();
 	await google?.close();
 	await testDb?.close();
 });

@@ -25,6 +25,8 @@ interface World extends AliasWorld {
 	tipBeforeTime: number;
 	deleting: string;
 	startUrl: string;
+	worstOverlap: Promise<number>;
+	focusOnceGone: Promise<string>;
 }
 
 const HINT = 'Search Exercises';
@@ -41,7 +43,7 @@ async function openPage(world: World, screen: Component) {
 
 async function searchFor(world: World, text: string) {
 	await searchBar(world).click();
-	await searchField(world).fill(text);
+	await userEvent.keyboard(text);
 }
 
 const moreButton = (world: World, name: string) =>
@@ -90,6 +92,61 @@ Given(
 		await expect.element(world.screen.getByRole('menu')).toBeVisible();
 	}
 );
+
+Given(
+	'the Owner added {string} and {string} and is on the Added by you page',
+	async (world: World, first: string, second: string) => {
+		world.suffix = crypto.randomUUID().slice(0, 8);
+		world.aliased = [first, second];
+		await addToDevice(aliasOf(world, first), 'biceps');
+		await addToDevice(aliasOf(world, second), 'biceps');
+		await openPage(world, AddedPage);
+		await expect.element(rowLink(world, second)).toBeVisible();
+	}
+);
+
+const rowLink = (world: World, name: string) =>
+	main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) });
+
+const focusOnceGone = (name: string) =>
+	new Promise<string>((resolve) => {
+		const check = () => {
+			const there = [...document.querySelectorAll('a')].some((a) =>
+				a.textContent?.trim().startsWith(name)
+			);
+			if (there) requestAnimationFrame(check);
+			else
+				requestAnimationFrame(() => {
+					const at = document.activeElement;
+					resolve(at?.tagName === 'A' ? (at.textContent ?? '') : `<${at?.tagName}>`);
+				});
+		};
+		check();
+	});
+
+When(
+	'the Owner deletes {string} by keyboard from its ⋮ menu',
+	async (world: World, name: string) => {
+		moreButton(world, name).element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(world.screen.getByRole('menu').getByRole('menuitem', { name: 'Delete' }))
+			.toHaveFocus();
+		world.focusOnceGone = focusOnceGone(aliasOf(world, name));
+		await userEvent.keyboard('{Enter}');
+	}
+);
+
+Then(
+	'{string} had the focus as soon as {string} left the list',
+	async (world: World, next: string) => {
+		expect(await world.focusOnceGone).toContain(aliasOf(world, next));
+	}
+);
+
+Then('{string} in the list has the focus', async (world: World, name: string) => {
+	await expect.element(rowLink(world, name)).toHaveFocus();
+});
 
 When('the Owner clears the search with ✕', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Clear search' }).click();
@@ -180,6 +237,10 @@ When('the Owner taps Back in the search', async (world: World) => {
 
 Then('the search bar has the focus', async (world: World) => {
 	await expect.element(searchBar(world)).toHaveFocus();
+});
+
+Then('the search bar shows no focus ring', (world: World) => {
+	expect(searchBar(world).element().matches(':focus-visible')).toBe(false);
 });
 
 Then('the search opens again with an empty field', async (world: World) => {
@@ -548,6 +609,43 @@ When(
 	}
 );
 
+const worstOverlap = (message: () => Element | null, button: () => Element) =>
+	new Promise<number>((resolve) => {
+		let worst = -Infinity;
+		const start = performance.now();
+		const sample = () => {
+			const shown = message();
+			if (shown) {
+				worst = Math.max(
+					worst,
+					shown.getBoundingClientRect().bottom - button().getBoundingClientRect().top
+				);
+			}
+			if (performance.now() - start < 300) requestAnimationFrame(sample);
+			else resolve(worst);
+		};
+		requestAnimationFrame(sample);
+	});
+
+When('the Owner deletes {string} with its item action', async (world: World) => {
+	world.worstOverlap = worstOverlap(
+		() => snackbar(world).query(),
+		() => fab(world).element()
+	);
+	await deleteWithItemAction(world);
+});
+
+Then('the snackbar never covers the {string} button in the first 300 ms', async (world: World) => {
+	const worst = await world.worstOverlap;
+	expect(worst).toBeGreaterThan(-Infinity);
+	expect(worst).toBeLessThanOrEqual(0);
+});
+
+Then('the open menu is named after {string}', async (world: World, name: string) => {
+	const named = `More actions for ${aliasOf(world, name)}`;
+	await expect.element(world.screen.getByRole('menu', { name: named })).toBeVisible();
+});
+
 When(
 	'the Owner picks {string} in the ⋮ menu of {string}',
 	async (world: World, item: string, name: string) => {
@@ -566,9 +664,10 @@ When('the Owner taps Undo in the snackbar', async (world: World) => {
 
 Then('the snackbar says {string} deleted', async (world: World, name: string) => {
 	await expect.element(snackbar(world)).toBeVisible();
-	expect(snackbar(world).element().querySelector('span')?.textContent).toBe(
-		`${aliasOf(world, name)} deleted`
-	);
+	const message = snackbar(world).element();
+	const text = `${aliasOf(world, name)} deleted`;
+	expect(message.querySelector('.visually-hidden')?.textContent, 'read out').toBe(text);
+	expect(message.querySelector('.shown')?.textContent, 'shown').toBe(text);
 });
 
 Then('the snackbar still offers Undo', async (world: World) => {

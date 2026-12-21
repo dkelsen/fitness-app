@@ -42,6 +42,7 @@ Feature: Search opens full screen from the search bar at the top of a list page
     When the Owner goes Back
     Then the search is closed
     And the search bar has the focus
+    And the search bar shows no focus ring
 
   @nominal @component
   Scenario: The search's Back button closes it, and it opens again empty

@@ -15,6 +15,8 @@
 
 	--radius: 6px;
 
+	--state-pressed: color-mix(in srgb, currentColor 10%, transparent);
+
 	--font-ui: 'Space Grotesk', sans-serif;
 	--font-num: 'JetBrains Mono', monospace;
 

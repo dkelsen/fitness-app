@@ -43,12 +43,20 @@ Then('Sign out in the {string} dialog is not red', async (_world: unknown, name:
 	expect(colorOf(confirm.element())).not.toBe(RED);
 });
 
-Then('Tab moves the focus to Cancel, then Sign out, then back to Cancel', async () => {
-	for (const name of ['Cancel', 'Sign out', 'Cancel']) {
-		await userEvent.keyboard('{Tab}');
-		await expect.element(signOutDialog().getByRole('button', { name, exact: true })).toHaveFocus();
+Then(
+	'Tab moves the focus to Sign out, then back to Cancel, and Shift+Tab back to Sign out',
+	async () => {
+		for (const [key, name] of [
+			['{Tab}', 'Sign out'],
+			['{Tab}', 'Cancel'],
+			['{Shift>}{Tab}{/Shift}', 'Sign out']
+		]) {
+			await userEvent.keyboard(key);
+			const button = signOutDialog().getByRole('button', { name, exact: true });
+			await expect.element(button).toHaveFocus();
+		}
 	}
-});
+);
 
 const CLOSE: Record<string, () => Promise<void>> = {
 	Esc: () => userEvent.keyboard('{Escape}'),

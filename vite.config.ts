@@ -47,7 +47,8 @@ export default defineConfig({
 					include: onlyMigrations
 						? [migrationTests]
 						: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
-					exclude: onlyMigrations ? [] : [migrationTests]
+					exclude: onlyMigrations ? [] : [migrationTests],
+					setupFiles: ['src/lib/testing/no-internet.ts']
 				}
 			},
 			{
@@ -59,7 +60,7 @@ export default defineConfig({
 					environment: 'node',
 					include: onlyMigrations ? [] : [featureFiles],
 					exclude: [componentFeatureFiles],
-					setupFiles: ['src/lib/testing/steps.ts']
+					setupFiles: ['src/lib/testing/no-internet.ts', 'src/lib/testing/steps.ts']
 				}
 			},
 			{

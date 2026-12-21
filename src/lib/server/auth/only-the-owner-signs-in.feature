@@ -5,6 +5,7 @@ Feature: Only the Owner can sign in, and only with Google
     Given the allowed email is "owner@example.com"
     When "someone.else@example.com" signs in with Google
     Then the sign-in goes back with status 302 to "/settings" with the error "ACCOUNT_NOT_ALLOWED"
+    And the error says "This account can't sync here"
     And the sign-in gives no Auth Session
     And there is no account for "someone.else@example.com"
 

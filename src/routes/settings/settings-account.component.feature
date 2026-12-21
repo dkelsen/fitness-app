@@ -18,8 +18,8 @@ Feature: Settings shows the account, and signing out is not a destructive action
   Scenario: The Sign out dialog keeps Tab inside it
     Given the Owner is signed in as "owner@example.com" on Settings
     When the Owner presses Sign out
-    Then the "Sign out?" dialog has the focus
-    And Tab moves the focus to Cancel, then Sign out, then back to Cancel
+    Then the "Sign out?" dialog puts the focus on Cancel
+    And Tab moves the focus to Sign out, then back to Cancel, and Shift+Tab back to Sign out
 
   @nominal @component
   Scenario Outline: The Sign out dialog closes on <way>, and the focus goes back to Sign out

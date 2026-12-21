@@ -24,6 +24,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
   @nominal @component
   Scenario: Back closes the ⋮ menu of a row, and the list stays
     Given the Owner added "Box Squat" and is on the Added by you page, with its ⋮ menu open
+    And the open menu is named after "Box Squat"
     When the Owner goes Back
     Then the menu is closed
     And the Added by you list shows "Box Squat"
@@ -34,6 +35,13 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     When the Owner presses Escape in the menu
     Then the menu is closed
     And the ⋮ button of "Box Squat" has the focus
+
+  @nominal @component
+  Scenario: Delete by keyboard from the ⋮ menu puts the focus on the next row as the row leaves
+    Given the Owner added "Keys Squat 1" and "Keys Squat 2" and is on the Added by you page
+    When the Owner deletes "Keys Squat 1" by keyboard from its ⋮ menu
+    Then "Keys Squat 2" had the focus as soon as "Keys Squat 1" left the list
+    And "Keys Squat 2" in the list has the focus
 
   @nominal @component
   Scenario: The page of an unused Exercise deletes it at once from the bar
@@ -57,6 +65,12 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     Then the snackbar still offers Undo
     And the snackbar sits above the "Add Exercise" button and the navigation bar
     And the "Add Exercise" button is not animating
+
+  @limit @motion @component
+  Scenario: The Undo message never covers the Add Exercise button while it comes in
+    Given the Owner is on the All Exercises list page with "Sissy Squat"
+    When the Owner deletes "Sissy Squat" with its item action
+    Then the snackbar never covers the "Add Exercise" button in the first 300 ms
 
   @nominal @component
   Scenario: Undo brings the deleted Exercise back, and the Add Exercise button stays put

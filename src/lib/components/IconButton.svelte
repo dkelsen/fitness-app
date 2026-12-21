@@ -13,7 +13,7 @@
 	} = $props();
 </script>
 
-<button class="icon-button" aria-label={label} {onclick}><Icon {icon} /></button>
+<button class="icon-button state-layer" aria-label={label} {onclick}><Icon {icon} /></button>
 
 <style>
 	.icon-button {

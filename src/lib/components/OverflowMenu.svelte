@@ -9,15 +9,18 @@
 
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
+	import { navHeight } from './cover.svelte.js';
 
 	let {
 		name,
 		items,
 		label = 'More actions'
 	}: { name: Sheet; items: MenuItem[]; label?: string } = $props();
+	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
-	const open = $derived(openSheetName() === name);
+	const sheet = $derived(`${name}:${id}` as Sheet);
+	const open = $derived(openSheetName() === sheet);
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
@@ -26,8 +29,7 @@
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
 		const height = items.length * 48 + 16;
-		const navTop =
-			document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect().top ?? innerHeight;
+		const navTop = innerHeight - navHeight();
 		const below = rect.bottom + 4 + height <= navTop;
 		above = !below;
 		top = below ? rect.bottom + 4 : rect.top - 4 - height;
@@ -41,9 +43,24 @@
 		wasOpen = open;
 	});
 
+	function closeOnPress() {
+		const swallow = (event: Event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			stop();
+		};
+		const stop = () => {
+			removeEventListener('click', swallow, true);
+			removeEventListener('pointerdown', stop, true);
+		};
+		addEventListener('click', swallow, true);
+		addEventListener('pointerdown', stop, true);
+		void closeSheet();
+	}
+
 	function toggle() {
 		if (open) void closeSheet();
-		else void openSheet(name);
+		else void openSheet(sheet);
 	}
 
 	async function pick(item: MenuItem) {
@@ -62,8 +79,10 @@
 			void closeSheet();
 			return;
 		}
-		if (event.key === 'Escape') void closeSheet();
-		else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
+		if (event.key === 'Escape') {
+			event.stopPropagation();
+			void closeSheet();
+		} else if (event.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
 		else if (event.key === 'ArrowUp') list[(at - 1 + list.length) % list.length]?.focus();
 		else return;
 		event.preventDefault();
@@ -71,7 +90,8 @@
 </script>
 
 <button
-	class="more"
+	class="more state-layer"
+	id="{id}-more"
 	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={open}
@@ -82,13 +102,14 @@
 </button>
 
 {#if open}
-	<button class="outside" aria-label="Close menu" tabindex="-1" onclick={() => void closeSheet()}
+	<button class="outside" aria-label="Close menu" tabindex="-1" onpointerdown={closeOnPress}
 	></button>
-	<!-- svelte-ignore a11y_interactive_supports_focus -->
 	<div
 		class="menu"
 		class:above
 		role="menu"
+		aria-labelledby="{id}-more"
+		tabindex="-1"
 		style:top="{top}px"
 		style:right="{right}px"
 		onkeydown={keys}
@@ -113,6 +134,7 @@
 	.more {
 		width: 48px;
 		height: 48px;
+		border-radius: 24px;
 		font-size: 22px;
 		color: var(--ink);
 	}
@@ -129,7 +151,7 @@
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background: var(--raised);
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-fast) var(--motion-spatial);
 	}
 	.menu.above {
 		animation-name: expand-up;

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
-	import { keepTabInside } from './focus.js';
+	import { onMount, tick, type Snippet } from 'svelte';
+	import { coverNav } from './cover.svelte.js';
+	import { giveFocus, keepTabInside } from './focus.js';
 	import { motionMs } from './motion.js';
 
 	let {
@@ -8,6 +9,7 @@
 		query = $bindable(''),
 		focus = true,
 		from,
+		returnTo,
 		onclose,
 		children
 	}: {
@@ -15,6 +17,7 @@
 		query?: string;
 		focus?: boolean;
 		from?: DOMRect;
+		returnTo?: () => HTMLElement | undefined;
 		onclose: () => void;
 		children: Snippet;
 	} = $props();
@@ -29,8 +32,12 @@
 		if (focus) input?.focus();
 		else box?.focus();
 		return () => {
-			setTimeout(() => {
-				if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+			void tick().then(() => {
+				const back =
+					opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+						? opener
+						: returnTo?.();
+				if (back) giveFocus(back);
 			});
 		};
 	});
@@ -80,6 +87,7 @@
 	aria-label={hint}
 	tabindex="-1"
 	bind:this={box}
+	{@attach coverNav}
 	onkeydown={keydown}
 	onpointerdown={() => (tabbed = false)}
 >

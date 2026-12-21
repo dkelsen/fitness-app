@@ -100,11 +100,25 @@ test('a new build takes over on the next launch, without a prompt', async ({ con
 		stop = await serve(VERSION_BUILDS.next, port);
 
 		await page.reload();
-		await page.waitForFunction(async () => {
+		const newWorker = await page.evaluate(async () => {
 			const registration = await navigator.serviceWorker.ready;
-			return registration.waiting?.state === 'installed';
+			const worker =
+				registration.waiting ??
+				registration.installing ??
+				(await new Promise<ServiceWorker | null>((found) =>
+					registration.addEventListener('updatefound', () => found(registration.installing), {
+						once: true
+					})
+				));
+			while (worker?.state === 'installing') {
+				await new Promise((changed) =>
+					worker.addEventListener('statechange', changed, { once: true })
+				);
+			}
+			await registration.update();
+			return registration.waiting === worker ? worker?.state : `not waiting: ${worker?.state}`;
 		});
-		await page.waitForTimeout(2000);
+		expect(newWorker).toBe('installed');
 		await page.reload();
 		await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 		await expect(runningVersion(page)).toHaveAttribute('content', 'e2e-previous');

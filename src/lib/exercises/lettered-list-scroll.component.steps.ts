@@ -246,3 +246,28 @@ Then(
 			.toMatchObject({ property: 'opacity', curve, opacity, ...fullMotionTime });
 	}
 );
+
+const shownBubble = () => {
+	const bubble = document.querySelector<HTMLElement>('.fast-scroll .bubble');
+	return bubble?.textContent?.trim() && getComputedStyle(bubble).opacity !== '0' ? bubble : null;
+};
+
+Then(
+	'while the Owner drags, the bubble is 56 px tall and its text fits inside it',
+	async (world: DragWorld) => {
+		await expect.poll(shownBubble).not.toBeNull();
+		const bubble = shownBubble()!;
+		expect(bubble.textContent!.trim().length).toBeGreaterThan(1);
+		expect(Math.round(boxOf(bubble).height)).toBe(56);
+		expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
+		expect(boxOf(bubble).left).toBeGreaterThanOrEqual(0);
+		await world.drag;
+	}
+);
+
+Then('while the Owner drags, the bubble is a 56 px square', async (world: DragWorld) => {
+	await expect.poll(shownBubble).not.toBeNull();
+	const box = boxOf(shownBubble()!);
+	expect([Math.round(box.width), Math.round(box.height)]).toEqual([56, 56]);
+	await world.drag;
+});

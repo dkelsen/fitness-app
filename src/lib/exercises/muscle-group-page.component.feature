@@ -35,3 +35,10 @@ Feature: A Muscle Group page lists its Exercises under their primary Muscle, in 
     When the Owner drags the fast-scroll thumb to the bottom of its track
     Then while the Owner drags, the thumb shows the letter of the last section
     And the list has scrolled to its end
+
+  @limit @component
+  Scenario: While the Owner drags the fast-scroll thumb, a long Muscle name fits inside the bubble
+    Given the Owner opens the "legs" Muscle Group page
+    And the Owner scrolls down to the middle of the "Hamstrings" Exercises
+    When the Owner drags the fast-scroll thumb to the bottom of its track
+    Then while the Owner drags, the bubble is 56 px tall and its text fits inside it

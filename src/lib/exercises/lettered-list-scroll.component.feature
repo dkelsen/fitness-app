@@ -85,3 +85,10 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
       | motion  | curve                              |
       | full    | cubic-bezier(0.31, 0.94, 0.34, 1)  |
       | reduced | linear                             |
+
+  @nominal @component
+  Scenario: While the Owner drags the fast-scroll thumb, the letter bubble is a 56 px square
+    Given the Owner is on the All Exercises list page
+    And the Owner scrolls down to the middle of the "B" Exercises
+    When the Owner drags the fast-scroll thumb to the bottom of its track
+    Then while the Owner drags, the bubble is a 56 px square

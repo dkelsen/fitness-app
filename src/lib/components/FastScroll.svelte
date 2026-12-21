@@ -117,7 +117,7 @@
 			onpointerup={up}
 			onpointercancel={up}
 		>
-			<span class="bubble">{letter}</span>
+			<span class="bubble" class:word={letter.length > 1}>{letter}</span>
 			<span class="bar"></span>
 		</div>
 	</div>
@@ -168,8 +168,11 @@
 		right: 56px;
 		display: grid;
 		place-items: center;
-		width: 56px;
+		min-width: 56px;
 		height: 56px;
+		padding-inline: 16px;
+		box-sizing: border-box;
+		white-space: nowrap;
 		border-radius: var(--radius);
 		background: var(--raised);
 		color: var(--accent);
@@ -177,6 +180,10 @@
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.bubble.word {
+		font: 700 20px/1.05 var(--font-ui);
+		letter-spacing: -0.02em;
 	}
 	.dragging .bubble:not(:empty) {
 		opacity: 1;

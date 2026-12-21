@@ -95,9 +95,9 @@ Then('the top app bar has no search bar', async (world: World) => {
 
 Given('the Device holds no Exercises', async () => {
 	const library = await deviceExercises();
-	for (const exercise of await library.list()) {
-		expect(await library.remove(exercise.id)).toEqual({ ok: true });
-	}
+	const store = await deviceStore();
+	for (const exercise of await library.list()) await store.remove(EXERCISE.name, exercise.id);
+	expect(await library.list()).toEqual([]);
 });
 
 Given('the Device holds the Archived Exercise {string}', async (_world: World, name: string) => {

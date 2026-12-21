@@ -41,3 +41,10 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner swipes the row 70% of its width to the left
     Then the action ran once
     And the row had slid fully off when the action ran
+
+  @violation @component
+  Scenario: A long press on a row is not a tap, so it opens nothing
+    Given a row "Hold Squat" with the dangerous action "Delete"
+    When the Owner presses the row for 600 ms and lets go
+    Then the row's link did not open
+    And the action has not run

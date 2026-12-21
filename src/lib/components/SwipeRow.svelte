@@ -26,13 +26,14 @@
 	} = $props();
 
 	const OPEN = 88;
+	const LONG_PRESS_MS = 400;
 
 	let row = $state<HTMLElement>();
 	let frontBox = $state<HTMLElement>();
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
-	let start: { x: number; y: number; from: number; pointer: number } | undefined;
+	let start: { x: number; y: number; from: number; pointer: number; at: number } | undefined;
 	let way: 'sideways' | 'scroll' | undefined;
 	let swallowClick = false;
 
@@ -73,7 +74,13 @@
 	function down(event: PointerEvent) {
 		if (event.button !== 0) return;
 		swallowClick = false;
-		start = { x: event.clientX, y: event.clientY, from: offset, pointer: event.pointerId };
+		start = {
+			x: event.clientX,
+			y: event.clientY,
+			from: offset,
+			pointer: event.pointerId,
+			at: event.timeStamp
+		};
 		way = undefined;
 	}
 
@@ -89,11 +96,13 @@
 		offset = Math.min(width(), Math.max(0, start.from - dx));
 	}
 
-	function up() {
+	function up(event: PointerEvent) {
 		if (!start) return;
 		const wasOpen = start.from > 0;
+		const held = event.timeStamp - start.at >= LONG_PRESS_MS;
 		start = undefined;
 		if (!dragging) {
+			if (held) swallowClick = true;
 			if (wasOpen) {
 				swallowClick = true;
 				close();

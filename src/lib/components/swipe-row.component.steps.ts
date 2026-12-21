@@ -134,6 +134,18 @@ When('the Owner swipes the row {int} px to the left', async (world: World, px: n
 	await drag(world, [[-px, 0]]);
 });
 
+When('the Owner presses the row for {int} ms and lets go', async (world: World, ms: number) => {
+	const box = link(world).element().getBoundingClientRect();
+	const [x, y] = [box.left + 10, box.top + box.height / 2];
+	pointer(link(world).element(), 'pointerdown', x, y);
+	await new Promise((resolve) => setTimeout(resolve, ms));
+	pointer(link(world).element(), 'pointerup', x, y);
+	link(world)
+		.element()
+		.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+	await nextFrame();
+});
+
 When('the Owner taps the row', async (world: World) => {
 	await userEvent.click(link(world));
 });

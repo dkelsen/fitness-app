@@ -17,4 +17,4 @@ Source: dialogs <https://m3.material.io/components/dialogs/guidelines>, snackbar
 4. **When you place a delete or archive action, put it with the item's other actions (the app bar of the item page, or the trailing menu of its row), never on a FAB.** M3 confirmed. See `app-bar-and-actions.md` and `list-swipe-and-item-menu.md`.
    > "Avoid using a FAB for minor or destructive actions, such as: Archive or trash."
 
-5. **When an action is destructive, use the `danger` color for its confirm button, its ⋮ menu item and its swipe background. Keep an app bar icon, such as Delete, in the neutral icon colour.** **Our choice** (look, from `DESIGN.md`).
+5. **When an action is destructive, use the `danger` color for its button.** **Our choice** (look, from `DESIGN.md`).

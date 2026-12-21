@@ -29,8 +29,6 @@ A **basic dialog** is a small box in the middle of the screen that asks one thin
    > "Dialogs should contain a maximum of two actions. If a single action is provided, it must be an acknowledgement action. If two actions are provided, one must be a confirming action, and the other a dismissing action."
    > "The confirmation button is always closest to the edge."
 
-   **Our choice** (look): the dismiss action is a `muted` grey text button, and the confirm stays `accent` (or `danger` for a destructive confirm). M3 gives both actions the same colour; we make the confirm stand out. A single acknowledgement action stays `accent`.
-
 7. **When you write a headline, ask a clear question that names the thing, such as "Delete Bench Press?".** M3 confirmed.
    > "Avoid apologies…, alarm ('Warning!'), or ambiguity ('Are you sure?')." (DO example: "Use location service?")
 

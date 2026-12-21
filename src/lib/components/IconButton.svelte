@@ -5,15 +5,19 @@
 	let {
 		label,
 		icon,
+		danger = false,
 		onclick
 	}: {
 		label: string;
 		icon: IconPath;
+		danger?: boolean;
 		onclick: () => void;
 	} = $props();
 </script>
 
-<button class="icon-button state-layer" aria-label={label} {onclick}><Icon {icon} /></button>
+<button class="icon-button state-layer" class:danger aria-label={label} {onclick}>
+	<Icon {icon} />
+</button>
 
 <style>
 	.icon-button {
@@ -24,5 +28,8 @@
 		height: 48px;
 		border-radius: 24px;
 		color: var(--ink);
+	}
+	.danger {
+		color: var(--danger);
 	}
 </style>

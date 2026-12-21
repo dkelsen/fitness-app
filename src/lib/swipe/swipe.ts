@@ -1,5 +1,5 @@
 export const DECIDE_AFTER = 10;
-export const FLING_PX_PER_MS = 1;
+export const FLING_PX_PER_MS = 0.4;
 
 export function fullSwipeAt(rowWidth: number, openWidth: number): number {
 	return Math.max(0.6 * rowWidth, openWidth + 48);

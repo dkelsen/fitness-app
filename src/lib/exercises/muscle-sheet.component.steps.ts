@@ -9,6 +9,13 @@ import { colorOf } from '#lib/testing/measure.js';
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
 	subheaderColor: string;
+	frames: Frame[];
+}
+
+interface Frame {
+	fromMiddle: Record<string, number>;
+	rowHeight: number;
+	atEnd: boolean;
 }
 
 const SHEETS = { primary: 'Primary Muscle', secondary: 'Secondary Muscles' } as const;
@@ -40,13 +47,18 @@ async function closed(world: World, which: Which) {
 	await expect.element(sheet(world, which)).not.toBeInTheDocument();
 }
 
-async function edit(world: World, name: string, primaryMuscle?: MuscleKey) {
+async function edit(
+	world: World,
+	name: string,
+	primaryMuscle?: MuscleKey,
+	secondaryMuscles: MuscleKey[] = []
+) {
 	world.screen = await render(ExerciseDialog, {
 		editing: {
 			id: 'muscle-sheet',
 			name,
 			primaryMuscle,
-			secondaryMuscles: [],
+			secondaryMuscles,
 			timed: false,
 			archived: false
 		},
@@ -327,3 +339,49 @@ When('the Owner presses Shift+Tab', () => userEvent.keyboard('{Shift>}{Tab}{/Shi
 Then('the primary Muscle {string} has the focus', async (world: World, name: string) => {
 	await expect.element(radio(world, name)).toHaveFocus();
 });
+
+const afterPaint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+function frameOf(world: World, which: Which): Frame {
+	const list = choices(world, which).element();
+	const scroller = list.parentElement!;
+	const box = scroller.getBoundingClientRect();
+	const top = list.previousElementSibling!.getBoundingClientRect().bottom;
+	const middle = (top + box.bottom) / 2;
+	const fromMiddle: Record<string, number> = {};
+	let rowHeight = 0;
+	for (const row of list.querySelectorAll('label')) {
+		const rect = row.getBoundingClientRect();
+		fromMiddle[row.textContent.trim()] = Math.abs(rect.top + rect.height / 2 - middle);
+		rowHeight = rect.height;
+	}
+	const atEnd = scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1;
+	return { fromMiddle, rowHeight, atEnd };
+}
+
+When(
+	/^the Owner opens the (primary|secondary) Muscle sheet and watches each frame until the sheet stops$/,
+	async (world: World, which: Which) => {
+		pickRow(world, which)
+			.element()
+			.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		while (!sheet(world, which).query()) await afterPaint();
+		world.frames = [];
+		const end = performance.now() + 1000;
+		while (performance.now() < end) {
+			world.frames.push(frameOf(world, which));
+			await afterPaint();
+		}
+	}
+);
+
+Then(
+	'{string} was in the middle of the Muscle list, or the list was scrolled to its end, in each frame of the slide',
+	(world: World, name: string) => {
+		expect(world.frames.length).toBeGreaterThan(10);
+		for (const frame of world.frames) {
+			if (frame.atEnd) continue;
+			expect(frame.fromMiddle[name]).toBeLessThanOrEqual(frame.rowHeight / 2);
+		}
+	}
+);

@@ -108,6 +108,12 @@ Feature: The primary Muscle is one choice in a radio sheet, and the secondary Mu
     Then "Calves" is picked and in view in the primary Muscle sheet
     And "Calves" is in the middle of the Muscle list, with the rows above and below it in view
 
+  @nominal @component @motion
+  Scenario: With motion on, the primary Muscle sheet slides up with the picked Muscle "Calves" already in the middle, and the list does not jump
+    Given the Owner edits "Calf Raise", whose primary Muscle is "Calves"
+    When the Owner opens the primary Muscle sheet and watches each frame until the sheet stops
+    Then "Calves" was in the middle of the Muscle list, or the list was scrolled to its end, in each frame of the slide
+
   @violation @component
   Scenario: Esc after a tap closes the primary Muscle sheet and keeps the primary Muscle as it was
     Given the Owner edits "Split Squat", whose primary Muscle is "Quads"

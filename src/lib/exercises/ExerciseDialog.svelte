@@ -115,18 +115,27 @@
 		confirm();
 	}
 
-	function sheetSettled(inside: HTMLElement) {
-		const motions = inside.closest('[role="dialog"]')?.getAnimations() ?? [];
-		return Promise.allSettled(motions.map((motion) => motion.finished));
-	}
+	const TOUCHES = ['pointerdown', 'wheel', 'keydown'] as const;
 
-	const showPicked: Attachment<HTMLElement> = (group) => {
-		let gone = false;
-		void sheetSettled(group).then(() => {
-			if (gone) return;
-			group.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'center' });
-		});
-		return () => (gone = true);
+	const centrePickedUntilTouched: Attachment<HTMLElement> = (list) => {
+		const scroller = list.parentElement!;
+		const centre = () => {
+			const row = list.querySelector('input:checked')?.closest('label');
+			if (!row) return;
+			const top = list.previousElementSibling!.getBoundingClientRect().bottom;
+			const bottom = scroller.getBoundingClientRect().bottom;
+			const box = row.getBoundingClientRect();
+			scroller.scrollTop += box.top + box.height / 2 - (top + bottom) / 2;
+		};
+		const observer = new ResizeObserver(centre);
+		observer.observe(scroller);
+		const sheet = list.closest('[role="dialog"]')!;
+		const stop = () => {
+			observer.disconnect();
+			for (const type of TOUCHES) sheet.removeEventListener(type, stop, true);
+		};
+		for (const type of TOUCHES) sheet.addEventListener(type, stop, true);
+		return stop;
 	};
 
 	function toggleSecondary(muscle: MuscleKey) {
@@ -262,7 +271,7 @@
 		<div
 			class="list"
 			role={picking === 'primary' ? 'radiogroup' : 'group'}
-			{@attach picking === 'primary' ? showPicked : undefined}
+			{@attach picking === 'primary' ? centrePickedUntilTouched : undefined}
 			aria-label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		>
 			{#each MUSCLE_GROUPS as group (group.name)}

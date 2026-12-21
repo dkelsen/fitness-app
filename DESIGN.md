@@ -224,8 +224,8 @@ Use the custom properties (`var(--accent)`). Hard-code no colour.
 
 | Token               | Use                                                                                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bg`                | Page background, and the top app bar at the top of the page.                                                                                          |
-| `surface`           | Cards and rows on the page.                                                                                                                           |
+| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                               |
+| `surface`           | Cards, fields and pills on the page.                                                                                                                  |
 | `surface-container` | The top app bar once the page scrolls under it, with no shadow. It stands out from `bg` 1.14:1, as M3's dark surface container does from its surface. |
 | `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                              |
 | `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`).                                                                        |

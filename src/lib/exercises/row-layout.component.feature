@@ -34,11 +34,11 @@ Feature: An Exercise row is a Material 3 list item, with dividers between rows a
     And ⋮ has the focus
 
   @nominal @component
-  Scenario: A row runs edge to edge on surface, and its text keeps the page margin
+  Scenario: A row runs edge to edge on the page background, and its text keeps the page margin
     Given an Exercise row for "Edge Press", primary Muscle "Quads", with the page margins
     Then the row spans the full width of the page, past the page margins
     And the name starts at the page margin
-    And the row is filled with surface
+    And the row is filled with the page background
 
   @nominal @component
   Scenario: A row of two lines is 72 px tall, and a row of one line 56 px

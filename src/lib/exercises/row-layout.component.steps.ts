@@ -129,7 +129,7 @@ Then('⋮ has the focus', async () => {
 
 const rowOf = () => link().element().closest('.exrow')!;
 const PAGE_MARGIN = 24;
-const SURFACE = 'rgb(23, 25, 29)';
+const BG = 'rgb(14, 15, 17)';
 
 Given(
 	'an Exercise row for {string} with no Muscle line, with the page margins',
@@ -156,9 +156,9 @@ Then('the name starts at the page margin', (world: World) => {
 	expect(name.left - boxOf(world.margins!).left).toBe(PAGE_MARGIN);
 });
 
-Then('the row is filled with surface', () => {
+Then('the row is filled with the page background', () => {
 	const front = link().element().closest('[role="presentation"]')!;
-	expect(getComputedStyle(front).backgroundColor).toBe(SURFACE);
+	expect(getComputedStyle(front).backgroundColor).toBe(BG);
 });
 
 Then('the row is {int} px tall', async (_world: World, height: number) => {

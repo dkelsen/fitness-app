@@ -96,7 +96,6 @@
 		<IconButton
 			label={action.label}
 			icon={ACTION_ICONS[action.kind]}
-			danger={action.danger}
 			onclick={act}
 		/>
 	{/if}

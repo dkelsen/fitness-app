@@ -302,5 +302,5 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 ## Do's and Don'ts
 
 - Do use one `accent` button per screen, for the main action.
-- Do use `danger` for destructive buttons. Don't use it for an action that keeps the data, such as Sign out.
+- Do use `danger` for the confirm button of a destructive action, a destructive ⋮ menu item and the background of a destructive swipe. Don't use it for an app bar icon, such as Delete on an item page: that icon is `ink`, like Edit. Don't use it for an action that keeps the data, such as Sign out.
 - Do use a token for every motion; read it from script with `motionMs()`.

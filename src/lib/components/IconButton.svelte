@@ -7,7 +7,6 @@
 	let {
 		label,
 		icon,
-		danger = false,
 		muted = false,
 		tip = 'below',
 		align = 'center',
@@ -16,7 +15,6 @@
 	}: {
 		label: string;
 		icon: IconPath;
-		danger?: boolean;
 		muted?: boolean;
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
@@ -29,7 +27,6 @@
 
 <button
 	class="icon-button state-layer"
-	class:danger
 	class:muted
 	aria-label={label}
 	{onclick}
@@ -50,9 +47,6 @@
 		height: 48px;
 		border-radius: 24px;
 		color: var(--ink);
-	}
-	.danger {
-		color: var(--danger);
 	}
 	.muted {
 		color: var(--muted);

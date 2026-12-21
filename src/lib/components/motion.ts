@@ -58,9 +58,14 @@ export function exit(
 
 export function collapse(node: HTMLElement, { when = () => true }: { when?: () => boolean } = {}) {
 	if (!when()) return { duration: 0 };
-	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		return {
+			duration: motionMs('--motion-reduced-duration'),
+			css: (shown: number) => `opacity: ${shown}`
+		};
+	}
 	return slide(node, {
 		duration: motionMs('--motion-spatial-fast'),
-		easing: reduced ? (t: number) => t : curveOf('--motion-spatial')
+		easing: curveOf('--motion-spatial')
 	});
 }

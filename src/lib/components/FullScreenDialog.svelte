@@ -197,5 +197,8 @@
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
+		.dialog.back {
+			animation: none;
+		}
 	}
 </style>

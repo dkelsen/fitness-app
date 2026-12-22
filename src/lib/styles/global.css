@@ -13,6 +13,7 @@
 	--fab-room: 96px;
 	--snackbar-gap: 8px;
 	--snackbar-room: 0px;
+	--page-slide: 30px;
 }
 
 *,
@@ -169,21 +170,21 @@ a.state-layer {
 }
 @keyframes page-to-left {
 	to {
-		transform: translateX(-96px);
+		transform: translateX(calc(-1 * var(--page-slide)));
 	}
 }
 @keyframes page-from-right {
 	from {
-		left: 96px;
+		left: var(--page-slide);
 	}
 }
 @keyframes page-to-right {
 	to {
-		transform: translateX(96px);
+		transform: translateX(var(--page-slide));
 	}
 }
 @keyframes page-from-left {
 	from {
-		left: -96px;
+		left: calc(-1 * var(--page-slide));
 	}
 }

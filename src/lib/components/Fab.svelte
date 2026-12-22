@@ -59,12 +59,12 @@
 	}
 	@keyframes fab-from-right {
 		from {
-			margin-right: -96px;
+			margin-right: calc(-1 * var(--page-slide));
 		}
 	}
 	@keyframes fab-from-left {
 		from {
-			margin-right: 96px;
+			margin-right: var(--page-slide);
 		}
 	}
 	.fab:active {

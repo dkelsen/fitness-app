@@ -158,6 +158,19 @@ When(
 	(_world: World, ms: number, name: string, holdMs: number) => slideInAndTouch(name, ms, holdMs)
 );
 
+When(
+	'the page slides in going forward, and {int} ms in the Owner holds a finger for {int} ms where {string} will be',
+	async (_world: World, ms: number, holdMs: number, name: string) => {
+		const button = page.getByRole('button', { name, exact: true }).element();
+		const place = button.getBoundingClientRect();
+		await changePage('forward');
+		await new Promise((resolve) => setTimeout(resolve, ms));
+		await commands.tapAt(place.x + place.width / 2, place.y + place.height / 2, holdMs);
+		await finished();
+		await clickFromReleaseHasLanded();
+	}
+);
+
 Then('Edit acted once', (world: World) => {
 	expect(world.edits).toBe(1);
 });

@@ -44,3 +44,10 @@ Feature: A page change fades the old page out before the new page fades in
     Given a new page with Edit and Delete in its app bar
     When the page starts to change going forward
     Then the app is no wider than the screen
+
+  @violation @motion @component
+  Scenario: A press that starts where a sliding-in page is not yet, held and released over Delete, acts on nothing
+    Given a new page with Edit and Delete in its app bar
+    When the page slides in going forward, and 20 ms in the Owner holds a finger for 700 ms where "Delete" will be
+    Then Edit did not act
+    And Delete did not act

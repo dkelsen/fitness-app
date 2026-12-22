@@ -31,7 +31,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent once when t
 
 3. **Check coverage.** For each rule reviewer, compare its table with the rules in its files. Each rule needs a row, and each Pass and Fail needs evidence. Send a reviewer with a missing row or a row without evidence back to finish its table. The step is done when every rule of every area has a verdict with evidence.
 
-4. **Fix.** Give each Fail row, and each Native feel finding with a clear fix, to an implementer subagent. It fixes each Fail by following the rule it cites. If a rule seems wrong for this UI, keep the Fail for the Owner and leave the rule as it is. Fix only Fails that the change caused. Open no issue and make no fix for anything else.
+4. **Fix.** Give each Fail row, and each Native feel finding with a clear fix, to an implementer subagent. It fixes each Fail by following the rule it cites. If a rule seems wrong for this UI, keep the Fail for the Owner and leave the rule as it is. Fix only Fails that the change caused. Open no issue and make no fix for anything else. A Fail about a look or behaviour that is already on `main`, and that the issue does not ask to change, goes to the Owner as a question. The implementer does not change it.
 
 5. **Review again.** Do steps 2 to 4 again with new subagents. From the second round on, start a reviewer again only for an area that had a Fail in the last round, or that the last fixes changed. Stop when every rule passes, or after 3 rounds.
 

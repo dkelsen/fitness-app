@@ -10,6 +10,7 @@ interface World {
 	edits: number;
 	deletes: number;
 	undos: number;
+	fabRest: number;
 	fades: { page: 'old' | 'new'; start: number; end: number }[];
 	ended: string[];
 	cut: string[];
@@ -202,3 +203,44 @@ When(
 Then('Undo ran once', (world: World) => {
 	expect(world.undos).toBe(1);
 });
+
+Given('a new page with a FAB', async (world: World) => {
+	world.edits = 0;
+	world.deletes = 0;
+	const { default: PageStage } = await import('#lib/testing/PageStage.svelte');
+	const { render } = await import('vitest-browser-svelte');
+	await page.viewport(412, 915);
+	await render(PageStage, { onedit: () => {}, ondelete: () => {}, onadd: () => {} });
+	await expect.element(page.getByRole('button', { name: 'Add Exercise' })).toBeVisible();
+	world.fabRest = page
+		.getByRole('button', { name: 'Add Exercise' })
+		.element()
+		.getBoundingClientRect().x;
+});
+
+Then(
+	'the FAB moves with the new page from {int} px towards 0 px',
+	async (world: World, start: number) => {
+		const livePage = document.getElementById('page-scroll')!;
+		const fab = page.getByRole('button', { name: 'Add Exercise' }).element();
+		const slide = slideOf(livePage);
+		expect(slide, 'the new page slides').toBeTruthy();
+		const duration = Number(slide!.effect!.getComputedTiming().activeDuration);
+		const motions = document
+			.getAnimations()
+			.filter((motion) => !(motion.effect as KeyframeEffect).pseudoElement);
+		for (const motion of motions) motion.pause();
+		const gaps = [0.1, 0.25, 0.5].map((part) => {
+			for (const motion of motions) motion.currentTime = duration * part;
+			const pageOffset = parseFloat(getComputedStyle(livePage).left);
+			const fabOffset = fab.getBoundingClientRect().x - world.fabRest;
+			return { pageOffset, fabOffset };
+		});
+		for (const motion of motions) motion.play();
+		await finished();
+		for (const { pageOffset, fabOffset } of gaps) {
+			expect(Math.sign(fabOffset), 'the FAB moves the way its page moves').toBe(Math.sign(start));
+			expect(fabOffset).toBeCloseTo(pageOffset, 0);
+		}
+	}
+);

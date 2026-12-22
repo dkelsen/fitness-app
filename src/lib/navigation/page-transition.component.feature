@@ -59,3 +59,14 @@ Feature: A page change fades the old page out before the new page fades in
     Then Undo ran once
     And Edit did not act
     And Delete did not act
+
+  @violation @motion @component
+  Scenario Outline: Going <way>, the new page's FAB moves with its page from <start> px to its place
+    Given a new page with a FAB
+    When the page starts to change going <way>
+    Then the FAB moves with the new page from <start> px towards 0 px
+
+    Examples:
+      | way     | start |
+      | forward | 96    |
+      | back    | -96   |

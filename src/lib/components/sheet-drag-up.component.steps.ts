@@ -56,17 +56,14 @@ When(
 Given(
 	'the Owner swiped up with a finger by {int} pixels on {string}',
 	async (world: World, pixels: number, name: string) => {
+		const list = listOf('Primary Muscle');
+		const scrollEnded = new Promise((resolve) =>
+			list.addEventListener('scrollend', resolve, { once: true })
+		);
 		await swipeUp(muscle(name), pixels);
-		let last = -1;
-		await expect
-			.poll(async () => {
-				const before = last;
-				await new Promise((resolve) => setTimeout(resolve, 100));
-				last = listOf('Primary Muscle').scrollTop;
-				return last > 0 && last === before;
-			})
-			.toBe(true);
-		world.scrolled = last;
+		await scrollEnded;
+		expect(list.scrollTop).toBeGreaterThan(0);
+		world.scrolled = list.scrollTop;
 	}
 );
 

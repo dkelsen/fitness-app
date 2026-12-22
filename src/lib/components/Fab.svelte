@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dockFab } from './fab.svelte.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
 
@@ -19,6 +20,7 @@
 	class="fab"
 	aria-label={label}
 	{@attach dockFab}
+	{@attach actOnlyOnOwnPress}
 	{@attach tooltip.anchor}
 	bind:this={button}
 	onclick={() => button && onclick(button)}

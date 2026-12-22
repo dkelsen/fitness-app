@@ -187,12 +187,17 @@ Given(
 When('the Owner taps Delete in the bar', async (world: World) => {
 	world.titles = new Promise((resolve) => {
 		const seen: string[] = [];
-		const end = performance.now() + 400;
+		const asked = performance.now();
+		let deletedAt: number | undefined;
 		const sample = () => {
 			const heading = document.querySelector('main h1');
 			seen.push(heading?.textContent?.trim() ?? '');
-			if (performance.now() < end) requestAnimationFrame(sample);
-			else resolve(seen);
+			if (currentSnackbar()?.text.endsWith(' deleted')) deletedAt ??= performance.now();
+			if (deletedAt === undefined && performance.now() - asked >= 5000) {
+				resolve([...seen, 'no delete within 5 s']);
+			} else if (deletedAt === undefined || performance.now() - deletedAt < 400) {
+				requestAnimationFrame(sample);
+			} else resolve(seen);
 		};
 		requestAnimationFrame(sample);
 	});

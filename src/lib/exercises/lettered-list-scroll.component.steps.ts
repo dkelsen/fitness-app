@@ -101,6 +101,14 @@ Then('no fast-scroll thumb shows', async () => {
 	expect(shownThumb()).toBeNull();
 });
 
+Then('the page has no browser scrollbar', () => {
+	expect(getComputedStyle(scroller()).scrollbarWidth).toBe('none');
+});
+
+Then('the page has the browser scrollbar', () => {
+	expect(getComputedStyle(scroller()).scrollbarWidth).toBe('auto');
+});
+
 interface TapWorld {
 	menuButton: Element;
 }

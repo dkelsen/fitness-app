@@ -48,6 +48,13 @@
 		};
 	});
 
+	$effect(() => {
+		if (!root || !long) return;
+		const scroller = root;
+		scroller.classList.add('no-scrollbar');
+		return () => scroller.classList.remove('no-scrollbar');
+	});
+
 	function letterAtTop(): string {
 		const sections = [...(list?.querySelectorAll<HTMLElement>(':scope > section') ?? [])];
 		const headerOverRows = (section: HTMLElement) => {
@@ -143,6 +150,12 @@
 {/if}
 
 <style>
+	:global(.no-scrollbar) {
+		scrollbar-width: none;
+	}
+	:global(.no-scrollbar::-webkit-scrollbar) {
+		display: none;
+	}
 	.fast-scroll {
 		position: fixed;
 		z-index: 2;

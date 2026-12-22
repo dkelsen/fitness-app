@@ -23,6 +23,12 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the fast-scroll thumb hides again within 3 s
 
   @nominal @component
+  Scenario: A long list with a fast-scroll thumb hides the browser scrollbar
+    Given the Owner is on the All Exercises list page
+    When the Owner scrolls down to the middle of the "B" Exercises
+    Then the page has no browser scrollbar
+
+  @nominal @component
   Scenario: Dragging the fast-scroll thumb to the bottom scrolls to the end, and shows the letter
     Given the Owner is on the All Exercises list page
     And the Owner scrolls down to the middle of the "B" Exercises
@@ -36,6 +42,7 @@ Feature: A long lettered list keeps its letter in view and has a fast-scroll thu
     And the Owner opens the Archived page
     When the Owner scrolls the page
     Then no fast-scroll thumb shows
+    And the page has the browser scrollbar
 
   @nominal @component
   Scenario: While the fast-scroll thumb shows over a row's ⋮ button, a tap on the ⋮ button still opens the row menu

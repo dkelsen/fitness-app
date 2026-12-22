@@ -1,6 +1,7 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
+import { expectFocus } from '#lib/testing/common.component.steps.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const menus = () => page.getByRole('menu', { includeHidden: true }).elements().length;
@@ -76,29 +77,9 @@ When(
 const firstItem = () => page.getByRole('menuitem').first();
 
 Then('the first menu item has the focus ring', async () => {
-	await expect.element(firstItem()).toHaveFocus();
-	expect(firstItem().element().matches(':focus-visible')).toBe(true);
+	await expectFocus(firstItem(), { ring: true });
 });
 
 Then('the first menu item has the focus but no focus ring', async () => {
-	await expect.element(firstItem()).toHaveFocus();
-	expect(firstItem().element().matches(':focus-visible')).toBe(false);
-});
-
-When('the Owner taps {string} with a finger', async (_world: World, name: string) => {
-	const button = page.getByRole('button', { name, exact: true });
-	await expect.element(button).toBeVisible();
-	await commands.tap(button.selector);
-});
-
-Then('{string} has the focus but no focus ring', async (_world: World, name: string) => {
-	const button = page.getByRole('button', { name, exact: true });
-	await expect.element(button).toHaveFocus();
-	expect(button.element().matches(':focus-visible')).toBe(false);
-});
-
-Then('{string} has the focus ring', async (_world: World, name: string) => {
-	const button = page.getByRole('button', { name, exact: true });
-	await expect.element(button).toHaveFocus();
-	expect(button.element().matches(':focus-visible')).toBe(true);
+	await expectFocus(firstItem(), { ring: false });
 });

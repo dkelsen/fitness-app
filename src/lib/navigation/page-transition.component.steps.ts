@@ -1,7 +1,8 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
-import { transitionPage } from './transition.js';
+import { twoFrames } from '#lib/testing/measure.js';
+import { type PageTransition, transitionPage } from './transition.js';
 
 interface World {
 	page: HTMLElement;
@@ -23,18 +24,24 @@ Given('a page in the shell', (world: World) => {
 	document.body.append(world.page);
 });
 
-const pageMotions = () =>
-	document
-		.getAnimations()
-		.filter((motion) => (motion.effect as KeyframeEffect).pseudoElement?.includes('(page)'));
+const pageMotions = (livePage?: Element) =>
+	document.getAnimations().filter((motion) => {
+		const effect = motion.effect as KeyframeEffect;
+		return effect.pseudoElement?.includes('(page)') || effect.target === livePage;
+	});
 
-const PATHS: Record<string, [string, string]> = {
+const PATHS: Record<PageTransition, [string, string]> = {
 	forward: ['/exercises/added', '/exercises/stage-squat'],
 	back: ['/exercises/stage-squat', '/exercises/added'],
 	fade: ['/exercises/added', '/history']
 };
 
-async function changePage(way: string, update: () => void = () => {}) {
+function transitionOf(way: string): PageTransition {
+	if (!(way in PATHS)) throw new Error(`No page transition goes "${way}"`);
+	return way as PageTransition;
+}
+
+async function changePage(way: PageTransition, update: () => void = () => {}) {
 	const [from, to] = PATHS[way].map((path) => ({ url: new URL(path, 'https://fitally.test') }));
 	let done!: () => void;
 	const complete = new Promise<void>((resolve) => (done = resolve));
@@ -49,11 +56,9 @@ const finished = () =>
 	expect.poll(() => document.documentElement.dataset.transition).toBeUndefined();
 
 When('the page changes going {word}', async (world: World, way: string) => {
-	await changePage(way, () => (world.page.textContent = 'New page'));
-	world.fades = document
-		.getAnimations()
+	await changePage(transitionOf(way), () => (world.page.textContent = 'New page'));
+	world.fades = pageMotions(world.page)
 		.map((motion) => motion.effect as KeyframeEffect)
-		.filter((effect) => effect.pseudoElement?.includes('(page)') || effect.target === world.page)
 		.filter((effect) => effect.getKeyframes().some((frame) => 'opacity' in frame))
 		.map((effect) => {
 			const timing = effect.getComputedTiming();
@@ -85,12 +90,14 @@ Given('a new page with Edit and Delete in its app bar', async (world: World) => 
 	await expect.element(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });
 
+const clickFromReleaseHasLanded = twoFrames;
+
 async function slideInAndTouch(name: string, afterMs: number, holdMs: number) {
 	await changePage('forward');
 	await new Promise((resolve) => setTimeout(resolve, afterMs));
 	await commands.tap(page.getByRole('button', { name, exact: true }).selector, holdMs);
 	await finished();
-	await new Promise((resolve) => setTimeout(resolve, 100));
+	await clickFromReleaseHasLanded();
 }
 
 When(

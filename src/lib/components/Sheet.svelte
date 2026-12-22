@@ -20,6 +20,7 @@
 	let dragging = $state(false);
 	let closing = $state(false);
 	let opened = $state(false);
+	let atTop = $state(true);
 
 	$effect(() => {
 		if (!body) return;
@@ -169,7 +170,12 @@
 	>
 		<span></span>
 	</button>
-	<div class="content" bind:this={body}>
+	<div
+		class="content"
+		class:at-top={atTop}
+		bind:this={body}
+		onscroll={() => (atTop = !body?.scrollTop)}
+	>
 		{@render children()}
 	</div>
 </div>
@@ -240,6 +246,9 @@
 	}
 	.expanded .content {
 		touch-action: pan-y;
+	}
+	.expanded .content.at-top {
+		touch-action: pan-down;
 	}
 	@keyframes up {
 		from {

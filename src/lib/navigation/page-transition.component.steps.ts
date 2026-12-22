@@ -1,6 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
+import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { twoFrames } from '#lib/testing/measure.js';
 import { type PageTransition, transitionPage } from './transition.js';
 
@@ -8,6 +9,7 @@ interface World {
 	page: HTMLElement;
 	edits: number;
 	deletes: number;
+	undos: number;
 	fades: { page: 'old' | 'new'; start: number; end: number }[];
 	ended: string[];
 	cut: string[];
@@ -16,6 +18,7 @@ interface World {
 After(async (world: World) => {
 	await Promise.resolve();
 	world.page?.remove();
+	closeSnackbar();
 	delete document.documentElement.dataset.transition;
 });
 
@@ -181,4 +184,21 @@ Then('Edit did not act', (world: World) => {
 
 Then('Delete did not act', (world: World) => {
 	expect(world.deletes).toBe(0);
+});
+
+When(
+	'the page slides in going back with a snackbar with Undo, and {int} ms in the Owner taps {string} with a finger',
+	async (world: World, ms: number, name: string) => {
+		world.undos = 0;
+		const undo = { label: 'Undo', run: () => world.undos++ };
+		await changePage('back', () => showSnackbar({ text: 'Stage Squat deleted', action: undo }));
+		await new Promise((resolve) => setTimeout(resolve, ms));
+		await commands.tap(page.getByRole('button', { name, exact: true }).selector);
+		await finished();
+		await clickFromReleaseHasLanded();
+	}
+);
+
+Then('Undo ran once', (world: World) => {
+	expect(world.undos).toBe(1);
 });

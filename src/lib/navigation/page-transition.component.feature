@@ -51,3 +51,11 @@ Feature: A page change fades the old page out before the new page fades in
     When the page slides in going forward, and 20 ms in the Owner holds a finger for 700 ms where "Delete" will be
     Then Edit did not act
     And Delete did not act
+
+  @violation @motion @component
+  Scenario: A finger tap on the snackbar's Undo 150 ms after a new page starts to slide in runs Undo
+    Given a new page with Edit and Delete in its app bar
+    When the page slides in going back with a snackbar with Undo, and 150 ms in the Owner taps "Undo" with a finger
+    Then Undo ran once
+    And Edit did not act
+    And Delete did not act

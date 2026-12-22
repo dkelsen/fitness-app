@@ -79,6 +79,10 @@
 		padding-block: 7px;
 		color: var(--ink);
 	}
+	.big .n {
+		font-weight: 600;
+		color: var(--accent);
+	}
 	.small {
 		margin-top: 16px;
 		padding-top: 12px;

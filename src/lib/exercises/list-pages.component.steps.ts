@@ -519,17 +519,25 @@ const colourOfToken = (name: string) => {
 	return colour;
 };
 
+const countColour = async (world: World, name: string) => {
+	const link = groupLink(world, name);
+	await expect.element(link).toBeVisible();
+	const count = [...link.element().querySelectorAll('span')].at(-1)!;
+	return getComputedStyle(count).color;
+};
+
 Then(
-	'the counts of {string}, {string} and {string} are all in the muted colour',
+	'the counts of {string} and {string} are in the accent colour',
 	async (world: World, ...names: string[]) => {
 		for (const name of names) {
-			const link = groupLink(world, name);
-			await expect.element(link).toBeVisible();
-			const count = [...link.element().querySelectorAll('span')].at(-1)!;
-			expect(getComputedStyle(count).color, name).toBe(colourOfToken('--muted'));
+			expect(await countColour(world, name), name).toBe(colourOfToken('--accent'));
 		}
 	}
 );
+
+Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
+	expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+});
 
 Then('the page has no {string} link', async (world: World, name: string) => {
 	await expect.element(groupLink(world, 'Chest')).toBeVisible();

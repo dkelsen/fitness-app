@@ -21,8 +21,8 @@ Feature: A page change fades the old page out before the new page fades in
 
     Examples:
       | way     | start |
-      | forward | 96    |
-      | back    | -96   |
+      | forward | 30    |
+      | back    | -30   |
 
   @violation @motion @component
   Scenario: A finger tap on Edit 150 ms after a new page starts to slide in opens Edit
@@ -68,5 +68,22 @@ Feature: A page change fades the old page out before the new page fades in
 
     Examples:
       | way     | start |
-      | forward | 96    |
-      | back    | -96   |
+      | forward | 30    |
+      | back    | -30   |
+
+  @violation @motion @component
+  Scenario: Going back, the new page's snackbar takes a tap on Undo only while it shows
+    Given a new page with Edit and Delete in its app bar
+    When the page starts to change going back with a snackbar with Undo
+    Then "Undo" takes a tap only at moments it shows
+
+  @violation @motion @component
+  Scenario Outline: Going <way>, the new page's snackbar moves with its page from <start> px to its place
+    Given a new page with Edit and Delete in its app bar
+    When the page starts to change going <way> with a snackbar with Undo
+    Then the snackbar moves with the new page from <start> px towards 0 px
+
+    Examples:
+      | way     | start |
+      | forward | 30    |
+      | back    | -30   |

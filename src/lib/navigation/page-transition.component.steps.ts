@@ -218,29 +218,89 @@ Given('a new page with a FAB', async (world: World) => {
 		.getBoundingClientRect().x;
 });
 
+const liveMotions = () =>
+	document.getAnimations().filter((motion) => !(motion.effect as KeyframeEffect).pseudoElement);
+
+function atMoments<Seen>(times: number[], look: () => Seen): Seen[] {
+	const motions = liveMotions();
+	for (const motion of motions) motion.pause();
+	const seen = times.map((time) => {
+		for (const motion of motions) motion.currentTime = time;
+		return look();
+	});
+	for (const motion of motions) motion.play();
+	return seen;
+}
+
+function slideMoments(livePage: HTMLElement, mover: Element) {
+	const slide = slideOf(livePage);
+	expect(slide, 'the new page slides').toBeTruthy();
+	const duration = Number(slide!.effect!.getComputedTiming().activeDuration);
+	return atMoments(
+		[0.1, 0.25, 0.5].map((part) => duration * part),
+		() => ({
+			pageOffset: parseFloat(getComputedStyle(livePage).left),
+			x: mover.getBoundingClientRect().x
+		})
+	);
+}
+
 Then(
 	'the FAB moves with the new page from {int} px towards 0 px',
 	async (world: World, start: number) => {
 		const livePage = document.getElementById('page-scroll')!;
 		const fab = page.getByRole('button', { name: 'Add Exercise' }).element();
-		const slide = slideOf(livePage);
-		expect(slide, 'the new page slides').toBeTruthy();
-		const duration = Number(slide!.effect!.getComputedTiming().activeDuration);
-		const motions = document
-			.getAnimations()
-			.filter((motion) => !(motion.effect as KeyframeEffect).pseudoElement);
-		for (const motion of motions) motion.pause();
-		const gaps = [0.1, 0.25, 0.5].map((part) => {
-			for (const motion of motions) motion.currentTime = duration * part;
-			const pageOffset = parseFloat(getComputedStyle(livePage).left);
-			const fabOffset = fab.getBoundingClientRect().x - world.fabRest;
-			return { pageOffset, fabOffset };
-		});
-		for (const motion of motions) motion.play();
+		const gaps = slideMoments(livePage, fab).map(({ pageOffset, x }) => ({
+			pageOffset,
+			fabOffset: x - world.fabRest
+		}));
 		await finished();
 		for (const { pageOffset, fabOffset } of gaps) {
 			expect(Math.sign(fabOffset), 'the FAB moves the way its page moves').toBe(Math.sign(start));
 			expect(fabOffset).toBeCloseTo(pageOffset, 0);
+		}
+	}
+);
+
+When(
+	'the page starts to change going {word} with a snackbar with Undo',
+	async (world: World, way: string) => {
+		world.undos = 0;
+		const undo = { label: 'Undo', run: () => world.undos++ };
+		await changePage(transitionOf(way), () =>
+			showSnackbar({ text: 'Stage Squat deleted', action: undo })
+		);
+	}
+);
+
+Then('{string} takes a tap only at moments it shows', async (_world: World, name: string) => {
+	const button = page.getByRole('button', { name, exact: true }).element();
+	const moments = atMoments([20, 50, 80, 150], () => {
+		const box = button.getBoundingClientRect();
+		const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+		return {
+			takesTap: !!hit && button.contains(hit),
+			shows: button.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+		};
+	});
+	await finished();
+	expect(moments.filter((moment) => moment.takesTap && !moment.shows)).toEqual([]);
+	expect(moments.at(-1), 'at 150 ms Undo shows').toEqual({ takesTap: true, shows: true });
+});
+
+Then(
+	'the snackbar moves with the new page from {int} px towards 0 px',
+	async (_world: World, start: number) => {
+		const livePage = document.getElementById('page-scroll')!;
+		const snackbar = page.getByRole('status').element().firstElementChild!;
+		const moments = slideMoments(livePage, snackbar);
+		await finished();
+		const rest = snackbar.getBoundingClientRect().x;
+		for (const { pageOffset, x } of moments) {
+			expect(Math.sign(x - rest), 'the snackbar moves the way its page moves').toBe(
+				Math.sign(start)
+			);
+			expect(x - rest).toBeCloseTo(pageOffset, 0);
 		}
 	}
 );

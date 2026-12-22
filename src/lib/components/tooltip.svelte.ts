@@ -20,6 +20,7 @@ let closeShown: (() => void) | undefined;
 
 export class TooltipState {
 	open = $state(false);
+	#active = false;
 	#hide: ReturnType<typeof setTimeout> | undefined;
 	#scroller: HTMLElement | null = null;
 
@@ -27,17 +28,24 @@ export class TooltipState {
 		clearTimeout(this.#hide);
 		if (closeShown !== this.close) closeShown?.();
 		closeShown = this.close;
+		this.#active = true;
 		this.open = true;
 		this.#scroller = document.getElementById('page-scroll');
 		this.#scroller?.addEventListener('scroll', this.close, { passive: true });
 	};
 
+	get active(): boolean {
+		return this.#active;
+	}
+
 	later = () => {
+		this.#active = false;
 		clearTimeout(this.#hide);
 		this.#hide = setTimeout(this.close, HIDE_TOOLTIP_AFTER_MS);
 	};
 
 	close = () => {
+		this.#active = false;
 		clearTimeout(this.#hide);
 		this.#scroller?.removeEventListener('scroll', this.close);
 		this.#scroller = null;

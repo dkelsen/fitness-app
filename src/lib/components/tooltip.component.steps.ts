@@ -122,3 +122,24 @@ Then(
 		expect(tipBox.right).toBeGreaterThan(buttonBox.left);
 	}
 );
+
+When(
+	'the Owner tabs on from {string} while it still moves',
+	async (_world: World, label: string) => {
+		const button = () => page.getByRole('button', { name: label, exact: true }).element();
+		await expect.poll(() => document.activeElement === button(), { interval: 5 }).toBe(true);
+		expect(motionsMoving(button())).not.toEqual([]);
+		await userEvent.tab();
+		expect(document.activeElement).not.toBe(button());
+	}
+);
+
+Then(
+	'no tooltip {string} shows once its button stops moving',
+	async (_world: World, text: string) => {
+		const button = page.getByRole('button', { name: text, exact: true }).element();
+		await expect.poll(() => motionsMoving(button)).toEqual([]);
+		await twoFrames();
+		expect(tipElement(text)?.checkVisibility() ?? false).toBe(false);
+	}
+);

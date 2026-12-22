@@ -38,7 +38,9 @@
 		const moving = motionsMoving(node.parentElement!);
 		if (!moving.length) return reveal(node);
 		void Promise.allSettled(moving.map((motion) => motion.finished)).then(() => {
-			if (node.isConnected) reveal(node);
+			if (!node.isConnected) return;
+			if (tip.active) reveal(node);
+			else tip.close();
 		});
 	}
 

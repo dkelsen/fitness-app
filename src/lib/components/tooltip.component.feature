@@ -81,3 +81,10 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     When the Owner tabs to "Edit" and presses "Enter"
     Then the tooltip "Close" shows
     And the tooltip "Close" sits 4 px under its button
+
+  @violation @motion @component
+  Scenario: Tab moves on from ✕ while the dialog slides up, and the "Close" tooltip never shows
+    Given the Owner is on the page of "Leave Squat", primary Muscle "quads"
+    When the Owner tabs to "Edit" and presses "Enter"
+    And the Owner tabs on from "Close" while it still moves
+    Then no tooltip "Close" shows once its button stops moving

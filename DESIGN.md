@@ -15,6 +15,7 @@ colors:
   accent: '#c6f432'
   accent-ink: '#0e0f11'
   danger: '#ff5d5d'
+  danger-soft: '#d65c5c'
   scrim: '#000000aa'
 typography:
   display:
@@ -152,6 +153,8 @@ components:
   top-app-bar-scrolled:
     backgroundColor: '{colors.surface-container}'
     textColor: '{colors.ink}'
+  top-app-bar-delete:
+    textColor: '{colors.danger-soft}'
   button-group:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.muted}'
@@ -305,6 +308,6 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 - Do use one `accent` button per screen, for the main action.
 - Do use `accent` text for the Muscle Group counts on the Exercises page and for section labels: the sticky list headers (such as "BICEPS · 19") and the field labels on the Exercise page (such as "Primary Muscle"). **App rule:** the Owner chose this. It is not a second main action, so it does not break the rule above.
 - Do make the confirm of a two-action dialog `accent`, or `danger` when it destroys data. When the confirm is `accent`, make the dismiss action (such as Cancel) a `muted` text button. When the confirm is `danger`, keep the dismiss action `accent`. **App rule:** M3 uses one colour for both; ours makes the two actions look different. `muted` on `raised` is 4.9:1. (`dialog-and-full-screen-form.md` rule 6)
-- Do use `danger` for the confirm button of a destructive action, a destructive ⋮ menu item and the background of a destructive swipe. Don't use it for an app bar icon, such as Delete on an item page: that icon is `ink`, like Edit. Don't use it for an action that keeps the data, such as Sign out.
+- Do use `danger` for the confirm button of a destructive action, a destructive ⋮ menu item and the background of a destructive swipe. Don't use it for an app bar icon. **App rule:** Delete in the app bar of an item page is `danger-soft`, a darker, less saturated `danger` with the same hue (5.1:1 on `bg`, 4.4:1 on `surface-container`). M3 makes app bar icons neutral; the Owner wants some colour on this page. Edit, Archive and Restore stay `ink`. Don't use it for an action that keeps the data, such as Sign out.
 - Do use outline icons, drawn by `Icon`, in the app bar, the swipe and everywhere else. **App rule:** the Owner chose outline icons. This replaces "Use filled icons" in `app-bar-and-actions.md` rule 9; the rest of rule 9 stays. (`src/lib/components/Icon.svelte`)
 - Do use a token for every motion; read it from script with `motionMs()`.

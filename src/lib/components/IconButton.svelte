@@ -8,6 +8,7 @@
 		label,
 		icon,
 		muted = false,
+		danger = false,
 		tip = 'below',
 		align = 'center',
 		onclick,
@@ -16,6 +17,7 @@
 		label: string;
 		icon: IconPath;
 		muted?: boolean;
+		danger?: boolean;
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
 		onclick: () => void;
@@ -28,6 +30,7 @@
 <button
 	class="icon-button state-layer"
 	class:muted
+	class:danger
 	aria-label={label}
 	{onclick}
 	{onkeydown}
@@ -50,5 +53,8 @@
 	}
 	.muted {
 		color: var(--muted);
+	}
+	.danger {
+		color: var(--danger-soft);
 	}
 </style>

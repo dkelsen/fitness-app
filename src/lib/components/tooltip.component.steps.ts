@@ -2,6 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
+import { twoFrames } from '#lib/testing/measure.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const tip = (text: string) => page.getByText(text, { exact: true });
@@ -40,7 +41,10 @@ Then('the tooltip {string} shows', async (_world: World, text: string) => {
 	await expect.poll(() => tipElement(text)?.checkVisibility()).toBe(true);
 });
 
+const hoverUpdatedAfterLayout = twoFrames;
+
 Then('no tooltip says {string}', async (_world: World, text: string) => {
+	await hoverUpdatedAfterLayout();
 	await expect.poll(() => tipElement(text)).toBeUndefined();
 });
 

@@ -68,10 +68,13 @@ export const pressUp: BrowserCommand<[]> = async (context) => {
 	await context.page.mouse.up();
 };
 
+const moveMouseOffThePage = (context: BrowserCommandContext) => context.page.mouse.move(-1, -1);
+
 async function touchInput(context: BrowserCommandContext, action: string) {
 	const browser = context.page.context().browser()?.browserType().name();
 	if (browser !== 'chromium')
 		throw new Error(`${action} needs Chromium for CDP touch events, not ${browser}`);
+	await moveMouseOffThePage(context);
 	return context.page.context().newCDPSession(context.page);
 }
 

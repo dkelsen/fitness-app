@@ -3,6 +3,19 @@ import { longPress } from './long-press.js';
 
 export const HIDE_TOOLTIP_AFTER_MS = 1500;
 
+export function motionsMoving(element: Element): Animation[] {
+	return document.getAnimations().filter((motion) => {
+		const effect = motion.effect;
+		return (
+			motion.playState === 'running' &&
+			effect instanceof KeyframeEffect &&
+			!effect.pseudoElement &&
+			Number.isFinite(effect.getComputedTiming().endTime) &&
+			!!effect.target?.contains(element)
+		);
+	});
+}
+
 let closeShown: (() => void) | undefined;
 
 export class TooltipState {

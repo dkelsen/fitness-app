@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { exit, motionMs } from './motion.js';
-	import type { TooltipState } from './tooltip.svelte.js';
+	import { motionsMoving, type TooltipState } from './tooltip.svelte.js';
 
 	let {
 		tip,
@@ -34,19 +34,8 @@
 		return below;
 	}
 
-	function movesAnchor(motion: Animation, anchor: Element): boolean {
-		const effect = motion.effect as KeyframeEffect | null;
-		return (
-			motion.playState === 'running' &&
-			!effect?.pseudoElement &&
-			Number.isFinite(effect?.getComputedTiming().endTime) &&
-			!!effect?.target?.contains(anchor)
-		);
-	}
-
 	function grow(node: HTMLElement) {
-		const anchor = node.parentElement!;
-		const moving = document.getAnimations().filter((motion) => movesAnchor(motion, anchor));
+		const moving = motionsMoving(node.parentElement!);
 		if (!moving.length) return reveal(node);
 		void Promise.allSettled(moving.map((motion) => motion.finished)).then(() => {
 			if (node.isConnected) reveal(node);

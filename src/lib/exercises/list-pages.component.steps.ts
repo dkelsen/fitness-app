@@ -952,6 +952,16 @@ Then('the search bar shows right under the top app bar', async (world: World) =>
 	expect(gap).toBeLessThanOrEqual(16);
 });
 
+Then(
+	'the band of the search bar ends {int} px below the field',
+	async (world: World, px: number) => {
+		const field = searchBar(world).element();
+		const band = field.closest<HTMLElement>('.bar')!;
+		await expect.poll(() => band.classList.contains('pinned')).toBe(true);
+		expect(band.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom).toBe(px);
+	}
+);
+
 Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
 	await moreButton(world, name).click();
 	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();

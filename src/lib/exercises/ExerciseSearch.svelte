@@ -210,8 +210,8 @@
 		position: sticky;
 		top: calc(var(--top-bar-height) + var(--safe-top));
 		z-index: 2;
-		margin: 0 calc(-1 * var(--page-margin)) 16px;
-		padding: 0 var(--page-margin) 8px;
+		margin: 0 calc(-1 * var(--page-margin)) 8px;
+		padding: 0 var(--page-margin) 16px;
 		background: var(--bg);
 		transition:
 			transform var(--motion-spatial-fast) var(--motion-spatial),

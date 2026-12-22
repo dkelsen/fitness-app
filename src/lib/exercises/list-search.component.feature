@@ -77,6 +77,14 @@ Feature: The search on a list page opens over the page, keeps its text on the wa
     Then the search bar shows right under the top app bar
 
   @nominal @component
+  Scenario: The search bar that comes back on scroll up has 16 px of its band below the field, as the search app bar has
+    Given the Owner is on the All Exercises list page, with its rows shown
+    When the Owner scrolls the page down by 800 px
+    And the Owner scrolls the page up by 40 px
+    Then the search bar shows right under the top app bar
+    And the band of the search bar ends 16 px below the field
+
+  @nominal @component
   Scenario: Back from a result gives the focus to that result in the search
     Given the Owner opened the result "Pec Deck" of the search "pec" on the Exercises page, next to:
       | name     | stored as | primary Muscle |

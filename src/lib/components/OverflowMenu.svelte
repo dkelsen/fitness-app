@@ -12,6 +12,7 @@
 	import { navHeight } from './cover.svelte.js';
 	import { giveFocus } from './focus.js';
 	import { exit } from './motion.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
 
@@ -111,6 +112,7 @@
 	bind:this={button}
 	onclick={toggle}
 	{@attach tooltip.anchor}
+	{@attach actOnlyOnOwnPress}
 >
 	⋮
 	<Tooltip tip={tooltip} text="More actions" align="end" />

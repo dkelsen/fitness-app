@@ -229,6 +229,8 @@
 		align-items: center;
 		justify-content: center;
 		align-self: center;
+		position: relative;
+		z-index: 2;
 		width: 48px;
 		height: 48px;
 		margin-bottom: -10px;

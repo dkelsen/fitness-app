@@ -46,6 +46,27 @@
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
+	:global(:root[data-page-in='forward']) .fab {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both fab-from-right;
+	}
+	:global(:root[data-page-in='back']) .fab {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both fab-from-left;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(:root[data-page-in]) .fab {
+			animation: none;
+		}
+	}
+	@keyframes fab-from-right {
+		from {
+			margin-right: -96px;
+		}
+	}
+	@keyframes fab-from-left {
+		from {
+			margin-right: 96px;
+		}
+	}
 	.fab:active {
 		filter: brightness(0.9);
 	}

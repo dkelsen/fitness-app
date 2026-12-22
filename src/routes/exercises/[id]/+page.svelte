@@ -70,11 +70,11 @@
 >
 	{#if exercise}
 		<dl>
-			<dt class="label">Logged as</dt>
+			<dt class="label key">Logged as</dt>
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
-			<dt class="label">Primary Muscle</dt>
+			<dt class="label key">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
-			<dt class="label">Secondary Muscles</dt>
+			<dt class="label key">Secondary Muscles</dt>
 			<dd class:none={!exercise.secondaryMuscles.length}>
 				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
 			</dd>

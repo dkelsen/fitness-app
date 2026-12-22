@@ -42,10 +42,11 @@
 
 	let menu = $state<HTMLElement>();
 	let wasOpen = false;
+	let byKeyboard = false;
 	$effect(() => {
 		const now = document.activeElement;
 		const lost = !now || now === document.body || !!menu?.contains(now);
-		if (wasOpen && !open && lost && button?.isConnected) button.focus();
+		if (wasOpen && !open && lost && button?.isConnected) button.focus({ focusVisible: byKeyboard });
 		wasOpen = open;
 	});
 
@@ -135,8 +136,9 @@
 				disabled={item.disabled}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index === items.findIndex((first) => !first.disabled))
-						element.focus({ focusVisible: button?.matches(':focus-visible') });
+					if (index !== items.findIndex((first) => !first.disabled)) return;
+					byKeyboard = !!button?.matches(':focus-visible');
+					element.focus({ focusVisible: byKeyboard });
 				}}
 			>
 				{item.label}

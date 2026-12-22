@@ -70,7 +70,7 @@ export const pressUp: BrowserCommand<[]> = async (context) => {
 
 const moveMouseOffThePage = (context: BrowserCommandContext) => context.page.mouse.move(-1, -1);
 
-async function touchInput(context: BrowserCommandContext, action: string) {
+async function openTouchSession(context: BrowserCommandContext, action: string) {
 	const browser = context.page.context().browser()?.browserType().name();
 	if (browser !== 'chromium')
 		throw new Error(`${action} needs Chromium for CDP touch events, not ${browser}`);
@@ -83,7 +83,7 @@ export const swipe: BrowserCommand<[selector: string, pixels: number]> = async (
 	selector,
 	pixels
 ) => {
-	const cdp = await touchInput(context, 'swipe');
+	const cdp = await openTouchSession(context, 'swipe');
 	const { x, y, scale } = await centreOf(context, selector, 'swipe');
 	const at = (dy: number) => [{ x, y: y + dy * scale, id: 1 }];
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
@@ -103,7 +103,7 @@ export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
 	selector,
 	holdMs = 0
 ) => {
-	const cdp = await touchInput(context, 'tap');
+	const cdp = await openTouchSession(context, 'tap');
 	const { x, y } = await centreOf(context, selector, 'tap');
 	await cdp.send('Input.dispatchTouchEvent', {
 		type: 'touchStart',

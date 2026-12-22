@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import EmptyHero from '#lib/components/EmptyHero.svelte';
 	import { archivedExercises, exerciseCount } from '#lib/exercises/browse.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import LetteredList from '#lib/exercises/LetteredList.svelte';
@@ -23,6 +23,6 @@
 		<p class="lead">{exerciseCount(archived.length)}</p>
 		<LetteredList exercises={archived} dim />
 	{:else if $all}
-		<EmptyCard title="No Archived Exercises" />
+		<EmptyHero title="No Archived Exercises" />
 	{/if}
 </ExerciseSearch>

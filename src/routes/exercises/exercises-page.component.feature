@@ -24,9 +24,9 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
     And the search bar says "Search Exercises"
 
   @limit @component
-  Scenario Outline: With nothing in it, <page> shows the empty card "<title>" and no how-to text
+  Scenario Outline: With nothing in it, <page> shows the big empty-state title "<title>" and no how-to text
     Given the Owner opens the <page> page
-    Then the page shows the empty card "<title>"
+    Then the page shows the big empty-state title "<title>"
     And the page does not say "<how-to>"
 
     Examples:
@@ -37,7 +37,7 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
   @limit @component
   Scenario Outline: With nothing in it, <page> offers no search bar
     Given the Owner opens the <page> page
-    Then the page shows the empty card "<title>"
+    Then the page shows the big empty-state title "<title>"
     And the page offers no search bar
 
     Examples:

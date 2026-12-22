@@ -64,13 +64,9 @@ a {
 	text-transform: uppercase;
 }
 
-.label.sec,
-.label.key {
-	color: var(--accent);
-}
-
 .label.sec {
 	margin-top: 28px;
+	color: var(--accent);
 }
 
 .lead {

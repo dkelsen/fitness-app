@@ -65,16 +65,17 @@
 			: exercise.primaryMuscle
 				? muscleGroupOf(exercise.primaryMuscle)
 				: 'Exercise')}
+	accentSubtitle={!!exercise && !exercise.archived && !!exercise.primaryMuscle}
 	back
 	actions={action ? actions : undefined}
 >
 	{#if exercise}
 		<dl>
-			<dt class="label key">Logged as</dt>
+			<dt class="label">Logged as</dt>
 			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
-			<dt class="label key">Primary Muscle</dt>
+			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
-			<dt class="label key">Secondary Muscles</dt>
+			<dt class="label">Secondary Muscles</dt>
 			<dd class:none={!exercise.secondaryMuscles.length}>
 				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
 			</dd>

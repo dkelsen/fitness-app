@@ -24,9 +24,10 @@ Feature: An edit changes only what the Owner changed
     And each field on the Exercise page is 12 px below the one above
 
   @nominal @component
-  Scenario: The field labels on the Exercise page look like the section headers of a list
+  Scenario: Only the Muscle Group under the name is in accent; the field labels stay muted
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
-    Then each field label on the Exercise page has the accent colour and the font of a list section header
+    Then the Muscle Group "Legs" under the name has the accent colour and the font of a list section header
+    And each field label on the Exercise page has the muted colour of a plain label
 
   @nominal @component
   Scenario: With no secondary Muscles, the Exercise page and the edit sheet both show "None"

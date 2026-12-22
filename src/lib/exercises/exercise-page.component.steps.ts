@@ -270,22 +270,40 @@ Then('each field on the Exercise page is 12 px below the one above', (world: Wor
 	});
 });
 
+function lookOf(className: string, color: string) {
+	const probe = document.createElement('p');
+	probe.className = className;
+	probe.style.color = color;
+	document.body.append(probe);
+	const style = getComputedStyle(probe);
+	const look = [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
+	probe.remove();
+	return look;
+}
+
+const look = (element: Element) => {
+	const style = getComputedStyle(element);
+	return [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
+};
+
 Then(
-	'each field label on the Exercise page has the accent colour and the font of a list section header',
+	'the Muscle Group {string} under the name has the accent colour and the font of a list section header',
+	(world: World, group: string) => {
+		const subtitle = [...main(world).element().querySelectorAll('.expanded .subtitle')];
+		expect(subtitle.map((element) => element.textContent?.trim().toLowerCase())).toEqual([
+			group.toLowerCase()
+		]);
+		expect(look(subtitle[0])).toBe(lookOf('label sec', 'var(--accent)'));
+	}
+);
+
+Then(
+	'each field label on the Exercise page has the muted colour of a plain label',
 	(world: World) => {
-		const header = document.createElement('div');
-		header.className = 'label sec';
-		header.style.color = 'var(--accent)';
-		document.body.append(header);
-		const want = getComputedStyle(header);
-		const look = (style: CSSStyleDeclaration) =>
-			[style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
-		const expected = look(want);
+		const expected = lookOf('label', 'var(--muted)');
 		const terms = [...main(world).element().querySelectorAll('dt')];
 		expect(terms.length).toBe(3);
-		for (const term of terms)
-			expect(look(getComputedStyle(term)), term.textContent ?? '').toBe(expected);
-		header.remove();
+		for (const term of terms) expect(look(term), term.textContent ?? '').toBe(expected);
 	}
 );
 

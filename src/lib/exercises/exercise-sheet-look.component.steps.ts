@@ -205,3 +205,41 @@ Then(
 		expect(colorOf(primary.element())).toBe(colorOf(secondary.element()));
 	}
 );
+
+const textBoxWithoutPadding = (element: HTMLElement) => {
+	const box = element.getBoundingClientRect();
+	const style = getComputedStyle(element);
+	return {
+		top: box.top + parseFloat(style.paddingTop),
+		bottom: box.bottom - parseFloat(style.paddingBottom)
+	};
+};
+
+const primaryRow = (world: World) =>
+	world.screen.getByRole('button', { name: /^Primary Muscle/ }).element() as HTMLElement;
+
+const errorBox = async (world: World, text: string) => {
+	const error = world.screen.getByRole('alert').filter({ hasText: text });
+	await expect.element(error).toBeVisible();
+	return textBoxWithoutPadding(error.element() as HTMLElement);
+};
+
+Then(
+	'the error {string} is at most {int} px under the primary Muscle row',
+	async (world: World, text: string, most: number) => {
+		const gap = (await errorBox(world, text)).top - textBoxWithoutPadding(primaryRow(world)).bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(most);
+	}
+);
+
+Then(
+	'the space from that error to the next divider is the normal bottom padding of a row',
+	async (world: World) => {
+		const secondary = secondaryMuscles(world).element() as HTMLElement;
+		expect(getComputedStyle(secondary).borderTopWidth).toBe('1px');
+		const error = await errorBox(world, 'Pick a primary Muscle.');
+		const normal = parseFloat(getComputedStyle(secondary).paddingBottom);
+		expect(secondary.getBoundingClientRect().top - error.bottom).toBeCloseTo(normal, 0);
+	}
+);

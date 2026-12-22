@@ -49,3 +49,10 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
   Scenario: "Pick one" for the primary Muscle is a muted placeholder, like "None", not an accent
     Given the Owner opens the form to add an Exercise
     Then the primary Muscle shows "Pick one ›" in the same colour as "None ›" for the secondary Muscles
+
+  @violation @component
+  Scenario: The primary Muscle error sits close under its row, with the row's normal space above the divider
+    Given the Owner opens the form to add an Exercise
+    When the Owner saves with no name
+    Then the error "Pick a primary Muscle." is at most 8 px under the primary Muscle row
+    And the space from that error to the next divider is the normal bottom padding of a row

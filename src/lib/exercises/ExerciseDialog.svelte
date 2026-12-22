@@ -223,22 +223,24 @@
 		{/if}
 
 		<div class="rows">
-			<button
-				type="button"
-				class="pick"
-				data-invalid={muscleError ? true : undefined}
-				aria-describedby={muscleError ? 'exercise-muscle-error' : undefined}
-				onclick={() => pick('primary')}
-			>
-				<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
-				<span class="value" class:none={!primaryMuscle}>
-					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
-					<span aria-hidden="true">›</span>
-				</span>
-			</button>
-			{#if muscleError}
-				<p class="warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
-			{/if}
+			<div>
+				<button
+					type="button"
+					class="pick"
+					data-invalid={muscleError ? true : undefined}
+					aria-describedby={muscleError ? 'exercise-muscle-error' : undefined}
+					onclick={() => pick('primary')}
+				>
+					<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
+					<span class="value" class:none={!primaryMuscle}>
+						<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
+						<span aria-hidden="true">›</span>
+					</span>
+				</button>
+				{#if muscleError}
+					<p class="warn row-warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
+				{/if}
+			</div>
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
 				<span class="label">Secondary Muscles</span>
 				<span class="value" class:none={!secondaryMuscles.length}>
@@ -313,6 +315,7 @@
 
 <style>
 	.body {
+		--support-gap: 4px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -363,11 +366,19 @@
 		align-items: baseline;
 		gap: 12px;
 		width: 100%;
-		padding: 14px 0;
+		padding: var(--row-pad) 0;
 		text-align: right;
 	}
-	.pick ~ .pick {
+	.rows {
+		--row-pad: 14px;
+	}
+	.rows > * + * {
 		border-top: 1px solid var(--line);
+	}
+	.row-warn {
+		margin-top: calc(var(--support-gap) - var(--row-pad));
+		padding-bottom: var(--row-pad);
+		pointer-events: none;
 	}
 	.pick .label {
 		flex: none;
@@ -488,6 +499,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+	}
+	.field .warn {
+		margin-top: calc(var(--support-gap) - 6px);
 	}
 	input.name[aria-invalid='true'] {
 		border-color: var(--danger);

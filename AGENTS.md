@@ -15,6 +15,10 @@ This section is for the main session. A subagent does its own task directly and 
 
 The main session is the orchestrator. It plans the task, gives each piece of work to a subagent, passes feedback between subagents and the human, and checks the results. It makes a small change itself, about two lines that need no thought. A subagent does each change that needs reasoning. One subagent implements; a fresh subagent reviews.
 
+Split each task into the smallest pieces that you can do and check alone, for example one bug or one fix. Give each piece to its own subagent, and keep each subagent's work within 150k tokens of context. When pieces change different files, run their subagents at the same time. Give each one its own worktree and its own `E2E_PORT`, then merge their branches into the one PR branch.
+
+A subagent runs only the tests for its piece: the new test failing before the fix and passing after, and the tests next to the code it changed. After the merge, one subagent runs the full checks once.
+
 ## Keep context small
 
 These rules apply to every session: the main session and subagents. Every tool result stays in your context, so keep there only what you need to decide.

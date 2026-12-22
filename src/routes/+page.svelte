@@ -1,10 +1,9 @@
 <script lang="ts">
-	import EmptyHero from '#lib/components/EmptyHero.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 </script>
 
 <Scaffold title="Home">
-	<EmptyHero title="NO PROGRAM YET" />
+	<p class="hero">NO PROGRAM YET</p>
 	<div class="cycle" aria-hidden="true">
 		<div class="label">Cycle</div>
 		<div class="grid">
@@ -14,6 +13,13 @@
 </Scaffold>
 
 <style>
+	.hero {
+		font-size: 56px;
+		font-weight: 700;
+		line-height: 0.95;
+		letter-spacing: -0.03em;
+		margin: 8px 0 12px;
+	}
 	.cycle {
 		margin-top: 36px;
 		opacity: 0.45;

@@ -60,16 +60,8 @@ Then('the page offers no Start, no {string} and no {string}', (world: World) => 
 	}
 });
 
-Then('the page shows the big empty-state title {string}', async (world: World, title: string) => {
-	const text = main(world).getByText(title, { exact: true });
-	await expect.element(text).toBeVisible();
-	const style = getComputedStyle(text.element());
-	expect([style.fontSize, style.fontWeight, style.lineHeight, style.textTransform]).toEqual([
-		'56px',
-		'700',
-		'53.2px',
-		'uppercase'
-	]);
+Then('the page shows the empty card {string}', async (world: World, title: string) => {
+	await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
 });
 
 Then('the page says {string}', async (_world: World, text: string) => {

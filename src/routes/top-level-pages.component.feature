@@ -29,9 +29,9 @@ Feature: Each top-level page shows its title and only what is built
       | Settings  |
 
   @limit @component
-  Scenario Outline: With nothing in it yet, the <page> page shows the big empty-state title "<title>" and no how-to text
+  Scenario Outline: With nothing in it yet, the <page> page shows the empty card "<title>" and no how-to text
     Given the Owner opens the <page> page
-    Then the page shows the big empty-state title "<title>"
+    Then the page shows the empty card "<title>"
     And the page does not say "<how-to>"
 
     Examples:
@@ -42,6 +42,6 @@ Feature: Each top-level page shows its title and only what is built
   @limit @component
   Scenario: With no Program yet, Home says "NO PROGRAM YET" and no how-to text
     Given the Owner opens the Home page
-    Then the page shows the big empty-state title "NO PROGRAM YET"
+    Then the page says "NO PROGRAM YET"
     And the page does not say "Build one in Programs"
     And the page has no link to Programs

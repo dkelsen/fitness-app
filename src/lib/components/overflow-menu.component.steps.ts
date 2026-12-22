@@ -1,6 +1,6 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { expectFocus } from '#lib/testing/common.component.steps.js';
 import type { World } from './shell-stage.component.steps.js';
 
@@ -83,3 +83,11 @@ Then('the first menu item has the focus ring', async () => {
 Then('the first menu item has the focus but no focus ring', async () => {
 	await expectFocus(firstItem(), { ring: false });
 });
+
+When(
+	'the Owner taps outside the menu with a finger and lifts it after {int} ms',
+	async (_world: World, ms: number) => {
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await commands.tap(page.getByRole('button', { name: 'Close menu', exact: true }).selector, ms);
+	}
+);

@@ -244,6 +244,7 @@
 	.content {
 		min-height: 0;
 		overflow-y: auto;
+		clip-path: inset(1px 0 0 0);
 		touch-action: none;
 	}
 	.expanded .content {

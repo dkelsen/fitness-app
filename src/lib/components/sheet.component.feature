@@ -40,3 +40,22 @@ Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet 
     And the Owner opened the "Primary Muscle" sheet and it has settled
     When the Owner presses "Done" on the sheet
     Then the "Primary Muscle" sheet slides down and its scrim fades in a 200 ms exit
+
+  @nominal @component
+  Scenario: At full height, with its list at the top, a finger swipe down on the list closes the sheet
+    Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
+    And the Owner opened the "Primary Muscle" sheet and it has settled
+    And the Owner expanded the "Primary Muscle" sheet to full height
+    When the Owner swipes down with a finger by 300 pixels on "Lats"
+    Then the "Primary Muscle" sheet is closed
+
+  @nominal @component
+  Scenario: At full height, with its list scrolled down, a finger swipe down on the list scrolls it back up
+    Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
+    And the Owner opened the "Primary Muscle" sheet and it has settled
+    And the Owner expanded the "Primary Muscle" sheet to full height
+    And the Owner swiped up with a finger by 300 pixels on "Lats"
+    And the "Primary Muscle" list has scrolled down
+    When the Owner swipes down with a finger by 150 pixels on "Glutes"
+    Then the "Primary Muscle" list has scrolled back up
+    And the "Primary Muscle" sheet is still at full height

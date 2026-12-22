@@ -112,7 +112,7 @@
 		color: var(--accent);
 		white-space: nowrap;
 	}
-	.actions :global(.btn:not(:last-child)) {
+	.actions:not(:has(:global(.danger))) :global(.btn:not(:last-child)) {
 		color: var(--muted);
 	}
 	.actions :global(.danger) {

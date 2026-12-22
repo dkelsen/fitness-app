@@ -74,3 +74,24 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     Then the tooltip "Close" shows
     When the "Discard changes?" dialog opens over the full-screen dialog
     Then no tooltip says "Close"
+
+  @violation @motion @component
+  Scenario: Enter on Edit opens the dialog, and the "Close" tooltip shows under ✕, not where ✕ was while the dialog slid up
+    Given the Owner is on the page of "Enter Squat", primary Muscle "quads"
+    When the Owner tabs to "Edit" and presses "Enter"
+    Then the tooltip "Close" shows
+    And the tooltip "Close" sits 4 px under its button
+
+  @violation @motion @component
+  Scenario: Tab moves on from ✕ while the dialog slides up, and the "Close" tooltip never shows
+    Given the Owner is on the page of "Leave Squat", primary Muscle "quads"
+    When the Owner tabs to "Edit" and presses "Enter"
+    And the Owner tabs on from "Close" while it still moves
+    Then no tooltip "Close" shows once its button stops moving
+
+  @violation @component
+  Scenario: A long press while the page fades in shows the tooltip at once
+    Given the Owner is on the page of "Fade Squat", primary Muscle "quads"
+    And the page fades in over 10 s
+    When the Owner holds "Edit" down by touch
+    Then the tooltip "Edit" shows

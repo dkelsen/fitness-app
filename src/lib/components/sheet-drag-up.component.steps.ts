@@ -9,6 +9,7 @@ interface World {
 	halfHeight: number;
 	held: { height: number; bottom: number };
 	tops: number[];
+	scrolled: number;
 }
 
 const muscle = (name: string) => sheet('Primary Muscle').getByRole('radio', { name, exact: true });
@@ -51,6 +52,24 @@ When(
 	'the Owner swipes down with a finger by {int} pixels on {string}',
 	(_world: World, pixels: number, name: string) => commands.swipe(muscle(name).selector, pixels)
 );
+
+Given(
+	'the Owner swiped up with a finger by {int} pixels on {string}',
+	async (world: World, pixels: number, name: string) => {
+		const list = listOf('Primary Muscle');
+		const scrollEnded = new Promise((resolve) =>
+			list.addEventListener('scrollend', resolve, { once: true })
+		);
+		await swipeUp(muscle(name), pixels);
+		await scrollEnded;
+		expect(list.scrollTop).toBeGreaterThan(0);
+		world.scrolled = list.scrollTop;
+	}
+);
+
+Then('the {string} list has scrolled back up', async (world: World, name: string) => {
+	await expect.poll(() => listOf(name).scrollTop).toBeLessThan(world.scrolled);
+});
 
 Then('the {string} list is still at its top', (_world: World, name: string) => {
 	expect(listOf(name).scrollTop).toBe(0);

@@ -1,6 +1,6 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page } from 'vitest/browser';
+import { commands, page, type Locator } from 'vitest/browser';
 import { labelOf, motionsStarted, type StartedMotion } from './motion-recorder.js';
 import { longPressByTouch } from './press.js';
 
@@ -101,4 +101,23 @@ Then('the snackbar leaves with a {int} ms exit', async (_world: unknown, ms: num
 			target.matches('.snackbar') && !!target.querySelector('[aria-label="Close message"]'),
 		ms
 	);
+});
+
+export async function expectFocus(target: Locator, { ring }: { ring: boolean }) {
+	await expect.element(target).toHaveFocus();
+	expect(target.element().matches(':focus-visible')).toBe(ring);
+}
+
+When('the Owner taps {string} with a finger', async (_world: unknown, name: string) => {
+	const button = page.getByRole('button', { name, exact: true });
+	await expect.element(button).toBeVisible();
+	await commands.tap(button.selector);
+});
+
+Then('{string} has the focus but no focus ring', async (_world: unknown, name: string) => {
+	await expectFocus(page.getByRole('button', { name, exact: true }), { ring: false });
+});
+
+Then('{string} has the focus ring', async (_world: unknown, name: string) => {
+	await expectFocus(page.getByRole('button', { name, exact: true }), { ring: true });
 });

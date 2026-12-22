@@ -88,3 +88,17 @@ Then(
 		await expect.element(page.getByRole('dialog', { name: dialog, exact: true })).toBeVisible();
 	}
 );
+
+Then("a tap anywhere in the drag handle's 48 × 48 px target lands on the drag handle", () => {
+	const grab = handle('Primary Muscle').element();
+	const box = grab.getBoundingClientRect();
+	expect([box.width, box.height]).toEqual([48, 48]);
+	const missed: string[] = [];
+	for (let y = 1; y < 48; y += 2) {
+		for (let x = 1; x < 48; x += 2) {
+			const hit = document.elementFromPoint(box.left + x, box.top + y);
+			if (!hit || !grab.contains(hit)) missed.push(`${x},${y}`);
+		}
+	}
+	expect(missed).toEqual([]);
+});

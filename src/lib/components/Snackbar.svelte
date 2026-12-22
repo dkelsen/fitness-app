@@ -141,8 +141,26 @@
 	.host.animate {
 		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
 	}
-	:global(:root[data-transition]) .host {
+	:global(:root[data-transition]:not([data-page-in])) .host {
 		view-transition-name: snackbar;
+	}
+	:global(:root[data-page-in='forward']) .host {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both snackbar-from-right;
+	}
+	:global(:root[data-page-in='back']) .host {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both snackbar-from-left;
+	}
+	@keyframes snackbar-from-right {
+		from {
+			margin-left: var(--page-slide);
+			margin-right: calc(-1 * var(--page-slide));
+		}
+	}
+	@keyframes snackbar-from-left {
+		from {
+			margin-left: calc(-1 * var(--page-slide));
+			margin-right: var(--page-slide);
+		}
 	}
 	.snackbar {
 		pointer-events: auto;
@@ -151,6 +169,14 @@
 	}
 	.snackbar.settled {
 		animation: none;
+	}
+	:global(:root[data-page-in]) .snackbar {
+		animation:
+			expand var(--motion-spatial-fast) var(--motion-spatial),
+			no-taps-while-page-hides var(--motion-fade-out-duration) linear;
+	}
+	:global(:root[data-page-in]) .snackbar.settled {
+		animation: no-taps-while-page-hides var(--motion-fade-out-duration) linear;
 	}
 	.message {
 		display: flex;
@@ -192,6 +218,12 @@
 			clip-path: inset(0 0 0 0);
 		}
 	}
+	@keyframes no-taps-while-page-hides {
+		from,
+		to {
+			pointer-events: none;
+		}
+	}
 	@keyframes fade {
 		from {
 			opacity: 0;
@@ -201,10 +233,15 @@
 		.host.animate {
 			transition: none;
 		}
-		.snackbar {
+		:global(:root[data-page-in]) .host {
+			animation: none;
+		}
+		.snackbar,
+		:global(:root[data-page-in]) .snackbar {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
-		.snackbar.settled {
+		.snackbar.settled,
+		:global(:root[data-page-in]) .snackbar.settled {
 			animation: none;
 		}
 	}

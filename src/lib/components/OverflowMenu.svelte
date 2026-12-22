@@ -10,7 +10,9 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
+	import { giveFocus } from './focus.js';
 	import { exit } from './motion.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
 
@@ -45,7 +47,7 @@
 	$effect(() => {
 		const now = document.activeElement;
 		const lost = !now || now === document.body || !!menu?.contains(now);
-		if (wasOpen && !open && lost && button?.isConnected) button.focus();
+		if (wasOpen && !open && lost && button?.isConnected) giveFocus(button);
 		wasOpen = open;
 	});
 
@@ -59,9 +61,12 @@
 			stop();
 		};
 		const stop = () => {
+			removeEventListener('mousedown', keepFocus, true);
 			removeEventListener('click', swallow, true);
 			removeEventListener('pointerdown', stop, true);
 		};
+		const keepFocus = (event: Event) => event.preventDefault();
+		addEventListener('mousedown', keepFocus, true);
 		addEventListener('click', swallow, true);
 		addEventListener('pointerdown', stop, true);
 		void closeSheet();
@@ -107,6 +112,7 @@
 	bind:this={button}
 	onclick={toggle}
 	{@attach tooltip.anchor}
+	{@attach actOnlyOnOwnPress}
 >
 	⋮
 	<Tooltip tip={tooltip} text="More actions" align="end" />
@@ -135,8 +141,8 @@
 				disabled={item.disabled}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index === items.findIndex((first) => !first.disabled))
-						element.focus({ focusVisible: button?.matches(':focus-visible') });
+					if (index !== items.findIndex((first) => !first.disabled)) return;
+					giveFocus(element);
 				}}
 			>
 				{item.label}

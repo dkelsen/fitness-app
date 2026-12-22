@@ -761,17 +761,23 @@ When(
 const worstOverlap = (message: () => Element | null, button: () => Element) =>
 	new Promise<number>((resolve) => {
 		let worst = -Infinity;
-		const start = performance.now();
+		const asked = performance.now();
+		let shownAt: number | undefined;
 		const sample = () => {
 			const shown = message();
 			if (shown) {
+				shownAt ??= performance.now();
 				worst = Math.max(
 					worst,
 					shown.getBoundingClientRect().bottom - button().getBoundingClientRect().top
 				);
 			}
-			if (performance.now() - start < 300) requestAnimationFrame(sample);
-			else resolve(worst);
+			const done =
+				shownAt === undefined
+					? performance.now() - asked >= 5000
+					: performance.now() - shownAt >= 300;
+			if (done) resolve(worst);
+			else requestAnimationFrame(sample);
 		};
 		requestAnimationFrame(sample);
 	});
@@ -786,7 +792,7 @@ When('the Owner deletes {string} with its item action', async (world: World) => 
 
 Then('the snackbar never covers the {string} button in the first 300 ms', async (world: World) => {
 	const worst = await world.worstOverlap;
-	expect(worst).toBeGreaterThan(-Infinity);
+	expect(worst, 'the snackbar showed within 5 s').toBeGreaterThan(-Infinity);
 	expect(worst).toBeLessThanOrEqual(0);
 });
 

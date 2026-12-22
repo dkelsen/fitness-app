@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dockFab } from './fab.svelte.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
 
@@ -19,6 +20,7 @@
 	class="fab"
 	aria-label={label}
 	{@attach dockFab}
+	{@attach actOnlyOnOwnPress}
 	{@attach tooltip.anchor}
 	bind:this={button}
 	onclick={() => button && onclick(button)}
@@ -43,6 +45,27 @@
 		border-radius: 16px;
 		background: var(--accent);
 		color: var(--accent-ink);
+	}
+	:global(:root[data-page-in='forward']) .fab {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both fab-from-right;
+	}
+	:global(:root[data-page-in='back']) .fab {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both fab-from-left;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(:root[data-page-in]) .fab {
+			animation: none;
+		}
+	}
+	@keyframes fab-from-right {
+		from {
+			margin-right: calc(-1 * var(--page-slide));
+		}
+	}
+	@keyframes fab-from-left {
+		from {
+			margin-right: var(--page-slide);
+		}
 	}
 	.fab:active {
 		filter: brightness(0.9);

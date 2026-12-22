@@ -10,8 +10,8 @@ export function longPress(onhold: () => void, onlet?: () => void): Attachment<HT
 		let held = false;
 
 		const down = (event: PointerEvent) => {
-			if (event.pointerType === 'mouse' || event.button !== 0) return;
 			held = false;
+			if (event.pointerType === 'mouse' || event.button !== 0) return;
 			start = { x: event.clientX, y: event.clientY };
 			clearTimeout(timer);
 			timer = setTimeout(() => {
@@ -40,6 +40,9 @@ export function longPress(onhold: () => void, onlet?: () => void): Attachment<HT
 		const menu = (event: Event) => {
 			if (start || held) event.preventDefault();
 		};
+		const forgetHoldOnKey = () => {
+			held = false;
+		};
 
 		element.addEventListener('pointerdown', down);
 		element.addEventListener('pointermove', move);
@@ -47,6 +50,7 @@ export function longPress(onhold: () => void, onlet?: () => void): Attachment<HT
 		element.addEventListener('pointercancel', up);
 		element.addEventListener('click', click, true);
 		element.addEventListener('contextmenu', menu);
+		element.addEventListener('keydown', forgetHoldOnKey, true);
 		return () => {
 			clearTimeout(timer);
 			element.removeEventListener('pointerdown', down);
@@ -55,6 +59,7 @@ export function longPress(onhold: () => void, onlet?: () => void): Attachment<HT
 			element.removeEventListener('pointercancel', up);
 			element.removeEventListener('click', click, true);
 			element.removeEventListener('contextmenu', menu);
+			element.removeEventListener('keydown', forgetHoldOnKey, true);
 		};
 	};
 }

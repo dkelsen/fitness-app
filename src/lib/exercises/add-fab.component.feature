@@ -50,3 +50,22 @@ Feature: The Add Exercise button floats at the lower right, above the navigation
     When the Owner goes Back
     Then the "Add Exercise" sheet is closed
     And the "Add Exercise" button shows
+
+  @violation @component
+  Scenario: A release on the Add Exercise button after a press that started elsewhere opens nothing
+    Given the Owner is on the All Exercises list page
+    When a press starts outside "Add Exercise" and its release clicks it
+    Then the "Add Exercise" sheet is closed
+
+  @nominal @component
+  Scenario: A script click on the Add Exercise button opens the add sheet
+    Given the Owner is on the All Exercises list page
+    When a script clicks "Add Exercise"
+    Then the "Add Exercise" sheet opens with the name ""
+
+  @nominal @component
+  Scenario: Enter on the Add Exercise button opens the add sheet
+    Given the Owner is on the All Exercises list page
+    When the Owner tabs to the "Add Exercise" button
+    And the Owner presses "Enter"
+    Then the "Add Exercise" sheet opens with the name ""

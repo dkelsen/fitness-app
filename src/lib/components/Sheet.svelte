@@ -20,6 +20,7 @@
 	let dragging = $state(false);
 	let closing = $state(false);
 	let opened = $state(false);
+	let atTop = $state(true);
 
 	$effect(() => {
 		if (!body) return;
@@ -169,7 +170,12 @@
 	>
 		<span></span>
 	</button>
-	<div class="content" bind:this={body}>
+	<div
+		class="content"
+		class:at-top={atTop}
+		bind:this={body}
+		onscroll={() => (atTop = !body?.scrollTop)}
+	>
 		{@render children()}
 	</div>
 </div>
@@ -178,7 +184,7 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: #000a;
+		background: var(--scrim);
 		animation: fade var(--motion-effects-duration) var(--motion-effects);
 		transition: opacity var(--motion-exit-duration) var(--motion-effects);
 		z-index: 10;
@@ -223,6 +229,8 @@
 		align-items: center;
 		justify-content: center;
 		align-self: center;
+		position: relative;
+		z-index: 2;
 		width: 48px;
 		height: 48px;
 		margin-bottom: -10px;
@@ -236,10 +244,14 @@
 	.content {
 		min-height: 0;
 		overflow-y: auto;
+		clip-path: inset(1px 0 0 0);
 		touch-action: none;
 	}
 	.expanded .content {
 		touch-action: pan-y;
+	}
+	.expanded .content.at-top {
+		touch-action: pan-down;
 	}
 	@keyframes up {
 		from {

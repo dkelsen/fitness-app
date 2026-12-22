@@ -141,7 +141,7 @@
 	.host.animate {
 		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
 	}
-	:global(:root[data-transition]) .host {
+	:global(:root[data-transition]:not([data-page-in])) .host {
 		view-transition-name: snackbar;
 	}
 	.snackbar {

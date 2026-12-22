@@ -113,6 +113,9 @@ a.state-layer {
 ::view-transition-new(snackbar) {
 	animation: none;
 }
+:root[data-page-in]::view-transition-old(snackbar) {
+	opacity: 0;
+}
 :root[data-page-in] #page-scroll {
 	position: relative;
 	left: 0;

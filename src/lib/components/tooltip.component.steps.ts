@@ -106,3 +106,20 @@ When(
 		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
 	}
 );
+
+Then(
+	'the tooltip {string} sits {int} px under its button',
+	async (_world: World, text: string, gap: number) => {
+		const button = page.getByRole('button', { name: text, exact: true }).element();
+		const moving = () =>
+			document
+				.getAnimations()
+				.some((motion) => (motion.effect as KeyframeEffect | null)?.target?.contains(button));
+		await expect.poll(moving).toBe(false);
+		const tipBox = tipElement(text)!.getBoundingClientRect();
+		const buttonBox = button.getBoundingClientRect();
+		expect(tipBox.top - buttonBox.bottom).toBeCloseTo(gap, 0);
+		expect(tipBox.left).toBeLessThan(buttonBox.right);
+		expect(tipBox.right).toBeGreaterThan(buttonBox.left);
+	}
+);

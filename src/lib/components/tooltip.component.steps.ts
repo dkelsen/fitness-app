@@ -1,8 +1,9 @@
 import { Given, Then, When } from 'quickpickle';
-import { expect } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
-import { twoFrames } from '#lib/testing/measure.js';
+import { boxOf, twoFrames } from '#lib/testing/measure.js';
+import { motionsMoving } from './tooltip.svelte.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const tip = (text: string) => page.getByText(text, { exact: true });
@@ -56,9 +57,7 @@ Then('the tooltip {string} grew down from its button', async (_world: World, tex
 	);
 	expect(frames.map((frame) => frame.clipPath)).toContain('inset(0px 0px 100%)');
 	const button = page.getByRole('button', { name: text, exact: true }).element();
-	expect(element.getBoundingClientRect().top).toBeGreaterThan(
-		button.getBoundingClientRect().bottom
-	);
+	expect(boxOf(element).top).toBeGreaterThan(boxOf(button).bottom);
 });
 
 Then(
@@ -115,15 +114,43 @@ Then(
 	'the tooltip {string} sits {int} px under its button',
 	async (_world: World, text: string, gap: number) => {
 		const button = page.getByRole('button', { name: text, exact: true }).element();
-		const moving = () =>
-			document
-				.getAnimations()
-				.some((motion) => (motion.effect as KeyframeEffect | null)?.target?.contains(button));
-		await expect.poll(moving).toBe(false);
-		const tipBox = tipElement(text)!.getBoundingClientRect();
-		const buttonBox = button.getBoundingClientRect();
+		await expect.poll(() => motionsMoving(button)).toEqual([]);
+		const tipBox = boxOf(tipElement(text)!);
+		const buttonBox = boxOf(button);
 		expect(tipBox.top - buttonBox.bottom).toBeCloseTo(gap, 0);
 		expect(tipBox.left).toBeLessThan(buttonBox.right);
 		expect(tipBox.right).toBeGreaterThan(buttonBox.left);
 	}
 );
+
+When(
+	'the Owner tabs on from {string} while it still moves',
+	async (_world: World, label: string) => {
+		const button = () => page.getByRole('button', { name: label, exact: true }).element();
+		await expect.poll(() => document.activeElement === button(), { interval: 5 }).toBe(true);
+		expect(motionsMoving(button())).not.toEqual([]);
+		await userEvent.tab();
+		expect(document.activeElement).not.toBe(button());
+	}
+);
+
+Then(
+	'no tooltip {string} shows once its button stops moving',
+	async (_world: World, text: string) => {
+		const button = page.getByRole('button', { name: text, exact: true }).element();
+		await expect.poll(() => motionsMoving(button)).toEqual([]);
+		await twoFrames();
+		expect(tipElement(text)?.checkVisibility() ?? false).toBe(false);
+	}
+);
+
+Given('the page fades in over {int} s', async (_world: World, seconds: number) => {
+	const pageRoot = document.getElementById('page-scroll')!.closest('body > *')!;
+	await userEvent.unhover(pageRoot);
+	await expect
+		.poll(() => document.querySelector('[data-tooltip]'), { timeout: 3000 })
+		.toBeNull();
+	const fade = pageRoot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seconds * 1000 });
+	onTestFinished(() => fade.cancel());
+	expect(fade.playState).toBe('running');
+});

@@ -1,5 +1,5 @@
 import { Given, Then, When } from 'quickpickle';
-import { expect } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
 import { boxOf, twoFrames } from '#lib/testing/measure.js';
@@ -143,3 +143,14 @@ Then(
 		expect(tipElement(text)?.checkVisibility() ?? false).toBe(false);
 	}
 );
+
+Given('the page fades in over {int} s', async (_world: World, seconds: number) => {
+	const pageRoot = document.getElementById('page-scroll')!.closest('body > *')!;
+	await userEvent.unhover(pageRoot);
+	await expect
+		.poll(() => document.querySelector('[data-tooltip]'), { timeout: 3000 })
+		.toBeNull();
+	const fade = pageRoot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seconds * 1000 });
+	onTestFinished(() => fade.cancel());
+	expect(fade.playState).toBe('running');
+});

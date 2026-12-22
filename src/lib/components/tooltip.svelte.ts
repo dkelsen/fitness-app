@@ -3,6 +3,12 @@ import { longPress } from './long-press.js';
 
 export const HIDE_TOOLTIP_AFTER_MS = 1500;
 
+const PLACE_OR_SIZE =
+	/^(transform|translate|rotate|scale|offset[A-Z]|inset|top$|right$|bottom$|left$|margin|padding|width$|height$|min[WH]|max[WH]|flex|grid|gap$|rowGap$|columnGap$|zoom$)/;
+
+const movesPlaceOrSize = (effect: KeyframeEffect): boolean =>
+	effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => PLACE_OR_SIZE.test(key)));
+
 export function motionsMoving(element: Element): Animation[] {
 	return document.getAnimations().filter((motion) => {
 		const effect = motion.effect;
@@ -11,7 +17,8 @@ export function motionsMoving(element: Element): Animation[] {
 			effect instanceof KeyframeEffect &&
 			!effect.pseudoElement &&
 			Number.isFinite(effect.getComputedTiming().endTime) &&
-			!!effect.target?.contains(element)
+			!!effect.target?.contains(element) &&
+			movesPlaceOrSize(effect)
 		);
 	});
 }

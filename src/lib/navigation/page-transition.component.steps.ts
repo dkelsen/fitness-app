@@ -9,6 +9,8 @@ interface World {
 	edits: number;
 	deletes: number;
 	fades: { page: 'old' | 'new'; start: number; end: number }[];
+	ended: string[];
+	cut: string[];
 }
 
 After(async (world: World) => {
@@ -56,6 +58,10 @@ const finished = () =>
 	expect.poll(() => document.documentElement.dataset.transition).toBeUndefined();
 
 When('the page changes going {word}', async (world: World, way: string) => {
+	world.ended = [];
+	world.cut = [];
+	world.page.addEventListener('animationend', (event) => world.ended.push(event.animationName));
+	world.page.addEventListener('animationcancel', (event) => world.cut.push(event.animationName));
 	await changePage(transitionOf(way), () => (world.page.textContent = 'New page'));
 	world.fades = pageMotions(world.page)
 		.map((motion) => motion.effect as KeyframeEffect)
@@ -78,6 +84,48 @@ Then('the old page has faded out before the new page starts to fade in', (world:
 	expect(out, 'old page fades').toBeTruthy();
 	expect(fadeIn, 'new page fades').toBeTruthy();
 	expect(fadeIn!.start).toBeGreaterThanOrEqual(out!.end);
+});
+
+When('the page starts to change going {word}', async (_world: World, way: string) => {
+	await changePage(transitionOf(way));
+});
+
+const slideOf = (livePage: Element) =>
+	pageMotions(livePage).find((motion) =>
+		(motion.effect as KeyframeEffect).getKeyframes().some((frame) => 'left' in frame)
+	);
+
+Then(
+	'the new page moves from {int} px towards 0 px with no jump',
+	async (world: World, start: number) => {
+		const slide = slideOf(world.page);
+		expect(slide, 'the new page slides').toBeTruthy();
+		slide!.pause();
+		const duration = Number(slide!.effect!.getComputedTiming().activeDuration);
+		const offsets = [0.1, 0.25, 0.5].map((part) => {
+			slide!.currentTime = duration * part;
+			return Math.abs(parseFloat(getComputedStyle(world.page).left));
+		});
+		slide!.play();
+		await finished();
+		for (const offset of offsets) {
+			expect(offset).toBeGreaterThan(0);
+			expect(offset).toBeLessThan(Math.abs(start));
+		}
+		expect(offsets).toEqual([...offsets].sort((a, b) => b - a));
+	}
+);
+
+Then('the app is no wider than the screen', async () => {
+	const root = document.documentElement;
+	const widths = { app: root.scrollWidth, screen: root.clientWidth };
+	await finished();
+	expect(widths.app).toBeLessThanOrEqual(widths.screen);
+});
+
+Then("the new page's motions ran to their end", (world: World) => {
+	expect(world.cut, 'motions cut short').toEqual([]);
+	expect(world.ended).toContain('page-fade-in');
 });
 
 Given('a new page with Edit and Delete in its app bar', async (world: World) => {
@@ -108,6 +156,19 @@ When(
 When(
 	'the page slides in going forward, and {int} ms in the Owner holds {string} with a finger for {int} ms',
 	(_world: World, ms: number, name: string, holdMs: number) => slideInAndTouch(name, ms, holdMs)
+);
+
+When(
+	'the page slides in going forward, and {int} ms in the Owner holds a finger for {int} ms where {string} will be',
+	async (_world: World, ms: number, holdMs: number, name: string) => {
+		const button = page.getByRole('button', { name, exact: true }).element();
+		const place = button.getBoundingClientRect();
+		await changePage('forward');
+		await new Promise((resolve) => setTimeout(resolve, ms));
+		await commands.tapAt(place.x + place.width / 2, place.y + place.height / 2, holdMs);
+		await finished();
+		await clickFromReleaseHasLanded();
+	}
 );
 
 Then('Edit acted once', (world: World) => {

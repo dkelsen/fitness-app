@@ -115,6 +115,7 @@ a.state-layer {
 }
 :root[data-page-in] #page-scroll {
 	position: relative;
+	left: 0;
 }
 :root[data-transition='fade']::view-transition-old(page) {
 	animation: var(--motion-fade-out-duration) var(--motion-effects-slow) both page-fade-out;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Icon as IconPath } from '#lib/navigation/destinations.js';
 	import Icon from './Icon.svelte';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
 
@@ -35,6 +36,7 @@
 	{onclick}
 	{onkeydown}
 	{@attach tooltip.anchor}
+	{@attach actOnlyOnOwnPress}
 >
 	<Icon {icon} />
 	<Tooltip tip={tooltip} text={label} place={tip} {align} />

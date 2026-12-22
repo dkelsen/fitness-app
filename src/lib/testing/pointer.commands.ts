@@ -98,13 +98,16 @@ export const swipe: BrowserCommand<[selector: string, pixels: number]> = async (
 	await cdp.detach();
 };
 
-export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
-	context,
-	selector,
-	holdMs = 0
-) => {
+async function frameOrigin(context: BrowserCommandContext) {
+	const root = context.iframe.locator(':root');
+	const box = await root.boundingBox();
+	if (!box) throw new Error('The test frame has no box');
+	const frameWidth = await root.evaluate((element) => element.getBoundingClientRect().width);
+	return { x: box.x, y: box.y, scale: frameWidth > 0 ? box.width / frameWidth : 1 };
+}
+
+async function touchFor(context: BrowserCommandContext, x: number, y: number, holdMs: number) {
 	const cdp = await openTouchSession(context, 'tap');
-	const { x, y } = await centreOf(context, selector, 'tap');
 	await cdp.send('Input.dispatchTouchEvent', {
 		type: 'touchStart',
 		touchPoints: [{ x, y, id: 1 }]
@@ -112,4 +115,23 @@ export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
 	if (holdMs > 0) await new Promise((resolve) => setTimeout(resolve, holdMs));
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await cdp.detach();
+}
+
+export const tapAt: BrowserCommand<[x: number, y: number, holdMs?: number]> = async (
+	context,
+	x,
+	y,
+	holdMs = 0
+) => {
+	const origin = await frameOrigin(context);
+	await touchFor(context, origin.x + x * origin.scale, origin.y + y * origin.scale, holdMs);
+};
+
+export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
+	context,
+	selector,
+	holdMs = 0
+) => {
+	const { x, y } = await centreOf(context, selector, 'tap');
+	await touchFor(context, x, y, holdMs);
 };

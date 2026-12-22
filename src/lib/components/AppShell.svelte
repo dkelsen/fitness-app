@@ -36,6 +36,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;
+		overflow-x: clip;
 		padding: 0 var(--safe-right) 0 var(--safe-left);
 	}
 	.scroll {

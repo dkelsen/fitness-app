@@ -219,7 +219,7 @@ Behaviour follows Material 3 (M3) strictly: read the `material-behaviour` skill 
 
 ## Overview
 
-A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
+A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action and for group and section names, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
 
 ## Colors
 

@@ -11,3 +11,18 @@ Feature: A page change fades the old page out before the new page fades in
       | forward |
       | back    |
       | fade    |
+
+  @violation @motion @component
+  Scenario: A finger tap on Edit 150 ms after a new page starts to slide in opens Edit
+    Given a new page with Edit and Delete in its app bar
+    When the page slides in going forward, and 150 ms in the Owner taps "Edit" with a finger
+    Then Edit acted once
+    And Delete did not act
+
+  @violation @motion @component
+  Scenario: A long press on Edit while the new page slides in shows its tooltip, and the release acts on nothing
+    Given a new page with Edit and Delete in its app bar
+    When the page slides in going forward, and 150 ms in the Owner holds "Edit" with a finger for 700 ms
+    Then the tooltip "Edit" shows
+    And Edit did not act
+    And Delete did not act

@@ -95,13 +95,18 @@ export const swipe: BrowserCommand<[selector: string, pixels: number]> = async (
 	await cdp.detach();
 };
 
-export const tap: BrowserCommand<[selector: string]> = async (context, selector) => {
+export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
+	context,
+	selector,
+	holdMs = 0
+) => {
 	const cdp = await touchInput(context, 'tap');
 	const { x, y } = await centreOf(context, selector, 'tap');
 	await cdp.send('Input.dispatchTouchEvent', {
 		type: 'touchStart',
 		touchPoints: [{ x, y, id: 1 }]
 	});
+	if (holdMs > 0) await new Promise((resolve) => setTimeout(resolve, holdMs));
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await cdp.detach();
 };

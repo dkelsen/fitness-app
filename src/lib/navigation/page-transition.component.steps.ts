@@ -35,7 +35,7 @@ const PATHS: Record<string, [string, string]> = {
 };
 
 async function changePage(way: string, update: () => void = () => {}) {
-	const [from, to] = PATHS[way].map((path) => ({ url: new URL(path, location.href) }));
+	const [from, to] = PATHS[way].map((path) => ({ url: new URL(path, 'https://fitally.test') }));
 	let done!: () => void;
 	const complete = new Promise<void>((resolve) => (done = resolve));
 	const navigation = { from, to, complete } as unknown as Parameters<typeof transitionPage>[0];

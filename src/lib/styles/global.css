@@ -99,20 +99,27 @@ a.state-layer {
 	border: 0;
 }
 
-:root[data-transition] #page-scroll {
+:root[data-transition] {
+	view-transition-name: none;
+}
+:root[data-transition]:not([data-page-in]) #page-scroll {
 	view-transition-name: page;
 }
-::view-transition-old(root),
-::view-transition-new(root),
+::view-transition {
+	pointer-events: none;
+}
 ::view-transition-group(snackbar),
 ::view-transition-old(snackbar),
 ::view-transition-new(snackbar) {
 	animation: none;
 }
+:root[data-page-in] #page-scroll {
+	position: relative;
+}
 :root[data-transition='fade']::view-transition-old(page) {
 	animation: var(--motion-fade-out-duration) var(--motion-effects-slow) both page-fade-out;
 }
-:root[data-transition='fade']::view-transition-new(page) {
+:root[data-page-in='fade'] #page-scroll {
 	animation: var(--motion-fade-in-duration) var(--motion-effects-slow)
 		var(--motion-fade-out-duration) both page-fade-in;
 }
@@ -121,7 +128,7 @@ a.state-layer {
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-left,
 		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
-:root[data-transition='forward']::view-transition-new(page) {
+:root[data-page-in='forward'] #page-scroll {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-right,
 		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
@@ -132,7 +139,7 @@ a.state-layer {
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-right,
 		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
-:root[data-transition='back']::view-transition-new(page) {
+:root[data-page-in='back'] #page-scroll {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-left,
 		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
@@ -142,7 +149,7 @@ a.state-layer {
 	:root[data-transition]::view-transition-old(page) {
 		animation: var(--motion-reduced-duration) linear both page-fade-out;
 	}
-	:root[data-transition]::view-transition-new(page) {
+	:root[data-page-in] #page-scroll {
 		animation: var(--motion-reduced-duration) linear both page-fade-in;
 	}
 }
@@ -163,7 +170,7 @@ a.state-layer {
 }
 @keyframes page-from-right {
 	from {
-		transform: translateX(96px);
+		left: 96px;
 	}
 }
 @keyframes page-to-right {
@@ -173,6 +180,6 @@ a.state-layer {
 }
 @keyframes page-from-left {
 	from {
-		transform: translateX(-96px);
+		left: -96px;
 	}
 }

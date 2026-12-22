@@ -43,13 +43,17 @@ export function transitionPage(navigation: OnNavigate): Promise<void> | undefine
 	const run = ++runs;
 	return new Promise((resolve) => {
 		root.dataset.transition = kind;
+		delete root.dataset.pageIn;
 		const transition = document.startViewTransition(async () => {
 			resolve();
 			await navigation.complete.catch(() => {});
+			if (run === runs) root.dataset.pageIn = kind;
 		});
 		transition.ready.catch(() => {});
 		void transition.finished.finally(() => {
-			if (run === runs) delete root.dataset.transition;
+			if (run !== runs) return;
+			delete root.dataset.transition;
+			delete root.dataset.pageIn;
 		});
 	});
 }

@@ -34,7 +34,26 @@
 		return below;
 	}
 
+	function movesAnchor(motion: Animation, anchor: Element): boolean {
+		const effect = motion.effect as KeyframeEffect | null;
+		return (
+			motion.playState === 'running' &&
+			!effect?.pseudoElement &&
+			Number.isFinite(effect?.getComputedTiming().endTime) &&
+			!!effect?.target?.contains(anchor)
+		);
+	}
+
 	function grow(node: HTMLElement) {
+		const anchor = node.parentElement!;
+		const moving = document.getAnimations().filter((motion) => movesAnchor(motion, anchor));
+		if (!moving.length) return reveal(node);
+		void Promise.allSettled(moving.map((motion) => motion.finished)).then(() => {
+			if (node.isConnected) reveal(node);
+		});
+	}
+
+	function reveal(node: HTMLElement) {
 		const below = show(node);
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const from = below ? 'inset(0px 0px 100% 0px)' : 'inset(100% 0px 0px 0px)';

@@ -37,7 +37,7 @@ Before you change code or tests, read `docs/agents/verify.md`.
 
 Push each commit to its feature branch as soon as you make it, without asking. The human reviews the work in the PR. Never push to `main`.
 
-Open the PR as a draft when you push the first commit of a branch, without asking. Mark it ready for review when the work is done and checked.
+Open the PR as a draft when you push the first commit of a branch, without asking. Mark it ready for review when the work is done and checked, also without asking. Don't wait for a label that only the human adds, such as `owner-approved` or `tests-reduced`. The human adds it during the review.
 
 Put all work for one issue in one PR. Don't open a stack of small PRs.
 

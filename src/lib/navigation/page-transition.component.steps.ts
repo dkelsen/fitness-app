@@ -9,6 +9,8 @@ interface World {
 	edits: number;
 	deletes: number;
 	fades: { page: 'old' | 'new'; start: number; end: number }[];
+	ended: string[];
+	cut: string[];
 }
 
 After(async (world: World) => {
@@ -56,6 +58,10 @@ const finished = () =>
 	expect.poll(() => document.documentElement.dataset.transition).toBeUndefined();
 
 When('the page changes going {word}', async (world: World, way: string) => {
+	world.ended = [];
+	world.cut = [];
+	world.page.addEventListener('animationend', (event) => world.ended.push(event.animationName));
+	world.page.addEventListener('animationcancel', (event) => world.cut.push(event.animationName));
 	await changePage(transitionOf(way), () => (world.page.textContent = 'New page'));
 	world.fades = pageMotions(world.page)
 		.map((motion) => motion.effect as KeyframeEffect)
@@ -115,6 +121,11 @@ Then('the app is no wider than the screen', async () => {
 	const widths = { app: root.scrollWidth, screen: root.clientWidth };
 	await finished();
 	expect(widths.app).toBeLessThanOrEqual(widths.screen);
+});
+
+Then("the new page's motions ran to their end", (world: World) => {
+	expect(world.cut, 'motions cut short').toEqual([]);
+	expect(world.ended).toContain('page-fade-in');
 });
 
 Given('a new page with Edit and Delete in its app bar', async (world: World) => {

@@ -80,6 +80,36 @@ Then('the old page has faded out before the new page starts to fade in', (world:
 	expect(fadeIn!.start).toBeGreaterThanOrEqual(out!.end);
 });
 
+When('the page starts to change going {word}', async (_world: World, way: string) => {
+	await changePage(transitionOf(way));
+});
+
+const slideOf = (livePage: Element) =>
+	pageMotions(livePage).find((motion) =>
+		(motion.effect as KeyframeEffect).getKeyframes().some((frame) => 'left' in frame)
+	);
+
+Then(
+	'the new page moves from {int} px towards 0 px with no jump',
+	async (world: World, start: number) => {
+		const slide = slideOf(world.page);
+		expect(slide, 'the new page slides').toBeTruthy();
+		slide!.pause();
+		const duration = Number(slide!.effect!.getComputedTiming().activeDuration);
+		const offsets = [0.1, 0.25, 0.5].map((part) => {
+			slide!.currentTime = duration * part;
+			return Math.abs(parseFloat(getComputedStyle(world.page).left));
+		});
+		slide!.play();
+		await finished();
+		for (const offset of offsets) {
+			expect(offset).toBeGreaterThan(0);
+			expect(offset).toBeLessThan(Math.abs(start));
+		}
+		expect(offsets).toEqual([...offsets].sort((a, b) => b - a));
+	}
+);
+
 Given('a new page with Edit and Delete in its app bar', async (world: World) => {
 	world.edits = 0;
 	world.deletes = 0;

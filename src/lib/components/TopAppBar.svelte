@@ -9,6 +9,7 @@
 	let {
 		title,
 		subtitle,
+		accentSubtitle = false,
 		back = false,
 		actions,
 		search,
@@ -16,6 +17,7 @@
 	}: {
 		title: string;
 		subtitle?: string;
+		accentSubtitle?: boolean;
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
@@ -54,7 +56,7 @@
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>
 			<h1>{title}</h1>
-			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
 		</div>
 	{:else if kind === 'medium'}
 		<span class="title collapsed-title" class:after-back={back} aria-hidden="true">{title}</span>
@@ -73,7 +75,7 @@
 {#if kind === 'medium'}
 	<div class="expanded">
 		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
-		{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
 	</div>
 {:else}
 	<div class="top" bind:this={marker}></div>
@@ -83,7 +85,7 @@
 	.row {
 		position: sticky;
 		top: 0;
-		z-index: 2;
+		z-index: 3;
 		display: flex;
 		align-items: center;
 		gap: 4px;
@@ -163,6 +165,9 @@
 	}
 	.expanded .subtitle {
 		margin: 8px 0 0;
+	}
+	.subtitle.accent {
+		color: var(--accent);
 	}
 	.top {
 		height: 8px;

@@ -8,6 +8,12 @@ Feature: Settings shows the account, and signing out is not a destructive action
     And "Account & sync" offers "Sign in with Google to sync"
 
   @nominal @component
+  Scenario: The group titles on Settings look like the section headers of a list
+    Given the Owner is signed out
+    When the Owner opens Settings
+    Then the group titles "Account & sync" and "About" have the accent colour and the font of a list section header
+
+  @nominal @component
   Scenario: Sign out is not red, on Settings or in its dialog
     Given the Owner is signed in as "owner@example.com" on Settings
     And Sign out on Settings is not red

@@ -26,3 +26,10 @@ Feature: Sign out asks first, and Cancel or back keeps the Auth Session
     Then the "Sign out?" dialog is closed
     And Settings shows "owner@example.com", also when opened again
     And no sign-out request went to the server
+
+  @nominal @component
+  Scenario: In the sign-out dialog, Cancel is a muted grey text button and Sign out stays accent, both readable
+    Given the Owner is signed in as "owner@example.com" on Settings
+    When the Owner presses Sign out
+    Then Cancel in the "Sign out?" dialog is muted and Sign out is accent
+    And Cancel and Sign out in the "Sign out?" dialog each have a text contrast of at least 4.5:1

@@ -76,3 +76,20 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
     Given the Owner opens the Exercises page
     When the Owner taps the search bar
     Then search grows on the spatial curve and changes colour on the effects curve, apart
+
+  @nominal @component
+  Scenario Outline: <page> shows its count in the one count style: a muted lead line "n Exercises", as written
+    Given the Device holds the Archived Exercise "Count Squat"
+    And the Owner opens the <page> page
+    Then the page shows its count as a muted lead line that reads "n Exercises"
+
+    Examples:
+      | page          |
+      | Exercises     |
+      | All Exercises |
+      | Archived      |
+
+  @nominal @component
+  Scenario: "All Exercises" is a link in the text colour of the Muscle Group links, not muted
+    Given the Owner opens the Exercises page
+    Then the "All Exercises" link has the text colour of the "Chest" link

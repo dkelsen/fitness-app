@@ -15,6 +15,7 @@ colors:
   accent: '#c6f432'
   accent-ink: '#0e0f11'
   danger: '#ff5d5d'
+  danger-soft: '#d65c5c'
   scrim: '#000000aa'
 typography:
   display:
@@ -152,6 +153,8 @@ components:
   top-app-bar-scrolled:
     backgroundColor: '{colors.surface-container}'
     textColor: '{colors.ink}'
+  top-app-bar-delete:
+    textColor: '{colors.danger-soft}'
   button-group:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.muted}'
@@ -161,7 +164,7 @@ components:
   button-group-on:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.accent-ink}'
-    rounded: 24px
+    rounded: '{rounded.md}'
   selection-control:
     textColor: '{colors.muted}'
     rounded: 4px
@@ -216,7 +219,7 @@ Behaviour follows Material 3 (M3) strictly: read the `material-behaviour` skill 
 
 ## Overview
 
-A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
+A workout tracker for one Owner, on a phone, often mid-workout. Dark only. Grey text on near-black, one lime `accent` for the main action and for group and section names, `danger` red only for destructive actions. Numbers and small labels use a monospace font so that columns of weights and reps line up.
 
 ## Colors
 
@@ -224,8 +227,8 @@ Use the custom properties (`var(--accent)`). Hard-code no colour.
 
 | Token               | Use                                                                                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bg`                | Page background, and the top app bar at the top of the page.                                                                                          |
-| `surface`           | Cards and rows on the page.                                                                                                                           |
+| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                               |
+| `surface`           | Cards, fields and pills on the page.                                                                                                                  |
 | `surface-container` | The top app bar once the page scrolls under it, with no shadow. It stands out from `bg` 1.14:1, as M3's dark surface container does from its surface. |
 | `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                              |
 | `muted`             | Secondary text, labels, lead lines, the sheet drag handle (4.9:1 on `raised`).                                                                        |
@@ -281,7 +284,7 @@ Settings also shows how many changes wait to be sent. When changes wait and the 
 
 Shared components are in `src/lib/components/`. Use them, or add the new case to them; make no new sheet, button or confirm style.
 
-- `ButtonGroup`: M3's connected button group, for one choice of two to five options in a row, such as "Logged as". It fills the width of its surface. The pressed button fills in `accent` and becomes fully round, so the state shows by shape as well as by colour. (`selection-controls.md` rules 4 and 12)
+- `ButtonGroup`: M3's segmented button, for one choice of two to five options in a row, such as "Logged as". It fills the width of its surface. The options are connected, with `rounded.md` outer corners and square inner corners. The pressed option fills in `accent` and shows a ✓ check mark before its label, so the state shows by an icon as well as by colour. **App rule:** the Owner chose M3's segmented button. This replaces "Do not build a segmented button" in `selection-controls.md` rule 4, and the shape change in rule 12; the rest of both rules stays.
 
 ## Interaction rules
 
@@ -290,7 +293,7 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 3. An item page's app bar holds Edit and the item's one remove action as `IconButton`s, Edit first, and no ⋮. Edit opens the full-screen edit dialog. No Edit button on the page; an Archived item has no Edit. (`app-bar-and-actions.md` rules 8–10)
 4. A Save that fails for a reason no field shows opens a `BasicDialog` over the form; the form keeps what was typed. (`dialog-and-full-screen-form.md` rule 9)
 5. Back from a search result's page opens search again with the same text. With no exact match, search offers a text button "Add “…”" that opens the add form with the name filled in.
-6. The primary Muscle is a radio button; the secondary Muscles are checkboxes. (`selection-controls.md`)
+6. The primary Muscle is a radio button; the secondary Muscles are checkboxes. (`selection-controls.md`) **App rule:** both Muscle sheets have a Done button. A tap on a Muscle only marks or ticks it, and the sheet stays open. Done (or Enter on a primary Muscle) confirms the choice and closes the sheet. Back, Esc, a swipe down or a tap on the scrim close it with no change. The Owner chose this. It replaces `bottom-sheet.md` rule 3, which gives a sheet that is not full height no close button and no "Done".
 7. **App rule:** where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs. (`tabs-and-navigation-bar.md` rule 12)
 8. Dividers go between list items only; the last item of a list or group has none. Draw the line above each item but the first (`.item + .item { border-top: … }`). M3: "Limit dividers". (`src/lib/exercises/ExerciseRow.svelte`)
 9. A selected list item shows its selection through its control (and an optional selected container), never by recolouring its label. The radio or checkbox fills in `accent`; the label stays `ink`, so it never looks like an `accent` group subheader. (`selection-controls.md`, `src/lib/exercises/ExerciseDialog.svelte`)
@@ -298,9 +301,12 @@ Shared components are in `src/lib/components/`. Use them, or add the new case to
 11. On an item page, after a Delete the page goes back. An Archived item shows "Archived" under its name. The Undo of Delete or Archive is Restore; the Undo of Restore is Archive.
 12. A pressed control, or one whose menu is open, shows a state layer: its content colour (`currentColor`) at 10%, M3's pressed state-layer opacity. The token is `--state-pressed`, and the `.state-layer` class applies it. (`src/lib/styles/tokens.css`, `src/lib/styles/global.css`)
 13. **App rule:** the FAB comes after the page content (`main`) in focus order, because focus follows source order, top to bottom (`touch-targets-and-accessibility.md` rule 8). This replaces the first half of `fab-and-add.md` rule 11, which lets the FAB come early. A focused item never hides under the FAB, because `scroll-padding-bottom` keeps it in view. (`src/lib/components/AppShell.svelte`)
+14. **App rule:** in New Exercise, the primary Muscle starts empty ("Pick one"), and Save asks for one. A pre-selected Muscle could be saved by mistake with no warning. This replaces "pre-select one option" in `selection-controls.md` rule 9. (`src/lib/exercises/ExerciseDialog.svelte`)
 
 ## Do's and Don'ts
 
 - Do use one `accent` button per screen, for the main action.
-- Do use `danger` for destructive buttons. Don't use it for an action that keeps the data, such as Sign out.
+- Do make the confirm of a two-action dialog `accent`, or `danger` when it destroys data. When the confirm is `accent`, make the dismiss action (such as Cancel) a `muted` text button. When the confirm is `danger`, keep the dismiss action `accent`. **App rule:** M3 uses one colour for both; ours makes the two actions look different. `muted` on `raised` is 4.9:1. (`dialog-and-full-screen-form.md` rule 6)
+- Do use `danger` for the confirm button of a destructive action, a destructive ⋮ menu item and the background of a destructive swipe. Don't use it for an app bar icon. **App rule:** Delete in the app bar of an item page is `danger-soft`, a darker, less saturated `danger` with the same hue (5.1:1 on `bg`, 4.4:1 on `surface-container`). M3 makes app bar icons neutral; the Owner wants some colour on this page. Edit, Archive and Restore stay `ink`. Don't use it for an action that keeps the data, such as Sign out.
+- Do use outline icons, drawn by `Icon`, in the app bar, the swipe and everywhere else. **App rule:** the Owner chose outline icons. This replaces "Use filled icons" in `app-bar-and-actions.md` rule 9; the rest of rule 9 stays. (`src/lib/components/Icon.svelte`)
 - Do use a token for every motion; read it from script with `motionMs()`.

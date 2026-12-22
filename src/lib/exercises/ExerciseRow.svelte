@@ -111,7 +111,7 @@
 	}
 	.plain {
 		padding-right: var(--page-margin);
-		background: var(--surface);
+		background: var(--bg);
 	}
 	.with-menu {
 		display: flex;

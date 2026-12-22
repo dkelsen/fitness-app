@@ -4,7 +4,8 @@ import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import { back, goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { colorOf } from '../testing/measure.js';
+import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import type { MuscleKey } from './muscles.js';
@@ -108,11 +109,12 @@ When('the Owner sets the primary Muscle to {string}', async (world: World, prima
 		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
 	await muscleList(world).getByRole('radio', { name: primary, exact: true }).click();
+	await muscleList(world).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
 });
 
 When(
-	'the Owner picks the secondary Muscles {string} and {string}, then goes Back',
+	'the Owner picks the secondary Muscles {string} and {string}, then taps Done',
 	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
 			.getByRole('button', { name: /^Secondary Muscle/ })
@@ -120,7 +122,7 @@ When(
 		for (const muscle of secondary) {
 			await muscleList(world).getByRole('checkbox', { name: muscle, exact: true }).click();
 		}
-		await back();
+		await world.screen.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect.element(muscleList(world)).not.toBeInTheDocument();
 	}
 );
@@ -218,14 +220,14 @@ Then(
 );
 
 Then(
-	'{string} and {string} in the bar show filled icons',
+	'{string} and {string} in the bar show outline icons',
 	async (world: World, ...labels: string[]) => {
 		for (const label of labels) {
 			const button = main(world).getByRole('button', { name: label, exact: true });
 			await expect.element(button).toBeVisible();
 			const icon = getComputedStyle(button.element().querySelector('svg') as SVGElement);
-			expect(icon.fill, label).not.toBe('none');
-			expect(icon.stroke, label).toBe('none');
+			expect(icon.fill, label).toBe('none');
+			expect(icon.stroke, label).not.toBe('none');
 		}
 	}
 );
@@ -267,6 +269,43 @@ Then('each field on the Exercise page is 12 px below the one above', (world: Wor
 		expect(gap, term.textContent ?? '').toBe(12);
 	});
 });
+
+function lookOf(className: string, color: string) {
+	const probe = document.createElement('p');
+	probe.className = className;
+	probe.style.color = color;
+	document.body.append(probe);
+	const style = getComputedStyle(probe);
+	const look = [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
+	probe.remove();
+	return look;
+}
+
+const look = (element: Element) => {
+	const style = getComputedStyle(element);
+	return [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
+};
+
+Then(
+	'the Muscle Group {string} under the name has the accent colour and the font of a list section header',
+	(world: World, group: string) => {
+		const subtitle = [...main(world).element().querySelectorAll('.expanded .subtitle')];
+		expect(subtitle.map((element) => element.textContent?.trim().toLowerCase())).toEqual([
+			group.toLowerCase()
+		]);
+		expect(look(subtitle[0])).toBe(lookOf('label sec', 'var(--accent)'));
+	}
+);
+
+Then(
+	'each field label on the Exercise page has the muted colour of a plain label',
+	(world: World) => {
+		const expected = lookOf('label', 'var(--muted)');
+		const terms = [...main(world).element().querySelectorAll('dt')];
+		expect(terms.length).toBe(3);
+		for (const term of terms) expect(look(term), term.textContent ?? '').toBe(expected);
+	}
+);
 
 Then(
 	'the Exercise page shows {string} as {string}',
@@ -350,3 +389,25 @@ When('{string} is deleted on another Device', async (world: World, name: string)
 When('the Owner taps Save on the edit sheet', async (world: World) => {
 	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
+
+const tokenColour = (token: string) => {
+	const probe = document.createElement('span');
+	probe.style.color = `var(${token})`;
+	document.body.append(probe);
+	const colour = colorOf(probe);
+	probe.remove();
+	return colour;
+};
+
+Then(
+	'{string} in the {string} dialog is accent and {string} is danger',
+	async (world: World, dismiss: string, dialog: string, confirm: string) => {
+		const button = (label: string) =>
+			world.screen
+				.getByRole('alertdialog', { name: dialog })
+				.getByRole('button', { name: label, exact: true });
+		await expect.element(button(dismiss)).toBeVisible();
+		expect(colorOf(button(dismiss).element())).toBe(tokenColour('--accent'));
+		expect(colorOf(button(confirm).element())).toBe(tokenColour('--danger'));
+	}
+);

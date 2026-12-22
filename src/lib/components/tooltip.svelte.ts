@@ -8,12 +8,15 @@ let closeShown: (() => void) | undefined;
 export class TooltipState {
 	open = $state(false);
 	#hide: ReturnType<typeof setTimeout> | undefined;
+	#scroller: HTMLElement | null = null;
 
 	show = () => {
 		clearTimeout(this.#hide);
 		if (closeShown !== this.close) closeShown?.();
 		closeShown = this.close;
 		this.open = true;
+		this.#scroller = document.getElementById('page-scroll');
+		this.#scroller?.addEventListener('scroll', this.close, { passive: true });
 	};
 
 	later = () => {
@@ -23,6 +26,8 @@ export class TooltipState {
 
 	close = () => {
 		clearTimeout(this.#hide);
+		this.#scroller?.removeEventListener('scroll', this.close);
+		this.#scroller = null;
 		this.open = false;
 		if (closeShown === this.close) closeShown = undefined;
 	};
@@ -35,22 +40,30 @@ export class TooltipState {
 		const focus = () => {
 			if (element.matches(':focus-visible')) this.show();
 		};
+		const blur = (event: FocusEvent) => {
+			const to = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+			const over = to?.closest('[aria-modal="true"]');
+			if (over && !over.contains(element)) this.close();
+			else this.later();
+		};
 		const escape = (event: KeyboardEvent) => {
 			if (event.key === 'Escape' && this.open) this.close();
 		};
 		element.addEventListener('pointerenter', enter);
 		element.addEventListener('pointerleave', this.later);
 		element.addEventListener('focus', focus);
-		element.addEventListener('blur', this.later);
+		element.addEventListener('blur', blur);
 		element.addEventListener('keydown', escape);
+		element.addEventListener('click', this.close);
 		return () => {
 			stopPress?.();
 			this.close();
 			element.removeEventListener('pointerenter', enter);
 			element.removeEventListener('pointerleave', this.later);
 			element.removeEventListener('focus', focus);
-			element.removeEventListener('blur', this.later);
+			element.removeEventListener('blur', blur);
 			element.removeEventListener('keydown', escape);
+			element.removeEventListener('click', this.close);
 		};
 	};
 }

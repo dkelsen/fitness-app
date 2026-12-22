@@ -92,9 +92,9 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And the page of "Long Squat" is still open
 
   @nominal @component
-  Scenario: The bar shows Edit and Delete as filled icons
-    Given the Owner is on the page of "Filled Squat", primary Muscle "quads"
-    Then "Edit" and "Delete" in the bar show filled icons
+  Scenario: The bar shows Edit and Delete as outline icons
+    Given the Owner is on the page of "Outline Squat", primary Muscle "quads"
+    Then "Edit" and "Delete" in the bar show outline icons
 
   @limit @motion @component
   Scenario: The Undo message stays until the Owner acts, above the Add Exercise button

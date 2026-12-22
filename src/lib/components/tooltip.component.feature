@@ -51,3 +51,26 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     When the Owner holds "Edit" down by touch
     Then the tooltip "Edit" grew down from its button
     And the tooltip "Edit" leaves with a 200 ms exit
+
+  @nominal @component
+  Scenario: A mouse click on Edit opens the Edit sheet and hides the "Edit" tooltip
+    Given the Owner is on the page of "Click Squat", primary Muscle "quads"
+    When the Owner clicks "Edit" with a mouse
+    Then the "Edit Exercise" dialog shows
+    And no tooltip says "Edit"
+
+  @violation @component
+  Scenario: Scrolling the page hides the tooltip of a focused ⋮
+    Given a long page with a FAB
+    When the Owner tabs to "More actions for Row One"
+    Then the tooltip "More actions" shows
+    When the Owner scrolls the page down by 400 pixels
+    Then no tooltip says "More actions"
+
+  @violation @component
+  Scenario: A dialog that opens over ✕ hides its tooltip at once
+    Given a page with a FAB, with a full-screen dialog open
+    When the Owner tabs to "Close"
+    Then the tooltip "Close" shows
+    When the "Discard changes?" dialog opens over the full-screen dialog
+    Then no tooltip says "Close"

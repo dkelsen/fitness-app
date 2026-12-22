@@ -29,7 +29,7 @@ Feature: Each Exercise has one item action, which acts at once and can be undone
     And "Belt Squat" is used
     When the Owner uses the item action of "Belt Squat"
     Then the item action Archive ran, not marked as dangerous
-    And the snackbar says "Belt Squat archived"
+    And the snackbar says "Belt Squat Archived"
     And the list shows, in this order:
       | name       | Archived |
       | Belt Squat | yes      |

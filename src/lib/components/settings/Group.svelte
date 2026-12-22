@@ -6,7 +6,7 @@
 </script>
 
 <section aria-labelledby={id}>
-	<h2 class="label" {id}>{title}</h2>
+	<h2 class="label sec" {id}>{title}</h2>
 	{@render children()}
 </section>
 

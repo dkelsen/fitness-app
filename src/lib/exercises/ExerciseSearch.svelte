@@ -19,6 +19,7 @@
 	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
+	import { exerciseCount } from './browse.js';
 	import { searchInList } from './search.js';
 
 	let {
@@ -163,7 +164,7 @@
 		{#if q}
 			<div role="status">
 				{#if total}
-					<div class="label sec">{total} found</div>
+					<p class="lead">{exerciseCount(total)}</p>
 				{:else}
 					<div class="empty">
 						<p class="title-small">No Exercise matches “{q}”</p>
@@ -208,9 +209,9 @@
 	.bar {
 		position: sticky;
 		top: calc(var(--top-bar-height) + var(--safe-top));
-		z-index: 1;
-		margin: 0 calc(-1 * var(--page-margin)) 16px;
-		padding: 0 var(--page-margin) 8px;
+		z-index: 2;
+		margin: 0 calc(-1 * var(--page-margin)) 8px;
+		padding: 0 var(--page-margin) 16px;
 		background: var(--bg);
 		transition:
 			transform var(--motion-spatial-fast) var(--motion-spatial),

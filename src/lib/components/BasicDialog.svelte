@@ -66,7 +66,8 @@
 		min-width: 280px;
 		max-width: 560px;
 		max-height: calc(100dvh - 96px);
-		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
 		background: var(--raised);
 		border: 1px solid var(--line);
 		border-radius: 12px;
@@ -81,8 +82,14 @@
 		font-size: 22px;
 		font-weight: 700;
 	}
+	h2,
+	.actions {
+		flex: none;
+	}
 	p {
 		margin: 0;
+		min-height: 0;
+		overflow-y: auto;
 		color: var(--muted);
 	}
 	.actions {
@@ -104,6 +111,9 @@
 		font-weight: 500;
 		color: var(--accent);
 		white-space: nowrap;
+	}
+	.actions:not(:has(:global(.danger))) :global(.btn:not(:last-child)) {
+		color: var(--muted);
 	}
 	.actions :global(.danger) {
 		color: var(--danger);

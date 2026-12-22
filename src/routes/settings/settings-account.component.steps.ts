@@ -30,6 +30,27 @@ Then(
 	}
 );
 
+Then(
+	'the group titles {string} and {string} have the accent colour and the font of a list section header',
+	async (_world: unknown, ...names: string[]) => {
+		const look = (element: Element) => {
+			const style = getComputedStyle(element);
+			return [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
+		};
+		const header = document.createElement('p');
+		header.className = 'label sec';
+		header.style.color = 'var(--accent)';
+		document.body.append(header);
+		const expected = look(header);
+		header.remove();
+		for (const name of names) {
+			const title = page.getByRole('heading', { level: 2, name, exact: true });
+			await expect.element(title).toBeVisible();
+			expect(look(title.element()), name).toBe(expected);
+		}
+	}
+);
+
 Given('Sign out on Settings is not red', async () => {
 	await expect.element(signOutOnSettings()).toBeVisible();
 	expect(colorOf(signOutOnSettings().element())).not.toBe(RED);

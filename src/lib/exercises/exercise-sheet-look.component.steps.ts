@@ -8,6 +8,7 @@ import {
 	wcagContrast,
 	wcagTextContrastOnBackground
 } from '../testing/contrast.js';
+import { colorOf } from '../testing/measure.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
 
@@ -25,16 +26,6 @@ const secondaryMuscles = (world: World) =>
 
 const secondaryValue = (world: World, text: string | RegExp = /\S ›$/) =>
 	secondaryMuscles(world).getByText(text, { exact: true });
-
-const shapeOf = (element: Element) => {
-	const style = getComputedStyle(element);
-	return [
-		style.borderTopLeftRadius,
-		style.borderTopRightRadius,
-		style.borderBottomRightRadius,
-		style.borderBottomLeftRadius
-	].join(' ');
-};
 
 Given(
 	'the Owner edits {string} with the secondary Muscles {string} and {string}',
@@ -124,13 +115,12 @@ When('the Owner taps {string} in Logged as', async (world: World, option: string
 });
 
 Then(
-	'{string} is pressed, with a different shape from {string}',
+	'{string} is pressed, with a check mark that {string} has not',
 	async (world: World, pressed: string, other: string) => {
 		await expect.element(loggedAs(world, pressed)).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(loggedAs(world, other)).toHaveAttribute('aria-pressed', 'false');
-		expect(shapeOf(loggedAs(world, pressed).element())).not.toBe(
-			shapeOf(loggedAs(world, other).element())
-		);
+		expect(loggedAs(world, pressed).element().querySelector('svg')).not.toBeNull();
+		expect(loggedAs(world, other).element().querySelector('svg')).toBeNull();
 	}
 );
 
@@ -200,5 +190,56 @@ Then(
 	'the Name field has a {int} px {string} border',
 	(world: World, width: number, colour: string) => {
 		expectBorder(nameField(world).element(), width, colour);
+	}
+);
+
+Then(
+	'the primary Muscle shows {string} in the same colour as {string} for the secondary Muscles',
+	async (world: World, placeholder: string, none: string) => {
+		const primary = world.screen
+			.getByRole('button', { name: /^Primary Muscle/ })
+			.getByText(placeholder, { exact: true });
+		await expect.element(primary).toBeVisible();
+		const secondary = secondaryValue(world, none);
+		await expect.element(secondary).toBeVisible();
+		expect(colorOf(primary.element())).toBe(colorOf(secondary.element()));
+	}
+);
+
+const textBoxWithoutPadding = (element: HTMLElement) => {
+	const box = element.getBoundingClientRect();
+	const style = getComputedStyle(element);
+	return {
+		top: box.top + parseFloat(style.paddingTop),
+		bottom: box.bottom - parseFloat(style.paddingBottom)
+	};
+};
+
+const primaryRow = (world: World) =>
+	world.screen.getByRole('button', { name: /^Primary Muscle/ }).element() as HTMLElement;
+
+const errorBox = async (world: World, text: string) => {
+	const error = world.screen.getByRole('alert').filter({ hasText: text });
+	await expect.element(error).toBeVisible();
+	return textBoxWithoutPadding(error.element() as HTMLElement);
+};
+
+Then(
+	'the error {string} is at most {int} px under the primary Muscle row',
+	async (world: World, text: string, most: number) => {
+		const gap = (await errorBox(world, text)).top - textBoxWithoutPadding(primaryRow(world)).bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(most);
+	}
+);
+
+Then(
+	'the space from that error to the next divider is the normal bottom padding of a row',
+	async (world: World) => {
+		const secondary = secondaryMuscles(world).element() as HTMLElement;
+		expect(getComputedStyle(secondary).borderTopWidth).toBe('1px');
+		const error = await errorBox(world, 'Pick a primary Muscle.');
+		const normal = parseFloat(getComputedStyle(secondary).paddingBottom);
+		expect(secondary.getBoundingClientRect().top - error.bottom).toBeCloseTo(normal, 0);
 	}
 );

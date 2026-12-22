@@ -124,9 +124,9 @@ Then('the row shows no browser tap highlight or text selection', (world: World) 
 	expectNoBrowserPressLook(link(world).element());
 });
 
-Then("the row's swipe action icon is filled", async (world: World) => {
+Then("the row's swipe action icon is an outline", async (world: World) => {
 	await loaded(world, world.name);
 	const icon = world.row.container.querySelector('.behind button svg')!;
-	expect(getComputedStyle(icon).fill).not.toBe('none');
-	expect(getComputedStyle(icon).stroke).toBe('none');
+	expect(getComputedStyle(icon).fill).toBe('none');
+	expect(getComputedStyle(icon).stroke).not.toBe('none');
 });

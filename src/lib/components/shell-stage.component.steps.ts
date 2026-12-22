@@ -1,4 +1,4 @@
-import { Given, Then, When } from 'quickpickle';
+import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
@@ -135,3 +135,20 @@ When('the Owner swipes the snackbar {int} px sideways', (_world: World, distance
 	for (let step = 1; step <= 10; step++) at('pointermove', box.left + 10 + (distance * step) / 10);
 	at('pointerup', box.left + 10 + distance);
 });
+
+After(async () => {
+	await Promise.resolve(document.documentElement.style.removeProperty('--snackbar-gap'));
+});
+
+Given("the shell's snackbar gap is {int} px", (_world: World, gap: number) => {
+	document.documentElement.style.setProperty('--snackbar-gap', `${gap}px`);
+});
+
+Then(
+	'the snackbar sits {int} px from each side of the screen',
+	async (_world: World, gap: number) => {
+		await expect.poll(() => status()?.getBoundingClientRect().left).toBe(gap);
+		const box = status()!.getBoundingClientRect();
+		expect(document.documentElement.clientWidth - box.right).toBe(gap);
+	}
+);

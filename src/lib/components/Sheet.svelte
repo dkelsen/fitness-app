@@ -1,21 +1,25 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { keepTabInside, takeFocus } from './focus.js';
-	import { motionMs } from './motion.js';
+	import { inertBehind, keepTabInside, takeFocus } from './focus.js';
+	import { exit, motionMs } from './motion.js';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
 
 	const SLOP = 8;
 	const FLING = 0.5;
+	const FULL = 'calc(100dvh - 48px - var(--safe-top))';
 
 	let sheet = $state<HTMLDivElement>();
+	let scrim = $state<HTMLButtonElement>();
 	let body = $state<HTMLDivElement>();
 	let tall = $state(false);
 	let expanded = $state(false);
 	let offset = $state(0);
+	let grow = $state(0);
 	let dragging = $state(false);
 	let closing = $state(false);
+	let opened = $state(false);
 
 	$effect(() => {
 		if (!body) return;
@@ -26,7 +30,14 @@
 		return () => observer.disconnect();
 	});
 
-	onMount(() => takeFocus(sheet));
+	onMount(() => {
+		const free = sheet ? inertBehind(sheet, scrim) : () => {};
+		const giveBack = takeFocus(sheet);
+		return () => {
+			free();
+			giveBack();
+		};
+	});
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
@@ -55,7 +66,7 @@
 
 	function down(event: PointerEvent) {
 		if (event.button !== 0 || closing) return;
-		const scroller = (event.target as Element).closest('.content');
+		const scroller = expanded && (event.target as Element).closest('.content');
 		if (scroller && scroller.scrollTop > 0) return;
 		press = { id: event.pointerId, y: event.clientY, time: event.timeStamp };
 		addEventListener('pointermove', move);
@@ -77,7 +88,9 @@
 			dragging = true;
 			sheet?.setPointerCapture(event.pointerId);
 		}
-		offset = tall && !expanded ? Math.max(dy, -innerHeight * 0.4) : Math.max(dy, 0);
+		const half = tall && !expanded;
+		grow = half ? Math.min(Math.max(-dy, 0), innerHeight * 0.5) : 0;
+		offset = Math.max(dy, 0);
 	}
 
 	function up(event: PointerEvent) {
@@ -94,7 +107,8 @@
 			void close();
 			return;
 		}
-		if (tall && !expanded && (offset < -48 || speed < -FLING)) expanded = true;
+		if (tall && !expanded && (grow > 48 || speed < -FLING)) expanded = true;
+		grow = 0;
 		offset = 0;
 	}
 
@@ -102,6 +116,7 @@
 		stopListening();
 		press = undefined;
 		dragging = false;
+		grow = 0;
 		offset = 0;
 	}
 
@@ -110,9 +125,22 @@
 		event.stopPropagation();
 		event.preventDefault();
 	}
+
+	const leave = (node: HTMLElement, slide: boolean) =>
+		exit(node, {
+			skip: () => closing,
+			style: slide ? (shown) => `transform: translateY(${(1 - shown) * 100}%)` : undefined
+		});
 </script>
 
-<button class="scrim" class:closing aria-label="Close" tabindex="-1" onclick={() => void close()}
+<button
+	class="scrim"
+	bind:this={scrim}
+	class:closing
+	aria-label="Close"
+	tabindex="-1"
+	onclick={() => void close()}
+	out:leave={false}
 ></button>
 <div
 	class="sheet"
@@ -120,15 +148,19 @@
 	class:tall
 	class:dragging
 	class:closing
+	class:opened
 	role="dialog"
 	aria-modal="true"
 	aria-label={label}
 	tabindex="-1"
 	bind:this={sheet}
 	style:transform={offset ? `translateY(${offset}px)` : undefined}
+	style:max-height={grow ? `min(calc(50dvh + ${grow}px), ${FULL})` : undefined}
 	onpointerdown={down}
 	onclickcapture={click}
+	onanimationend={(event) => (opened ||= event.target === sheet)}
 	onkeydown={keydown}
+	out:leave={true}
 >
 	<button
 		class="grab"
@@ -168,10 +200,13 @@
 		border-radius: 12px 12px 0 0;
 		padding: 0 var(--page-margin) calc(24px + var(--safe-bottom));
 		animation: up var(--motion-spatial-default) var(--motion-spatial);
+		transition: transform var(--motion-spatial-default) var(--motion-spatial);
+		touch-action: none;
+	}
+	.sheet.opened {
 		transition:
 			transform var(--motion-spatial-default) var(--motion-spatial),
 			max-height var(--motion-spatial-default) var(--motion-spatial);
-		touch-action: none;
 	}
 	.sheet.tall:not(.expanded) {
 		max-height: 50dvh;
@@ -221,7 +256,8 @@
 			animation: fade var(--motion-reduced-duration) linear;
 			transition: opacity var(--motion-reduced-duration) linear;
 		}
-		.sheet {
+		.sheet,
+		.sheet.opened {
 			animation: fade var(--motion-reduced-duration) linear;
 			transition: none;
 		}

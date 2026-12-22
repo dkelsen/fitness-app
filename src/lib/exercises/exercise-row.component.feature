@@ -38,6 +38,6 @@ Feature: A row shows the Exercise's name and its primary Muscle, and not how it 
     And the row shows no browser tap highlight or text selection
 
   @nominal @component
-  Scenario: The swipe action uses the filled icon, as the item page does
+  Scenario: The swipe action uses the outline icon, as the item page does
     Given a row for "Icon Curl", primary Muscle "biceps", logged as weight × reps
-    Then the row's swipe action icon is filled
+    Then the row's swipe action icon is an outline

@@ -19,3 +19,9 @@ Feature: The Exercises page links each Muscle Group and counts the Exercises
     When the Owner saves and taps Exercises in the navigation bar
     Then the Exercises page counts one Exercise more, and one more under "Shoulders"
     And the navigation bar shows Exercises as the current page
+
+  @nominal @component
+  Scenario: The Muscle Group counts are accent and the other counts muted
+    Given the Owner is on the Exercises list page
+    Then the counts of "Chest" and "Legs" are in the accent colour
+    And the count of "All Exercises" is in the muted colour

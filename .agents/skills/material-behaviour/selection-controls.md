@@ -51,8 +51,6 @@ Pick between a switch, a checkbox, a radio button and a connected button group. 
     > "A selected button should change shape from round to square, or square to round."
     > "The connected button group should span the width of the page or surface it's placed on"
 
-    **Our choice:** for our look, show the selected button with the `accent` color. Keep square-ish `--radius` corners and round the selected one, or the reverse, so shape still changes.
-
 ## Keyboard and targets
 
 13. **When a control has focus, Space toggles a switch or checkbox. Arrow keys move and select inside a radio group; Tab enters the group at the selected radio.** M3 confirmed (accessibility tabs of each page).

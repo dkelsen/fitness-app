@@ -6,11 +6,11 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
     Then the secondary Muscles show "None" with a contrast of at least 4.5:1
 
   @nominal @component
-  Scenario: The Logged as choice shows by its shape, not by colour only
+  Scenario: The Logged as choice shows by a check mark, not by colour only
     Given the Owner edits "Look Pulldown" next to "Look Row"
-    Then "Weight × reps" is pressed, with a different shape from "Seconds held"
+    Then "Weight × reps" is pressed, with a check mark that "Seconds held" has not
     When the Owner taps "Seconds held" in Logged as
-    Then "Seconds held" is pressed, with a different shape from "Weight × reps"
+    Then "Seconds held" is pressed, with a check mark that "Weight × reps" has not
 
   @nominal @component
   Scenario: The secondary Muscles are separated as on the Exercise page
@@ -44,3 +44,15 @@ Feature: The Exercise sheet shows each value and choice clearly, not by a faint 
     Then the Name field has the focus, with a 2 px "rgb(255, 93, 93)" border
     When the focus leaves the Name field
     Then the Name field has a 1 px "rgb(255, 93, 93)" border
+
+  @nominal @component
+  Scenario: "Pick one" for the primary Muscle is a muted placeholder, like "None", not an accent
+    Given the Owner opens the form to add an Exercise
+    Then the primary Muscle shows "Pick one ›" in the same colour as "None ›" for the secondary Muscles
+
+  @violation @component
+  Scenario: The primary Muscle error sits close under its row, with the row's normal space above the divider
+    Given the Owner opens the form to add an Exercise
+    When the Owner saves with no name
+    Then the error "Pick a primary Muscle." is at most 8 px under the primary Muscle row
+    And the space from that error to the next divider is the normal bottom padding of a row

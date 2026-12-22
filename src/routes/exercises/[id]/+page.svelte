@@ -65,6 +65,7 @@
 			: exercise.primaryMuscle
 				? muscleGroupOf(exercise.primaryMuscle)
 				: 'Exercise')}
+	accentSubtitle={!!exercise && !exercise.archived && !!exercise.primaryMuscle}
 	back
 	actions={action ? actions : undefined}
 >

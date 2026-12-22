@@ -341,9 +341,9 @@ Then(
 
 Then('the search says how many it found', async (world: World) => {
 	await vi.waitFor(() =>
-		expect(searchView(world).getByRole('status').element().textContent?.trim()).toMatch(
-			/^\d+ found$/
-		)
+		expect(
+			(searchView(world).getByRole('status').element() as HTMLElement).innerText.trim()
+		).toMatch(/^\d+ Exercises?$/)
 	);
 });
 
@@ -382,6 +382,7 @@ async function pickPrimaryAndSave(world: World, muscle: string) {
 		.click();
 	const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+	await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscles).not.toBeInTheDocument();
 	await addSheet(world).getByRole('button', { name: 'Save' }).click();
 }
@@ -414,6 +415,7 @@ Given(
 			.click();
 		const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+		await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect.element(muscles).not.toBeInTheDocument();
 	}
 );
@@ -507,6 +509,35 @@ Then(
 		}
 	}
 );
+
+const colourOfToken = (name: string) => {
+	const probe = document.createElement('div');
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).color;
+	probe.remove();
+	return colour;
+};
+
+const countColour = async (world: World, name: string) => {
+	const link = groupLink(world, name);
+	await expect.element(link).toBeVisible();
+	const count = [...link.element().querySelectorAll('span')].at(-1)!;
+	return getComputedStyle(count).color;
+};
+
+Then(
+	'the counts of {string} and {string} are in the accent colour',
+	async (world: World, ...names: string[]) => {
+		for (const name of names) {
+			expect(await countColour(world, name), name).toBe(colourOfToken('--accent'));
+		}
+	}
+);
+
+Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
+	expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+});
 
 Then('the page has no {string} link', async (world: World, name: string) => {
 	await expect.element(groupLink(world, 'Chest')).toBeVisible();
@@ -928,6 +959,16 @@ Then('the search bar shows right under the top app bar', async (world: World) =>
 	const gap = searchBar(world).element().getBoundingClientRect().top - topBarBottom(world);
 	expect(gap).toBeLessThanOrEqual(16);
 });
+
+Then(
+	'the band of the search bar ends {int} px below the field',
+	async (world: World, px: number) => {
+		const field = searchBar(world).element();
+		const band = field.closest<HTMLElement>('.bar')!;
+		await expect.poll(() => band.classList.contains('pinned')).toBe(true);
+		expect(band.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom).toBe(px);
+	}
+);
 
 Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
 	await moreButton(world, name).click();

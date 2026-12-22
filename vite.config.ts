@@ -3,13 +3,7 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { quickpickle } from 'quickpickle';
 import { playwright } from '@vitest/browser-playwright';
-import {
-	fakeAuthServerRequests,
-	startFakeAuthServer,
-	stopFakeAuthServer
-} from './src/lib/testing/fake-auth-server.commands.js';
-import { emulateMotion } from './src/lib/testing/motion.commands.js';
-import { dragDown, pressDown, pressUp, swipe } from './src/lib/testing/pointer.commands.js';
+import { browserCommands } from './src/lib/testing/browser-commands.js';
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const appBuildDate = process.env.APP_BUILD_DATE || new Date().toISOString();
@@ -76,16 +70,7 @@ export default defineConfig({
 						headless: true,
 						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
 						instances: [{ browser: 'chromium' }],
-						commands: {
-							startFakeAuthServer,
-							fakeAuthServerRequests,
-							stopFakeAuthServer,
-							dragDown,
-							pressDown,
-							pressUp,
-							swipe,
-							emulateMotion
-						}
+						commands: browserCommands
 					}
 				}
 			}

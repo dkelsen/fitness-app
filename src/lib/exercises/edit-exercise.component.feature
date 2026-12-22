@@ -12,7 +12,7 @@ Feature: An edit changes only what the Owner changed
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes"
     When the Owner opens the edit sheet and changes the name to "Barbell Hip Thrust"
     And the Owner sets the primary Muscle to "Hamstrings"
-    And the Owner picks the secondary Muscles "Glutes" and "Adductors", then goes Back
+    And the Owner picks the secondary Muscles "Glutes" and "Adductors", then taps Done
     And the Owner turns on Seconds held and saves
     Then the "Edit Exercise" sheet is closed
     And the Exercise page shows "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"
@@ -22,6 +22,12 @@ Feature: An edit changes only what the Owner changed
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
     Then the Exercise page shows "Logged as", "Primary Muscle" and "Secondary Muscles", in that order
     And each field on the Exercise page is 12 px below the one above
+
+  @nominal @component
+  Scenario: Only the Muscle Group under the name is in accent; the field labels stay muted
+    Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
+    Then the Muscle Group "Legs" under the name has the accent colour and the font of a list section header
+    And each field label on the Exercise page has the muted colour of a plain label
 
   @nominal @component
   Scenario: With no secondary Muscles, the Exercise page and the edit sheet both show "None"

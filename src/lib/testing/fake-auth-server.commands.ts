@@ -29,18 +29,10 @@ export const startFakeAuthServer: BrowserCommand<[email: string | null]> = async
 	});
 };
 
-export const fakeAuthServerRequests: BrowserCommand<[]> = (context) =>
+export const fakeAuthServerRequests: BrowserCommand<[], string[]> = (context) =>
 	requests.get(context.sessionId) ?? [];
 
 export const stopFakeAuthServer: BrowserCommand<[]> = async (context) => {
 	requests.delete(context.sessionId);
 	await context.page.unroute(API);
 };
-
-declare module 'vitest/browser' {
-	interface BrowserCommands {
-		startFakeAuthServer: (email: string | null) => Promise<void>;
-		fakeAuthServerRequests: () => Promise<string[]>;
-		stopFakeAuthServer: () => Promise<void>;
-	}
-}

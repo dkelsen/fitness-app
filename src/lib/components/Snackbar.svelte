@@ -133,8 +133,8 @@
 <style>
 	.host {
 		position: fixed;
-		left: 8px;
-		right: 8px;
+		left: calc(var(--snackbar-gap) + var(--safe-left));
+		right: calc(var(--snackbar-gap) + var(--safe-right));
 		z-index: 5;
 		pointer-events: none;
 	}

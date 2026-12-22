@@ -65,3 +65,9 @@ Feature: Closing a changed sheet asks "Discard changes?" first
     And the Owner changed the name to "Leg Press Wide" and tapped ✕
     When the Owner taps "Discard" in the "Discard changes?" dialog
     Then the "Edit Exercise" sheet leaves with a 200 ms exit
+
+  @nominal @component
+  Scenario: In "Discard changes?", Keep editing stays accent green and Discard is danger red
+    Given the Owner is on the page of "Leg Extension", primary Muscle "quads", with the edit sheet open
+    And the Owner changed the name to "Leg Extension Slow" and tapped ✕
+    Then "Keep editing" in the "Discard changes?" dialog is accent and "Discard" is danger

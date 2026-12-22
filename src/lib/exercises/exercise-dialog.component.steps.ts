@@ -128,3 +128,39 @@ Then(
 		expect(labelTexts(sheet.element())).toContain(label);
 	}
 );
+
+const saves = vi.fn(() => Promise.resolve(undefined));
+
+Given(
+	'the Owner adds a new Exercise and picks {string} as its primary Muscle',
+	async (world: World, muscle: string) => {
+		saves.mockClear();
+		world.screen = await render(ExerciseDialog, { exercises: [], onsave: saves });
+		await world.screen.getByRole('button', { name: /^Primary Muscle/ }).click();
+		await world.screen.getByRole('radio', { name: muscle, exact: true }).click();
+		await world.screen.getByRole('button', { name: 'Done', exact: true }).click();
+		await expect
+			.element(world.screen.getByRole('button', { name: new RegExp(`^Primary Muscle.*${muscle}`) }))
+			.toBeVisible();
+	}
+);
+
+Given('the Owner writes {string} as the Name', async (world: World, name: string) => {
+	await world.screen.getByRole('textbox', { name: 'Name' }).click();
+	await userEvent.keyboard(name);
+});
+
+When('the Owner presses Enter in the Name field', async () => {
+	await userEvent.keyboard('{Enter}');
+});
+
+Then('the Exercise is not saved', async () => {
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(saves).not.toHaveBeenCalled();
+});
+
+Then('the Name field no longer has the focus', (world: World) => {
+	expect(document.activeElement).not.toBe(
+		world.screen.getByRole('textbox', { name: 'Name' }).element()
+	);
+});

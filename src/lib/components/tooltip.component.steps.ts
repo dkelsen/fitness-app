@@ -1,4 +1,4 @@
-import { Given, Then } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { motionsStarted } from '#lib/testing/motion-recorder.js';
@@ -67,5 +67,42 @@ Then(
 			);
 		await expect.poll(() => exits().length, { timeout: 3000, interval: 10 }).toBeGreaterThan(0);
 		await expect.poll(() => exits()[0].target.isConnected).toBe(false);
+	}
+);
+
+When('the Owner clicks {string} with a mouse', async (_world: World, label: string) => {
+	const button = page.getByRole('button', { name: label, exact: true });
+	await userEvent.hover(button);
+	await expect.poll(() => tipElement(label)?.checkVisibility()).toBe(true);
+	await userEvent.click(button);
+});
+
+Then('the {string} dialog shows', async (_world: World, name: string) => {
+	await expect.element(page.getByRole('dialog', { name, exact: true })).toBeVisible();
+});
+
+Given('a long page with a FAB', async () => {
+	await page.viewport(412, 915);
+	const { default: ShellStage } = await import('#lib/testing/ShellStage.svelte');
+	const { default: AppShell } = await import('./AppShell.svelte');
+	const { render } = await import('vitest-browser-svelte');
+	await render(ShellStage, {}, { wrapper: AppShell });
+	const filler = document.createElement('div');
+	filler.style.height = '3000px';
+	document.querySelector('#page-scroll main')!.append(filler);
+});
+
+When('the Owner tabs to {string}', async (_world: World, label: string) => {
+	const button = page.getByRole('button', { name: label, exact: true }).element();
+	for (let step = 0; step < 20 && document.activeElement !== button; step++) await userEvent.tab();
+	expect(document.activeElement).toBe(button);
+});
+
+When(
+	'the {string} dialog opens over the full-screen dialog',
+	async (_world: World, headline: string) => {
+		const { openSheet } = await import('#lib/navigation/navigation.js');
+		await openSheet('discard');
+		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
 	}
 );

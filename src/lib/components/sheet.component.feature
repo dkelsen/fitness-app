@@ -33,3 +33,10 @@ Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet 
     When the Owner presses "Expand sheet" on the sheet
     Then the "Primary Muscle" sheet grows taller
     And "Close sheet" closes it, and the "Edit Exercise" dialog is open
+
+  @nominal @motion @component
+  Scenario: Done closes the sheet with the same 200 ms exit as a swipe: it slides down and its scrim fades
+    Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
+    And the Owner opened the "Primary Muscle" sheet and it has settled
+    When the Owner presses "Done" on the sheet
+    Then the "Primary Muscle" sheet slides down and its scrim fades in a 200 ms exit

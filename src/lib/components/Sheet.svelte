@@ -184,7 +184,7 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: #000a;
+		background: var(--scrim);
 		animation: fade var(--motion-effects-duration) var(--motion-effects);
 		transition: opacity var(--motion-exit-duration) var(--motion-effects);
 		z-index: 10;
@@ -229,6 +229,8 @@
 		align-items: center;
 		justify-content: center;
 		align-self: center;
+		position: relative;
+		z-index: 2;
 		width: 48px;
 		height: 48px;
 		margin-bottom: -10px;

@@ -26,6 +26,12 @@ Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet 
     And the "Edit Exercise" dialog is open
 
   @limit @component
+  Scenario: The drag handle takes a tap on all of its 48 × 48 px target, also where the sheet's header meets it
+    Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
+    When the Owner opened the "Primary Muscle" sheet and it has settled
+    Then a tap anywhere in the drag handle's 48 × 48 px target lands on the drag handle
+
+  @limit @component
   Scenario: A tall sheet opens at half height; the handle expands it, then closes it
     Given the Owner edits "Sheet Test Row", which has no primary Muscle yet
     And the Owner opened the "Primary Muscle" sheet and it has settled

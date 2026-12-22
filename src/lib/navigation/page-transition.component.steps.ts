@@ -110,6 +110,13 @@ Then(
 	}
 );
 
+Then('the app is no wider than the screen', async () => {
+	const root = document.documentElement;
+	const widths = { app: root.scrollWidth, screen: root.clientWidth };
+	await finished();
+	expect(widths.app).toBeLessThanOrEqual(widths.screen);
+});
+
 Given('a new page with Edit and Delete in its app bar', async (world: World) => {
 	world.edits = 0;
 	world.deletes = 0;

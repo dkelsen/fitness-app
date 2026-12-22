@@ -37,3 +37,9 @@ Feature: A page change fades the old page out before the new page fades in
     Then the tooltip "Edit" shows
     And Edit did not act
     And Delete did not act
+
+  @violation @motion @component
+  Scenario: While a new page slides in, the app is no wider than the screen
+    Given a new page with Edit and Delete in its app bar
+    When the page starts to change going forward
+    Then the app is no wider than the screen

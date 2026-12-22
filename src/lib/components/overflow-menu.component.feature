@@ -66,3 +66,29 @@ Feature: A ⋮ menu opens alone and closes on Esc or a press outside it
     And the Owner goes Back
     Then "More actions for Row One" has the focus ring
 
+
+  @violation @component
+  Scenario: A release on ⋮ after a press that started elsewhere opens no menu
+    Given a page with a FAB
+    When a press starts outside "More actions for Row One" and its release clicks it
+    Then no menu is open
+
+  @nominal @component
+  Scenario: A script click on ⋮ still opens its menu
+    Given a page with a FAB
+    When a script clicks "More actions for Row One"
+    Then one menu is open
+
+  @violation @component
+  Scenario: After a long press on ⋮ in a swipeable row, the first Enter on ⋮ opens its menu
+    Given a swipeable row with a ⋮ menu "More actions for Row Two"
+    When the Owner holds "More actions for Row Two" down by touch
+    And the Owner tabs to "More actions for Row Two" and presses "Enter"
+    Then one menu is open
+
+  @violation @component
+  Scenario: After a long press on ⋮ with no click after it, the first Enter on ⋮ opens its menu
+    Given a page with a FAB
+    When the Owner holds "More actions for Row One" down by touch, and no click follows
+    And the Owner tabs to "More actions for Row One" and presses "Enter"
+    Then one menu is open

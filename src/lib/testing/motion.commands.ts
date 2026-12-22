@@ -6,9 +6,3 @@ export const emulateMotion: BrowserCommand<[motion: 'reduce' | 'no-preference']>
 ) => {
 	await context.page.emulateMedia({ reducedMotion: motion });
 };
-
-declare module 'vitest/browser' {
-	interface BrowserCommands {
-		emulateMotion: (motion: 'reduce' | 'no-preference') => Promise<void>;
-	}
-}

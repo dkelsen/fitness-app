@@ -90,15 +90,3 @@ export const swipe: BrowserCommand<[selector: string, pixels: number]> = async (
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await cdp.detach();
 };
-
-declare module 'vitest/browser' {
-	interface BrowserCommands {
-		swipe: (selector: string, pixels: number) => Promise<void>;
-		dragDown: (selector: string, pixels: number, holdMs?: number) => Promise<void>;
-		dragBy: (selector: string, dx: number, dy: number) => Promise<void>;
-		dragAndHold: (selector: string, pixels: number) => Promise<void>;
-		pressDown: (selector: string) => Promise<void>;
-		pressUp: () => Promise<void>;
-		moveHeldBy: (pixels: number) => Promise<void>;
-	}
-}

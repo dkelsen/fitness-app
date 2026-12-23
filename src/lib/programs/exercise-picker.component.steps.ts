@@ -185,6 +185,8 @@ Given(
 async function saveAndWatchTheExit(world: World) {
 	const dialog = picker(world).element();
 	const frames: { moving: boolean; same: boolean }[] = [];
+	const root = document.documentElement.style;
+	root.setProperty('--motion-exit-duration', '1000ms');
 	await commands.emulateMotion('no-preference');
 	try {
 		await Promise.all(dialog.getAnimations({ subtree: true }).map((shown) => shown.finished));
@@ -203,6 +205,7 @@ async function saveAndWatchTheExit(world: World) {
 			await new Promise((resolve) => requestAnimationFrame(resolve));
 		}
 	} finally {
+		root.removeProperty('--motion-exit-duration');
 		await commands.emulateMotion('reduce');
 	}
 	expect(frames.length).toBeGreaterThan(0);

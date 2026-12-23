@@ -55,6 +55,8 @@ function shownOpacity(element: Element | null): number {
 When('the Owner opens {string}', async (world: World, name: string) => {
 	await openProgramPage(world);
 	if (name === world.day) return;
+	const root = document.documentElement.style;
+	root.setProperty('--motion-full-screen-enter-duration', '1500ms');
 	await commands.emulateMotion('no-preference');
 	try {
 		await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
@@ -70,6 +72,7 @@ When('the Owner opens {string}', async (world: World, name: string) => {
 		);
 		expect(shownOpacity(note())).toBe(1);
 	} finally {
+		root.removeProperty('--motion-full-screen-enter-duration');
 		await commands.emulateMotion('reduce');
 	}
 });

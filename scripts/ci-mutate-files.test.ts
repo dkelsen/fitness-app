@@ -54,11 +54,11 @@ describe('ci-mutate-files.sh', () => {
 			'src/lib/server/auth.ts',
 			'src/lib/server/db/schema.ts',
 			'src/lib/sync/merge.ts',
-			'src/lib/exercises/starters.ts'
+			'src/lib/exercises/equipment.ts'
 		);
 
 		expect(await files()).toBe(
-			'src/lib/exercises/starters.ts,src/lib/server/auth.ts,src/lib/server/db/schema.ts,src/lib/sync/merge.ts\n'
+			'src/lib/exercises/equipment.ts,src/lib/server/auth.ts,src/lib/server/db/schema.ts,src/lib/sync/merge.ts\n'
 		);
 	});
 
@@ -67,6 +67,7 @@ describe('ci-mutate-files.sh', () => {
 			'src/lib/sync/merge.ts',
 			'src/lib/sync/merge.test.ts',
 			'src/lib/server/db/auth-schema.ts',
+			'src/lib/exercises/starters.ts',
 			'src/lib/sync/Status.svelte',
 			'src/lib/sync/README.md',
 			'src/lib/ui/button.ts',

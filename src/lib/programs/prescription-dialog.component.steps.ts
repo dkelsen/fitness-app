@@ -33,6 +33,14 @@ Given(
 	}
 );
 
+Given('the dialog for {string} is open', async (world: World, name: string) => {
+	await givenDayHolding(world, 'Push', [name]);
+	await openProgramPage(world);
+	await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
+	world.editing = name;
+	await expect.element(dialog(world)).toBeVisible();
+});
+
 When('the Owner taps Save', async (world: World) => {
 	await dialog(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
@@ -48,4 +56,13 @@ Then(
 
 Then('{string} shows {string}', async (world: World, name: string, problem: string) => {
 	await expect.element(field(world, name)).toHaveAccessibleDescription(problem);
+});
+
+When('the Owner types {string} in {string}', async (world: World, typed: string, name: string) => {
+	await field(world, name).click();
+	await userEvent.keyboard(typed);
+});
+
+Then('the {string} field holds {string}', async (world: World, name: string, value: string) => {
+	await expect.element(field(world, name)).toHaveValue(value);
 });

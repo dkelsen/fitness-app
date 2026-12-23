@@ -90,16 +90,23 @@
 		const left = origin.left - size.left;
 		const bottom = size.bottom - origin.bottom;
 		const right = size.right - origin.right;
+		const duration = motionMs('--motion-full-screen-enter-duration');
 		element.animate(
 			[
 				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-full-screen-enter-duration'),
+				duration,
 				easing: getComputedStyle(element).getPropertyValue('--motion-full-screen-enter')
 			}
 		);
+		for (const part of element.children) {
+			part.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], {
+				duration,
+				easing: 'linear'
+			});
+		}
 	}
 
 	async function close() {

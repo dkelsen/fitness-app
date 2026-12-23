@@ -46,10 +46,32 @@ Given(
 	}
 );
 
+function shownOpacity(element: Element | null): number {
+	let shown = 1;
+	for (let at = element; at; at = at.parentElement) shown *= Number(getComputedStyle(at).opacity);
+	return shown;
+}
+
 When('the Owner opens {string}', async (world: World, name: string) => {
 	await openProgramPage(world);
 	if (name === world.day) return;
-	await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
+	await commands.emulateMotion('no-preference');
+	try {
+		await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
+		const dialog = world.screen.getByRole('dialog', { name, exact: true });
+		await expect.element(dialog).toBeInTheDocument();
+		const note = () => dialog.element().querySelector('textarea');
+		expect(shownOpacity(note())).toBe(0);
+		await Promise.all(
+			dialog
+				.element()
+				.getAnimations({ subtree: true })
+				.map((run) => run.finished)
+		);
+		expect(shownOpacity(note())).toBe(1);
+	} finally {
+		await commands.emulateMotion('reduce');
+	}
 });
 
 When(

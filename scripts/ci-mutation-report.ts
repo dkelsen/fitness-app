@@ -12,6 +12,16 @@ export type Report = { fail: boolean; summary: string; annotations: string[] };
 
 const minimum = 10;
 
+export function merge(jsons: MutationJson[]): MutationJson {
+	const files: MutationJson['files'] = {};
+	for (const json of jsons) {
+		for (const [file, { mutants }] of Object.entries(json.files)) {
+			files[file] = { mutants: [...(files[file]?.mutants ?? []), ...mutants] };
+		}
+	}
+	return { files };
+}
+
 export function report(json: MutationJson, breakAt: number, mutated?: string[]): Report {
 	let detected = 0;
 	let missed = 0;
@@ -56,12 +66,16 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 
 function main() {
 	const root = resolve(import.meta.dirname, '..');
-	const path = process.argv[2] ?? 'reports/mutation/mutation.json';
-	const json = JSON.parse(readFileSync(path, 'utf8')) as MutationJson;
+	const mutated = process.argv[2]?.split(',').filter(Boolean);
+	const paths = process.argv.slice(3);
+	const json = merge(
+		(paths.length > 0 ? paths : ['reports/mutation/mutation.json']).map(
+			(path) => JSON.parse(readFileSync(path, 'utf8')) as MutationJson
+		)
+	);
 	const config = JSON.parse(readFileSync(resolve(root, 'stryker.config.json'), 'utf8')) as {
 		thresholds: { break: number };
 	};
-	const mutated = process.argv[3]?.split(',').filter(Boolean);
 	const result = report(json, config.thresholds.break, mutated);
 	for (const annotation of result.annotations) console.log(annotation);
 	const summaryFile = process.env.GITHUB_STEP_SUMMARY;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { report, type MutationJson } from './ci-mutation-report.ts';
+import { merge, report, type MutationJson } from './ci-mutation-report.ts';
 
 function mutants(killed: number, survived: number, extra: Record<string, number> = {}) {
 	const list: MutationJson['files'][string]['mutants'] = [];
@@ -89,5 +89,27 @@ describe('ci-mutation-report.ts', () => {
 			'::warning file=src/lib/sync/merge.ts,line=10::ConditionalExpression survived'
 		]);
 		expect(result.fail).toBe(false);
+	});
+
+	it('merges the shard reports into one report and scores them together', () => {
+		const first = mutants(9, 1);
+		const second: MutationJson = {
+			files: { 'src/lib/programs/drag.ts': mutants(0, 10).files['src/lib/sync/merge.ts'] }
+		};
+
+		const result = report(merge([first, second]), 85);
+
+		expect(result.summary).toContain('Score: 45.00% (20 mutants)');
+		expect(result.fail).toBe(true);
+	});
+
+	it('keeps the mutants of a file that is in two shard reports', () => {
+		const result = report(merge([mutants(9, 0), mutants(0, 1)]), 85);
+
+		expect(result.summary).toContain('Score: 90.00% (10 mutants)');
+	});
+
+	it('scores an empty list of shard reports as no mutants', () => {
+		expect(merge([])).toEqual({ files: {} });
 	});
 });

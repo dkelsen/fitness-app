@@ -14,14 +14,19 @@ import {
 	shownAs,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
-import { isProgramWorld, renameProgram, shownOnDevice } from '../testing/program-world.js';
+import {
+	isProgramWorld,
+	renameProgram,
+	renameWorkoutDay,
+	shownOnDevice
+} from '../testing/program-world.js';
 import type { IDBFactory } from 'fake-indexeddb';
 import {
 	EXERCISE,
 	draftOf,
 	draftProblem,
 	nameTaken,
-	exerciseSafetyRule,
+	librarySafetyRule,
 	sameName,
 	type ExerciseDraft
 } from './exercises.js';
@@ -53,7 +58,7 @@ async function storedNames(indexedDB: IDBFactory, safetyRules = {}) {
 	return names;
 }
 
-const sameNameRule = { exercise: exerciseSafetyRule(() => false) };
+const sameNameRule = { exercise: librarySafetyRule(() => false) };
 
 const draftNamed = (name: string): ExerciseDraft => ({
 	name,
@@ -167,7 +172,9 @@ When(
 );
 
 When('the Owner renames {string} to {string}', (world: World, shown: string, name: string) =>
-	save(world, 'rename', shown, { name })
+	isProgramWorld(world)
+		? renameWorkoutDay(world, shown, name)
+		: save(world, 'rename', shown, { name })
 );
 
 When(

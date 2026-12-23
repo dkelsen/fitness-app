@@ -1,9 +1,6 @@
-export interface ProgramAnswers {
-	hasLoggedData: (id: string) => boolean;
-	isCycleRunning: (id: string) => boolean;
-}
+import type { ProgramSources } from './programs.js';
 
-export const programSources: ProgramAnswers = {
+export const programSources: Required<ProgramSources> = {
 	hasLoggedData: () => false,
 	isCycleRunning: () => false
 };

@@ -1,5 +1,17 @@
 Feature: A save adds a change only for a field whose value differs from the stored value
 
+  @nominal @domain
+  Scenario Outline: A Program edit and a Workout Day move write only what changed
+    Given the Program "Push Pull Legs" with per week 4 and the Workout Days "Push", "Pull", "Legs"
+    When the Owner <edit>
+    Then the edit wrote <count> changes
+
+    Examples:
+      | edit                                                  | count |
+      | saves the Program as "PPL" with per week 4            | 1     |
+      | saves the Program as "Push Pull Legs" with per week 4 | 0     |
+      | moves "Legs" left                                     | 1     |
+
   @limit @domain
   Scenario: Restoring a deleted Exercise shown as Archived writes only "not deleted"
     Given the Workout Day "Push" holds "Cable Fly", and "Cable Fly" was deleted, so it shows as Archived

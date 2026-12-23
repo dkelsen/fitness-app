@@ -37,7 +37,7 @@ export function isReferredTo(id: string): boolean {
 	return false;
 }
 
-export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRule {
+export function librarySafetyRule(referred: (id: string) => boolean): SafetyRule {
 	return (records, clockOf) =>
 		numberSameNames(
 			records.flatMap((record) => {
@@ -51,7 +51,7 @@ export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRul
 		);
 }
 
-export function numberSameNames(records: Shown[], clockOf: ClockOf): Shown[] {
+function numberSameNames(records: Shown[], clockOf: ClockOf): Shown[] {
 	const sameName = new Map<string, Shown[]>();
 	for (const record of records) {
 		if (typeof record.name !== 'string' || !record.name) continue;

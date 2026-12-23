@@ -16,6 +16,8 @@ export type Sheet =
 	| 'exercise-muscles'
 	| 'exercise-menu'
 	| 'program-add'
+	| 'program-edit'
+	| 'workout-day-name'
 	| 'save-failed'
 	| 'problem'
 	| `row-menu:${string}`

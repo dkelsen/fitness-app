@@ -1,6 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import { librarySafetyRule } from '#lib/exercises/exercises.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PROGRAM,
@@ -9,7 +10,7 @@ import {
 	factsLine,
 	programCount,
 	programLibrary,
-	programSafetyRule,
+	workoutDayMenu,
 	type Program
 } from './programs.js';
 
@@ -23,7 +24,7 @@ async function open() {
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [PROGRAM, WORKOUT_DAY],
-		safetyRules: { [PROGRAM.name]: programSafetyRule((id) => logged.has(id)) }
+		safetyRules: { [PROGRAM.name]: librarySafetyRule((id) => logged.has(id)) }
 	});
 	const programs = programLibrary(store, {
 		hasLoggedData: (id) => logged.has(id),
@@ -35,6 +36,28 @@ async function open() {
 		return created.id;
 	}
 	return { store, programs, logged, cycles, create };
+}
+
+const names = (days: { name: string }[]) => days.map((day) => day.name);
+
+async function rotation(dayNames: string[], tie?: string) {
+	const opened = await open();
+	const id = await opened.create('Push Pull Legs');
+	const [first] = await opened.programs.workoutDays(id);
+	await opened.programs.renameWorkoutDay(first.id, dayNames[0]);
+	for (const [at, name] of dayNames.slice(1).entries()) {
+		if (tie === undefined) await opened.programs.addWorkoutDay(id, name);
+		else
+			await opened.store.write(WORKOUT_DAY.name, `0193b3a0-0000-7000-8000-00000000000${at}`, {
+				programId: id,
+				name,
+				sortKey: tie
+			});
+	}
+	const idOf = async (name: string) =>
+		(await opened.programs.workoutDays(id)).find((day) => day.name === name)!.id;
+	const shown = async () => names(await opened.programs.workoutDays(id));
+	return { ...opened, id, idOf, shown };
 }
 
 const program = (fields: Partial<Program>): Program => ({
@@ -153,26 +176,14 @@ describe('the Program library', () => {
 		expect(await programs.find(id)).toMatchObject({ name: 'PPL', perWeek: 5 });
 	});
 
-	it('lists Workout Days in their sort-key order, only for their Program', async () => {
-		const { store, programs, create } = await open();
+	it('lists Workout Days in their Rotation, only for their Program', async () => {
+		const { programs, create } = await open();
 		const id = await create('Push Pull Legs');
 		const other = await create('Upper Lower');
-		await store.write(WORKOUT_DAY.name, '0193b3a0-0000-7000-8000-000000000003', {
-			programId: id,
-			name: 'Legs',
-			sortKey: 'x'
-		});
-		await store.write(WORKOUT_DAY.name, '0193b3a0-0000-7000-8000-000000000002', {
-			programId: id,
-			name: 'Pull',
-			sortKey: 'x'
-		});
-		expect((await programs.workoutDays(id)).map((day) => day.name)).toEqual([
-			'Day 1',
-			'Pull',
-			'Legs'
-		]);
-		expect((await programs.workoutDays(other)).map((day) => day.name)).toEqual(['Day 1']);
+		await programs.addWorkoutDay(id, 'Pull');
+		await programs.addWorkoutDay(id, '  Legs ');
+		expect(names(await programs.workoutDays(id))).toEqual(['Day 1', 'Pull', 'Legs']);
+		expect(names(await programs.workoutDays(other))).toEqual(['Day 1']);
 		expect(await programs.find(id)).toMatchObject({ workoutDays: 3 });
 	});
 
@@ -207,5 +218,106 @@ describe('the Program library', () => {
 		await expect.poll(() => days).toEqual(['Day 1']);
 		stop();
 		stopDays();
+	});
+});
+
+describe('the Workout Days of a Program', () => {
+	const day = (id: string, name = id) => ({ id, name });
+	const days = [day('push'), day('pull'), day('legs')];
+
+	it('offer Rename, the moves that exist, and Delete', () => {
+		const actions = (id: string, of = program({}), list = days) =>
+			workoutDayMenu(of, list, id).map(({ action, disabled }) =>
+				disabled ? `${action} (disabled)` : action
+			);
+		expect(actions('pull')).toEqual(['rename', 'move left', 'move right', 'delete']);
+		expect(actions('push')).toEqual(['rename', 'move right', 'delete']);
+		expect(actions('legs')).toEqual(['rename', 'move left', 'delete']);
+		expect(actions('push', program({}), [day('push')])).toEqual(['rename', 'delete (disabled)']);
+		expect(actions('pull', program({ cycleRunning: true }))).toEqual(['rename']);
+		expect(actions('pull', program({ archived: true }))).toEqual([]);
+	});
+
+	it('move right, and refuse a move past either end', async () => {
+		const { programs, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
+		expect(await programs.moveWorkoutDay(await idOf('Push'), 'right')).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Pull', 'Push', 'Legs']);
+		expect(await programs.moveWorkoutDay(await idOf('Push'), 'right')).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Pull', 'Legs', 'Push']);
+		expect(await programs.moveWorkoutDay(await idOf('Push'), 'right')).toEqual({
+			ok: false,
+			problem: "This Workout Day can't move further right."
+		});
+		expect(await programs.moveWorkoutDay(await idOf('Pull'), 'left')).toEqual({
+			ok: false,
+			problem: "This Workout Day can't move further left."
+		});
+		expect(await shown()).toEqual(['Pull', 'Legs', 'Push']);
+	});
+
+	it('move past Workout Days that share a sort key from another Device', async () => {
+		const tied = await rotation(['Push', 'Pull', 'Legs', 'Arms'], 'x');
+		expect(await tied.shown()).toEqual(['Push', 'Pull', 'Legs', 'Arms']);
+		await tied.programs.moveWorkoutDay(await tied.idOf('Legs'), 'left');
+		expect(await tied.shown()).toEqual(['Push', 'Legs', 'Pull', 'Arms']);
+		await tied.programs.moveWorkoutDay(await tied.idOf('Pull'), 'right');
+		expect(await tied.shown()).toEqual(['Push', 'Legs', 'Arms', 'Pull']);
+	});
+
+	it('bring a deleted Workout Day back in its place on Undo', async () => {
+		const { programs, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
+		const pull = await idOf('Pull');
+		expect(await programs.removeWorkoutDay(pull)).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Push', 'Legs']);
+		expect(await programs.undoRemoveWorkoutDay(pull)).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Push', 'Pull', 'Legs']);
+	});
+
+	it('save a new name with its extra spaces removed', async () => {
+		const { programs, idOf, shown } = await rotation(['Push']);
+		expect(await programs.renameWorkoutDay(await idOf('Push'), '  Push   A ')).toEqual({
+			ok: true
+		});
+		expect(await shown()).toEqual(['Push A']);
+	});
+
+	it('refuse every change in an Archived Program, naming it', async () => {
+		const { programs, logged, id, idOf } = await rotation(['Push', 'Pull']);
+		const push = await idOf('Push');
+		logged.add(id);
+		await programs.archive(id);
+		const problem = {
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		};
+		expect(await programs.addWorkoutDay(id, 'Legs')).toEqual(problem);
+		expect(await programs.renameWorkoutDay(push, 'Push A')).toEqual(problem);
+		expect(await programs.moveWorkoutDay(push, 'right')).toEqual(problem);
+		expect(await programs.removeWorkoutDay(push)).toEqual(problem);
+	});
+
+	it('refuse a change to a Workout Day or Program that is not on this Device', async () => {
+		const { programs } = await open();
+		const away = '0193b3a0-0000-7000-8000-00000000000f';
+		expect(await programs.addWorkoutDay(away, 'Legs')).toEqual({
+			ok: false,
+			problem: 'This Program is not on this Device.'
+		});
+		const notHere = { ok: false, problem: 'This Workout Day is not on this Device.' };
+		expect(await programs.renameWorkoutDay(away, 'Legs')).toEqual(notHere);
+		expect(await programs.moveWorkoutDay(away, 'left')).toEqual(notHere);
+		expect(await programs.removeWorkoutDay(away)).toEqual(notHere);
+	});
+
+	it('change a name while a Cycle runs, but not the Rotation or per week', async () => {
+		const { programs, cycles, id, idOf, shown } = await rotation(['Push', 'Pull']);
+		cycles.add(id);
+		expect(await programs.renameWorkoutDay(await idOf('Push'), 'Push A')).toEqual({ ok: true });
+		expect(await programs.edit(id, { name: 'PPL', perWeek: 4 })).toEqual({ ok: true });
+		expect(await programs.edit(id, { name: 'PPL', perWeek: 5 })).toEqual({
+			ok: false,
+			problem: 'End the running Cycle to change Workout Days or per week.'
+		});
+		expect(await shown()).toEqual(['Push A', 'Pull']);
 	});
 });

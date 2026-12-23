@@ -72,7 +72,7 @@
 			void save();
 		}}
 	>
-		<div class="field">
+		<div class="text-field">
 			<label class="label" for="program-name">Name <span aria-hidden="true">*</span></label>
 			<input
 				id="program-name"
@@ -126,31 +126,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	input {
-		font: 500 22px var(--font-ui);
-		color: var(--ink);
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		padding: 12px;
-	}
-	input:focus {
-		outline: none;
-		border-color: var(--accent);
-	}
-	input[aria-invalid='true'] {
-		border-color: var(--danger);
-	}
-	.warn {
-		margin: 0;
-		font-size: 14px;
-		color: var(--danger);
 	}
 	.hint {
 		margin: 0;

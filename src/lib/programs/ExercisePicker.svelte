@@ -1,5 +1,8 @@
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { CHECK_ICON } from '#lib/components/icons.js';
+	import SearchBar from '#lib/components/SearchBar.svelte';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
@@ -114,11 +117,6 @@
 		saving = true;
 		if (!(await onsave([...picks.ids]))) saving = false;
 	}
-
-	function clear() {
-		picks.query = '';
-		field?.focus();
-	}
 </script>
 
 <FullScreenDialog
@@ -133,28 +131,7 @@
 		: undefined}
 >
 	<div class="search" bind:this={box}>
-		<div class="searchbar">
-			<svg class="glass" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-				<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
-			</svg>
-			<input
-				type="search"
-				aria-label={hint}
-				placeholder={hint}
-				enterkeyhint="search"
-				autocomplete="off"
-				bind:value={picks.query}
-				bind:this={field}
-				onkeydown={(event) => event.key === 'Enter' && field?.blur()}
-			/>
-			{#if picks.query}
-				<button class="icon" aria-label="Clear search" onclick={clear}>
-					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-						<path d="M6 6l12 12M18 6 6 18" />
-					</svg>
-				</button>
-			{/if}
-		</div>
+		<SearchBar {hint} bind:query={picks.query} bind:field />
 	</div>
 	{#key group}
 		<div class="step" class:moved class:deeper={!!group}>
@@ -192,9 +169,7 @@
 							>
 								<span class="pill">
 									{#if on === equipment}
-										<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-											<path d="M5 12l5 5L20 7" />
-										</svg>
+										<Icon icon={CHECK_ICON} size={18} />
 									{/if}
 									{equipment}
 								</span>
@@ -270,56 +245,6 @@
 		padding: 16px var(--page-margin) 8px;
 		background: var(--bg);
 	}
-	.searchbar {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		height: 56px;
-		padding: 0 4px 0 16px;
-		border-radius: 28px;
-		background: var(--raised);
-	}
-	.glass {
-		flex: none;
-		color: var(--muted);
-	}
-	.icon {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: 24px;
-		color: var(--ink);
-	}
-	.searchbar svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-	.searchbar input {
-		flex: 1;
-		min-width: 0;
-		height: 48px;
-		margin: 0;
-		padding: 0;
-		border: 0;
-		border-radius: 0;
-		background: none;
-		font: 16px var(--font-ui);
-		color: var(--ink);
-	}
-	.searchbar input::placeholder {
-		color: var(--muted);
-	}
-	.searchbar input:focus {
-		outline: none;
-	}
-	.searchbar input::-webkit-search-cancel-button {
-		appearance: none;
-	}
 	.found {
 		margin: 20px 0 0;
 		color: var(--accent);
@@ -359,13 +284,6 @@
 		border-color: var(--surface);
 		background: var(--surface);
 		color: var(--ink);
-	}
-	.chips svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
 	}
 	.chips button:focus-visible {
 		outline: none;

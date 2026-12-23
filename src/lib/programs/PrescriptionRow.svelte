@@ -1,5 +1,7 @@
 <script lang="ts">
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { DRAG_ICON } from '#lib/components/icons.js';
 	import { listKeys } from '#lib/components/list-keys.js';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
@@ -63,9 +65,7 @@
 				aria-label="Drag to reorder"
 				onpointerdown={ongrab}
 			>
-				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-					<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
-				</svg>
+				<Icon icon={DRAG_ICON} />
 			</span>
 			<OverflowMenu
 				name={`row-menu:${prescription.id}`}
@@ -144,11 +144,5 @@
 		color: var(--muted);
 		touch-action: none;
 		cursor: grab;
-	}
-	.grip svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 3.5;
-		stroke-linecap: round;
 	}
 </style>

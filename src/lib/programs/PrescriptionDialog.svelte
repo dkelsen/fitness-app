@@ -112,7 +112,7 @@
 			{max}
 			error={errors.to}
 		/>
-		<div class="field">
+		<div class="text-field">
 			<label class="label" for="prescription-note">Prescription note</label>
 			<input
 				id="prescription-note"
@@ -130,27 +130,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	input {
-		font: 500 22px var(--font-ui);
-		color: var(--ink);
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		padding: 12px;
-	}
-	input:focus {
-		outline: none;
-		border-color: var(--accent);
-	}
-	.hint {
-		margin: 0;
-		font-size: 13px;
-		color: var(--muted);
 	}
 </style>

@@ -5,6 +5,8 @@
 	import type { Readable } from 'svelte/store';
 	import { giveFocus } from '#lib/components/focus.js';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { ADD_ICON, LINK_ICON } from '#lib/components/icons.js';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
@@ -400,10 +402,7 @@
 												: `Superset ${prescription.exercise} with ${below.exercise}`}
 											onclick={() => toggleSuperset(prescription, below, linked)}
 										>
-											<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-												<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
-												<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
-											</svg>
+											<Icon icon={LINK_ICON} size={16} />
 										</button>
 									{/if}
 								</li>
@@ -414,9 +413,7 @@
 						{/if}
 						{#if !program.archived}
 							<button class="add" onclick={startPicking}>
-								<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-									<path d="M12 5v14M5 12h14" />
-								</svg>
+								<Icon icon={ADD_ICON} />
 								Add Exercise
 							</button>
 						{/if}
@@ -431,7 +428,7 @@
 
 {#snippet tabEnd()}
 	{#if !shapeFixed}
-		<IconButton label="Add Workout Day" icon={{ d: 'M12 5v14M5 12h14' }} onclick={startAdding} />
+		<IconButton label="Add Workout Day" icon={ADD_ICON} onclick={startAdding} />
 	{/if}
 	{#if day && program && !program.archived}
 		<OverflowMenu
@@ -547,12 +544,8 @@
 	.link.on::before {
 		border-color: var(--accent);
 	}
-	.link svg {
+	.link :global(svg) {
 		position: relative;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.2;
-		stroke-linecap: round;
 	}
 	.add {
 		display: flex;
@@ -564,11 +557,5 @@
 		border-radius: var(--radius);
 		color: var(--accent);
 		font-weight: 700;
-	}
-	.add svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
 	}
 </style>

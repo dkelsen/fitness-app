@@ -71,6 +71,42 @@ a {
 	color: var(--accent);
 }
 
+.text-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.text-field input {
+	font: 500 22px var(--font-ui);
+	color: var(--ink);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	padding: 12px;
+}
+
+.text-field input:focus {
+	outline: none;
+	border-color: var(--accent);
+}
+
+.text-field input[aria-invalid='true'] {
+	border-color: var(--danger);
+}
+
+.text-field .warn {
+	margin: 0;
+	font-size: 14px;
+	color: var(--danger);
+}
+
+.text-field .hint {
+	margin: 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+
 .lead {
 	color: var(--muted);
 	line-height: 1.5;

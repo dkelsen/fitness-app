@@ -6,6 +6,13 @@ Feature: The picker opens on Muscle Groups, groups each step by Equipment, and a
     When the Owner opens "Add to Push", opens Chest, ticks "Cable Fly" and "Dumbbell Fly" and taps Save
     Then "Push" shows "Barbell Bench Press", "Cable Fly", "Dumbbell Fly"
 
+  @nominal @component
+  Scenario: Results are grouped by Equipment, and a chip filters them
+    Given the picker for "Push" is open at Chest
+    When the Owner taps the chip "Cable"
+    Then only the group "Cable" shows, with its count
+    And the chip "Cable" is selected
+
   @violation @component
   Scenario: An Exercise already in the Workout Day is ticked and disabled
     Given the Workout Day "Push" holds "Barbell Bench Press"

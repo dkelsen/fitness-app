@@ -15,6 +15,7 @@ interface World {
 	day: string;
 	afterFirstBack: { groups: boolean; subtitle: string | undefined; ticked: string[] };
 	ticked: string;
+	chestNamed: (word: string) => string[];
 }
 
 defineParameterType({ name: 'muscle group', regexp: /Chest|Back|Shoulders|Arms|Legs|Core/ });
@@ -30,6 +31,21 @@ const closeButton = (world: World) =>
 	picker(world).getByRole('button', { name: 'Close', exact: true });
 const stepBack = (world: World) =>
 	picker(world).getByRole('button', { name: 'Back to Muscle Groups', exact: true });
+const chip = (world: World, equipment: string) =>
+	picker(world)
+		.getByRole('group', { name: 'Equipment', exact: true })
+		.getByRole('button', { name: equipment, exact: true });
+const sectionHeadings = (world: World) =>
+	picker(world)
+		.getByRole('heading', { level: 3 })
+		.elements()
+		.map((heading) => heading.textContent?.trim() ?? '');
+const shownNames = (world: World) =>
+	picker(world)
+		.getByRole('checkbox')
+		.elements()
+		.map((box) => document.getElementById(box.getAttribute('aria-labelledby') ?? '')?.textContent)
+		.map((name) => name?.trim() ?? '');
 const subtitle = (world: World) => picker(world).getByText(/ selected$/);
 
 async function exerciseId(name: string) {
@@ -127,6 +143,19 @@ Given(
 );
 
 Given(
+	'the picker for {string} is open at {muscle group}',
+	async (world: World, day: string, group: string) => {
+		await givenDayHolding(world, day, []);
+		await openProgram(world);
+		await openPicker(world);
+		await openGroup(world, group);
+		await expect.poll(() => shownNames(world)).toContain('Cable Fly');
+		const names = shownNames(world);
+		world.chestNamed = (word) => names.filter((name) => name.split(/[\s-]/).includes(word));
+	}
+);
+
+Given(
 	'the picker for {string} is open, showing ✕ and the title {string}',
 	async (world: World, day: string, title: string) => {
 		await givenDayHolding(world, day, []);
@@ -160,6 +189,10 @@ When(
 
 When('the Owner opens {muscle group}', async (world: World, group: string) => {
 	await groupButton(world, group).click();
+});
+
+When('the Owner taps the chip {string}', async (world: World, equipment: string) => {
+	await chip(world, equipment).click();
 });
 
 When('the Owner goes Back twice', async (world: World) => {
@@ -221,3 +254,19 @@ Then(
 			.toBeVisible();
 	}
 );
+
+Then('only the group {string} shows, with its count', async (world: World, equipment: string) => {
+	const names = world.chestNamed(equipment);
+	expect(names.length).toBeGreaterThan(1);
+	await expect.poll(() => sectionHeadings(world)).toEqual([`${equipment} · ${names.length}`]);
+	expect(shownNames(world).toSorted()).toEqual(names.toSorted());
+});
+
+Then('the chip {string} is selected', async (world: World, equipment: string) => {
+	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
+	const pressed = picker(world)
+		.getByRole('group', { name: 'Equipment', exact: true })
+		.getByRole('button', { pressed: true })
+		.elements();
+	expect(pressed).toHaveLength(1);
+});

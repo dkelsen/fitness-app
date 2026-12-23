@@ -7,10 +7,10 @@
 	let {
 		headline,
 		text,
+		field,
 		children
-	}: {
-		headline?: string;
-		text: string;
+	}: ({ headline: string; text?: string } | { headline?: string; text: string }) & {
+		field?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -35,14 +35,15 @@
 	aria-modal="true"
 	aria-labelledby={headline ? `${id}-headline` : undefined}
 	aria-label={headline ? undefined : text}
-	aria-describedby="{id}-text"
+	aria-describedby={text ? `${id}-text` : undefined}
 	tabindex="-1"
 	bind:this={box}
 	out:exit
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	<p id="{id}-text">{text}</p>
+	{#if text}<p id="{id}-text">{text}</p>{/if}
+	{#if field}<div class="field">{@render field()}</div>{/if}
 	<div class="actions">
 		{@render children()}
 	</div>
@@ -91,6 +92,12 @@
 		min-height: 0;
 		overflow-y: auto;
 		color: var(--muted);
+	}
+	p + .field {
+		margin-top: 16px;
+	}
+	.field {
+		flex: none;
 	}
 	.actions {
 		display: flex;

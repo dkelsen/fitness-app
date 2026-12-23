@@ -8,13 +8,11 @@ interface World {
 	groups: EquipmentGroup<{ name: string }>[];
 }
 
-const ONE = '[A-Z][a-z]+(?: machine)?';
-
-defineParameterType({ name: 'equipment', regexp: new RegExp(ONE) });
+defineParameterType({ name: 'equipment', regexp: /[A-Z][a-z]+(?: machine)?/ });
 
 defineParameterType({
 	name: 'equipment list',
-	regexp: new RegExp(`${ONE}(?:, ${ONE})*`),
+	regexp: /[A-Z][a-z]+(?: machine)?(?:, [A-Z][a-z]+(?: machine)?)*/,
 	transformer: (list: string) => list.split(', ')
 });
 

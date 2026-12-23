@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byEquipment, equipmentOf } from './equipment.js';
+import { byEquipment } from './equipment.js';
 
 describe('the Equipment guess', () => {
 	it.each([
@@ -34,7 +34,7 @@ describe('the Equipment guess', () => {
 		['Bring Sally Up', 'Bodyweight'],
 		['Standing Calf Raise', 'Bodyweight']
 	])('reads %s as %s', (name, equipment) => {
-		expect(equipmentOf(name)).toBe(equipment);
+		expect(byEquipment([{ name }])).toEqual([{ equipment, items: [{ name }] }]);
 	});
 
 	it('groups in chip order, names kept in their order, and leaves out empty groups', () => {

@@ -96,9 +96,8 @@
 	});
 
 	function grab(event: PointerEvent, prescription: Prescription) {
-		const programs = library;
-		if (!list || !programs || event.button !== 0) return;
-		const drag = programs.dragPrescription(rows, prescription.id);
+		if (!list || !library || event.button !== 0) return;
+		const drag = library.dragPrescription(rows, prescription.id);
 		order = drag.order;
 		dragging = prescription.id;
 		dragRow(
@@ -117,44 +116,64 @@
 	}
 
 	async function toggleSuperset(above: Prescription, below: Prescription, linked: boolean) {
-		const programs = library;
-		if (!programs) return;
-		if (linked) await command("Couldn't split", () => programs.splitSuperset(above.id, below.id));
-		else await command("Couldn't join", () => programs.joinSuperset(above.id, below.id));
+		if (linked)
+			await command("Couldn't split", (programs) => programs.splitSuperset(above.id, below.id));
+		else await command("Couldn't join", (programs) => programs.joinSuperset(above.id, below.id));
 	}
 
-	async function removePrescription(target: Prescription): Promise<boolean> {
-		const programs = library;
-		if (!programs) return false;
-		if (!(await command("Couldn't delete", () => programs.removePrescription(target.id))))
-			return false;
+	async function removeWithUndo(
+		name: string,
+		remove: Run,
+		undo: Run,
+		undone?: () => void
+	): Promise<boolean> {
+		if (!(await command("Couldn't delete", remove))) return false;
 		showSnackbar({
-			text: `${target.exercise} deleted`,
-			subject: target.exercise,
+			text: `${name} deleted`,
+			subject: name,
 			action: {
 				label: 'Undo',
 				async run() {
-					await command("Couldn't undo", () => programs.undoRemovePrescription(target));
+					if (await command("Couldn't undo", undo)) undone?.();
 				}
 			}
 		});
 		return true;
 	}
 
-	function rowMenu(target: Prescription): MenuItem[] {
-		const programs = library;
-		if (!programs) return [];
-		const run: Record<PrescriptionAction, () => unknown> = {
-			'move up': () => command("Couldn't move", () => programs.movePrescription(target.id, 'up')),
-			'move down': () =>
-				command("Couldn't move", () => programs.movePrescription(target.id, 'down')),
-			delete: () => removePrescription(target)
-		};
-		return prescriptionMenu(rows, target.id).map((action) => ({
-			label: ROW_LABELS[action],
+	function removePrescription(target: Prescription): Promise<boolean> {
+		return removeWithUndo(
+			target.exercise,
+			(programs) => programs.removePrescription(target.id),
+			(programs) => programs.undoRemovePrescription(target)
+		);
+	}
+
+	function menuItems<Action extends string>(
+		entries: readonly { action: Action; disabled?: boolean }[],
+		labels: Record<Action, string>,
+		run: Record<Action, () => unknown>
+	): MenuItem[] {
+		return entries.map(({ action, disabled }) => ({
+			label: labels[action],
 			run: run[action],
+			disabled,
 			danger: action === 'delete'
 		}));
+	}
+
+	function rowMenu(target: Prescription): MenuItem[] {
+		const move = (way: 'up' | 'down') =>
+			command("Couldn't move", (programs) => programs.movePrescription(target.id, way));
+		return menuItems(
+			prescriptionMenu(rows, target.id).map((action) => ({ action })),
+			ROW_LABELS,
+			{
+				'move up': () => move('up'),
+				'move down': () => move('down'),
+				delete: () => removePrescription(target)
+			}
+		);
 	}
 
 	let editing = $state<Prescription>();
@@ -177,10 +196,11 @@
 	}
 
 	async function savePrescription(saved: PrescriptionDraft): Promise<boolean> {
-		const programs = library;
-		if (!programs || !editing) return false;
+		if (!editing) return false;
 		const target = editing;
-		if (!(await command("Couldn't save", () => programs.editPrescription(target.id, saved))))
+		if (
+			!(await command("Couldn't save", (programs) => programs.editPrescription(target.id, saved)))
+		)
 			return false;
 		await closeSheet();
 		return true;
@@ -263,8 +283,8 @@
 	}
 
 	function startRenaming(target: WorkoutDay) {
+		if (!library) return;
 		const programs = library;
-		if (!programs) return;
 		nameWith('Rename Workout Day', target.name, async (name) => {
 			const renamed = await programs.renameWorkoutDay(target.id, name);
 			if (!renamed.ok) return renamed.problem;
@@ -272,48 +292,37 @@
 		});
 	}
 
-	async function command(headline: string, run: () => Promise<{ ok: boolean; problem?: string }>) {
-		const result = await run();
+	type Run = (programs: ProgramLibrary) => Promise<{ ok: boolean; problem?: string }>;
+
+	async function command(headline: string, run: Run) {
+		if (!library) return false;
+		const result = await run(library);
 		if (!result.ok) showProblem({ headline, text: result.problem ?? '' });
 		return result.ok;
 	}
 
 	async function removeDay(target: WorkoutDay) {
-		const programs = library;
-		if (!programs) return;
 		const at = tabs.findIndex((tab) => tab.id === target.id);
 		const next = tabs[at + 1] ?? tabs[at - 1];
-		if (!(await command("Couldn't delete", () => programs.removeWorkoutDay(target.id)))) return;
-		if (selected === target.id && next) coming = next.id;
-		showSnackbar({
-			text: `${target.name} deleted`,
-			subject: target.name,
-			action: {
-				label: 'Undo',
-				async run() {
-					if (await command("Couldn't undo", () => programs.undoRemoveWorkoutDay(target)))
-						coming = target.id;
-				}
-			}
-		});
+		const removed = await removeWithUndo(
+			target.name,
+			(programs) => programs.removeWorkoutDay(target.id),
+			(programs) => programs.undoRemoveWorkoutDay(target),
+			() => (coming = target.id)
+		);
+		if (removed && selected === target.id && next) coming = next.id;
 	}
 
 	function menuOf(target: WorkoutDay): MenuItem[] {
-		if (!program || !$days || !library) return [];
-		const programs = library;
-		const run: Record<WorkoutDayAction, () => unknown> = {
+		if (!program || !$days) return [];
+		const move = (way: 'left' | 'right') =>
+			command("Couldn't move", (programs) => programs.moveWorkoutDay(target.id, way));
+		return menuItems(workoutDayMenu(program, $days, target.id), LABELS, {
 			rename: () => startRenaming(target),
-			'move left': () => command("Couldn't move", () => programs.moveWorkoutDay(target.id, 'left')),
-			'move right': () =>
-				command("Couldn't move", () => programs.moveWorkoutDay(target.id, 'right')),
+			'move left': () => move('left'),
+			'move right': () => move('right'),
 			delete: () => removeDay(target)
-		};
-		return workoutDayMenu(program, $days, target.id).map((entry) => ({
-			label: LABELS[entry.action],
-			run: run[entry.action],
-			disabled: entry.disabled,
-			danger: entry.action === 'delete'
-		}));
+		});
 	}
 </script>
 

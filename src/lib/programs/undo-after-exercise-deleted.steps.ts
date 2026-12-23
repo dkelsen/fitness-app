@@ -14,7 +14,8 @@ const idOf = (world: World, name: string) => world.ids.get(alias(world, name)) ?
 
 Given(
 	'the Workout Day {string} holds {string} on both Devices, and no other Prescription uses {string}',
-	async (world: World, day: string, name: string) => {
+	async (world: World, day: string, name: string, unused: string) => {
+		if (unused !== name) throw new Error(`only ${name} can be the Exercise nothing else uses`);
 		await dayOnBothWithNew(world, day, name);
 	}
 );

@@ -57,8 +57,9 @@ Given(
 
 Then(
 	'the dialog {string} shows {string} under its title',
-	async (world: World, _name: string, subtitle: string) => {
-		const line = dialog(world).getByText(subtitle, { exact: true });
+	async (world: World, name: string, subtitle: string) => {
+		const named = page.getByRole('dialog', { name, exact: true });
+		const line = named.getByText(subtitle, { exact: true });
 		await expect.element(line).toBeVisible();
 		const below = line.element().getBoundingClientRect().top;
 		expect(below).toBeGreaterThanOrEqual(title(world).element().getBoundingClientRect().bottom);

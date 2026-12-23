@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BACK_ICON } from './icons.js';
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import type { SearchAction } from './search-action.js';
@@ -51,7 +52,7 @@
 	bind:this={bar}
 >
 	{#if back}
-		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={() => void goBack()} />
+		<IconButton label="Back" icon={BACK_ICON} onclick={() => void goBack()} />
 	{/if}
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>

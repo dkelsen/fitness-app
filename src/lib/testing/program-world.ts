@@ -1,16 +1,10 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import {
-	EXERCISE,
-	exerciseLibrary,
-	exerciseSafetyRule,
-	librarySafetyRule
-} from '#lib/exercises/exercises.js';
-import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
+import { deviceSafetyRules } from '#lib/device-records.js';
+import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import {
 	PRESCRIPTION,
 	PROGRAM,
 	WORKOUT_DAY,
-	prescriptionSafetyRule,
 	programLibrary,
 	workoutDayMenu,
 	type Prescription,
@@ -50,18 +44,12 @@ export interface ProgramWorld extends ExerciseWorld {
 
 const offline = () => Promise.reject(new Error('offline'));
 
-function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
+export function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 	return {
 		hasLoggedData: (id: string) => logged.has(id),
 		isCycleRunning: (id: string) => cycles.has(id)
 	};
 }
-
-export const rulesOf = (logged: Set<string>) => ({
-	[EXERCISE.name]: exerciseSafetyRule(prescribedExerciseIds),
-	[PROGRAM.name]: librarySafetyRule((id) => logged.has(id)),
-	[PRESCRIPTION.name]: prescriptionSafetyRule
-});
 
 export function counting(store: Store, written: RecordWrite[]): Store {
 	return {
@@ -91,14 +79,15 @@ export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary>
 	world.cycles ??= new Set();
 	world.ids ??= new Map();
 	world.indexedDB = new IDBFactory();
+	const sources = sourcesOf(world.loggedPrograms, world.cycles);
 	world.store = await openStore({
 		indexedDB: world.indexedDB,
 		IDBKeyRange,
 		recordTypes: PROGRAM_RECORD_TYPES,
 		fetch: offline,
-		safetyRules: rulesOf(world.loggedPrograms)
+		safetyRules: deviceSafetyRules(sources)
 	});
-	world.programs = programLibrary(world.store, sourcesOf(world.loggedPrograms, world.cycles));
+	world.programs = programLibrary(world.store, sources);
 	world.exercises = exerciseLibrary(world.store);
 	return world.programs;
 }
@@ -208,6 +197,7 @@ export async function changesWritten(world: ProgramWorld) {
 
 export async function programDevice(world: ProgramWorld, name: string, time: string) {
 	const loggedPrograms = new Set<string>();
+	const sources = sourcesOf(loggedPrograms);
 	const clock = { time };
 	const written: RecordWrite[] = [];
 	const store: Store = await (
@@ -215,13 +205,13 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 	).device({
 		now: () => at(clock.time),
 		recordTypes: PROGRAM_RECORD_TYPES,
-		safetyRules: rulesOf(loggedPrograms)
+		safetyRules: deviceSafetyRules(sources)
 	});
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
 		exercises: exerciseLibrary(store),
-		programs: programLibrary(counting(store, written), sourcesOf(loggedPrograms)),
+		programs: programLibrary(counting(store, written), sources),
 		loggedPrograms,
 		referred: new Set(),
 		added: '',

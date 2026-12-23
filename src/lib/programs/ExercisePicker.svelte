@@ -176,9 +176,9 @@
 <style>
 	.search {
 		position: sticky;
-		top: -20px;
+		top: calc(-1 * var(--dialog-body-top));
 		z-index: 1;
-		margin: -20px calc(-1 * var(--page-margin)) 0;
+		margin: calc(-1 * var(--dialog-body-top)) calc(-1 * var(--page-margin)) 0;
 		padding: 16px var(--page-margin) 8px;
 		background: var(--bg);
 	}

@@ -10,9 +10,8 @@
 		draftOf,
 		draftProblem,
 		loggedAs,
-		nameTaken,
+		nameProblem,
 		normalizeName,
-		sameName,
 		type Exercise,
 		type ExerciseDraft
 	} from './exercises.js';
@@ -66,9 +65,8 @@
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
-	const clash = $derived(sameName(name, exercises, editing));
 	const nameError = $derived(
-		clash ? nameTaken(clash.name) : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
+		tried || normalizeName(name) ? nameProblem(name, exercises, editing) : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
 	const close = $derived(editing ? [] : closeMatches(exercises, name));

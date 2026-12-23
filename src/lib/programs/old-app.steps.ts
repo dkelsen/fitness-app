@@ -3,10 +3,14 @@ import { expect } from 'vitest';
 import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '../testing/exercise-catalogue.js';
 import { alias, deviceOf, update, type DeviceWorld } from '../testing/device-world.js';
-import { PROGRAM_RECORD_TYPES, rulesOf } from '../testing/program-world.js';
-import { planOf, programLibrary, type WorkoutDay } from './programs.js';
+import { deviceSafetyRules } from '#lib/device-records.js';
+import { PROGRAM_RECORD_TYPES, sourcesOf } from '../testing/program-world.js';
+import { planOf, programLibrary } from './programs.js';
 
-const withPrograms = () => ({ recordTypes: PROGRAM_RECORD_TYPES, safetyRules: rulesOf(new Set()) });
+const withPrograms = () => ({
+	recordTypes: PROGRAM_RECORD_TYPES,
+	safetyRules: deviceSafetyRules(sourcesOf(new Set()))
+});
 const BEFORE_PROGRAMS = { recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }] };
 
 const libraryOn = async (world: DeviceWorld, device: string) =>
@@ -64,7 +68,9 @@ Given(
 
 Given(
 	'the laptop adds {string} to {string} and the phone deletes {string} offline',
-	async (world: DeviceWorld, exercise: string, day: string) => {
+	async (world: DeviceWorld, exercise: string, day: string, deleted: string) => {
+		if (deleted !== exercise)
+			throw new Error(`the phone can only delete ${exercise}, not ${deleted}`);
 		const added = await (
 			await exercisesOn(world, 'laptop')
 		).add({
@@ -81,7 +87,6 @@ Given(
 		if (!created.ok) throw new Error(`could not create a Program: ${created.problem}`);
 		const [first] = await programs.workoutDays(created.id);
 		if (first?.name !== day) throw new Error(`the new Program has no Workout Day ${day}`);
-		world.day = first;
 		await world.devices.laptop.store.sync();
 		await world.devices.phone.store.sync();
 		const held = await programs.addPrescriptions(first, [added.id]);
@@ -93,16 +98,21 @@ Given(
 
 Then(
 	'after the phone updates, both Devices show {string} as Archived, and {string} holds it marked Archived',
-	async (world: DeviceWorld, exercise: string) => {
+	async (world: DeviceWorld, exercise: string, day: string) => {
 		await update(world, 'phone', { appVersion: 'v2', ...withPrograms() });
 		const id = world.ids.get(exercise) ?? '';
 		for (const device of ['laptop', 'phone']) {
 			const shown = await (await exercisesOn(world, device)).find(id);
 			expect(shown, `${exercise} on the ${device}`).toMatchObject({ archived: true });
-			const held = await (
-				await libraryOn(world, device)
-			).prescriptions((world.day as WorkoutDay).id);
-			expect(held, `the Workout Day on the ${device}`).toEqual([
+			const library = await libraryOn(world, device);
+			const program = (await library.list()).find(
+				(candidate) => candidate.name === alias(world, `Program of ${day}`)
+			);
+			const days = program ? await library.workoutDays(program.id) : [];
+			const holding = days.find((candidate) => candidate.name === day);
+			expect(holding, `${day} on the ${device}`).toBeDefined();
+			const held = await library.prescriptions(holding?.id ?? '');
+			expect(held, `${day} on the ${device}`).toEqual([
 				expect.objectContaining({ exercise: alias(world, exercise), exerciseArchived: true })
 			]);
 		}

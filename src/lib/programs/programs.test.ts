@@ -1,7 +1,8 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
-import { EXERCISE, librarySafetyRule } from '#lib/exercises/exercises.js';
+import { deviceSafetyRules } from '#lib/device-records.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { openStore } from '#lib/sync/store.js';
 import {
@@ -12,7 +13,6 @@ import {
 	draftProblems,
 	nextWorkoutDayName,
 	planOf,
-	prescriptionSafetyRule,
 	factsLine,
 	programCount,
 	programLibrary,
@@ -26,19 +26,17 @@ Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 async function open() {
 	const logged = new Set<string>();
 	const cycles = new Set<string>();
+	const sources = {
+		hasLoggedData: (id: string) => logged.has(id),
+		isCycleRunning: (id: string) => cycles.has(id)
+	};
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
-		safetyRules: {
-			[PROGRAM.name]: librarySafetyRule((id) => logged.has(id)),
-			[PRESCRIPTION.name]: prescriptionSafetyRule
-		}
+		safetyRules: deviceSafetyRules(sources)
 	});
-	const programs = programLibrary(store, {
-		hasLoggedData: (id) => logged.has(id),
-		isCycleRunning: (id) => cycles.has(id)
-	});
+	const programs = programLibrary(store, sources);
 	async function create(name: string, perWeek = 4) {
 		const created = await programs.create({ name, perWeek });
 		if (!created.ok) throw new Error(created.problem);
@@ -116,6 +114,30 @@ describe('the Program library', () => {
 		const { programs, create } = await open();
 		const id = await create('  Push   Pull Legs ');
 		expect(await programs.find(id)).toMatchObject({ name: 'Push Pull Legs', perWeek: 4 });
+	});
+
+	it('hides the Workout Days and Prescriptions of a deleted Program', async () => {
+		const { programs, store, create } = await open();
+		const id = await create('Push Pull Legs');
+		const kept = await create('Upper Lower');
+		const [day] = await programs.workoutDays(id);
+		await programs.addPrescriptions(day, [catalogueId('Barbell Bench Press')]);
+		await programs.remove(id);
+		const days = await store.read(WORKOUT_DAY.name);
+		expect(days.map((shown) => shown.programId)).toEqual([kept]);
+		expect(await store.read(PRESCRIPTION.name)).toEqual([]);
+	});
+
+	it('keeps the Workout Days of a deleted Program that has logged Sets', async () => {
+		const { programs, store, logged, create } = await open();
+		const id = await create('Push Pull Legs');
+		const [day] = await programs.workoutDays(id);
+		await programs.addPrescriptions(day, [catalogueId('Barbell Bench Press')]);
+		logged.add(id);
+		await store.remove(PROGRAM.name, id);
+		expect(await programs.find(id)).toMatchObject({ archived: true, workoutDays: 1 });
+		expect((await store.read(WORKOUT_DAY.name)).map((shown) => shown.id)).toEqual([day.id]);
+		expect(await store.read(PRESCRIPTION.name)).toHaveLength(1);
 	});
 
 	it('shows when a Cycle runs on a Program', async () => {
@@ -467,6 +489,16 @@ describe('the Prescriptions of a Workout Day', () => {
 		]);
 	});
 
+	it('bring a deleted Prescription back on a second Undo too', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await programs.removePrescription(plank.id);
+		expect(await programs.undoRemovePrescription(plank)).toEqual({ ok: true });
+		expect(await programs.undoRemovePrescription(plank)).toEqual({ ok: true });
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.id)).toEqual([plank.id]);
+	});
+
 	it('refuse a move in an Archived Program, naming it, even past the end', async () => {
 		const { programs, logged, id, push } = await pushDay();
 		await programs.addPrescriptions(push, [catalogueId('Plank'), catalogueId('Squat')]);
@@ -559,6 +591,39 @@ describe('the Supersets of a Workout Day', () => {
 		expect(await labels()).toEqual(['A', 'B1', 'B2']);
 	});
 
+	it('keep a dropped row apart from an apart row that has its old Superset id', async () => {
+		const { programs, store, ids, held, labels } = await pushDay(3);
+		const old = '0193b3a0-0000-7000-8000-0000000000bb';
+		await store.write(PRESCRIPTION.name, ids[0], { supersetId: old });
+		await store.write(PRESCRIPTION.name, ids[2], { supersetId: old });
+		expect(await labels()).toEqual(['A', 'B', 'C']);
+		const drag = programs.dragPrescription(await held(), ids[2]);
+		drag.moveTo(1);
+		expect(await drag.drop()).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A', 'B', 'C']);
+	});
+
+	it('label the rows after Z as AA, AB and on', async () => {
+		const { programs, store, id } = await open().then(async (opened) => ({
+			...opened,
+			id: await opened.create('Push Pull Legs')
+		}));
+		const [day] = await programs.workoutDays(id);
+		for (let at = 0; at < 28; at += 1)
+			await store.write(
+				PRESCRIPTION.name,
+				`0193b3a0-0000-7000-8000-0000000001${String(at).padStart(2, '0')}`,
+				{
+					workoutDayId: day.id,
+					exerciseId: catalogueId('Plank'),
+					sortKey: `a${String(at).padStart(2, '0')}`,
+					supersetId: ''
+				}
+			);
+		const labels = (await programs.prescriptions(day.id)).map((row) => row.label);
+		expect(labels.slice(24)).toEqual(['Y', 'Z', 'AA', 'AB']);
+	});
+
 	it('join and split while a Cycle runs, but not in an Archived Program', async () => {
 		const { programs, ids, labels, id, cycles, logged } = await pushDay(2);
 		cycles.add(id);
@@ -625,6 +690,18 @@ describe('a duplicate of a Program', () => {
 			(await programs.prescriptions(dayId)).map((row) => row.label);
 		expect(await labels(push.id)).toEqual(['A', 'B', 'C1', 'C2']);
 		expect(await labels(copyDay.id)).toEqual(['A1', 'A2', 'B1', 'B2']);
+	});
+
+	it('names the copy from the stored name, not the numbered name it shows', async () => {
+		const { programs, store, create } = await open();
+		await create('Push');
+		const other = '0193b3a0-0000-7000-8000-0000000000aa';
+		await store.write(PROGRAM.name, other, { name: 'Push', perWeek: 3, sortKey: 'b' });
+		expect((await programs.find(other))?.name).toBe('Push (2)');
+		const copied = await programs.duplicate(other);
+		if (!copied.ok) throw new Error(copied.problem);
+		expect(copied.name).toBe('Push (copy)');
+		expect((await programs.find(copied.id))?.name).toBe('Push (copy)');
 	});
 
 	it('names the copy by the next free number, ignoring letter case and extra spaces', async () => {

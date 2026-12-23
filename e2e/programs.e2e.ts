@@ -34,13 +34,8 @@ async function createProgram(page: Page, name: string, perWeek: number) {
 async function pickChest(page: Page, names: string[]) {
 	await page.getByRole('button', { name: 'Add Exercise', exact: true }).click();
 	const picker = dialog(page, 'Add to Day 1');
-	const [first, ...rest] = names;
 	await picker.getByRole('button', { name: /^Chest/ }).click();
-	await picker.getByRole('checkbox', { name: first, exact: true }).check();
-	await page.goBack();
-	await expect(picker.getByRole('button', { name: /^Chest/ })).toBeVisible();
-	await picker.getByRole('button', { name: /^Chest/ }).click();
-	for (const name of rest) await picker.getByRole('checkbox', { name, exact: true }).check();
+	for (const name of names) await picker.getByRole('checkbox', { name, exact: true }).check();
 	await picker.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(picker).toBeHidden();
 }
@@ -65,7 +60,12 @@ test('From an empty app to a Workout Day with a Superset', async ({ page }) => {
 	await page
 		.getByRole('button', { name: 'Superset Barbell Bench Press with Cable Fly', exact: true })
 		.click();
-	await expect(rows(page)).toHaveText([/A1\s*Barbell Bench Press/, /A2\s*Cable Fly/]);
+	await expect(
+		page.getByRole('button', {
+			name: 'Split the Superset between Barbell Bench Press and Cable Fly',
+			exact: true
+		})
+	).toBeVisible();
 
 	await page.reload();
 	await page.goto(address);

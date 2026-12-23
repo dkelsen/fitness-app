@@ -149,14 +149,23 @@ export function sameName<T extends Named>(
 	);
 }
 
+export function nameProblem(
+	name: string,
+	exercises: readonly Exercise[],
+	editing?: Exercise
+): string | undefined {
+	if (!normalizeName(name)) return 'Name the Exercise.';
+	const clash = sameName(name, exercises, editing);
+	return clash && nameTaken(clash.name);
+}
+
 export function draftProblem(
 	draft: ExerciseDraft,
 	exercises: readonly Exercise[],
 	editing?: Exercise
 ): string | undefined {
-	if (!normalizeName(draft.name)) return 'Name the Exercise.';
-	const clash = sameName(draft.name, exercises, editing);
-	if (clash) return nameTaken(clash.name);
+	const problem = nameProblem(draft.name, exercises, editing);
+	if (problem) return problem;
 	if (!isMuscle(draft.primaryMuscle)) return 'Pick a primary Muscle.';
 	if (!draft.secondaryMuscles.every(isMuscle)) return 'Pick secondary Muscles from the list.';
 	if (draft.secondaryMuscles.includes(draft.primaryMuscle)) {

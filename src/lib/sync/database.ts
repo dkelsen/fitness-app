@@ -26,6 +26,8 @@ export interface Meta {
 }
 
 export const DELETED = 'deleted';
+export const DATABASE_NAME = 'fitally';
+export const CHANGES_TABLE = 'changes';
 
 export interface RecordType {
 	name: string;
@@ -93,7 +95,10 @@ export class DeviceDb extends Dexie {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
 		this.types = registry(recordTypes);
 		this.recordTypes = recordTypes;
-		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
+		const tables: Record<string, string> = {
+			[CHANGES_TABLE]: 'changeId, seq, outbox',
+			meta: 'key'
+		};
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
 		this.version(schemaVersion).stores(tables);
 	}

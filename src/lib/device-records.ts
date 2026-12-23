@@ -1,9 +1,10 @@
-import { EXERCISE, exerciseSafetyRule, librarySafetyRule } from '#lib/exercises/exercises.js';
+import { EXERCISE, exerciseSafetyRule } from '#lib/exercises/exercises.js';
 import {
 	PRESCRIPTION,
 	PROGRAM,
 	WORKOUT_DAY,
-	prescriptionSafetyRule
+	programSafetyRules,
+	type ProgramSources
 } from '#lib/programs/programs.js';
 import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
 import { programSources } from '#lib/programs/sources.js';
@@ -12,8 +13,11 @@ import type { RecordType, SafetyRule } from '#lib/sync/store.js';
 export const recordTypes: RecordType[] = [EXERCISE, PROGRAM, WORKOUT_DAY, PRESCRIPTION];
 export const schemaVersion = 6;
 
-export const safetyRules: Record<string, SafetyRule> = {
-	[EXERCISE.name]: exerciseSafetyRule(prescribedExerciseIds),
-	[PROGRAM.name]: librarySafetyRule((id) => programSources.hasLoggedData(id)),
-	[PRESCRIPTION.name]: prescriptionSafetyRule
-};
+export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
+	return {
+		[EXERCISE.name]: exerciseSafetyRule(prescribedExerciseIds),
+		...programSafetyRules(sources)
+	};
+}
+
+export const safetyRules = deviceSafetyRules(programSources);

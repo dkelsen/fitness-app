@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { BACK_ICON, CLOSE_ICON } from './icons.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import IconButton from './IconButton.svelte';
@@ -129,9 +130,9 @@
 >
 	<header>
 		{#if step}
-			<IconButton label={step.label} icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={step.go} />
+			<IconButton label={step.label} icon={BACK_ICON} onclick={step.go} />
 		{:else}
-			<IconButton label="Close" icon={{ d: 'M6 6l12 12M18 6 6 18' }} onclick={() => void close()} />
+			<IconButton label="Close" icon={CLOSE_ICON} onclick={() => void close()} />
 		{/if}
 		<div class="title">
 			<h2 id="{name}-title">{title}</h2>
@@ -202,7 +203,7 @@
 	.body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 20px var(--page-margin) calc(32px + var(--safe-bottom));
+		padding: var(--dialog-body-top) var(--page-margin) calc(32px + var(--safe-bottom));
 	}
 	@keyframes up {
 		from {

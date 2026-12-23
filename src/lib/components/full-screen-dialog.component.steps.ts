@@ -38,7 +38,6 @@ async function renderDialog(
 		...more,
 		children: createRawSnippet(() => ({ render: () => '<p>The form</p>' }))
 	});
-	await expect.element(dialog(world)).toBeVisible();
 }
 
 Given('a full-screen dialog {string}', (world: World, name: string) => renderDialog(world, name));

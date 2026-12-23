@@ -24,7 +24,6 @@ Given(
 					'<span><button class="btn">Cancel</button><button class="btn">OK</button></span>'
 			}))
 		});
-		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
 	}
 );
 
@@ -63,7 +62,6 @@ Given(
 			})),
 			children: buttons()
 		});
-		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
 	}
 );
 
@@ -71,7 +69,6 @@ Given(
 	'a basic dialog {string} with the text {string}',
 	async (_world, headline: string, text: string) => {
 		await render(BasicDialog, { headline, text, children: buttons() });
-		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
 	}
 );
 

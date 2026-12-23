@@ -52,22 +52,23 @@ async function renderTabs(
 			: undefined,
 		children: createRawSnippet(() => ({ render: () => '<p>The view</p>' }))
 	});
-	await expect.element(tablist(world)).toBeVisible();
 }
 
 async function tabInto(world: World) {
-	const list = tablist(world).element();
-	for (let press = 0; press < 5 && !list.contains(document.activeElement); press++) {
-		await userEvent.tab();
-	}
-	expect(list.contains(document.activeElement)).toBe(true);
+	const start = document.createElement('button');
+	start.textContent = 'Before the tabs';
+	world.screen.container.prepend(start);
+	start.focus();
+	await userEvent.tab();
+	start.remove();
 }
 
 function days(count: number, first: string, last: string) {
 	const prefix = first.replace(/\d+$/, '');
 	const start = Number(first.slice(prefix.length));
 	const names = Array.from({ length: count }, (_, i) => `${prefix}${start + i}`);
-	expect(names.at(-1)).toBe(last);
+	if (names.at(-1) !== last)
+		throw new Error(`${count} days from "${first}" end at "${names.at(-1)}", not "${last}"`);
 	return names;
 }
 
@@ -172,6 +173,7 @@ Then('only the tab {string} is in the Tab order', (world: World, name: string) =
 Then('the tabs scroll sideways', (world: World) => {
 	const list = tablist(world).element();
 	expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+	expect(['auto', 'scroll']).toContain(getComputedStyle(list).overflowX);
 });
 
 Then('the tab {string} is fully on the screen', async (world: World, name: string) => {

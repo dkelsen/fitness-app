@@ -18,6 +18,7 @@
 		timed,
 		start,
 		draft = $bindable(),
+		from,
 		onsave
 	}: {
 		title: string;
@@ -25,6 +26,7 @@
 		timed: boolean;
 		start: PrescriptionDraft;
 		draft: PrescriptionDraft;
+		from?: DOMRect;
 		onsave: (draft: PrescriptionDraft) => Promise<boolean>;
 	} = $props();
 
@@ -62,6 +64,7 @@
 	{title}
 	{subtitle}
 	{dirty}
+	{from}
 	keep={() => {}}
 	onsave={() => void save()}
 >

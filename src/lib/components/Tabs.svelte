@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { giveFocus } from './focus.js';
+	import { motionMs } from './motion.js';
 
 	let {
 		label,
@@ -39,6 +40,37 @@
 			.getElementById(tabId(selected))
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	});
+
+	let panel = $state<HTMLElement>();
+	let shown: string | undefined;
+	$effect(() => {
+		const before = shown;
+		shown = selected;
+		if (!before || before === selected) return;
+		slide(before, selected);
+	});
+
+	function slide(from: string, to: string) {
+		const old = document.getElementById(tabId(from));
+		const now = document.getElementById(tabId(to));
+		if (!old || !now || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const timing = {
+			duration: motionMs('--motion-spatial-default'),
+			easing: getComputedStyle(now).getPropertyValue('--motion-spatial')
+		};
+		const was = old.getBoundingClientRect();
+		const is = now.getBoundingClientRect();
+		const scale = (was.width - 32) / Math.max(is.width - 32, 1);
+		now.animate(
+			[
+				{ transform: `translateX(${was.left - is.left}px) scaleX(${scale})` },
+				{ transform: 'none' }
+			],
+			{ ...timing, pseudoElement: '::after' }
+		);
+		const way = is.left > was.left ? 1 : -1;
+		panel?.animate([{ transform: `translateX(${way * 25}%)` }, { transform: 'none' }], timing);
+	}
 </script>
 
 <div class="row" class:sticky data-sticky={sticky || undefined}>
@@ -60,7 +92,7 @@
 	</div>
 	{@render end?.()}
 </div>
-<div id="{id}-panel" role="tabpanel" aria-labelledby={tabId(selected)}>
+<div id="{id}-panel" role="tabpanel" aria-labelledby={tabId(selected)} bind:this={panel}>
 	{@render children()}
 </div>
 
@@ -107,6 +139,7 @@
 		right: 16px;
 		bottom: 0;
 		height: 3px;
+		transform-origin: left;
 		border-radius: 3px 3px 0 0;
 		background: var(--accent);
 	}

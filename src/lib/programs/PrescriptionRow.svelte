@@ -23,7 +23,7 @@
 		lifted?: boolean;
 		grouped?: boolean;
 		menu: MenuItem[];
-		onopen: () => void;
+		onopen: (from?: DOMRect) => void;
 		ongrab: (event: PointerEvent) => void;
 		onremove: () => Promise<boolean>;
 	} = $props();
@@ -57,7 +57,13 @@
 			bind:clientHeight={height}
 			{@attach listKeys('[data-rx-row]')}
 		>
-			<button class="open" data-list-stop onclick={onopen}>{@render text()}</button>
+			<button
+				class="open"
+				data-list-stop
+				onclick={(event) => onopen(event.currentTarget.parentElement?.getBoundingClientRect())}
+			>
+				{@render text()}
+			</button>
 			<span
 				class="grip"
 				role="button"

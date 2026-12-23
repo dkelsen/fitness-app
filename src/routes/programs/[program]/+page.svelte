@@ -195,8 +195,11 @@
 		return editing?.timed ? [group, loggedAs(true)].filter(Boolean).join(' · ') : group;
 	});
 
-	function startEditingPrescription(target: Prescription) {
+	let editFrom = $state<DOMRect>();
+
+	function startEditingPrescription(target: Prescription, from?: DOMRect) {
 		editing = target;
+		editFrom = from;
 		prescriptionStart = { sets: target.sets, from: target.from, to: target.to, note: target.note };
 		prescriptionDraft = { ...prescriptionStart };
 		void openSheet('prescription-edit');
@@ -386,7 +389,7 @@
 										lifted={dragging === prescription.id}
 										grouped={linkedToNext(rows, at - 1) || linkedToNext(rows, at)}
 										menu={rowMenu(prescription)}
-										onopen={() => startEditingPrescription(prescription)}
+										onopen={(from?: DOMRect) => startEditingPrescription(prescription, from)}
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
 										onremove={() => removePrescription(prescription)}
 									/>
@@ -481,6 +484,7 @@
 		subtitle={editedSubtitle}
 		timed={editing.timed}
 		start={prescriptionStart}
+		from={editFrom}
 		bind:draft={prescriptionDraft}
 		onsave={savePrescription}
 	/>

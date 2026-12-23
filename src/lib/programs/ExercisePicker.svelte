@@ -9,11 +9,10 @@
 	import { tick, untrack } from 'svelte';
 	import { giveFocus } from '#lib/components/focus.js';
 	import {
-		closeSheet,
+		closeSheetIfOnTop,
 		closeSheetsFrom,
 		isSheetOpen,
-		openSheet,
-		openSheetName
+		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { isSearching, pickable, pickerRows } from './picker.js';
 	import type { WorkoutDay } from './programs.js';
@@ -66,12 +65,15 @@
 	});
 
 	let searched = false;
+	let focused = $state(false);
 
 	$effect(() => {
-		const typed = picks.query !== '';
+		const active = picks.query !== '' || focused;
 		untrack(() => {
-			if (typed && !isSheetOpen('exercise-picker-search')) void openSheet('exercise-picker-search');
-			else if (!typed && openSheetName() === 'exercise-picker-search') void closeSheet();
+			if (saving) return;
+			if (active && !isSheetOpen('exercise-picker-search'))
+				void openSheet('exercise-picker-search');
+			else if (!active) void closeSheetIfOnTop('exercise-picker-search');
 		});
 	});
 
@@ -130,7 +132,12 @@
 		? { label: 'Back to Muscle Groups', go: () => void closeSheetsFrom('exercise-picker-group') }
 		: undefined}
 >
-	<div class="search" bind:this={box}>
+	<div
+		class="search"
+		bind:this={box}
+		onfocusin={(event) => (focused = event.target === field)}
+		onfocusout={() => (focused = false)}
+	>
 		<SearchBar {hint} bind:query={picks.query} bind:field />
 	</div>
 	{#key group}

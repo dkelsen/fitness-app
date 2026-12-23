@@ -105,6 +105,8 @@ async function tickedNamed(world: World, name: string) {
 		.map((id) => document.getElementById(id)?.textContent?.trim() ?? '');
 	await search.fill('');
 	await expect.element(search).toHaveValue('');
+	await back();
+	await expect.element(search).not.toHaveFocus();
 	return ticked;
 }
 
@@ -137,6 +139,10 @@ Given(
 		await openPicker(world);
 		await openGroup(world, group);
 		const search = picker(world).getByRole('searchbox');
+		await search.click();
+		await back();
+		await expect.element(search).not.toHaveFocus();
+		await expect.element(stepBack(world)).toBeVisible();
 		await search.fill(name);
 		await checkbox(world, name).click();
 		await expect.element(checkbox(world, name)).toBeChecked();
@@ -180,9 +186,11 @@ When(
 	async (world: World, title: string, group: string, ...names: string[]) => {
 		await openPicker(world, title);
 		await openGroup(world, group);
+		await picker(world).getByRole('searchbox').fill('Fly');
 		for (const name of names) await checkbox(world, name).click();
 		await picker(world).getByRole('button', { name: 'Save', exact: true }).click();
 		await expect.element(picker(world)).not.toBeInTheDocument();
+		expect(router.url.pathname).toBe(`/programs/${world.programId}`);
 	}
 );
 

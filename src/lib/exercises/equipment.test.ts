@@ -17,7 +17,7 @@ describe('the Equipment guess', () => {
 		['Kettlebell Swing', 'Other'],
 		['Plate Pinch', 'Other'],
 		['Stability Ball Leg Curl', 'Other'],
-		['Ring Dip', 'Other'],
+		['Ring Dip', 'Bodyweight'],
 		['Sled Push', 'Other'],
 		['Medicine Ball Slam', 'Other'],
 		['Wrist Roller', 'Other'],

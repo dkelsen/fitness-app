@@ -144,7 +144,7 @@ Then(/^"([^"]*)" shows the labels (.+)$/, async (world: World, day: string, list
 	expect(await labelsIn(world, day)).toEqual(quoted(list));
 });
 
-Then(/^"([^"]*)" shows ((?:"[^"]*"(?:, )?)+)$/, async (world: World, day: string, list: string) => {
+Then(/^"([^"]*)" shows ("[^"]*"(?:, "[^"]*")+)$/, async (world: World, day: string, list: string) => {
 	expect(await rowsShownIn(world, day)).toEqual(quoted(list));
 });
 

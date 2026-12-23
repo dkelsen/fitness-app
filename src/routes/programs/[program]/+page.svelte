@@ -14,7 +14,7 @@
 	import { deviceExercises, devicePrograms } from '#lib/device-store.js';
 	import { loggedAs, type Exercise } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf } from '#lib/exercises/muscles.js';
-	import { motionMs } from '#lib/components/motion.js';
+	import { curveOf, motionMs } from '#lib/components/motion.js';
 	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
@@ -167,6 +167,11 @@
 			danger: action === 'delete'
 		}));
 	}
+
+	const rowMoveMs = () =>
+		matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 0
+			: motionMs('--motion-spatial-default');
 
 	function keepFocusOnRows(find: () => HTMLElement | null | undefined) {
 		if (list) refocusWhenLost(list, find);
@@ -407,8 +412,8 @@
 								<li
 									data-row
 									animate:flip={{
-										duration:
-											dragging === prescription.id ? 0 : motionMs('--motion-spatial-default')
+										duration: dragging === prescription.id ? 0 : rowMoveMs(),
+										easing: curveOf('--motion-spatial')
 									}}
 								>
 									<PrescriptionRow

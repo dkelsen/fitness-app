@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
@@ -21,6 +22,7 @@
 	} = $props();
 
 	let group = $state<MuscleGroupName>();
+	let only = $state<Equipment>();
 	let field = $state<HTMLInputElement>();
 	let saving = false;
 
@@ -30,10 +32,19 @@
 		if (!isSheetOpen('exercise-picker-group')) group = undefined;
 	});
 
+	$effect(() => {
+		void group;
+		void picks.query;
+		only = undefined;
+	});
+
 	const searching = $derived(isSearching(picks.query));
 	const browsing = $derived(!searching && !group);
 	const hint = $derived(group ? `Search ${group} Exercises` : 'Search Exercises');
 	const rows = $derived(pickerRows(exercises, { group, query: picks.query, holds, day: day.name }));
+	const groups = $derived(byEquipment(rows));
+	const on = $derived(groups.some(({ equipment }) => equipment === only) ? only : undefined);
+	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const subtitle = $derived(
 		group ?? (picks.ids.length ? `${picks.ids.length} selected` : undefined)
 	);
@@ -114,26 +125,51 @@
 				{/if}
 			</div>
 		{/if}
-		<ul class="rows" aria-label="Exercises">
-			{#each rows as row (row.id)}
-				<li>
-					<label class="row" class:there={row.there}>
-						<span class="text">
-							<span class="name" id="pick-name-{row.id}">{row.name}</span>
-							<span class="support" id="pick-{row.id}">{row.support}</span>
+		{#if groups.length > 1}
+			<div class="chips" role="group" aria-label="Equipment">
+				{#each groups as { equipment } (equipment)}
+					<button
+						class:on={on === equipment}
+						aria-pressed={on === equipment}
+						onclick={() => (only = on === equipment ? undefined : equipment)}
+					>
+						<span class="pill">
+							{#if on === equipment}
+								<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+									<path d="M5 12l5 5L20 7" />
+								</svg>
+							{/if}
+							{equipment}
 						</span>
-						<input
-							type="checkbox"
-							aria-labelledby="pick-name-{row.id}"
-							aria-describedby="pick-{row.id}"
-							checked={row.there || picks.ids.includes(row.id)}
-							disabled={row.there}
-							onchange={() => toggle(row.id)}
-						/>
-					</label>
-				</li>
-			{/each}
-		</ul>
+					</button>
+				{/each}
+			</div>
+		{/if}
+		{#each shown as { equipment, items }, at (equipment)}
+			<section aria-labelledby="equipment-{at}">
+				<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
+				<ul class="rows" aria-label="{equipment} Exercises">
+					{#each items as row (row.id)}
+						<li>
+							<label class="row" class:there={row.there}>
+								<span class="text">
+									<span class="name" id="pick-name-{row.id}">{row.name}</span>
+									<span class="support" id="pick-{row.id}">{row.support}</span>
+								</span>
+								<input
+									type="checkbox"
+									aria-labelledby="pick-name-{row.id}"
+									aria-describedby="pick-{row.id}"
+									checked={row.there || picks.ids.includes(row.id)}
+									disabled={row.there}
+									onchange={() => toggle(row.id)}
+								/>
+							</label>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
 	{/if}
 </FullScreenDialog>
 
@@ -199,6 +235,56 @@
 	.found {
 		margin: 20px 0 0;
 		color: var(--accent);
+	}
+	.section {
+		margin: 20px 0 0;
+		color: var(--accent);
+	}
+	.chips {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+		margin: 0 calc(-1 * var(--page-margin));
+		padding: 0 var(--page-margin);
+		scrollbar-width: none;
+	}
+	.chips button {
+		flex: none;
+		display: grid;
+		align-items: center;
+		height: 48px;
+	}
+	.pill {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 32px;
+		padding: 0 16px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.on .pill {
+		padding-left: 8px;
+		border-color: var(--surface);
+		background: var(--surface);
+		color: var(--ink);
+	}
+	.chips svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.chips button:focus-visible {
+		outline: none;
+	}
+	.chips button:focus-visible .pill {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.groups {
 		margin-top: 16px;

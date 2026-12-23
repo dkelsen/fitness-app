@@ -109,4 +109,12 @@ Then('it offers Move down and Delete', async (world: World) => {
 				.map((item) => item.textContent?.trim())
 		)
 		.toEqual(['Move down', 'Delete']);
+	const label = world.screen
+		.getByRole('button', { expanded: true })
+		.element()
+		.getAttribute('aria-label');
+	const name = label?.replace('More actions for ', '') ?? '';
+	await world.screen.getByRole('menuitem', { name: 'Move down', exact: true }).click();
+	await expect.poll(() => rowTexts(world)[1]).toContain(name);
+	await expect.element(world.screen.getByRole('button', { name: label ?? '' })).toHaveFocus();
 });

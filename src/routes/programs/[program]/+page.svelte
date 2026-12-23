@@ -3,7 +3,7 @@
 	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import type { Readable } from 'svelte/store';
-	import { giveFocus } from '#lib/components/focus.js';
+	import { giveFocus, refocusWhenLost } from '#lib/components/focus.js';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { ADD_ICON, LINK_ICON } from '#lib/components/icons.js';
@@ -168,16 +168,44 @@
 		}));
 	}
 
+	function keepFocusOnRows(find: () => HTMLElement | null | undefined) {
+		if (list) refocusWhenLost(list, find);
+	}
+
+	function rowMenuButton(target: Prescription) {
+		return list?.querySelector<HTMLElement>(
+			`[aria-label="${CSS.escape(`More actions for ${target.exercise}`)}"]`
+		);
+	}
+
+	function openerOf(target: Prescription) {
+		return rowMenuButton(target)
+			?.closest('[data-rx-row]')
+			?.querySelector<HTMLElement>('[data-list-stop]');
+	}
+
 	function rowMenu(target: Prescription): MenuItem[] {
-		const move = (way: 'up' | 'down') =>
-			command("Couldn't move", (programs) => programs.movePrescription(target.id, way));
+		const move = async (way: 'up' | 'down') => {
+			const moved = await command("Couldn't move", (programs) =>
+				programs.movePrescription(target.id, way)
+			);
+			keepFocusOnRows(() => rowMenuButton(target));
+			return moved;
+		};
+		const remove = async () => {
+			const at = rows.findIndex((row) => row.id === target.id);
+			const next = rows[at + 1] ?? rows[at - 1];
+			const removed = await removePrescription(target);
+			if (removed) keepFocusOnRows(() => (next ? openerOf(next) : addButton));
+			return removed;
+		};
 		return menuItems(
 			prescriptionMenu(rows, target.id).map((action) => ({ action })),
 			ROW_LABELS,
 			{
 				'move up': () => move('up'),
 				'move down': () => move('down'),
-				delete: () => removePrescription(target)
+				delete: remove
 			}
 		);
 	}
@@ -215,6 +243,7 @@
 		return true;
 	}
 
+	let addButton = $state<HTMLButtonElement>();
 	let picking = $state<WorkoutDay>();
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
 	const holds = $derived(new Set(($held ?? []).map((prescription) => prescription.exerciseId)));
@@ -418,7 +447,7 @@
 							<div class="empty"><EmptyCard title="No Exercises yet" /></div>
 						{/if}
 						{#if !program.archived}
-							<button class="add" onclick={startPicking}>
+							<button class="add" bind:this={addButton} onclick={startPicking}>
 								<Icon icon={ADD_ICON} />
 								Add Exercise
 							</button>

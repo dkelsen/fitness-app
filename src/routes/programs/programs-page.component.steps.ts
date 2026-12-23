@@ -10,6 +10,7 @@ import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js'
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramsPage from './+page.svelte';
 import ProgramPage from './[program]/+page.svelte';
+import ArchivedPage from './archived/+page.svelte';
 
 interface World {
 	screen: RenderResult<Component, typeof AppShell>;
@@ -27,6 +28,7 @@ const PAGES: Record<string, Component> = new Proxy(
 	{
 		get: (_, path) => {
 			if (path === '/programs') return ProgramsPage;
+			if (path === '/programs/archived') return ArchivedPage;
 			if (typeof path === 'string' && path.startsWith('/programs/')) return ProgramPage;
 			return undefined;
 		}
@@ -51,6 +53,29 @@ async function addProgram(name: string, workoutDays: number, perWeek: number) {
 	}
 	return created.id;
 }
+
+async function openMenuOf(world: World, name: string) {
+	await main(world)
+		.getByRole('button', { name: `More actions for ${name}` })
+		.click();
+	await expect.element(world.screen.getByRole('menu')).toBeVisible();
+}
+
+const menuItems = (world: World) =>
+	world.screen
+		.getByRole('menu')
+		.getByRole('menuitem')
+		.elements()
+		.map((item) => item.textContent?.trim());
+
+const ROW = /^(.*?)\s*(?:Cycle running ·\s*)?\d+ Workout Days? · \d+ per week$/;
+
+const rowNames = (world: World) =>
+	main(world)
+		.getByRole('link')
+		.elements()
+		.map((row) => ROW.exec(row.textContent?.trim() ?? '')?.[1])
+		.filter(Boolean);
 
 async function openPrograms(world: World) {
 	await resetRouter('/programs');
@@ -86,6 +111,25 @@ Given(
 	async (_world: World, name: string, workoutDays: string, perWeek: string) => {
 		const id = await addProgram(name, Number(workoutDays), Number(perWeek));
 		programSources.isCycleRunning = (program) => program === id;
+	}
+);
+
+Given(
+	'the Programs {string} and the Archived {string}',
+	async (_world: World, name: string, archived: string) => {
+		await addProgram(name, 1, 4);
+		const id = await addProgram(archived, 1, 4);
+		programSources.hasLoggedData = (program) => program === id;
+		const done = await (await devicePrograms()).archive(id);
+		if (!done.ok) throw new Error(`could not archive ${archived}: ${done.problem}`);
+	}
+);
+
+Given(
+	'the Programs {string} and {string} on the Programs page',
+	async (world: World, ...names: string[]) => {
+		for (const name of names) await addProgram(name, 1, 4);
+		await openPrograms(world);
 	}
 );
 
@@ -129,6 +173,11 @@ When('the Owner swipes {string}', async (world: World, name: string) => {
 			.element();
 	});
 	await swipeFullyLeft(row);
+});
+
+When('the Owner taps Duplicate in the menu of {string}', async (world: World, name: string) => {
+	await openMenuOf(world, name);
+	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Duplicate' }).click();
 });
 
 When('the Owner sets {int} per week and taps Save', async (world: World, perWeek: number) => {
@@ -185,4 +234,35 @@ Then(
 
 Then('the dialog stays open', async (world: World) => {
 	await expect.element(newProgramDialog(world)).toBeVisible();
+});
+
+Then(
+	'the page shows {string} and the link {string}',
+	async (world: World, count: string, link: string) => {
+		await expect.element(main(world).getByText(count, { exact: true })).toBeVisible();
+		const [label, number] = link.split(' ');
+		await expect
+			.element(main(world).getByRole('link', { name: new RegExp(`^${label}\\s*${number}$`) }))
+			.toBeVisible();
+	}
+);
+
+Then(
+	'the Archived page lists {string}, whose menu offers Duplicate and Restore',
+	async (world: World, name: string) => {
+		await main(world)
+			.getByRole('link', { name: /^Archived/ })
+			.click();
+		await expect
+			.element(main(world).getByRole('heading', { level: 1, name: 'Archived', exact: true }))
+			.toBeVisible();
+		await expect.poll(() => rowNames(world)).toEqual([name]);
+		await openMenuOf(world, name);
+		await expect.poll(() => menuItems(world)).toEqual(['Duplicate', 'Restore']);
+	}
+);
+
+Then(/^the rows read, in this order: (.+)$/, async (world: World, list: string) => {
+	const names = [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
+	await expect.poll(() => rowNames(world)).toEqual(names);
 });

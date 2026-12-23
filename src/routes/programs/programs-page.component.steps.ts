@@ -4,8 +4,7 @@ import { expect, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
-import { devicePrograms, deviceStore } from '#lib/device-store.js';
-import { WORKOUT_DAY } from '#lib/programs/programs.js';
+import { devicePrograms } from '#lib/device-store.js';
 import { programSources } from '#lib/programs/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
@@ -43,15 +42,12 @@ const perWeekField = (world: World) =>
 	newProgramDialog(world).getByRole('textbox', { name: 'Workout Days per week' });
 
 async function addProgram(name: string, workoutDays: number, perWeek: number) {
-	const created = await (await devicePrograms()).create({ name, perWeek });
+	const programs = await devicePrograms();
+	const created = await programs.create({ name, perWeek });
 	if (!created.ok) throw new Error(`could not create ${name}: ${created.problem}`);
-	const store = await deviceStore();
 	for (let day = 2; day <= workoutDays; day++) {
-		await store.write(WORKOUT_DAY.name, crypto.randomUUID(), {
-			programId: created.id,
-			name: `Day ${day}`,
-			sortKey: `x${day}`
-		});
+		const added = await programs.addWorkoutDay(created.id, `Day ${day}`);
+		if (!added.ok) throw new Error(`could not add Day ${day}: ${added.problem}`);
 	}
 	return created.id;
 }

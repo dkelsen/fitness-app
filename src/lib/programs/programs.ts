@@ -202,11 +202,12 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		const all = await store.read(WORKOUT_DAY.name);
 		const day = all.find((record) => record.id === id);
 		const program = day && (await find(text(day.programId)));
-		if (!day || !program) return { problem: DAY_NOT_HERE } as const;
+		if (!day || !program) return refused(DAY_NOT_HERE);
 		const problem = [notArchived, ...checks].map((check) => check(program)).find(Boolean);
-		if (problem) return { problem } as const;
+		if (problem) return refused(problem);
 		const days = rotationOf(all, program.id);
-		return { program, days, at: days.findIndex((shown) => shown.id === id) } as const;
+		const at = days.findIndex((shown) => shown.id === id);
+		return { ok: true, program, days, at } as const;
 	}
 
 	return {
@@ -283,7 +284,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 
 		async renameWorkoutDay(id: string, name: string): Promise<CommandResult> {
 			const found = await dayInProgram(id);
-			if (found.problem) return refused(found.problem);
+			if (!found.ok) return found;
 			if (!normalizeName(name)) return refused(NO_NAME);
 			await store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) });
 			return saved;
@@ -291,7 +292,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 
 		async moveWorkoutDay(id: string, way: Way): Promise<CommandResult> {
 			const found = await dayInProgram(id, unlocked);
-			if (found.problem) return refused(found.problem);
+			if (!found.ok) return found;
 			const { days, at } = found;
 			if (at === (way === 'left' ? 0 : days.length - 1)) return refused(NO_FURTHER(way));
 			const keys = days.map((day) => text(day.sortKey));
@@ -301,7 +302,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 
 		async removeWorkoutDay(id: string): Promise<CommandResult> {
 			const found = await dayInProgram(id, unlocked);
-			if (found.problem) return refused(found.problem);
+			if (!found.ok) return found;
 			if (found.days.length < 2) return refused(LAST_WORKOUT_DAY);
 			await store.remove(WORKOUT_DAY.name, id);
 			return saved;

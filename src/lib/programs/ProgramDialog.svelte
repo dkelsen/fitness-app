@@ -3,7 +3,7 @@
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import NumberField from '#lib/components/NumberField.svelte';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import {
 		MAX_PER_WEEK,
 		draftProblems,
@@ -17,6 +17,8 @@
 		start,
 		draft = $bindable(),
 		programs,
+		editing,
+		perWeekFixed = false,
 		from,
 		onsave
 	}: {
@@ -24,6 +26,8 @@
 		start: ProgramDraft;
 		draft: ProgramDraft;
 		programs: readonly Program[];
+		editing?: Program;
+		perWeekFixed?: boolean;
 		from?: DOMRect;
 		onsave: (draft: ProgramDraft) => Promise<string | undefined>;
 	} = $props();
@@ -33,12 +37,14 @@
 	let saved = false;
 	let form = $state<HTMLFormElement>();
 
+	const sheet = $derived<Sheet>(editing ? 'program-edit' : 'program-add');
+
 	const dirty = () => !saved && (draft.name !== start.name || draft.perWeek !== start.perWeek);
 
 	async function save() {
 		if (saved) return;
 		failed = undefined;
-		errors = draftProblems(draft, programs);
+		errors = draftProblems(draft, programs, editing);
 		if (errors.name || errors.perWeek) {
 			await tick();
 			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -54,14 +60,7 @@
 	}
 </script>
 
-<FullScreenDialog
-	name="program-add"
-	{title}
-	{dirty}
-	keep={() => {}}
-	{from}
-	onsave={() => void save()}
->
+<FullScreenDialog name={sheet} {title} {dirty} keep={() => {}} {from} onsave={() => void save()}>
 	<form
 		class="body"
 		bind:this={form}
@@ -91,20 +90,25 @@
 				<p class="warn" id="program-name-error" role="alert">{errors.name}</p>
 			{/if}
 		</div>
-		<NumberField
-			label="Workout Days per week"
-			suffix="days"
-			value={draft.perWeek}
-			set={(perWeek: number | undefined) => (draft.perWeek = perWeek)}
-			max={MAX_PER_WEEK}
-			error={errors.perWeek}
-		/>
+		{#if !perWeekFixed}
+			<NumberField
+				label="Workout Days per week"
+				suffix="days"
+				value={draft.perWeek}
+				set={(perWeek: number | undefined) => (draft.perWeek = perWeek)}
+				max={MAX_PER_WEEK}
+				error={errors.perWeek}
+			/>
+		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
 
 {#if openSheetName() === 'save-failed' && failed}
-	<BasicDialog headline="Couldn't create the Program" text={failed}>
+	<BasicDialog
+		headline={editing ? "Couldn't save the Program" : "Couldn't create the Program"}
+		text={failed}
+	>
 		<button class="btn" onclick={() => void closeSheet()}>Keep editing</button>
 	</BasicDialog>
 {/if}

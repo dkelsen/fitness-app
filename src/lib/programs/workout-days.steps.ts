@@ -16,8 +16,6 @@ import { factsLine, type WorkoutDayMenu } from './programs.js';
 
 type World = ProgramWorld & { menus: Map<string, WorkoutDayMenu> };
 
-const LIST = '((?:"[^"]*"(?:, )?)+)';
-
 const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 async function runCycle(world: World, name: string) {
@@ -33,14 +31,14 @@ const offered = (world: World, name: string) => {
 const actionsOf = (menu: WorkoutDayMenu) => menu.map(({ action }) => action);
 
 Given(
-	new RegExp(`^the Program "([^"]*)" with the Workout Days ${LIST}$`),
+	/^the Program "([^"]*)" with the Workout Days ((?:"[^"]*"(?:, )?)+)$/,
 	async (world: World, name: string, days: string) => {
 		await givenWorkoutDays(world, name, quoted(days));
 	}
 );
 
 Given(
-	new RegExp(`^the Program "([^"]*)" with the Workout Days ${LIST} and a Cycle running$`),
+	/^the Program "([^"]*)" with the Workout Days ((?:"[^"]*"(?:, )?)+) and a Cycle running$/,
 	async (world: World, name: string, days: string) => {
 		await givenWorkoutDays(world, name, quoted(days));
 		await runCycle(world, name);
@@ -48,16 +46,14 @@ Given(
 );
 
 Given(
-	new RegExp(
-		`^the Program "([^"]*)" with (\\d+) Workout Days per week and the Workout Days ${LIST}$`
-	),
+	/^the Program "([^"]*)" with (\d+) Workout Days per week and the Workout Days ((?:"[^"]*"(?:, )?)+)$/,
 	async (world: World, name: string, perWeek: string, days: string) => {
 		await givenWorkoutDays(world, name, quoted(days), Number(perWeek));
 	}
 );
 
 Given(
-	new RegExp(`^the Program "([^"]*)" with per week (\\d+) and the Workout Days ${LIST}$`),
+	/^the Program "([^"]*)" with per week (\d+) and the Workout Days ((?:"[^"]*"(?:, )?)+)$/,
 	async (world: World, name: string, perWeek: string, days: string) => {
 		await givenWorkoutDays(world, name, quoted(days), Number(perWeek));
 		await keepChangeLog(world);
@@ -117,7 +113,7 @@ When('the Owner tries to set per week to {int}', async (world: World, perWeek: n
 });
 
 Then(
-	new RegExp(`^the Rotation of "([^"]*)" is ${LIST}$`),
+	/^the Rotation of "([^"]*)" is ((?:"[^"]*"(?:, )?)+)$/,
 	async (world: World, name: string, days: string) => {
 		expect(await rotation(world, name)).toEqual(quoted(days));
 	}
@@ -140,6 +136,9 @@ Then('{string} shows Delete as disabled', async (world: World, name: string) => 
 	expect(await workoutDayMenuOf(world, name)).toContainEqual({ action: 'delete', disabled: true });
 });
 
-Then('{string} shows {string}', async (world: World, name: string, facts: string) => {
-	expect(factsLine(await programNamed(world, name))).toBe(facts);
-});
+Then(
+	/^"(?!Already have it\?")([^"]*)" shows "([^"]*)"$/,
+	async (world: World, name: string, facts: string) => {
+		expect(factsLine(await programNamed(world, name))).toBe(facts);
+	}
+);

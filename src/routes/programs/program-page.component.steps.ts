@@ -15,8 +15,6 @@ interface World {
 	programId: string;
 }
 
-const LIST = '((?:"[^"]*"(?:, )?)+)';
-
 const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 const main = (world: World) => world.screen.getByRole('main');
@@ -26,7 +24,7 @@ const menuOf = (world: World, day: string) =>
 const menuItem = (world: World, name: string) =>
 	world.screen.getByRole('menuitem', { name, exact: true });
 const nameDialog = (world: World) =>
-	world.screen.getByRole('dialog', { name: 'New Workout Day', exact: true });
+	world.screen.getByRole('alertdialog', { name: 'New Workout Day', exact: true });
 
 async function addProgram(world: World, name: string, days: string[] = []) {
 	const programs = await devicePrograms();
@@ -55,15 +53,15 @@ async function openProgram(world: World) {
 	await vi.waitFor(() => main(world).getByRole('tablist', { name: 'Workout Days' }).element());
 }
 
-async function tabsOf(world: World) {
+function tabsOf(world: World) {
 	return main(world)
 		.getByRole('tab')
 		.elements()
-		.map((element) => element.textContent?.trim());
+		.map((element) => element.textContent?.trim() ?? '');
 }
 
 Given(
-	new RegExp(`^the Program "([^"]*)" with the Workout Days ${LIST}$`),
+	/^the Program "([^"]*)" with the Workout Days ((?:"[^"]*"(?:, )?)+)$/,
 	async (world: World, name: string, days: string) => {
 		await addProgram(world, name, quoted(days));
 		await openProgram(world);
@@ -119,7 +117,7 @@ Then('a swipe sideways on the content does not change the tab', async (world: Wo
 	const before = selected.element().textContent?.trim();
 	await commands.dragBy(main(world).getByRole('tabpanel').selector, -240, 0);
 	await expect.element(selected).toHaveTextContent(before ?? '');
-	expect(await tabsOf(world)).toContain(before);
+	expect(tabsOf(world)).toContain(before);
 });
 
 Then('the tabs read {string}, {string}', async (world: World, ...names: string[]) => {
@@ -137,9 +135,9 @@ Then(
 		await expect
 			.element(main(world).getByRole('button', { name: 'Add Workout Day' }))
 			.not.toBeInTheDocument();
-		for (const day of await tabsOf(world)) {
-			await tab(world, day!).click();
-			await menuOf(world, day!).click();
+		for (const day of tabsOf(world)) {
+			await tab(world, day).click();
+			await menuOf(world, day).click();
 			await expect
 				.poll(() =>
 					world.screen

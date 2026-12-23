@@ -7,8 +7,12 @@ list="${2-}"
 tokens="'([^'\\\\]|\\\\.)*'|\"([^\"\\\\]|\\\\.)*\"|\`[^\`]*\`|===|!==|==|!=|&&|\\|\\||\\?\\?|\\?\\.|<=|>=|=>|[<>!{[]|\\+\\+|--|\\b(true|false)\\b|\\.[a-zA-Z]+\\("
 
 weigh() {
-	local weight
-	weight="$(grep -oE "$tokens" "$1" | wc -l | tr -d ' ')" || true
+	local entry="$1" path="$1" lines="1,\$p" weight
+	if [[ $entry =~ ^(.*):([0-9]+)-([0-9]+)$ ]]; then
+		path="${BASH_REMATCH[1]}"
+		lines="${BASH_REMATCH[2]},${BASH_REMATCH[3]}p"
+	fi
+	weight="$(sed -n "$lines" "$path" | grep -oE "$tokens" | wc -l | tr -d ' ')" || true
 	echo "$((weight > 0 ? weight : 1))"
 }
 

@@ -1,4 +1,5 @@
 import { IDBObjectStore } from 'fake-indexeddb';
+import { isRecordTable } from '#lib/sync/database.js';
 
 type Write = (this: IDBObjectStore, ...args: unknown[]) => IDBRequest;
 
@@ -15,7 +16,7 @@ export function failStorageAfterRecords(kept: number): () => void {
 	const restore = () => Object.assign(proto, original);
 	for (const method of ['put', 'add'] as const) {
 		proto[method] = function (this: IDBObjectStore, ...args: unknown[]) {
-			if (this.name.startsWith('record_')) {
+			if (isRecordTable(this.name)) {
 				if (left === 0) {
 					restore();
 					throw new StorageFailed();

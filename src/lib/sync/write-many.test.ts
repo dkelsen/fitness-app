@@ -53,6 +53,26 @@ describe('writing several records at once', () => {
 		store.close();
 	});
 
+	it('compares a second write of a field in the same step with the first', async () => {
+		const { store, written } = await open();
+		const programId = newId();
+		await store.write('program', programId, { name: 'Upper Lower' });
+
+		await store.writeMany([
+			{ recordType: 'program', id: programId, fields: { name: 'Push Pull Legs' } },
+			{ recordType: 'program', id: programId, fields: { name: 'Upper Lower' } },
+			{ recordType: 'program', id: programId, fields: { name: 'Upper Lower' } }
+		]);
+
+		expect(await store.read('program')).toEqual([{ id: programId, name: 'Upper Lower' }]);
+		expect(await written()).toEqual([
+			{ recordType: 'program', field: 'name', value: 'Upper Lower' },
+			{ recordType: 'program', field: 'name', value: 'Push Pull Legs' },
+			{ recordType: 'program', field: 'name', value: 'Upper Lower' }
+		]);
+		store.close();
+	});
+
 	it('writes nothing when the storage fails part-way', async () => {
 		const { store, written } = await open();
 		const [programId, dayId] = [newId(), newId()];

@@ -104,11 +104,18 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		await db.transaction('rw', db.tables, async () => {
 			let clock = await db.getMeta('clock');
 			const made: StoredChange[] = [];
+			const pending = new Map<string, RecordFields>();
 			for (const { recordType, id, fields } of writes) {
-				const stored = (await db.records(recordType).get(id))?.fields ?? {};
+				const key = JSON.stringify([recordType, id]);
+				let stored = pending.get(key);
+				if (!stored) {
+					stored = { ...(await db.records(recordType).get(id))?.fields };
+					pending.set(key, stored);
+				}
 				for (const [field, value] of Object.entries(fields)) {
 					if (unchanged(stored, field, value)) continue;
 					clock = nextClock(clock, now(), deviceId);
+					put(stored, field, { value, clock });
 					made.push(
 						inOutbox({
 							changeId: newId(),

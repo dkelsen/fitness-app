@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
+import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PRESCRIPTION,
 	PROGRAM,
+	SAVE_FAILED,
 	WORKOUT_DAY,
 	canAddWorkoutDay,
 	draftProblems,
@@ -753,5 +755,56 @@ describe('a duplicate of a Program', () => {
 			ok: false,
 			problem: 'This Program is not on this Device.'
 		});
+	});
+});
+
+describe('a write when the Device storage fails', () => {
+	async function failing() {
+		const opened = await open();
+		const id = await opened.create('Push Pull Legs');
+		const [day] = await opened.programs.workoutDays(id);
+		await opened.programs.addPrescriptions(day, [catalogueId('Plank')]);
+		const [prescription] = await opened.programs.prescriptions(day.id);
+		const restore = failStorageAfterRecords(0);
+		return { ...opened, id, day, prescription, restore };
+	}
+	const failed = { ok: false, problem: SAVE_FAILED };
+
+	it('tells that an edit of a Program was not saved', async () => {
+		const { programs, id, restore } = await failing();
+		try {
+			expect(await programs.edit(id, { name: 'Upper Lower', perWeek: 3 })).toEqual(failed);
+		} finally {
+			restore();
+		}
+	});
+
+	it('tells that an edit of a Prescription was not saved', async () => {
+		const { programs, prescription, restore } = await failing();
+		try {
+			expect(
+				await programs.editPrescription(prescription.id, { sets: 4, from: 5, to: 8, note: '' })
+			).toEqual(failed);
+		} finally {
+			restore();
+		}
+	});
+
+	it('tells that a new Workout Day was not saved', async () => {
+		const { programs, id, restore } = await failing();
+		try {
+			expect(await programs.addWorkoutDay(id, 'Pull')).toEqual(failed);
+		} finally {
+			restore();
+		}
+	});
+
+	it('tells that a rename of a Workout Day was not saved', async () => {
+		const { programs, day, restore } = await failing();
+		try {
+			expect(await programs.renameWorkoutDay(day.id, 'Pull')).toEqual(failed);
+		} finally {
+			restore();
+		}
 	});
 });

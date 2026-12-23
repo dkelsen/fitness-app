@@ -31,6 +31,7 @@
 		linkedToNext,
 		nextWorkoutDayName,
 		prescriptionMenu,
+		SAVE_FAILED,
 		workoutDayMenu,
 		type Prescription,
 		type PrescriptionAction,
@@ -270,13 +271,19 @@
 		void openSheet('workout-day-name');
 	}
 
+	function failedOrRefused(headline: string, problem: string): string | undefined {
+		if (problem !== SAVE_FAILED) return problem;
+		showProblem({ headline, text: problem });
+		return undefined;
+	}
+
 	function startAdding() {
 		if (!program || !library) return;
 		const programId = program.id;
 		const programs = library;
 		nameWith('New Workout Day', nextWorkoutDayName($days ?? []), async (name) => {
 			const added = await programs.addWorkoutDay(programId, name);
-			if (!added.ok) return added.problem;
+			if (!added.ok) return failedOrRefused("Couldn't save", added.problem);
 			coming = added.id;
 			await closeSheet();
 		});
@@ -287,7 +294,7 @@
 		const programs = library;
 		nameWith('Rename Workout Day', target.name, async (name) => {
 			const renamed = await programs.renameWorkoutDay(target.id, name);
-			if (!renamed.ok) return renamed.problem;
+			if (!renamed.ok) return failedOrRefused("Couldn't save", renamed.problem);
 			await closeSheet();
 		});
 	}

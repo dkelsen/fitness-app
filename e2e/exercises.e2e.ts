@@ -52,3 +52,33 @@ test('adds an Exercise from search and opens its page', async ({ page }) => {
 	await expect(page).toHaveURL(/\/exercises$/);
 	await expect(sheet(page)).toBeHidden();
 });
+
+test('a saved Exercise shows no name error and no match while its dialog closes', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const go = history.go.bind(history);
+		history.go = (delta?: number) => void setTimeout(() => go(delta), 300);
+	});
+	const name = uniqueName('Flash Raise');
+	await openExercises(page);
+	await startAdding(page, name);
+	await page.evaluate(() => {
+		const seen: string[] = [];
+		Object.assign(globalThis, { seen });
+		new MutationObserver(() => {
+			const dialog = document.querySelector(
+				'[role="dialog"][aria-labelledby="exercise-add-title"]'
+			);
+			const alert = dialog?.querySelector('[role="alert"]')?.textContent;
+			const match = dialog?.querySelector('[aria-labelledby="already"]')?.textContent;
+			for (const text of [alert, match]) if (text && !seen.includes(text)) seen.push(text);
+		}).observe(document.body, { subtree: true, childList: true, characterData: true });
+	});
+
+	await sheet(page).getByRole('button', { name: 'Save' }).click();
+
+	await expect(page.getByRole('main').getByRole('heading', { level: 1, name })).toBeVisible();
+	await expect(sheet(page)).toBeHidden();
+	expect(await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)).toEqual([]);
+});

@@ -34,7 +34,9 @@
 
 	function bump(dir: number, n: number) {
 		const by = n > 25 ? step * 4 : n > 10 ? step * 2 : step;
-		set(clamp((value ?? 0) + dir * by));
+		const base = typing?.trim() ? Number(typing) : (value ?? 0);
+		typing = undefined;
+		set(clamp((Number.isFinite(base) ? base : 0) + dir * by));
 		if (atEnd(dir)) clearTimeout(timer);
 	}
 	function press(event: PointerEvent, dir: number) {
@@ -90,7 +92,7 @@
 				{id}
 				inputmode="numeric"
 				pattern="[0-9]*"
-				maxlength="3"
+				maxlength={String(max).length}
 				enterkeyhint="done"
 				value={value ?? ''}
 				aria-invalid={!!error}
@@ -146,6 +148,7 @@
 		background: none;
 	}
 	.box {
+		--number-font: 600 22px var(--font-num);
 		position: relative;
 		flex: 1;
 		min-width: 0;
@@ -173,7 +176,7 @@
 		border: 0;
 		padding: 0;
 		color: var(--ink);
-		font: 600 22px var(--font-num);
+		font: var(--number-font);
 	}
 	input:focus {
 		outline: none;
@@ -190,7 +193,7 @@
 		grid-column: 2;
 		visibility: hidden;
 		white-space: pre;
-		font: 600 22px var(--font-num);
+		font: var(--number-font);
 	}
 	.suffix {
 		grid-column: 3;

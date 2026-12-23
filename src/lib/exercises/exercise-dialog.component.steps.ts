@@ -11,6 +11,7 @@ import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<Component>;
+	muscle?: string;
 }
 
 const dialog = (world: World, name: string) =>
@@ -135,6 +136,7 @@ Given(
 	'the Owner adds a new Exercise and picks {string} as its primary Muscle',
 	async (world: World, muscle: string) => {
 		saves.mockClear();
+		world.muscle = muscle;
 		world.screen = await render(ExerciseDialog, { exercises: [], onsave: saves });
 		await world.screen.getByRole('button', { name: /^Primary Muscle/ }).click();
 		await world.screen.getByRole('radio', { name: muscle, exact: true }).click();
@@ -163,4 +165,34 @@ Then('the Name field no longer has the focus', (world: World) => {
 	expect(document.activeElement).not.toBe(
 		world.screen.getByRole('textbox', { name: 'Name' }).element()
 	);
+});
+
+When('the Owner presses Save in the dialog', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
+});
+
+When(
+	'{string} joins the Exercise list while the dialog is still on screen',
+	async (world: World, name: string) => {
+		await world.screen.rerender({
+			exercises: [
+				{
+					id: 'saved',
+					name,
+					primaryMuscle: world.muscle?.toLowerCase() as 'quads',
+					secondaryMuscles: [],
+					timed: false,
+					archived: false
+				}
+			]
+		});
+		await expect.element(world.screen.getByRole('dialog', { name: 'Add Exercise' })).toBeVisible();
+	}
+);
+
+Then('the dialog shows no name error and no "Already have it?" match', async (world: World) => {
+	await expect.element(world.screen.getByRole('alert')).not.toBeInTheDocument();
+	await expect
+		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
+		.not.toBeInTheDocument();
 });

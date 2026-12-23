@@ -62,14 +62,16 @@
 	let ticked = $state<MuscleKey[]>([]);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
+	let savedAgainst = $state.raw<readonly Exercise[]>();
+	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
 	const nameError = $derived(
-		tried || normalizeName(name) ? nameProblem(name, exercises, editing) : undefined
+		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
-	const close = $derived(editing ? [] : closeMatches(exercises, name));
+	const close = $derived(editing ? [] : closeMatches(others, name));
 
 	function dirty(): boolean {
 		return (
@@ -155,9 +157,11 @@
 			return;
 		}
 		saved = true;
+		savedAgainst = exercises;
 		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] });
 		if (problem) {
 			saved = false;
+			savedAgainst = undefined;
 			failed = problem;
 			await openSheet('save-failed');
 		}

@@ -39,3 +39,11 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     When the Owner presses Enter in the Name field
     Then the Exercise is not saved
     And the Name field no longer has the focus
+
+  @nominal @component
+  Scenario: While a saved new Exercise's dialog closes, it shows no name error and no "Already have it?" match
+    Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
+    And the Owner writes "Zercher Squat" as the Name
+    When the Owner presses Save in the dialog
+    And "Zercher Squat" joins the Exercise list while the dialog is still on screen
+    Then the dialog shows no name error and no "Already have it?" match

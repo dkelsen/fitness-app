@@ -163,6 +163,8 @@ a.state-layer {
 	view-transition-name: none;
 }
 :root[data-transition]:not([data-page-in]) #page-scroll {
+	position: relative;
+	z-index: 1;
 	view-transition-name: page;
 }
 ::view-transition {

@@ -81,7 +81,7 @@ a {
 	font: 500 22px var(--font-ui);
 	color: var(--ink);
 	background: var(--surface);
-	border: 1px solid var(--line);
+	border: 1px solid var(--muted);
 	border-radius: var(--radius);
 	padding: 12px;
 }

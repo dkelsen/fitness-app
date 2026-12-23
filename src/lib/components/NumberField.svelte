@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
+	import { ADD_ICON, REMOVE_ICON } from './icons.js';
+
 	let {
 		value,
 		set,
@@ -25,12 +28,15 @@
 	const clamp = (n: number) => Math.max(min, Math.min(max, Math.round(n)));
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
+	const atEnd = (dir: number) => value !== undefined && (dir > 0 ? value >= max : value <= min);
+
 	function bump(dir: number, n: number) {
 		const by = n > 25 ? step * 4 : n > 10 ? step * 2 : step;
 		set(clamp((value ?? 0) + dir * by));
+		if (atEnd(dir)) clearTimeout(timer);
 	}
 	function press(event: PointerEvent, dir: number) {
-		if (event.button !== 0) return;
+		if (event.button !== 0 || atEnd(dir)) return;
 		event.preventDefault();
 		let n = 0;
 		bump(dir, n);
@@ -58,15 +64,14 @@
 		type="button"
 		class="step"
 		aria-label="{dir > 0 ? 'More' : 'Fewer'} {label}"
+		aria-disabled={atEnd(dir) || undefined}
 		onpointerdown={(event) => press(event, dir)}
 		onpointerup={release}
 		onpointerleave={release}
 		onpointercancel={release}
 		onclick={(event) => event.detail === 0 && set(clamp((value ?? 0) + dir * step))}
 	>
-		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-			<path d={dir > 0 ? 'M12 5v14M5 12h14' : 'M5 12h14'} />
-		</svg>
+		<Icon icon={dir > 0 ? ADD_ICON : REMOVE_ICON} />
 	</button>
 {/snippet}
 
@@ -124,11 +129,11 @@
 	.step:active {
 		background: var(--surface);
 	}
-	svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
+	.step[aria-disabled='true'] {
+		color: var(--dim);
+	}
+	.step[aria-disabled='true']:active {
+		background: none;
 	}
 	.box {
 		flex: 1;
@@ -139,7 +144,7 @@
 		height: 56px;
 		padding: 0 12px;
 		background: var(--surface);
-		border: 1px solid var(--line);
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		cursor: text;
 	}

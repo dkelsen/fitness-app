@@ -1,6 +1,7 @@
 export const BACK_ICON = { d: 'M20 12H4M10 6l-6 6 6 6' };
 export const CLOSE_ICON = { d: 'M6 6l12 12M18 6 6 18' };
 export const ADD_ICON = { d: 'M12 5v14M5 12h14' };
+export const REMOVE_ICON = { d: 'M5 12h14' };
 export const SEARCH_ICON = { d: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20' };
 export const CHECK_ICON = { d: 'M5 12l5 5L20 7' };
 export const DRAG_ICON = {

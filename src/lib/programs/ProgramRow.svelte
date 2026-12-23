@@ -31,8 +31,7 @@
 			showProblem({ headline: "Couldn't duplicate", text: result.problem });
 			return;
 		}
-		const copy = await library.find(result.id);
-		if (copy) showSnackbar({ text: `${copy.name} created`, subject: copy.name });
+		showSnackbar({ text: `${result.name} created`, subject: result.name });
 	}
 
 	let box = $state<HTMLElement>();

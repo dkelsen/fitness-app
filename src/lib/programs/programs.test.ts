@@ -489,6 +489,16 @@ describe('the Prescriptions of a Workout Day', () => {
 		]);
 	});
 
+	it('bring a deleted Prescription back on a second Undo too', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await programs.removePrescription(plank.id);
+		expect(await programs.undoRemovePrescription(plank)).toEqual({ ok: true });
+		expect(await programs.undoRemovePrescription(plank)).toEqual({ ok: true });
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.id)).toEqual([plank.id]);
+	});
+
 	it('refuse a move in an Archived Program, naming it, even past the end', async () => {
 		const { programs, logged, id, push } = await pushDay();
 		await programs.addPrescriptions(push, [catalogueId('Plank'), catalogueId('Squat')]);
@@ -581,6 +591,39 @@ describe('the Supersets of a Workout Day', () => {
 		expect(await labels()).toEqual(['A', 'B1', 'B2']);
 	});
 
+	it('keep a dropped row apart from an apart row that has its old Superset id', async () => {
+		const { programs, store, ids, held, labels } = await pushDay(3);
+		const old = '0193b3a0-0000-7000-8000-0000000000bb';
+		await store.write(PRESCRIPTION.name, ids[0], { supersetId: old });
+		await store.write(PRESCRIPTION.name, ids[2], { supersetId: old });
+		expect(await labels()).toEqual(['A', 'B', 'C']);
+		const drag = programs.dragPrescription(await held(), ids[2]);
+		drag.moveTo(1);
+		expect(await drag.drop()).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A', 'B', 'C']);
+	});
+
+	it('label the rows after Z as AA, AB and on', async () => {
+		const { programs, store, id } = await open().then(async (opened) => ({
+			...opened,
+			id: await opened.create('Push Pull Legs')
+		}));
+		const [day] = await programs.workoutDays(id);
+		for (let at = 0; at < 28; at += 1)
+			await store.write(
+				PRESCRIPTION.name,
+				`0193b3a0-0000-7000-8000-0000000001${String(at).padStart(2, '0')}`,
+				{
+					workoutDayId: day.id,
+					exerciseId: catalogueId('Plank'),
+					sortKey: `a${String(at).padStart(2, '0')}`,
+					supersetId: ''
+				}
+			);
+		const labels = (await programs.prescriptions(day.id)).map((row) => row.label);
+		expect(labels.slice(24)).toEqual(['Y', 'Z', 'AA', 'AB']);
+	});
+
 	it('join and split while a Cycle runs, but not in an Archived Program', async () => {
 		const { programs, ids, labels, id, cycles, logged } = await pushDay(2);
 		cycles.add(id);
@@ -657,6 +700,7 @@ describe('a duplicate of a Program', () => {
 		expect((await programs.find(other))?.name).toBe('Push (2)');
 		const copied = await programs.duplicate(other);
 		if (!copied.ok) throw new Error(copied.problem);
+		expect(copied.name).toBe('Push (copy)');
 		expect((await programs.find(copied.id))?.name).toBe('Push (copy)');
 	});
 

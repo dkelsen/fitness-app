@@ -101,6 +101,7 @@ export type WorkoutDayMenu = { action: WorkoutDayAction; disabled: boolean }[];
 export type Way = 'left' | 'right';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: string };
+export type CopyResult = { ok: true; id: string; name: string } | { ok: false; problem: string };
 export type CommandResult = { ok: true } | { ok: false; problem: string };
 export type EditResult =
 	{ ok: true } | { ok: false; problem: string; problems?: PrescriptionProblems };
@@ -127,8 +128,8 @@ export const NO_NAME = 'Enter a name.';
 
 const NOT_HERE = 'This Program is not on this Device.';
 const DAY_NOT_HERE = 'This Workout Day is not on this Device.';
-const NO_FURTHER = (way: Way) => `This Workout Day can't move further ${way}.`;
-const NO_FURTHER_ROW = (way: Updown) => `This Exercise can't move further ${way}.`;
+const noFurther = (what: 'Workout Day' | 'Exercise', way: Way | Updown) =>
+	`This ${what} can't move further ${way}.`;
 const NOTHING_LOGGED = 'Nothing is logged against this Program. Delete it instead.';
 
 const archivedProblem = (name: string) => `${name} is archived. Restore it to make changes.`;
@@ -249,12 +250,6 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 function byPlace(a: Shown, b: Shown): number {
 	const [keyA, keyB] = [text(a.sortKey), text(b.sortKey)];
 	if (keyA !== keyB) return keyA < keyB ? -1 : 1;
-	return a.id < b.id ? -1 : 1;
-}
-
-function byPlaceAndTime(a: Shown, b: Shown): number {
-	const [keyA, keyB] = [text(a.sortKey), text(b.sortKey)];
-	if (keyA !== keyB) return keyA < keyB ? -1 : 1;
 	const [timeA, timeB] = [text(a.placedAt), text(b.placedAt)];
 	if (timeA !== timeB) return timeA < timeB ? -1 : 1;
 	return a.id < b.id ? -1 : 1;
@@ -264,7 +259,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const number = (value: unknown) => (typeof value === 'number' ? value : 0);
 
 function heldIn(records: Shown[], workoutDayId: string): Shown[] {
-	return records.filter((record) => record.workoutDayId === workoutDayId).sort(byPlaceAndTime);
+	return records.filter((record) => record.workoutDayId === workoutDayId).sort(byPlace);
 }
 
 type Grouped = Pick<Shown, 'id'> & { supersetId?: unknown };
@@ -282,10 +277,16 @@ function supersetOf(held: readonly Grouped[], at: number): number[] {
 	return Array.from({ length: last - first + 1 }, (_, step) => first + step);
 }
 
-function supersetAfterDrop(own: string, above?: Grouped, below?: Grouped): string {
+function supersetAfterDrop(group: readonly Grouped[], above?: Grouped, below?: Grouped): string {
 	const [before, after] = [text(above?.supersetId), text(below?.supersetId)];
 	if (before && before === after) return before;
-	return own === before || own === after ? own : '';
+	const kept = [above, below].find((row) => row && group.includes(row));
+	return text(kept?.supersetId);
+}
+
+function letterOf(at: number): string {
+	const letter = LETTERS[at % LETTERS.length];
+	return at < LETTERS.length ? letter : letterOf(Math.floor(at / LETTERS.length) - 1) + letter;
 }
 
 function labelsOf(held: readonly Grouped[]): string[] {
@@ -296,7 +297,7 @@ function labelsOf(held: readonly Grouped[]): string[] {
 		if (linkedToNext(held, at - 1)) place += 1;
 		else [letter, place] = [letter + 1, 1];
 		const grouped = linkedToNext(held, at - 1) || linkedToNext(held, at);
-		const name = LETTERS[letter % LETTERS.length];
+		const name = letterOf(letter);
 		labels.push(grouped ? `${name}${place}` : name);
 	});
 	return labels;
@@ -337,17 +338,10 @@ function daysOf(days: Shown[], programId: string): WorkoutDay[] {
 	}));
 }
 
-function keyBeside(keys: string[], at: number, way: Way): string {
-	if (way === 'left') {
-		const after = keys[at - 1];
-		const before = keys.slice(0, at - 1).filter((key) => key < after);
-		return keyBetween(before.at(-1) || undefined, after);
-	}
-	const before = keys[at + 1];
-	return keyBetween(
-		before,
-		keys.slice(at + 2).find((key) => key > before)
-	);
+function keyBefore(keys: readonly string[], at: number): string {
+	const after = keys[at];
+	const lower = keys.slice(0, at).filter((key) => after === undefined || key < after);
+	return keyBetween(lower.at(-1) || undefined, after);
 }
 
 export function copyName(name: string, programs: readonly Program[]): string {
@@ -464,47 +458,57 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		return { ok: true, program, days, at } as const;
 	}
 
-	async function clashIn(workoutDayId: string, dayName: string, exerciseIds: readonly string[]) {
-		const [records, exercises] = await Promise.all([
-			store.read(PRESCRIPTION.name),
-			store.read(EXERCISE.name)
-		]);
-		const clash = prescriptionsOf(records, exercises, workoutDayId).find((prescription) =>
-			exerciseIds.includes(prescription.exerciseId)
+	function clashIn(
+		held: { records: Shown[]; exercises: Shown[] },
+		day: { id: string; name: string },
+		exerciseIds: readonly string[],
+		except?: string
+	) {
+		const clash = prescriptionsOf(held.records, held.exercises, day.id).find(
+			(prescription) => prescription.id !== except && exerciseIds.includes(prescription.exerciseId)
 		);
-		return clash && alreadyInProblem(clash.exercise, dayName);
+		return clash && alreadyInProblem(clash.exercise, day.name);
 	}
 
-	async function dropPrescription(id: string, before?: string): Promise<CommandResult> {
+	async function prescriptionInDay(id: string) {
 		const records = await store.read(PRESCRIPTION.name);
 		const shown = records.find((record) => record.id === id);
 		if (!shown) return refused(PRESCRIPTION_NOT_HERE);
 		const found = await dayInProgram(text(shown.workoutDayId));
 		if (!found.ok) return found;
-		const held = heldIn(records, text(shown.workoutDayId));
+		return { ...found, records, shown, held: heldIn(records, text(shown.workoutDayId)) } as const;
+	}
+
+	async function dropPrescription(id: string, before?: string): Promise<CommandResult> {
+		const found = await prescriptionInDay(id);
+		if (!found.ok) return found;
+		const { held, shown } = found;
 		const others = held.filter((record) => record.id !== id);
 		const at = before ? others.findIndex((record) => record.id === before) : others.length;
 		if (at < 0) return refused(PRESCRIPTION_NOT_HERE);
-		if (held.indexOf(shown) === at) return saved;
-		const keys = others.map((record) => text(record.sortKey));
-		const after = keys[at];
-		const lower = keys.slice(0, at).filter((key) => after === undefined || key < after);
+		const from = held.indexOf(shown);
+		if (from === at) return saved;
+		const group = supersetOf(held, from).map((row) => held[row]);
 		await store.write(PRESCRIPTION.name, id, {
-			sortKey: keyBetween(lower.at(-1) || undefined, after),
-			supersetId: supersetAfterDrop(text(shown.supersetId), others[at - 1], others[at])
+			sortKey: keyBefore(
+				others.map((record) => text(record.sortKey)),
+				at
+			),
+			supersetId: supersetAfterDrop(
+				group.filter((row) => row !== shown),
+				others[at - 1],
+				others[at]
+			)
 		});
 		return saved;
 	}
 
 	async function besideEachOther(above: string, below: string) {
-		const records = await store.read(PRESCRIPTION.name);
-		const upper = records.find((record) => record.id === above);
-		if (!upper || !records.some((record) => record.id === below))
-			return refused(PRESCRIPTION_NOT_HERE);
-		const found = await dayInProgram(text(upper.workoutDayId));
+		const found = await prescriptionInDay(above);
 		if (!found.ok) return found;
-		const held = heldIn(records, text(upper.workoutDayId));
-		const at = held.indexOf(upper);
+		const { records, held, shown } = found;
+		if (!records.some((record) => record.id === below)) return refused(PRESCRIPTION_NOT_HERE);
+		const at = held.indexOf(shown);
 		return { ok: true, held, at, beside: held[at + 1]?.id === below } as const;
 	}
 
@@ -559,9 +563,15 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (!program)
 				return { ...refused(deletedElsewhereProblem(day.name)), deletedElsewhere: true };
 			if (program.archived) return refused(archivedProblem(program.name));
-			const exercises = await store.read(EXERCISE.name);
-			const records = await store.read(PRESCRIPTION.name);
-			const clash = await clashIn(day.id, text(shownDay.name), exerciseIds);
+			const [records, exercises] = await Promise.all([
+				store.read(PRESCRIPTION.name),
+				store.read(EXERCISE.name)
+			]);
+			const clash = clashIn(
+				{ records, exercises },
+				{ id: day.id, name: text(shownDay.name) },
+				exerciseIds
+			);
 			if (clash) return refused(clash);
 			const known = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 			if (exerciseIds.some((id) => !known.has(id))) return refused(EXERCISE_NOT_HERE);
@@ -602,10 +612,9 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		},
 
 		async editPrescription(id: string, draft: PrescriptionDraft): Promise<EditResult> {
-			const shown = (await store.read(PRESCRIPTION.name)).find((record) => record.id === id);
-			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
-			const found = await dayInProgram(text(shown.workoutDayId));
+			const found = await prescriptionInDay(id);
 			if (!found.ok) return found;
+			const { shown } = found;
 			const exercise = (await store.read(EXERCISE.name)).find(
 				(record) => record.id === shown.exerciseId
 			);
@@ -665,14 +674,11 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		},
 
 		async movePrescription(id: string, way: Updown): Promise<CommandResult> {
-			const records = await store.read(PRESCRIPTION.name);
-			const shown = records.find((record) => record.id === id);
-			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
-			const found = await dayInProgram(text(shown.workoutDayId));
+			const found = await prescriptionInDay(id);
 			if (!found.ok) return found;
-			const held = heldIn(records, text(shown.workoutDayId));
+			const { held, shown } = found;
 			const at = held.indexOf(shown);
-			if (at === (way === 'up' ? 0 : held.length - 1)) return refused(NO_FURTHER_ROW(way));
+			if (at === (way === 'up' ? 0 : held.length - 1)) return refused(noFurther('Exercise', way));
 			const before = way === 'up' ? held[at - 1] : held[at + 2];
 			return dropPrescription(id, before?.id);
 		},
@@ -680,17 +686,24 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		async undoRemovePrescription(prescription: Prescription): Promise<CommandResult> {
 			const found = await dayInProgram(prescription.workoutDayId);
 			if (!found.ok) return found;
-			const dayName = text(found.days[found.at]?.name);
-			const clash = await clashIn(prescription.workoutDayId, dayName, [prescription.exerciseId]);
+			const [records, exercises] = await Promise.all([
+				store.read(PRESCRIPTION.name),
+				store.read(EXERCISE.name)
+			]);
+			const day = { id: prescription.workoutDayId, name: text(found.days[found.at]?.name) };
+			const clash = clashIn(
+				{ records, exercises },
+				day,
+				[prescription.exerciseId],
+				prescription.id
+			);
 			if (clash) return refused(clash);
 			await store.write(PRESCRIPTION.name, prescription.id, { deleted: false });
 			return saved;
 		},
 
 		async removePrescription(id: string): Promise<CommandResult> {
-			const shown = (await store.read(PRESCRIPTION.name)).find((record) => record.id === id);
-			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
-			const found = await dayInProgram(text(shown.workoutDayId));
+			const found = await prescriptionInDay(id);
 			if (!found.ok) return found;
 			await store.remove(PRESCRIPTION.name, id);
 			return saved;
@@ -733,7 +746,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			return { ok: true, id };
 		},
 
-		async duplicate(id: string): Promise<CreateResult> {
+		async duplicate(id: string): Promise<CopyResult> {
 			const [programs, days] = await records();
 			const all = programsOf(programs, days);
 			const program = all.find((shown) => shown.id === id);
@@ -745,6 +758,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				.sort()
 				.at(0);
 			const copyId = newId();
+			const name = copyName(program.storedName ?? program.name, all);
 			const prescriptions = await store.read(PRESCRIPTION.name);
 			const supersets = new Map<string, string>();
 			let dayKey: string | undefined;
@@ -758,7 +772,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 						recordType: PROGRAM.name,
 						id: copyId,
 						fields: {
-							name: copyName(program.storedName ?? program.name, all),
+							name,
 							perWeek: program.perWeek,
 							sortKey: keyBetween(own, next || undefined),
 							archived: false
@@ -769,7 +783,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			} catch {
 				return refused(SAVE_FAILED);
 			}
-			return { ok: true, id: copyId };
+			return { ok: true, id: copyId, name };
 		},
 
 		async addWorkoutDay(programId: string, name: string): Promise<CreateResult> {
@@ -800,9 +814,12 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			const found = await dayInProgram(id, unlocked);
 			if (!found.ok) return found;
 			const { days, at } = found;
-			if (at === (way === 'left' ? 0 : days.length - 1)) return refused(NO_FURTHER(way));
-			const keys = days.map((day) => text(day.sortKey));
-			await store.write(WORKOUT_DAY.name, id, { sortKey: keyBeside(keys, at, way) });
+			if (at === (way === 'left' ? 0 : days.length - 1))
+				return refused(noFurther('Workout Day', way));
+			const keys = days.filter((day) => day.id !== id).map((day) => text(day.sortKey));
+			await store.write(WORKOUT_DAY.name, id, {
+				sortKey: keyBefore(keys, way === 'left' ? at - 1 : at + 1)
+			});
 			return saved;
 		},
 

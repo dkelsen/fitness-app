@@ -104,7 +104,7 @@ jobs:
     needs: quick
     if: ${{ !cancelled() && needs.quick.outputs.mutate != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -179,13 +179,16 @@ jobs:
           FILES: ${{ needs.quick.outputs.mutate }}
           SHARDS: ${{ needs.quick.outputs.shards }}
         run: |
-          expected="$(jq '[.[] | select(.files != "")] | length' <<<"$SHARDS")"
-          reports=(reports/shards/*/mutation.json)
-          if [[ ${#reports[@]} -ne $expected || ! -f ${reports[0]} ]]; then
-            echo "Expected $expected shard reports, found: ${reports[*]}"
-            exit 1
-          fi
-          node scripts/ci-mutation-report.ts "$FILES" "${reports[@]}"
+          args=()
+          while IFS=$'\t' read -r shard files; do
+            report="reports/shards/mutation-report-$shard/mutation.json"
+            if [[ ! -f $report ]]; then
+              echo "Shard $shard has no report: $report"
+              exit 1
+            fi
+            args+=("$files" "$report")
+          done < <(jq -r '.[] | select(.files != "") | "\(.shard)\t\(.files)"' <<<"$SHARDS")
+          node scripts/ci-mutation-report.ts "$FILES" "${args[@]}"
 
   deploy:
     name: Deploy to Dokploy

@@ -12,11 +12,14 @@ export type Report = { fail: boolean; summary: string; annotations: string[] };
 
 const minimum = 10;
 
-export function merge(jsons: MutationJson[]): MutationJson {
+export type Shard = { files: string[]; json: MutationJson };
+
+export function merge(shards: Shard[]): MutationJson {
 	const files: MutationJson['files'] = {};
-	for (const json of jsons) {
-		for (const [file, { mutants }] of Object.entries(json.files)) {
-			files[file] = { mutants: [...(files[file]?.mutants ?? []), ...mutants] };
+	for (const shard of shards) {
+		for (const file of shard.files) {
+			const result = shard.json.files[file];
+			if (result) files[file] = result;
 		}
 	}
 	return { files };
@@ -55,6 +58,10 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 	} else if (fail) {
 		lines.push(`The score is below the break value of ${breakAt}%.`, '');
 	}
+	const empty = (mutated ?? []).filter((file) => !(file in json.files));
+	if (empty.length > 0) {
+		lines.push(`No mutants in: ${empty.map((file) => `\`${file}\``).join(', ')}`, '');
+	}
 	if (rows.length === 0) {
 		lines.push('Surviving mutants: None');
 	} else {
@@ -67,12 +74,16 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 function main() {
 	const root = resolve(import.meta.dirname, '..');
 	const mutated = process.argv[2]?.split(',').filter(Boolean);
-	const paths = process.argv.slice(3);
-	const json = merge(
-		(paths.length > 0 ? paths : ['reports/mutation/mutation.json']).map(
-			(path) => JSON.parse(readFileSync(path, 'utf8')) as MutationJson
-		)
-	);
+	const pairs = process.argv.slice(3);
+	const shards: Shard[] = [];
+	for (let i = 0; i < pairs.length; i += 2) {
+		shards.push({
+			files: (pairs[i] ?? '').split(',').filter(Boolean),
+			json: JSON.parse(readFileSync(pairs[i + 1] ?? '', 'utf8')) as MutationJson
+		});
+	}
+	if (shards.length === 0) throw new Error('Give at least one pair of shard files and report.');
+	const json = merge(shards);
 	const config = JSON.parse(readFileSync(resolve(root, 'stryker.config.json'), 'utf8')) as {
 		thresholds: { break: number };
 	};

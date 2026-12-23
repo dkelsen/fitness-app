@@ -97,16 +97,48 @@ describe('ci-mutation-report.ts', () => {
 			files: { 'src/lib/programs/drag.ts': mutants(0, 10).files['src/lib/sync/merge.ts'] }
 		};
 
-		const result = report(merge([first, second]), 85);
+		const result = report(
+			merge([
+				{ files: ['src/lib/sync/merge.ts'], json: first },
+				{ files: ['src/lib/programs/drag.ts'], json: second }
+			]),
+			85
+		);
 
 		expect(result.summary).toContain('Score: 45.00% (20 mutants)');
 		expect(result.fail).toBe(true);
 	});
 
-	it('keeps the mutants of a file that is in two shard reports', () => {
-		const result = report(merge([mutants(9, 0), mutants(0, 1)]), 85);
+	it('scores each file only from the shard that mutated it', () => {
+		const fresh = mutants(9, 1);
+		const stale: MutationJson = {
+			files: {
+				...mutants(0, 30).files,
+				'src/lib/programs/drag.ts': mutants(10, 0).files['src/lib/sync/merge.ts']
+			}
+		};
 
-		expect(result.summary).toContain('Score: 90.00% (10 mutants)');
+		const result = report(
+			merge([
+				{ files: ['src/lib/sync/merge.ts'], json: fresh },
+				{ files: ['src/lib/programs/drag.ts'], json: stale }
+			]),
+			85,
+			['src/lib/sync/merge.ts', 'src/lib/programs/drag.ts']
+		);
+
+		expect(result.summary).toContain('Score: 95.00% (20 mutants)');
+		expect(result.fail).toBe(false);
+	});
+
+	it('names a mutated file that has no mutants in any shard report', () => {
+		const result = report(merge([{ files: ['src/lib/sync/merge.ts'], json: mutants(12, 0) }]), 85, [
+			'src/lib/sync/merge.ts',
+			'src/lib/server/db/schema.ts'
+		]);
+
+		expect(result.summary).toContain('No mutants in: `src/lib/server/db/schema.ts`');
+		expect(result.fail).toBe(false);
 	});
 
 	it('scores an empty list of shard reports as no mutants', () => {

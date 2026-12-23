@@ -1,7 +1,7 @@
 import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
 import { dayOnBoth, type PrescriptionWorld as World } from '../testing/prescription-world.js';
-import { dropOn, joinOn, rowOn, shownOn } from '../testing/superset-world.js';
+import { between, dropOn, joinOn, rowOn, shownOn } from '../testing/superset-world.js';
 
 const DEVICES = ['phone', 'laptop'];
 
@@ -50,7 +50,7 @@ Given(
 		world: World,
 		device: string,
 		name: string,
-		_above: string,
+		above: string,
 		below: string,
 		time: string
 	) => {
@@ -58,7 +58,8 @@ Given(
 			world,
 			device,
 			name,
-			async (others) => others.indexOf(await rowOn(world, device, below)),
+			async (others) =>
+				between(others, await rowOn(world, device, above), await rowOn(world, device, below)),
 			time
 		);
 	}

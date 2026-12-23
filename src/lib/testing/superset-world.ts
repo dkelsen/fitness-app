@@ -111,10 +111,21 @@ export async function dropAt(world: PrescriptionWorld, name: string, place: Plac
 	world.result = await drag.drop();
 }
 
-export const beforeRow =
-	(world: PrescriptionWorld, name: string): Place =>
+export function between(others: string[], above: string, below: string): number {
+	const at = others.indexOf(below);
+	if (at < 1 || others[at - 1] !== above)
+		throw new Error('the two rows are not next to each other');
+	return at;
+}
+
+export const betweenRows =
+	(world: PrescriptionWorld, above: string, below: string): Place =>
 	async (others) =>
-		others.indexOf((await prescriptionNamed(world, name)).id);
+		between(
+			others,
+			(await prescriptionNamed(world, above)).id,
+			(await prescriptionNamed(world, below)).id
+		);
 
 export const afterRow =
 	(world: PrescriptionWorld, name: string): Place =>

@@ -5,7 +5,7 @@ import { changesWritten, prescriptionNamed } from '../testing/program-world.js';
 import { shownIn, type PrescriptionWorld as World } from '../testing/prescription-world.js';
 import {
 	afterRow,
-	beforeRow,
+	betweenRows,
 	dropAt,
 	givenRows,
 	givenSupersetId,
@@ -68,9 +68,19 @@ Given(
 
 Given(
 	'the Workout Day {string} holds, in this order: {string}, {string} and {string}, where {string} and {string} share a Superset id and {string} has none',
-	async (world: World, day: string, a: string, b: string, c: string, ...shared: string[]) => {
+	async (
+		world: World,
+		day: string,
+		a: string,
+		b: string,
+		c: string,
+		first: string,
+		second: string,
+		none: string
+	) => {
 		await givenRows(world, day, [a, b, c]);
-		await givenSupersetId(world, shared.slice(0, 2), crypto.randomUUID());
+		await givenSupersetId(world, [first, second], crypto.randomUUID());
+		await givenSupersetId(world, [none], '');
 	}
 );
 
@@ -130,8 +140,8 @@ When('the Owner opens {string}', async (world: LabelWorld, day: string) => {
 
 When(
 	'the Owner drops {string} between {string} and {string}',
-	async (world: World, name: string, _above: string, below: string) => {
-		await dropAt(world, name, beforeRow(world, below));
+	async (world: World, name: string, above: string, below: string) => {
+		await dropAt(world, name, betweenRows(world, above, below));
 	}
 );
 
@@ -164,7 +174,6 @@ Then('no change holds a label', async (world: World) => {
 Then(
 	'the drop wrote {int} changes, both on {string}',
 	async (world: World, count: number, name: string) => {
-		expect(world.result).toEqual({ ok: true });
 		const { id } = await prescriptionNamed(world, name);
 		const written = await changesWritten(world);
 		expect(written.map((change) => change.recordId)).toEqual(

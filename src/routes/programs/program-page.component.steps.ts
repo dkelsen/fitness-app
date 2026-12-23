@@ -7,6 +7,7 @@ import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
 import { programSources } from '#lib/programs/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { exerciseId } from '#lib/testing/program-screen.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from './[program]/+page.svelte';
 
@@ -77,6 +78,11 @@ Given('the Program {string} with a Cycle running', async (world: World, name: st
 Given('the Archived Program {string}', async (world: World, name: string) => {
 	await addProgram(world, name);
 	const id = world.programId;
+	const programs = await devicePrograms();
+	const [first] = await programs.workoutDays(id);
+	const exercises = await Promise.all(['Barbell Bench Press', 'Dumbbell Fly'].map(exerciseId));
+	const added = await programs.addPrescriptions(first, exercises);
+	if (!added.ok) throw new Error(`could not add to ${first.name}: ${added.problem}`);
 	programSources.hasLoggedData = (program) => program === id;
 	const archived = await (await devicePrograms()).archive(id);
 	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);

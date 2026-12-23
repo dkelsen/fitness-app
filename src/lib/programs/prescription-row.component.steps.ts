@@ -1,6 +1,8 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands } from 'vitest/browser';
+import { devicePrograms } from '#lib/device-store.js';
+import { swipeFullyLeft } from '../testing/press.js';
 import {
 	givenDayHolding,
 	givenDayHoldingAs,
@@ -64,7 +66,7 @@ When(
 When('the Owner swipes {string} left', async (world: World, name: string) => {
 	const row = rowOf(world, name);
 	await expect.element(row).toBeVisible();
-	await commands.dragBy(row.getByRole('button', { name, exact: false }).first().selector, -240, 0);
+	await swipeFullyLeft(row.getByRole('button', { name, exact: false }).first());
 });
 
 Then('the row reads {string}, {string} and {string}', async (world: World, ...parts: string[]) => {
@@ -74,8 +76,17 @@ Then('the row reads {string}, {string} and {string}', async (world: World, ...pa
 	}
 });
 
+async function savedNames(world: World): Promise<string[]> {
+	const programs = await devicePrograms();
+	const days = await programs.workoutDays(world.programId);
+	const day = days.find((shown) => shown.name === world.day);
+	if (!day) throw new Error(`no Workout Day ${world.day}`);
+	return (await programs.prescriptions(day.id)).map((prescription) => prescription.exercise);
+}
+
 Then('the rows read {string}, {string}, {string}', async (world: World, ...names: string[]) => {
 	await expect.poll(() => rowTexts(world)).toEqual(containing(names));
+	await expect.poll(() => savedNames(world)).toEqual(names);
 });
 
 Then('{string} shows only {string}', async (world: World, day: string, name: string) => {

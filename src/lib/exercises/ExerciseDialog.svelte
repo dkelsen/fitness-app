@@ -9,7 +9,7 @@
 	import {
 		draftOf,
 		draftProblem,
-		NAME_TAKEN,
+		nameTaken,
 		normalizeName,
 		sameName,
 		type Exercise,
@@ -65,9 +65,9 @@
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
-	const clash = $derived(!!sameName(name, exercises, editing));
+	const clash = $derived(sameName(name, exercises, editing));
 	const nameError = $derived(
-		clash ? NAME_TAKEN : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
+		clash ? nameTaken(clash.name) : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
 	const close = $derived(editing ? [] : closeMatches(exercises, name));

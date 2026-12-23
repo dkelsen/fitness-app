@@ -109,7 +109,9 @@ export function normalizeName(name: string): string {
 	return name.trim().replace(/\s+/g, ' ');
 }
 
-export const NAME_TAKEN = 'Another Exercise already has this name. Names must be unique.';
+export function nameTaken(name: string): string {
+	return `${name} already exists. Choose another name.`;
+}
 
 function nameKey(name: string): string {
 	return normalizeName(name).toLowerCase();
@@ -139,7 +141,8 @@ export function draftProblem(
 	editing?: Exercise
 ): string | undefined {
 	if (!normalizeName(draft.name)) return 'Name the Exercise.';
-	if (sameName(draft.name, exercises, editing)) return NAME_TAKEN;
+	const clash = sameName(draft.name, exercises, editing);
+	if (clash) return nameTaken(clash.name);
 	if (!isMuscle(draft.primaryMuscle)) return 'Pick a primary Muscle.';
 	if (!draft.secondaryMuscles.every(isMuscle)) return 'Pick secondary Muscles from the list.';
 	if (draft.secondaryMuscles.includes(draft.primaryMuscle)) {

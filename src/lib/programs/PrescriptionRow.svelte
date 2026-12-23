@@ -60,7 +60,7 @@
 </script>
 
 {#snippet text()}
-	<span class="letter">{prescription.label}</span>
+	<span class="letter" aria-hidden="true">{prescription.label}</span>
 	<span class="text">
 		<span class="name" class:dim={readonly || prescription.exerciseArchived}>
 			{prescription.exercise}
@@ -91,6 +91,9 @@
 			<button
 				class="open state-layer"
 				data-list-stop
+				aria-label={grouped
+					? `${prescription.exercise}, ${supportLineOf(prescription)}, Superset ${prescription.label}`
+					: undefined}
 				onclick={(event) => onopen(event.currentTarget.parentElement?.getBoundingClientRect())}
 			>
 				{@render text()}

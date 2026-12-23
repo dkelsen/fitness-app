@@ -5,7 +5,6 @@
 	import type { Readable } from 'svelte/store';
 	import { giveFocus, refocusWhenLost } from '#lib/components/focus.js';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { ADD_ICON, LINK_ICON } from '#lib/components/icons.js';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
@@ -455,17 +454,14 @@
 										{@const linked = linkedToNext(rows, at)}
 										<div class="joint" class:on={linked}>
 											{#if below && !dragging}
-												<button
-													class="link state-layer"
-													class:on={linked}
-													aria-pressed={linked}
-													aria-label={linked
-														? `Split the Superset between ${prescription.exercise} and ${below.exercise}`
-														: `Superset ${prescription.exercise} with ${below.exercise}`}
-													onclick={() => toggleSuperset(prescription, below, linked)}
-												>
-													<Icon icon={LINK_ICON} size={16} />
-												</button>
+												<span class="link">
+													<IconButton
+														icon={LINK_ICON}
+														label="Superset {prescription.exercise} with {below.exercise}"
+														pressed={linked}
+														onclick={() => void toggleSuperset(prescription, below, linked)}
+													/>
+												</span>
 											{/if}
 										</div>
 									{/if}
@@ -607,29 +603,6 @@
 		z-index: 1;
 		top: 0;
 		left: calc(var(--page-margin) - 12px);
-		display: grid;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: 50%;
-		color: var(--muted);
-	}
-	.link::before {
-		content: '';
-		position: absolute;
-		inset: 10px;
-		border: 1px solid var(--line);
-		border-radius: 50%;
-		background: var(--bg);
-	}
-	.link.on {
-		color: var(--accent);
-	}
-	.link.on::before {
-		border-color: var(--accent);
-	}
-	.link :global(svg) {
-		position: relative;
 	}
 	.prescriptions:has(.joint) ~ .add {
 		margin-top: 0;

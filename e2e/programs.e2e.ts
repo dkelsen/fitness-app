@@ -62,8 +62,9 @@ test('From an empty app to a Workout Day with a Superset', async ({ page }) => {
 		.click();
 	await expect(
 		page.getByRole('button', {
-			name: 'Split the Superset between Barbell Bench Press and Cable Fly',
-			exact: true
+			name: 'Superset Barbell Bench Press with Cable Fly',
+			exact: true,
+			pressed: true
 		})
 	).toBeVisible();
 

@@ -24,5 +24,6 @@
 	"tempDirName": ".stryker-tmp",
 	"concurrency": 3,
 	"timeoutMS": 10000,
-	"timeoutFactor": 3
+	"timeoutFactor": 3,
+	"dryRunTimeoutMinutes": 15
 }

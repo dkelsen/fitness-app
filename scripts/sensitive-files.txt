@@ -24,6 +24,7 @@ scripts/check-sensitive-files.sh
 scripts/ci-changed-code.sh
 scripts/ci-mutate-files.sh
 scripts/ci-mutation-report.ts
+scripts/ci-mutation-shards.sh
 scripts/check-starters-frozen.sh
 scripts/check-comments.ts
 comments-baseline.json

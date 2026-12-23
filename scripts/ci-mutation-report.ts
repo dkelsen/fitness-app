@@ -12,6 +12,19 @@ export type Report = { fail: boolean; summary: string; annotations: string[] };
 
 const minimum = 10;
 
+export type Shard = { files: string[]; json: MutationJson };
+
+export function merge(shards: Shard[]): MutationJson {
+	const files: MutationJson['files'] = {};
+	for (const shard of shards) {
+		for (const file of shard.files) {
+			const result = shard.json.files[file];
+			if (result) files[file] = result;
+		}
+	}
+	return { files };
+}
+
 export function report(json: MutationJson, breakAt: number, mutated?: string[]): Report {
 	let detected = 0;
 	let missed = 0;
@@ -45,6 +58,10 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 	} else if (fail) {
 		lines.push(`The score is below the break value of ${breakAt}%.`, '');
 	}
+	const empty = (mutated ?? []).filter((file) => !(file in json.files));
+	if (empty.length > 0) {
+		lines.push(`No mutants in: ${empty.map((file) => `\`${file}\``).join(', ')}`, '');
+	}
 	if (rows.length === 0) {
 		lines.push('Surviving mutants: None');
 	} else {
@@ -56,12 +73,20 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 
 function main() {
 	const root = resolve(import.meta.dirname, '..');
-	const path = process.argv[2] ?? 'reports/mutation/mutation.json';
-	const json = JSON.parse(readFileSync(path, 'utf8')) as MutationJson;
+	const mutated = process.argv[2]?.split(',').filter(Boolean);
+	const pairs = process.argv.slice(3);
+	const shards: Shard[] = [];
+	for (let i = 0; i < pairs.length; i += 2) {
+		shards.push({
+			files: (pairs[i] ?? '').split(',').filter(Boolean),
+			json: JSON.parse(readFileSync(pairs[i + 1] ?? '', 'utf8')) as MutationJson
+		});
+	}
+	if (shards.length === 0) throw new Error('Give at least one pair of shard files and report.');
+	const json = merge(shards);
 	const config = JSON.parse(readFileSync(resolve(root, 'stryker.config.json'), 'utf8')) as {
 		thresholds: { break: number };
 	};
-	const mutated = process.argv[3]?.split(',').filter(Boolean);
 	const result = report(json, config.thresholds.break, mutated);
 	for (const annotation of result.annotations) console.log(annotation);
 	const summaryFile = process.env.GITHUB_STEP_SUMMARY;

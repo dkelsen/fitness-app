@@ -14,6 +14,7 @@ import {
 	shownAs,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
+import { isProgramWorld, renameProgram, shownOnDevice } from '../testing/program-world.js';
 import type { IDBFactory } from 'fake-indexeddb';
 import {
 	EXERCISE,
@@ -184,6 +185,7 @@ When('both Devices sync', (world: World) => bothSync(world));
 When(
 	'the {device} renames {string} to {string}',
 	async (world: World, device: string, shown: string, name: string) => {
+		if (isProgramWorld(world)) return renameProgram(world, device, shown, name);
 		const { exercises } = world.devices[device];
 		const { id } = (await exercises.list()).find(
 			(exercise) => exercise.name === alias(world, shown)
@@ -298,8 +300,8 @@ Then(
 		const { phone, laptop } = world.devices;
 		const ids = [phone.added, laptop.added];
 		const names = await Promise.all(
-			[phone, laptop].map(async ({ exercises }) => {
-				const list = await exercises.list();
+			[phone, laptop].map(async (shownOn) => {
+				const list = await shownOnDevice(shownOn);
 				return ids.map((id) => list.find((exercise) => exercise.id === id)?.name);
 			})
 		);

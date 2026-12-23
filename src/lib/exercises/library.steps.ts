@@ -13,6 +13,7 @@ import {
 	draftFrom,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
+import { isProgramWorld, programCommand, programOffers } from '../testing/program-world.js';
 import {
 	EXERCISE,
 	exerciseLibrary,
@@ -32,7 +33,7 @@ defineParameterType({ name: 'device', regexp: /phone|laptop|tablet/ });
 
 defineParameterType({
 	name: 'action',
-	regexp: /add|save|rename|edit|delete|archive|restore/
+	regexp: /add|create|save|rename|edit|delete|archive|restore|Undo/
 });
 
 defineParameterType({ name: 'command', regexp: /deletes|archives|restores/ });
@@ -143,6 +144,7 @@ When('the Owner edits {string} to:', async (world: World, name: string, table: D
 When(
 	'the Owner {command} {string}',
 	async (world: World, command: keyof typeof COMMANDS, name: string) => {
+		if (isProgramWorld(world)) return programCommand(world, command, name);
 		const id = await idOf(world, name);
 		const exercise = await world.exercises.find(id);
 		world.offered = exercise && {
@@ -227,7 +229,10 @@ Then('the list is empty', async (world: World) => {
 });
 
 Then('{string} offers {item action}', async (world: World, name: string, action: string) => {
-	expect(world.exercises.actionFor(await shownAs(world, name))).toBe(action.toLowerCase());
+	const offered = isProgramWorld(world)
+		? await programOffers(world, name)
+		: world.exercises.actionFor(await shownAs(world, name));
+	expect(offered).toBe(action.toLowerCase());
 });
 
 Given("the app's library, where nothing uses an Exercise yet", async (world: World) => {

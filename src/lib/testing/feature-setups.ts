@@ -14,6 +14,8 @@ export const FEATURE_SETUPS: Record<string, FeatureSetup> = {
 	'src/lib/exercises/deleted-but-used.feature': { server: 'shared Exercise server' },
 	'src/lib/exercises/same-name.feature': { server: 'shared Exercise server' },
 	'src/lib/exercises/secondary-muscles-whole.feature': { server: 'shared Exercise server' },
+	'src/lib/programs/deleted-but-used-program.feature': { server: 'shared Exercise server' },
+	'src/lib/programs/same-program-name.feature': { server: 'shared Exercise server' },
 	'src/lib/server/auth/auth-session-lasts-a-year.feature': { server: 'shared sign-in server' },
 	'src/lib/server/auth/only-the-owner-signs-in.feature': { server: 'shared sign-in server' },
 	'src/lib/server/sync/change-log-id.feature': { server: 'shared server' },

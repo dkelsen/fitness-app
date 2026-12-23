@@ -42,7 +42,7 @@ jobs:
           fi
           code="$(scripts/ci-changed-code.sh "$range")"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-      - name: List the files to mutate
+      - name: List the lines to mutate
         id: mutate
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -54,9 +54,9 @@ jobs:
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
           echo "Shards: $shards"
           if [[ -z $files ]]; then
-            echo "No changed file to mutate. Skipping Stryker."
+            echo "No changed line to mutate. Skipping Stryker."
           else
-            echo "Files to mutate: $files"
+            echo "Lines to mutate: $files"
           fi
       - name: No AI trailers in commits
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -111,7 +111,7 @@ jobs:
         include: ${{ fromJSON(needs.quick.outputs.shards) }}
     steps:
       - if: matrix.files == ''
-        run: echo "This shard has no file to mutate."
+        run: echo "This shard has no line to mutate."
       - if: matrix.files != ''
         uses: actions/checkout@v7
       - if: matrix.files != ''
@@ -136,7 +136,7 @@ jobs:
         env:
           FILES: ${{ matrix.files }}
         run: |
-          echo "Files to mutate: $FILES"
+          echo "Lines to mutate: $FILES"
           config="$RUNNER_TEMP/stryker.config.json"
           node -e '
           const fs = require("node:fs");

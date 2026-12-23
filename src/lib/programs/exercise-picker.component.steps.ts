@@ -186,7 +186,7 @@ async function saveAndWatchTheExit(world: World) {
 	const dialog = picker(world).element();
 	const frames: { moving: boolean; same: boolean }[] = [];
 	const root = document.documentElement.style;
-	root.setProperty('--motion-exit-duration', '1000ms');
+	root.setProperty('--motion-exit-duration', '400ms');
 	await commands.emulateMotion('no-preference');
 	try {
 		await Promise.all(dialog.getAnimations({ subtree: true }).map((shown) => shown.finished));

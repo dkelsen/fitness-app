@@ -33,7 +33,7 @@ defineParameterType({ name: 'device', regexp: /phone|laptop|tablet/ });
 
 defineParameterType({
 	name: 'action',
-	regexp: /add|create|save|rename|edit|delete|archive|restore|Undo/
+	regexp: /add|create|save|rename|edit|delete|archive|restore|Undo|join|split/
 });
 
 defineParameterType({ name: 'command', regexp: /deletes|archives|restores/ });

@@ -12,6 +12,12 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
     When the Owner drags "Plank" by its handle above "Barbell Bench Press"
     Then the rows read "Plank", "Barbell Bench Press", "Cable Fly"
 
+  @nominal @component @motion
+  Scenario: After a drop, the Superset links show at once, in front of the rows
+    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
+    When the Owner drags "Barbell Bench Press" by its handle below "Cable Fly"
+    Then for 1 second from the drop, both Superset links show, and no row covers either one
+
   @nominal @component
   Scenario: A swipe left deletes, with Undo
     Given the Workout Day "Push" holds "Barbell Bench Press" and "Cable Fly"

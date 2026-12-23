@@ -24,3 +24,8 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
     Given the Workout Day "Push" holds "Barbell Bench Press" and "Cable Fly"
     When the Owner opens the menu of "Barbell Bench Press"
     Then it offers Move down and Delete
+
+  @limit @component
+  Scenario: A row whose name wraps keeps its handle and ⋮ centred
+    Given the Workout Day "Push" holds "Barbell Close-Grip Bench Press With A Long Pause Wrap" and "Cable Fly"
+    Then the row of "Barbell Close-Grip Bench Press With A Long Pause Wrap" is taller than 72 pixels, with its handle and ⋮ centred on it

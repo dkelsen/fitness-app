@@ -29,7 +29,6 @@
 		onmove?: (way: 'up' | 'down') => void;
 		onremove: () => Promise<boolean>;
 	} = $props();
-	let height = $state(0);
 
 	function openMenu(grip: HTMLElement) {
 		grip.parentElement?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')?.click();
@@ -79,15 +78,7 @@
 		danger
 		run={onremove}
 	>
-		<div
-			class="line"
-			class:lifted
-			class:grouped
-			class:tall={height > 72}
-			data-rx-row
-			bind:clientHeight={height}
-			{@attach listKeys('[data-rx-row]')}
-		>
+		<div class="line" class:lifted class:grouped data-rx-row {@attach listKeys('[data-rx-row]')}>
 			<button
 				class="open state-layer"
 				data-list-stop
@@ -127,9 +118,6 @@
 		padding-right: calc(var(--page-margin) - 12px);
 		background: var(--bg);
 	}
-	.line.tall {
-		align-items: flex-start;
-	}
 	.line.lifted {
 		background: var(--raised);
 	}
@@ -156,9 +144,6 @@
 	}
 	.line > .open:focus-visible {
 		outline: none;
-	}
-	.tall .open {
-		align-items: flex-start;
 	}
 	.letter {
 		flex: none;

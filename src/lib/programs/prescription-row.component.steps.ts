@@ -2,6 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
+import { boxOf, middleOf } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '../testing/press.js';
 import {
 	givenDayHolding,
@@ -164,3 +165,20 @@ Then('it offers Move down and Delete', async (world: World) => {
 	await expect.poll(() => rowTexts(world)[1]).toContain(name);
 	await expect.element(world.screen.getByRole('button', { name: label ?? '' })).toHaveFocus();
 });
+
+Then(
+	'the row of {string} is taller than 72 pixels, with its handle and ⋮ centred on it',
+	async (world: World, name: string) => {
+		const item = rowOf(world, name);
+		await expect.element(item).toBeVisible();
+		const line = item.element().querySelector('[data-rx-row]');
+		if (!line) throw new Error(`no row line for ${name}`);
+		await expect.poll(() => boxOf(line).height).toBeGreaterThan(72);
+		const handle = item.getByRole('button', { name: `Reorder ${name}`, exact: true });
+		const more = item.getByRole('button', { name: `More actions for ${name}`, exact: true });
+		for (const button of [handle, more])
+			expect(
+				Math.abs(middleOf(boxOf(button.element())) - middleOf(boxOf(line)))
+			).toBeLessThanOrEqual(1);
+	}
+);

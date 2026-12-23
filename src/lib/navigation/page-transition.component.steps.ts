@@ -304,3 +304,46 @@ Then(
 		}
 	}
 );
+
+Given('a page in the shell under a closing full-screen dialog', (world: World) => {
+	world.page = document.createElement('div');
+	world.page.id = 'page-scroll';
+	const dialog = document.createElement('div');
+	dialog.dataset.fullScreen = '';
+	dialog.setAttribute('role', 'dialog');
+	dialog.textContent = 'Add Exercise';
+	world.page.append(dialog);
+	document.body.append(world.page);
+});
+
+const screenMotions = (livePage: Element) =>
+	document.getAnimations().map((motion) => {
+		const effect = motion.effect as KeyframeEffect;
+		return effect.pseudoElement ?? (effect.target === livePage ? 'page' : 'other');
+	});
+When("the page changes to the saved Exercise's page", async (world: World) => {
+	const [from, to] = PATHS.forward.map((path) => ({ url: new URL(path, 'https://fitally.test') }));
+	let done!: () => void;
+	const complete = new Promise<void>((resolve) => (done = resolve));
+	const navigation = { from, to, complete } as unknown as Parameters<typeof transitionPage>[0];
+	await transitionPage(navigation);
+	world.page.textContent = 'Stage Squat';
+	done();
+	await expect
+		.poll(screenMotions, { interval: 5 })
+		.toContainEqual(expect.stringMatching(/^::view-transition-old/));
+	world.ended = screenMotions(world.page);
+});
+
+Then(
+	'the whole old screen fades out as one picture, so the bottom navigation bar does not show over the dialog',
+	(current: World) => {
+		expect(current.ended).toContain('::view-transition-old(root)');
+		expect(current.ended).not.toContain('::view-transition-old(page)');
+	}
+);
+
+Then('the new page shows at once under it, with no fade-in of its own', async (current: World) => {
+	expect(current.ended).not.toContain('page');
+	await finished();
+});

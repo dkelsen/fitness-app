@@ -1,7 +1,7 @@
 import type { Attachment } from 'svelte/attachments';
 import { giveFocus } from './focus.js';
 
-const STOPS = 'a[href], button[aria-haspopup="menu"]';
+const STOPS = 'a[href], [data-list-stop], button[aria-haspopup="menu"]';
 
 function stopsIn(row: Element): HTMLElement[] {
 	return [...row.querySelectorAll<HTMLElement>(STOPS)].filter(

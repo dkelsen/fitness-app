@@ -1,5 +1,6 @@
 <script lang="ts">
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
+	import { listKeys } from '#lib/components/list-keys.js';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
 	import type { Prescription } from './programs.js';
@@ -24,6 +25,7 @@
 		ongrab: (event: PointerEvent) => void;
 		onremove: () => Promise<boolean>;
 	} = $props();
+	let height = $state(0);
 </script>
 
 {#snippet text()}
@@ -44,8 +46,16 @@
 		danger
 		run={onremove}
 	>
-		<div class="line" class:lifted class:grouped>
-			<button class="open" onclick={onopen}>{@render text()}</button>
+		<div
+			class="line"
+			class:lifted
+			class:grouped
+			class:tall={height > 88}
+			data-rx-row
+			bind:clientHeight={height}
+			{@attach listKeys('[data-rx-row]')}
+		>
+			<button class="open" data-list-stop onclick={onopen}>{@render text()}</button>
 			<span
 				class="grip"
 				role="button"
@@ -73,6 +83,9 @@
 		align-items: center;
 		padding-right: calc(var(--page-margin) - 12px);
 		background: var(--bg);
+	}
+	.line.tall {
+		align-items: flex-start;
 	}
 	.line.lifted {
 		background: var(--raised);

@@ -72,7 +72,8 @@
 
 <div class="field">
 	<label class="label" for={id}>
-		{label}{#if required}{' '}<span aria-hidden="true">*</span>{/if}
+		{label}
+		{#if required}<span aria-hidden="true">*</span>{/if}
 	</label>
 	<div class="line">
 		{@render stepper(-1)}

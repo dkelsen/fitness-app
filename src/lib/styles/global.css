@@ -127,6 +127,26 @@ a.state-layer {
 	background: var(--state-pressed);
 }
 
+.scroll-back {
+	background: var(--bg);
+	transition:
+		transform var(--motion-spatial-fast) var(--motion-spatial),
+		background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+}
+.scroll-back.pinned {
+	background: var(--surface-container);
+}
+.scroll-back.away {
+	transform: translateY(calc(-100% - 1px));
+	transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
+	transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+	.scroll-back {
+		transition: none;
+	}
+}
+
 .visually-hidden {
 	position: absolute;
 	width: 1px;

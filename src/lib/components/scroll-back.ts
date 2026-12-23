@@ -1,5 +1,4 @@
 import type { Attachment } from 'svelte/attachments';
-import './scroll-back.css';
 
 const MOVE_PX = 4;
 
@@ -13,6 +12,7 @@ function scrollerOf(bar: HTMLElement): HTMLElement | null {
 }
 
 export const comeBackOnScrollUp: Attachment<HTMLElement> = (bar) => {
+	bar.classList.add('scroll-back');
 	const root = scrollerOf(bar);
 	if (!root) return;
 	let last = root.scrollTop;
@@ -23,7 +23,8 @@ export const comeBackOnScrollUp: Attachment<HTMLElement> = (bar) => {
 		const pinned = edge <= parseFloat(getComputedStyle(bar).top) + inset + 1;
 		bar.classList.toggle('pinned', pinned && y > 0);
 		if (Math.abs(y - last) >= MOVE_PX) {
-			const typing = bar.contains(document.activeElement);
+			const typing =
+				document.activeElement instanceof HTMLInputElement && bar.contains(document.activeElement);
 			bar.classList.toggle('away', y > last && pinned && !typing);
 			last = y;
 		}

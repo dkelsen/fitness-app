@@ -145,7 +145,7 @@
 		: undefined}
 >
 	<div
-		class="search scroll-back"
+		class="search"
 		bind:this={box}
 		{@attach comeBackOnScrollUp}
 		onfocusin={(event) => (focused = event.target === field)}

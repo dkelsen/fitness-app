@@ -140,7 +140,7 @@
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar && searchable}<div class="bar scroll-back" {@attach comeBackOnScrollUp}>
+	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
 			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
 		</div>{/if}
 	{@render children()}

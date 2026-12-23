@@ -1033,3 +1033,8 @@ Then('the search bar moves away with a {int} ms exit', async (world: World, ms: 
 	expect(style.transitionDuration.split(', ')[0]).toBe(`${ms / 1000}s`);
 	expect(style.transitionTimingFunction).toMatch(/^cubic-bezier\(0\.3, 0, 0\.8, 0\.15\)/);
 });
+
+Given('the Owner gives the search bar the focus', async (world: World) => {
+	searchBar(world).element().focus();
+	await expect.element(searchBar(world)).toHaveFocus();
+});

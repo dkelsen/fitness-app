@@ -122,6 +122,13 @@
 		padding: 8px 0 8px var(--page-margin);
 		text-align: left;
 	}
+	.line:has(> .open:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+	.line > .open:focus-visible {
+		outline: none;
+	}
 	.tall .open {
 		align-items: flex-start;
 	}

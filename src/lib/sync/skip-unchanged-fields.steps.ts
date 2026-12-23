@@ -3,10 +3,11 @@ import { expect } from 'vitest';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import type { MuscleKey } from '#lib/exercises/muscles.js';
 import { changeLog, changesSince } from '../testing/change-log.js';
-import { library, type ExerciseWorld } from '../testing/exercise-world.js';
-import type { Change } from './protocol.js';
+import { catalogueId } from '../testing/exercise-catalogue.js';
+import { library } from '../testing/exercise-world.js';
+import { givenHolding, type PrescriptionWorld } from '../testing/prescription-world.js';
 
-type World = ExerciseWorld & { changesBefore: Change[] };
+type World = PrescriptionWorld;
 
 const muscle = (name: string) => name.replace(/ /g, '-') as MuscleKey;
 
@@ -31,11 +32,9 @@ async function keepChangeLog(world: World) {
 
 Given(
 	'the Workout Day {string} holds {string}, and {string} was deleted, so it shows as Archived',
-	async (world: World, workoutDayUntilIssue147: string, name: string) => {
-		void workoutDayUntilIssue147;
-		const id = await addExercise(world, name);
-		world.referred.add(id);
-		await world.store.remove(EXERCISE.name, id);
+	async (world: World, day: string, name: string) => {
+		await givenHolding(world, day, [name]);
+		await world.store.remove(EXERCISE.name, catalogueId(name));
 		await keepChangeLog(world);
 	}
 );
@@ -78,7 +77,7 @@ Then(
 		const changes = await written(world);
 		expect(changes).toHaveLength(count);
 		expect(changes).toContainEqual({
-			recordId: world.ids.get(name),
+			recordId: (await world.exercises.list()).find((exercise) => exercise.name === name)?.id,
 			field: 'deleted',
 			value: false
 		});

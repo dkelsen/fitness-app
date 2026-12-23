@@ -1,4 +1,3 @@
-import { EXERCISE } from '#lib/exercises/exercises.js';
 import { pickerRows } from '#lib/programs/picker.js';
 import {
 	PRESCRIPTION,
@@ -17,7 +16,6 @@ import {
 	keepChangeLog,
 	prescriptionNamed,
 	programDevice,
-	programs,
 	type ProgramDevice,
 	type ProgramWorld
 } from './program-world.js';
@@ -89,8 +87,9 @@ export async function rowsIn(world: PrescriptionWorld, name: string) {
 }
 
 export async function archiveExercise(world: PrescriptionWorld, name: string) {
-	await programs(world);
-	await world.store.write(EXERCISE.name, catalogueId(name), { archived: true });
+	await givenHolding(world, `Uses ${name}`, [name]);
+	const archived = await world.exercises.archive(catalogueId(name));
+	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
 }
 
 export async function openPicker(world: PrescriptionWorld, name: string, group: MuscleGroupName) {

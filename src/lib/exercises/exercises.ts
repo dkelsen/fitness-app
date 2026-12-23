@@ -17,6 +17,7 @@ export interface Exercise {
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
 	archived: boolean;
+	referred?: boolean;
 	storedName?: string;
 }
 
@@ -32,9 +33,15 @@ export type CommandResult = { ok: true } | { ok: false; problem: string };
 
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
 
-export function isReferredTo(id: string): boolean {
-	void id;
-	return false;
+export type ReadRecords = (recordType: string) => Promise<Shown[]>;
+export type ReferredIds = (read: ReadRecords) => Promise<ReadonlySet<string>>;
+
+export function exerciseSafetyRule(referredIds: ReferredIds): SafetyRule {
+	return async (records, clockOf, read) => {
+		const referred = await referredIds(read);
+		const marked = records.map((record) => ({ ...record, referred: referred.has(record.id) }));
+		return librarySafetyRule((id) => referred.has(id))(marked, clockOf, read);
+	};
 }
 
 export function librarySafetyRule(referred: (id: string) => boolean): SafetyRule {
@@ -86,7 +93,8 @@ function toExercise(record: Shown): Exercise {
 		primaryMuscle: isMuscle(record.primaryMuscle) ? record.primaryMuscle : undefined,
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
-		archived: record.archived === true
+		archived: record.archived === true,
+		referred: record.referred === true
 	};
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
 	return exercise;
@@ -200,7 +208,6 @@ export interface LoggedSet {
 
 export interface ExerciseSources {
 	loggedSets?: () => Promise<readonly LoggedSet[]>;
-	isReferredTo?: (id: string) => boolean;
 }
 
 const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
@@ -213,7 +220,7 @@ export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged
 
 export function exerciseLibrary(
 	store: ExerciseStore,
-	{ loggedSets = noSets, isReferredTo: referred = isReferredTo }: ExerciseSources = {}
+	{ loggedSets = noSets }: ExerciseSources = {}
 ) {
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
@@ -265,18 +272,19 @@ export function exerciseLibrary(
 
 		actionFor(exercise: Exercise): ExerciseAction {
 			if (exercise.archived) return 'restore';
-			return referred(exercise.id) ? 'archive' : 'delete';
+			return exercise.referred ? 'archive' : 'delete';
 		},
 
 		async remove(id: string): Promise<CommandResult> {
-			if ((await find(id))?.archived) return { ok: false, problem: ARCHIVED };
-			if (referred(id)) return { ok: false, problem: REFERRED };
+			const exercise = await find(id);
+			if (exercise?.archived) return { ok: false, problem: ARCHIVED };
+			if (exercise?.referred) return { ok: false, problem: REFERRED };
 			await store.remove(EXERCISE.name, id);
 			return { ok: true };
 		},
 
 		async archive(id: string): Promise<CommandResult> {
-			if (!referred(id)) return { ok: false, problem: NOT_REFERRED };
+			if (!(await find(id))?.referred) return { ok: false, problem: NOT_REFERRED };
 			await store.write(EXERCISE.name, id, { archived: true });
 			return { ok: true };
 		},

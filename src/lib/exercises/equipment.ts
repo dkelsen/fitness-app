@@ -24,7 +24,7 @@ const GUESSES: [RegExp, Equipment][] = [
 	[/\b(?:Cable|Pulldown|Face Pull)\b/, 'Cable'],
 	[/\bBand\b/, 'Band'],
 	[
-		/\b(?:Kettlebell|Plate|Stability Ball|Ring|Sled|Medicine Ball|Carry|Wrist Roller|Ab Wheel)\b/,
+		/\b(?:Kettlebell|Plate|Stability Ball|Sled|Medicine Ball|Carry|Wrist Roller|Ab Wheel)\b/,
 		'Other'
 	],
 	[

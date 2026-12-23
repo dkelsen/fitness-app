@@ -121,6 +121,28 @@ export async function dayOnBoth(world: PrescriptionWorld, name: string, exercise
 	return day;
 }
 
+export async function newExerciseOn(world: PrescriptionWorld, device: string, name: string) {
+	const added = await on(world, device).exercises.add({
+		name: alias(world, name),
+		primaryMuscle: 'chest',
+		secondaryMuscles: [],
+		timed: false
+	});
+	if (!added.ok) throw new Error(`the ${device} could not add ${name}: ${added.problem}`);
+	world.ids ??= new Map();
+	world.ids.set(alias(world, name), added.id);
+	return added.id;
+}
+
+export async function dayOnBothWithNew(world: PrescriptionWorld, name: string, exercise: string) {
+	const day = await dayOnBoth(world, name, []);
+	const id = await newExerciseOn(world, 'phone', exercise);
+	const added = await on(world, 'phone').programs.addPrescriptions(day, [id]);
+	if (!added.ok) throw new Error(`could not add ${exercise} to ${name}: ${added.problem}`);
+	await bothSync(world);
+	return day;
+}
+
 export function on(world: PrescriptionWorld, device: string): ProgramDevice {
 	const found = world.devices?.[device];
 	if (!found) throw new Error(`the Scenario has no ${device}`);

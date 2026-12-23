@@ -153,6 +153,7 @@ export async function programCommand(
 ) {
 	if (command === 'deletes' && (await findWorkoutDayOrPrescription(world, name)))
 		return deleteNamed(world, name);
+	if (!(await isProgramName(world, name))) return exerciseCommand(world, command, name);
 	const id = await idOfProgram(world, name);
 	const action = COMMANDS[command];
 	const library = world.programs;
@@ -166,7 +167,28 @@ export async function programCommand(
 }
 
 export async function programOffers(world: ProgramWorld, name: string) {
+	if (!(await isProgramName(world, name)))
+		return world.exercises.actionFor(await exerciseNamed(world, name));
 	return world.programs.actionFor(await programNamed(world, name));
+}
+
+async function isProgramName(world: ProgramWorld, name: string): Promise<boolean> {
+	if (world.ids?.has(name)) return true;
+	return (await world.programs.list()).some((program) => program.name === name);
+}
+
+export async function exerciseNamed(world: ProgramWorld, name: string) {
+	const shown = (await world.exercises.list()).find((exercise) => exercise.name === name);
+	if (!shown) throw new Error(`no Exercise is shown as ${name}`);
+	return shown;
+}
+
+const EXERCISE_COMMANDS = { deletes: 'remove', archives: 'archive', restores: 'restore' } as const;
+
+async function exerciseCommand(world: ProgramWorld, command: keyof typeof COMMANDS, name: string) {
+	const { id } = await exerciseNamed(world, name);
+	world.action = COMMANDS[command];
+	world.result = await world.exercises[EXERCISE_COMMANDS[command]](id);
 }
 
 export async function keepChangeLog(world: ProgramWorld) {

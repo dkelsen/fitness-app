@@ -143,20 +143,9 @@ a.state-layer {
 	view-transition-name: none;
 }
 :root[data-transition]:not([data-page-in]) #page-scroll {
-	view-transition-name: page;
-}
-:root[data-transition='dialog'] {
-	view-transition-name: root;
-}
-:root[data-transition='dialog']:not([data-page-in]) #page-scroll {
-	view-transition-name: none;
-}
-:root[data-transition='dialog']::view-transition-old(root) {
+	position: relative;
 	z-index: 1;
-	animation: var(--motion-exit-duration) var(--motion-exit) both page-fade-out;
-}
-:root[data-transition='dialog']::view-transition-new(root) {
-	animation: none;
+	view-transition-name: page;
 }
 ::view-transition {
 	pointer-events: none;
@@ -203,11 +192,10 @@ a.state-layer {
 			page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
-	:root[data-transition]::view-transition-old(page),
-	:root[data-transition='dialog']::view-transition-old(root) {
+	:root[data-transition]::view-transition-old(page) {
 		animation: var(--motion-reduced-duration) linear both page-fade-out;
 	}
-	:root[data-page-in]:not([data-page-in='dialog']) #page-scroll {
+	:root[data-page-in] #page-scroll {
 		animation: var(--motion-reduced-duration) linear both page-fade-in;
 	}
 }

@@ -11,6 +11,7 @@ import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<Component>;
+	muscle?: string;
 }
 
 const dialog = (world: World, name: string) =>
@@ -135,6 +136,7 @@ Given(
 	'the Owner adds a new Exercise and picks {string} as its primary Muscle',
 	async (world: World, muscle: string) => {
 		saves.mockClear();
+		world.muscle = muscle;
 		world.screen = await render(ExerciseDialog, { exercises: [], onsave: saves });
 		await world.screen.getByRole('button', { name: /^Primary Muscle/ }).click();
 		await world.screen.getByRole('radio', { name: muscle, exact: true }).click();
@@ -177,7 +179,7 @@ When(
 				{
 					id: 'saved',
 					name,
-					primaryMuscle: 'quads',
+					primaryMuscle: world.muscle?.toLowerCase() as 'quads',
 					secondaryMuscles: [],
 					timed: false,
 					archived: false

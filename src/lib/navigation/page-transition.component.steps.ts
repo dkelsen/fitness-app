@@ -14,6 +14,7 @@ interface World {
 	fades: { page: 'old' | 'new'; start: number; end: number }[];
 	ended: string[];
 	cut: string[];
+	onTop?: string;
 }
 
 After(async (world: World) => {
@@ -309,41 +310,47 @@ Given('a page in the shell under a closing full-screen dialog', (world: World) =
 	world.page = document.createElement('div');
 	world.page.id = 'page-scroll';
 	const dialog = document.createElement('div');
-	dialog.dataset.fullScreen = '';
 	dialog.setAttribute('role', 'dialog');
+	dialog.style.cssText = 'position: fixed; inset: 0; z-index: 8; background: black;';
 	dialog.textContent = 'Add Exercise';
 	world.page.append(dialog);
-	document.body.append(world.page);
+	const nav = document.createElement('nav');
+	nav.innerHTML = '<span style="position: relative; display: block; height: 32px">Home</span>';
+	document.body.append(world.page, nav);
 });
 
-const screenMotions = (livePage: Element) =>
-	document.getAnimations().map((motion) => {
-		const effect = motion.effect as KeyframeEffect;
-		return effect.pseudoElement ?? (effect.target === livePage ? 'page' : 'other');
-	});
-When("the page changes to the saved Exercise's page", async (world: World) => {
-	const [from, to] = PATHS.forward.map((path) => ({ url: new URL(path, 'https://fitally.test') }));
-	let done!: () => void;
-	const complete = new Promise<void>((resolve) => (done = resolve));
-	const navigation = { from, to, complete } as unknown as Parameters<typeof transitionPage>[0];
-	await transitionPage(navigation);
-	world.page.textContent = 'Stage Squat';
-	done();
-	await expect
-		.poll(() => screenMotions(world.page), { interval: 5 })
-		.toContainEqual(expect.stringMatching(/^::view-transition-old/));
-	world.ended = screenMotions(world.page);
+const screenMotions = () =>
+	document
+		.getAnimations()
+		.map((motion) => (motion.effect as KeyframeEffect).pseudoElement)
+		.filter((pseudo): pseudo is string => !!pseudo);
+
+When('the page changes going forward to the new page', async (world: World) => {
+	const start = document.startViewTransition.bind(document);
+	document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+		const pill = document.querySelector('nav span')!.getBoundingClientRect();
+		const hit = document.elementFromPoint(pill.left + 4, pill.top + 4);
+		world.onTop = hit?.closest('nav') ? 'nav' : (hit?.getAttribute('role') ?? hit?.tagName);
+		return start(update);
+	}) as typeof document.startViewTransition;
+	try {
+		await changePage('forward', () => (world.page.textContent = 'Stage Squat'));
+	} finally {
+		document.startViewTransition = start;
+	}
+	world.ended = screenMotions();
+	document.querySelector('nav')?.remove();
 });
 
 Then(
-	'the whole old screen fades out as one picture, so the bottom navigation bar does not show over the dialog',
-	(current: World) => {
-		expect(current.ended).toContain('::view-transition-old(root)');
-		expect(current.ended).not.toContain('::view-transition-old(page)');
+	'the closing full-screen dialog stays above the bottom navigation bar as the page change starts',
+	(world: World) => {
+		expect(world.onTop, 'on top of the bar').toBe('dialog');
 	}
 );
 
-Then('the new page shows at once under it, with no fade-in of its own', async (current: World) => {
-	expect(current.ended).not.toContain('page');
+Then('the new page still slides in going forward', async (world: World) => {
+	expect(world.ended).toContain('::view-transition-old(page)');
+	expect(slideOf(world.page), 'new page slides').toBeTruthy();
 	await finished();
 });

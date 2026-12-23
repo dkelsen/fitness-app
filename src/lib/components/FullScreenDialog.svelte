@@ -150,7 +150,6 @@
 		skip: () => !discarded && dirty(),
 		guard: true
 	}}
-	data-full-screen
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"

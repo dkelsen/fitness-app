@@ -89,8 +89,8 @@ Feature: A page change fades the old page out before the new page fades in
       | back    | -30   |
 
   @violation @motion @component
-  Scenario: A page change under a closing full-screen dialog fades the whole old screen out, and the new page shows at once under it
+  Scenario: A page change under a closing full-screen dialog keeps it above the bottom navigation bar, and the new page still slides in
     Given a page in the shell under a closing full-screen dialog
-    When the page changes to the saved Exercise's page
-    Then the whole old screen fades out as one picture, so the bottom navigation bar does not show over the dialog
-    And the new page shows at once under it, with no fade-in of its own
+    When the page changes going forward to the new page
+    Then the closing full-screen dialog stays above the bottom navigation bar as the page change starts
+    And the new page still slides in going forward

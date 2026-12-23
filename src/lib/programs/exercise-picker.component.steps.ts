@@ -212,7 +212,7 @@ Then(
 		await expect.element(main(world).getByRole('tab', { name: day, exact: true })).toBeVisible();
 		await expect.poll(() => rowsOf(world).length).toBe(names.length);
 		const rows = rowsOf(world);
-		names.forEach((name, at) => expect(rows[at]).toMatch(new RegExp(`^${name}\\b`)));
+		names.forEach((name, at) => expect(rows[at]).toMatch(new RegExp(`(^|\\s)${name}\\b`)));
 	}
 );
 

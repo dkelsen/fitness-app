@@ -4,14 +4,24 @@ function shift(element: HTMLElement): number {
 	let y = 0;
 	for (const node of [element, element.parentElement]) {
 		if (!node) continue;
-		const transform = getComputedStyle(node).transform;
+		const { transform, position, top } = getComputedStyle(node);
 		if (transform && transform !== 'none') y += new DOMMatrix(transform).m42;
+		if (position === 'relative') y += parseFloat(top) || 0;
 	}
 	return y;
 }
 
 function layoutTop(element: HTMLElement): number {
 	return element.getBoundingClientRect().top - shift(element);
+}
+
+export function slide(
+	_row: Element,
+	{ from, to }: { from: DOMRect; to: DOMRect },
+	{ duration, easing }: { duration: number; easing: (t: number) => number }
+) {
+	const dy = from.top - to.top;
+	return { duration, easing, css: (_t: number, u: number) => `top: ${u * dy}px` };
 }
 
 export const EDGE = 64;

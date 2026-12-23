@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
-	import { flip } from 'svelte/animate';
 	import type { Readable } from 'svelte/store';
 	import { giveFocus, refocusWhenLost } from '#lib/components/focus.js';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
@@ -24,7 +23,7 @@
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
-	import { dragRow } from '#lib/programs/drag.js';
+	import { dragRow, slide } from '#lib/programs/drag.js';
 	import { holdWhile } from '#lib/programs/hold.js';
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
@@ -433,7 +432,7 @@
 							{#each rows as prescription, at (prescription.id)}
 								<li
 									data-row
-									animate:flip={{
+									animate:slide={{
 										duration: dragging === prescription.id ? 0 : rowMoveMs(),
 										easing: curveOf('--motion-spatial')
 									}}
@@ -566,6 +565,7 @@
 		margin: 0 var(--page-margin);
 	}
 	.prescriptions {
+		isolation: isolate;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -593,7 +593,7 @@
 	}
 	.link {
 		position: absolute;
-		z-index: 1;
+		z-index: 11;
 		top: -24px;
 		left: calc(var(--page-margin) - 12px);
 	}

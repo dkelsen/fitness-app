@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
 
-	const returning: { to?: SheetName } = {};
+	const returning: { to?: SheetName; field?: number } = {};
 </script>
 
 <script lang="ts">
@@ -9,7 +9,7 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import IconButton from './IconButton.svelte';
-	import { keepTabInside, takeFocus } from './focus.js';
+	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
 	import {
 		closeSheet,
@@ -48,29 +48,40 @@
 
 	// svelte-ignore state_referenced_locally
 	const back = returning.to === name;
+	const field = back ? returning.field : undefined;
 	returning.to = undefined;
+	returning.field = undefined;
 	// svelte-ignore state_referenced_locally
 	const grows = !!from && !back;
 
 	let discarded = false;
+	let lastField = -1;
 
 	let box = $state<HTMLDivElement>();
 
 	onMount(() => {
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
+		const kept = field === undefined ? undefined : fieldsIn(box)[field];
+		if (kept) giveFocus(kept);
 		if (grows && from && box) grow(box, from);
 		return () => {
+			const focused = lastField;
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
 				returning.to = name;
+				returning.field = focused >= 0 ? focused : undefined;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};
 	});
+
+	function fieldsIn(element: HTMLElement | undefined): HTMLElement[] {
+		return [...(element?.querySelectorAll<HTMLElement>('input, textarea') ?? [])];
+	}
 
 	function grow(element: HTMLElement, origin: DOMRect) {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -127,6 +138,7 @@
 	tabindex="-1"
 	bind:this={box}
 	onkeydown={keydown}
+	onfocusin={(event) => (lastField = fieldsIn(box).indexOf(event.target as HTMLElement))}
 >
 	<header>
 		{#if step}

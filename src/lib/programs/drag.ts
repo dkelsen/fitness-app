@@ -15,12 +15,13 @@ function layoutTop(element: HTMLElement): number {
 	return element.getBoundingClientRect().top - shift(element);
 }
 
-export function slide(
-	_row: Element,
+export function slideRow(
+	row: HTMLElement,
 	{ from, to }: { from: DOMRect; to: DOMRect },
 	{ duration, easing }: { duration: number; easing: (t: number) => number }
 ) {
 	const dy = from.top - to.top;
+	if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
 	return { duration, easing, css: (_t: number, u: number) => `top: ${u * dy}px` };
 }
 

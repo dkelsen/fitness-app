@@ -153,12 +153,14 @@ function coveredLinks(): string[] {
 	if (links.length < 2) return [`${links.length} links shown`];
 	return links.flatMap((link) => {
 		const box = link.getBoundingClientRect();
+		const label = link.getAttribute('aria-label');
+		if (shownOpacity(link) < 1) return [`${label} faded`];
 		return [-16, 0, 16]
 			.filter((dy) => {
 				const hit = document.elementFromPoint(box.x + box.width / 2, middleOf(box) + dy);
 				return !link.contains(hit);
 			})
-			.map((dy) => `${link.getAttribute('aria-label')} at ${dy} px`);
+			.map((dy) => `${label} at ${dy} px`);
 	});
 }
 

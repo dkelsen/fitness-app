@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import type { Readable } from 'svelte/store';
+	import { giveFocus } from '#lib/components/focus.js';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
@@ -72,7 +73,8 @@
 	const live = $derived($all?.find((candidate) => candidate.id === page.params.program));
 	const program = $derived(leaving ?? live);
 	const action = $derived(program && library && itemAction(library, program, DONE));
-	const days = $derived(program && library?.liveWorkoutDays(program.id));
+	const programId = $derived(program?.id);
+	const days = $derived(programId ? library?.liveWorkoutDays(programId) : undefined);
 	const tabs = $derived(($days ?? []).map((day) => ({ id: day.id, label: day.name })));
 	const shapeFixed = $derived(!program || !canAddWorkoutDay(program));
 
@@ -84,7 +86,8 @@
 		else if (tabs.length && !coming && !shown(selected)) selected = tabs[0].id;
 	});
 	const day = $derived($days?.find((shown) => shown.id === selected));
-	const held = $derived(day && library?.livePrescriptions(day.id));
+	const dayId = $derived(day?.id);
+	const held = $derived(dayId ? library?.livePrescriptions(dayId) : undefined);
 
 	let order = $state<string[]>();
 	let dragging = $state<string>();
@@ -318,7 +321,18 @@
 			() => (coming = target.id)
 		);
 		if (removed && selected === target.id && next) coming = next.id;
+		if (removed) gone = target.id;
 	}
+
+	let gone = $state<string>();
+	$effect(() => {
+		if (!gone || tabs.some((tab) => tab.id === gone)) return;
+		gone = undefined;
+		void tick().then(() => {
+			const shown = document.querySelector<HTMLElement>('main [role="tab"][aria-selected="true"]');
+			if (shown) giveFocus(shown);
+		});
+	});
 
 	function menuOf(target: WorkoutDay): MenuItem[] {
 		if (!program || !$days) return [];

@@ -3,7 +3,8 @@
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { giveFocus } from '#lib/components/focus.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -35,8 +36,22 @@
 
 	const dirty = () => !saving && picks.ids.length > 0;
 
+	let box = $state<HTMLElement>();
+
+	function focusIfLost(selector: string) {
+		void tick().then(() => {
+			const now = document.activeElement;
+			if (now && now !== document.body && now.isConnected) return;
+			const target = box?.closest('[role="dialog"]')?.querySelector<HTMLElement>(selector);
+			if (target) giveFocus(target);
+		});
+	}
+
 	$effect(() => {
-		if (!isSheetOpen('exercise-picker-group')) group = undefined;
+		if (isSheetOpen('exercise-picker-group')) return;
+		const left = untrack(() => group);
+		group = undefined;
+		if (left) focusIfLost(`[data-group="${left}"]`);
 	});
 
 	$effect(() => {
@@ -79,9 +94,10 @@
 			.join(' · ') || undefined
 	);
 
-	function pickGroup(name: MuscleGroupName) {
+	async function pickGroup(name: MuscleGroupName) {
 		group = name;
-		void openSheet('exercise-picker-group');
+		await openSheet('exercise-picker-group');
+		focusIfLost('[aria-label="Back to Muscle Groups"]');
 	}
 
 	function toggle(id: string) {
@@ -113,7 +129,7 @@
 		? { label: 'Back to Muscle Groups', go: () => void closeSheetsFrom('exercise-picker-group') }
 		: undefined}
 >
-	<div class="search">
+	<div class="search" bind:this={box}>
 		<div class="searchbar">
 			<svg class="glass" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 				<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20" />
@@ -140,7 +156,11 @@
 	{#if browsing}
 		<div class="groups">
 			{#each MUSCLE_GROUPS as muscleGroup (muscleGroup.name)}
-				<button class="group" onclick={() => pickGroup(muscleGroup.name)}>
+				<button
+					class="group"
+					data-group={muscleGroup.name}
+					onclick={() => pickGroup(muscleGroup.name)}
+				>
 					{muscleGroup.name}<span class="count">
 						{pickable(exercises, muscleGroup.name).length}
 					</span>

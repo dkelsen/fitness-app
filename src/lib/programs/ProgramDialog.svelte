@@ -82,7 +82,9 @@
 				aria-describedby={errors.name ? 'program-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
 					if (start.name) return;
-					const timer = setTimeout(() => element.focus(), 50);
+					const timer = setTimeout(() => {
+						if (openSheetName() === sheet) element.focus();
+					}, 50);
 					return () => clearTimeout(timer);
 				}}
 			/>

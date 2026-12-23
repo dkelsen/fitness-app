@@ -1,7 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
-import { commands } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
@@ -97,6 +97,10 @@ When('the Owner taps "+", types {string} and taps Save', async (world: World, na
 	const field = nameDialog(world).getByRole('textbox', { name: 'Workout Day name' });
 	await field.fill(name);
 	await nameDialog(world).getByRole('button', { name: 'Save', exact: true }).click();
+	await expect.element(nameDialog(world)).not.toBeInTheDocument();
+	await expect
+		.element(main(world).getByRole('button', { name: 'Add Workout Day', exact: true }))
+		.toHaveFocus();
 });
 
 When('the Owner opens the menu of {string}', async (world: World, name: string) => {
@@ -108,6 +112,8 @@ When('the Owner deletes {string} from its menu', async (world: World, day: strin
 	await tab(world, day).click();
 	await menuOf(world, day).click();
 	await menuItem(world, 'Delete').click();
+	await expect.poll(() => tabsOf(world)).not.toContain(day);
+	await expect.element(main(world).getByRole('tab', { selected: true })).toHaveFocus();
 });
 
 Then(
@@ -131,8 +137,14 @@ Then('the tabs read {string}, {string}', async (world: World, ...names: string[]
 });
 
 Then('it offers Rename, and shows Delete as disabled', async (world: World) => {
-	await expect.element(menuItem(world, 'Rename')).toBeEnabled();
-	await expect.element(menuItem(world, 'Delete')).toBeDisabled();
+	await expect.element(menuItem(world, 'Rename')).not.toHaveAttribute('aria-disabled', 'true');
+	await expect.element(menuItem(world, 'Delete')).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(menuItem(world, 'Rename')).toHaveFocus();
+	await userEvent.keyboard('{ArrowDown}');
+	await expect.element(menuItem(world, 'Delete')).toHaveFocus();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(menuItem(world, 'Delete')).toBeVisible();
+	await expect.poll(() => tabsOf(world)).toEqual(['Day 1']);
 });
 
 Then(

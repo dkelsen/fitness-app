@@ -78,15 +78,14 @@
 	}
 
 	async function pick(item: MenuItem) {
+		if (item.disabled) return;
 		await closeSheet();
 		await item.run();
 	}
 
 	function keys(event: KeyboardEvent) {
 		const list = [
-			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-				'[role=menuitem]:not(:disabled)'
-			)
+			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=menuitem]')
 		];
 		const at = list.indexOf(document.activeElement as HTMLElement);
 		if (event.key === 'Tab') {
@@ -138,11 +137,10 @@
 			<button
 				role="menuitem"
 				class:danger={item.danger}
-				disabled={item.disabled}
+				aria-disabled={item.disabled || undefined}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index !== items.findIndex((first) => !first.disabled)) return;
-					giveFocus(element);
+					if (index === 0) giveFocus(element);
 				}}
 			>
 				{item.label}
@@ -189,7 +187,7 @@
 	.danger {
 		color: var(--danger);
 	}
-	[role='menuitem']:disabled {
+	[role='menuitem'][aria-disabled='true'] {
 		color: var(--dim);
 	}
 	@keyframes expand {

@@ -18,6 +18,7 @@
 	let name = $state(untrack(() => start));
 	let error = $state('');
 	let saving = false;
+	let selectOnFocus = true;
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -44,9 +45,9 @@
 				aria-invalid={!!error}
 				aria-describedby={error ? `${id}-error` : undefined}
 				oninput={() => (error = '')}
-				{@attach (element: HTMLInputElement) => {
-					element.focus();
-					element.select();
+				onfocus={(event) => {
+					if (selectOnFocus) event.currentTarget.select();
+					selectOnFocus = false;
 				}}
 			/>
 			{#if error}<p class="warn" id="{id}-error" role="alert">{error}</p>{/if}

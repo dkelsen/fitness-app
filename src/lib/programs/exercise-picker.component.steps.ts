@@ -196,6 +196,7 @@ When(
 
 When('the Owner opens {muscle group}', async (world: World, group: string) => {
 	await groupButton(world, group).click();
+	await expect.element(stepBack(world)).toHaveFocus();
 });
 
 When('the Owner taps the chip {string}', async (world: World, equipment: string) => {

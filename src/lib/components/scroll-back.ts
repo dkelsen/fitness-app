@@ -1,4 +1,5 @@
 import type { Attachment } from 'svelte/attachments';
+import './scroll-back.css';
 
 const MOVE_PX = 4;
 

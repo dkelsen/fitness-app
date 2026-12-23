@@ -1,21 +1,16 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import { CHECK_ICON } from './icons.js';
-	import { curveOf, motionMs } from './motion.js';
+	import { enter } from './motion.js';
 
 	let { label, on, onclick }: { label: string; on: boolean; onclick: () => void } = $props();
 
 	function reveal(mark: HTMLElement) {
 		const width = mark.offsetWidth;
-		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		return {
-			duration: motionMs('--motion-spatial-fast'),
-			easing: reduced ? (t: number) => t : curveOf('--motion-spatial'),
-			css: (t: number) =>
-				reduced
-					? `opacity: ${t}`
-					: `width: ${t * width}px; margin-left: ${t * -8}px; opacity: ${t}; transform: scale(${t})`
-		};
+		return enter({
+			style: (t) =>
+				`width: ${t * width}px; margin-left: ${t * -8}px; opacity: ${t}; transform: scale(${t})`
+		});
 	}
 </script>
 
@@ -36,7 +31,6 @@
 		height: 48px;
 	}
 	.pill {
-		position: relative;
 		display: flex;
 		align-items: center;
 		height: 32px;
@@ -53,18 +47,8 @@
 			border-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
 	}
-	.pill::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--state-pressed);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity var(--motion-effects-duration) var(--motion-effects);
-	}
-	.chip:active .pill::before {
-		opacity: 1;
-		transition-duration: var(--motion-effects-fast-duration);
+	.chip:active .pill {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.mark {
 		flex: none;
@@ -88,8 +72,7 @@
 		outline-offset: 2px;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.pill,
-		.pill::before {
+		.pill {
 			transition: none;
 		}
 	}

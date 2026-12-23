@@ -140,7 +140,7 @@
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
-	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
+	{#if !searchAppBar && searchable}<div class="bar scroll-back" {@attach comeBackOnScrollUp}>
 			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
 		</div>{/if}
 	{@render children()}
@@ -215,23 +215,6 @@
 		z-index: 2;
 		margin: 0 calc(-1 * var(--page-margin)) 8px;
 		padding: 0 var(--page-margin) 16px;
-		background: var(--bg);
-		transition:
-			transform var(--motion-spatial-fast) var(--motion-spatial),
-			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
-	}
-	.bar:global(.pinned) {
-		background: var(--surface-container);
-	}
-	.bar:global(.away) {
-		transform: translateY(calc(-100% - 1px));
-		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
-		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.bar {
-			transition: none;
-		}
 	}
 	.empty {
 		padding: 40px 0 8px;

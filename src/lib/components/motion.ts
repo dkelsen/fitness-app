@@ -69,6 +69,25 @@ export function exit(
 	};
 }
 
+export interface EnterOptions {
+	style: (shown: number) => string;
+	duration?: `--motion-${string}`;
+	curve?: `--motion-${string}`;
+}
+
+export function enter({
+	style,
+	duration = '--motion-spatial-fast',
+	curve = '--motion-spatial'
+}: EnterOptions): Exit {
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	return {
+		duration: motionMs(duration),
+		easing: reduced ? (t) => t : curveOf(curve),
+		css: reduced ? (shown) => `opacity: ${shown}` : style
+	};
+}
+
 export function collapse(node: HTMLElement, { when = () => true }: { when?: () => boolean } = {}) {
 	if (!when()) return { duration: 0 };
 	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {

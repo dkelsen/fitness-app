@@ -3,7 +3,6 @@
 	import FilterChip from '#lib/components/FilterChip.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
-	import { pressLayer } from '#lib/components/press-layer.js';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
@@ -146,7 +145,7 @@
 		: undefined}
 >
 	<div
-		class="search"
+		class="search scroll-back"
 		bind:this={box}
 		{@attach comeBackOnScrollUp}
 		onfocusin={(event) => (focused = event.target === field)}
@@ -201,7 +200,7 @@
 								<ul class="rows" aria-label="{equipment} Exercises">
 									{#each items as row (row.id)}
 										<li>
-											<label class="row" class:there={row.there} {@attach pressLayer}>
+											<label class="row state-layer" class:there={row.there}>
 												<span class="text">
 													<span class="name" id="pick-name-{row.id}">{row.name}</span>
 													<span class="support" id="pick-{row.id}">{row.support}</span>
@@ -257,8 +256,6 @@
 		.filtered {
 			animation: var(--motion-reduced-duration) linear both step-fade-in;
 		}
-		.search,
-		.row::before,
 		.row input,
 		.row input::after {
 			transition: none;
@@ -276,18 +273,6 @@
 		z-index: 1;
 		margin: calc(-1 * var(--dialog-body-top)) calc(-1 * var(--page-margin)) 0;
 		padding: 16px var(--page-margin) 8px;
-		background: var(--bg);
-		transition:
-			transform var(--motion-spatial-fast) var(--motion-spatial),
-			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
-	}
-	.search:global(.pinned) {
-		background: var(--surface-container);
-	}
-	.search:global(.away) {
-		transform: translateY(calc(-100% - 1px));
-		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
-		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
 	}
 	.filtered {
 		animation: var(--motion-effects-duration) var(--motion-effects) both step-fade-in;
@@ -335,7 +320,6 @@
 		border-top: 1px solid var(--line);
 	}
 	.row {
-		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 16px;
@@ -343,20 +327,6 @@
 		margin: 0 calc(-1 * var(--page-margin));
 		padding: 12px var(--page-margin);
 		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-	}
-	.row::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--state-pressed);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity var(--motion-fade-in-duration) var(--motion-effects);
-	}
-	.row:global(.pressed)::before {
-		opacity: 1;
-		transition-duration: 0s;
 	}
 	.text {
 		flex: 1;

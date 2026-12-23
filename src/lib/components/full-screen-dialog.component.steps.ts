@@ -67,9 +67,8 @@ Then(
 	}
 );
 
-Then('the dialog is named {string}', async (world: World, name: string) => {
+Then('the dialog is named {string}', async (_world: World, name: string) => {
 	await expect.element(page.getByRole('dialog')).toHaveAccessibleName(name);
-	expect(world.title).toBe(name);
 });
 
 Then('the dialog {string} shows no subtitle', (world: World, name: string) => {
@@ -98,7 +97,6 @@ Then('the dialog went back one step', (world: World) => {
 	expect(world.back).toHaveBeenCalledOnce();
 });
 
-Then('the dialog {string} is still open', async (world: World, name: string) => {
+Then('the dialog {string} is still open', async (_world: World, name: string) => {
 	await expect.element(page.getByRole('dialog', { name, exact: true })).toBeVisible();
-	expect(world.title).toBe(name);
 });

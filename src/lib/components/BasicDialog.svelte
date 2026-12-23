@@ -9,9 +9,7 @@
 		text,
 		field,
 		children
-	}: {
-		headline?: string;
-		text?: string;
+	}: ({ headline: string; text?: string } | { headline?: string; text: string }) & {
 		field?: Snippet;
 		children: Snippet;
 	} = $props();

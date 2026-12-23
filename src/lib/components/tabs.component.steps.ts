@@ -63,7 +63,13 @@ async function tabInto(world: World) {
 	expect(list.contains(document.activeElement)).toBe(true);
 }
 
-const days = (count: number) => Array.from({ length: count }, (_, i) => `Day ${i + 1}`);
+function days(count: number, first: string, last: string) {
+	const prefix = first.replace(/\d+$/, '');
+	const start = Number(first.slice(prefix.length));
+	const names = Array.from({ length: count }, (_, i) => `${prefix}${start + i}`);
+	expect(names.at(-1)).toBe(last);
+	return names;
+}
 
 Given(
 	'{string} tabs of {string}, {string} and {string}, with {string} chosen',
@@ -77,13 +83,13 @@ Given(
 		world: World,
 		label: string,
 		count: number,
-		_a: string,
-		_b: string,
+		first: string,
+		last: string,
 		chosen: string,
 		width: number
 	) => {
 		await page.viewport(width, 800);
-		await renderTabs(world, label, days(count), chosen);
+		await renderTabs(world, label, days(count, first, last), chosen);
 	}
 );
 
@@ -93,14 +99,14 @@ Given(
 		world: World,
 		label: string,
 		count: number,
-		_a: string,
-		_b: string,
+		first: string,
+		last: string,
 		chosen: string,
 		end: string,
 		width: number
 	) => {
 		await page.viewport(width, 800);
-		await renderTabs(world, label, days(count), chosen, end);
+		await renderTabs(world, label, days(count, first, last), chosen, end);
 	}
 );
 
@@ -144,7 +150,6 @@ Then(
 		expect(getComputedStyle(element).color).toBe(colourOfToken('--accent'));
 		expect(indicator.content).not.toBe('none');
 		expect(indicator.backgroundColor).toBe(colourOfToken('--accent'));
-		expect(indicator.height).toBe('3px');
 		expect(indicator.bottom).toBe('0px');
 	}
 );

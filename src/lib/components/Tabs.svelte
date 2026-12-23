@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { giveFocus } from './focus.js';
 
 	let {
 		label,
@@ -26,7 +27,8 @@
 		event.preventDefault();
 		const at = tabs.findIndex((tab) => tab.id === selected);
 		selected = tabs[(at + by + tabs.length) % tabs.length].id;
-		document.getElementById(tabId(selected))?.focus();
+		const chosen = document.getElementById(tabId(selected));
+		if (chosen) giveFocus(chosen);
 	}
 
 	$effect(() => {

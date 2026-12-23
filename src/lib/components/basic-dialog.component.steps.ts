@@ -8,8 +8,8 @@ import BasicDialog from './BasicDialog.svelte';
 const box = () => document.querySelector<HTMLElement>('[role=alertdialog]')!;
 const scrolls = (element: HTMLElement) => element.scrollHeight > element.clientHeight;
 const fullyOnScreen = (element: Element) => {
-	const { top, bottom } = element.getBoundingClientRect();
-	return top >= 0 && bottom <= innerHeight;
+	const { top, bottom, left, right } = element.getBoundingClientRect();
+	return top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth;
 };
 
 Given(

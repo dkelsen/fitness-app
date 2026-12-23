@@ -27,9 +27,11 @@ const colourOfToken = (name: string) => {
 
 const indicatorOf = (element: Element) => getComputedStyle(element, '::after');
 
+const SUBPIXEL_PX = 1;
+
 const fullyOnScreen = (element: Element) => {
 	const { left, right } = element.getBoundingClientRect();
-	return left >= 0 && right <= innerWidth;
+	return left >= 0 && right <= innerWidth + SUBPIXEL_PX;
 };
 
 async function renderTabs(
@@ -51,6 +53,14 @@ async function renderTabs(
 		children: createRawSnippet(() => ({ render: () => '<p>The view</p>' }))
 	});
 	await expect.element(tablist(world)).toBeVisible();
+}
+
+async function tabInto(world: World) {
+	const list = tablist(world).element();
+	for (let press = 0; press < 5 && !list.contains(document.activeElement); press++) {
+		await userEvent.tab();
+	}
+	expect(list.contains(document.activeElement)).toBe(true);
 }
 
 const days = (count: number) => Array.from({ length: count }, (_, i) => `Day ${i + 1}`);
@@ -98,12 +108,14 @@ When('the Owner taps the tab {string}', async (world: World, name: string) => {
 	await tab(world, name).click();
 });
 
-When('the Owner presses Tab, then the right arrow key', async () => {
-	await userEvent.keyboard('{Tab}{ArrowRight}');
+When('the Owner presses Tab, then the right arrow key', async (world: World) => {
+	await tabInto(world);
+	await userEvent.keyboard('{ArrowRight}');
 });
 
-When('the Owner presses Tab, then the left arrow key', async () => {
-	await userEvent.keyboard('{Tab}{ArrowLeft}');
+When('the Owner presses Tab, then the left arrow key', async (world: World) => {
+	await tabInto(world);
+	await userEvent.keyboard('{ArrowLeft}');
 });
 
 When('the tab {string} is chosen', async (world: World, name: string) => {

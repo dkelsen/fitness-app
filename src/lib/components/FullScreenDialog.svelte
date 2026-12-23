@@ -24,6 +24,8 @@
 	let {
 		name,
 		title,
+		subtitle,
+		back: step,
 		save = 'Save',
 		dirty,
 		keep,
@@ -33,6 +35,8 @@
 	}: {
 		name: Sheet;
 		title: string;
+		subtitle?: string;
+		back?: { label: string; go: () => void };
 		save?: string;
 		dirty: () => boolean;
 		keep: () => void;
@@ -97,7 +101,8 @@
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			void close();
+			if (step) step.go();
+			else void close();
 		} else if (box) keepTabInside(event, box);
 	}
 
@@ -123,8 +128,15 @@
 	onkeydown={keydown}
 >
 	<header>
-		<IconButton label="Close" icon={{ d: 'M6 6l12 12M18 6 6 18' }} onclick={() => void close()} />
-		<h2 id="{name}-title">{title}</h2>
+		{#if step}
+			<IconButton label={step.label} icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={step.go} />
+		{:else}
+			<IconButton label="Close" icon={{ d: 'M6 6l12 12M18 6 6 18' }} onclick={() => void close()} />
+		{/if}
+		<div class="title">
+			<h2 id="{name}-title">{title}</h2>
+			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
 	<div class="body">
@@ -162,11 +174,20 @@
 		padding: calc(8px + var(--safe-top)) 8px 8px 4px;
 		border-bottom: 1px solid var(--line);
 	}
-	h2 {
+	.title {
 		flex: 1;
+		min-width: 0;
+	}
+	h2 {
 		margin: 0;
 		font-size: 20px;
 		font-weight: 700;
+	}
+	.subtitle {
+		margin: 2px 0 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	button {
 		min-width: 48px;

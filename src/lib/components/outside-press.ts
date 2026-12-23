@@ -1,3 +1,5 @@
+const CAPTURE = { capture: true };
+
 export interface SwallowOptions {
 	keepFocus?: boolean;
 }
@@ -13,14 +15,14 @@ export function swallowClickOfPress(
 	};
 	const holdFocus = (event: Event) => event.preventDefault();
 	const stop = () => {
-		target.removeEventListener('mousedown', holdFocus, true);
-		target.removeEventListener('click', swallow, true);
-		target.removeEventListener('pointerdown', stop, true);
-		target.removeEventListener('keydown', stop, true);
+		target.removeEventListener('mousedown', holdFocus, CAPTURE);
+		target.removeEventListener('click', swallow, CAPTURE);
+		target.removeEventListener('pointerdown', stop, CAPTURE);
+		target.removeEventListener('keydown', stop, CAPTURE);
 	};
-	if (keepFocus) target.addEventListener('mousedown', holdFocus, true);
-	target.addEventListener('click', swallow, true);
-	target.addEventListener('pointerdown', stop, true);
-	target.addEventListener('keydown', stop, true);
+	if (keepFocus) target.addEventListener('mousedown', holdFocus, CAPTURE);
+	target.addEventListener('click', swallow, CAPTURE);
+	target.addEventListener('pointerdown', stop, CAPTURE);
+	target.addEventListener('keydown', stop, CAPTURE);
 	return stop;
 }

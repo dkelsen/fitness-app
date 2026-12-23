@@ -25,6 +25,7 @@ export const STARTING_SECONDS = { from: 30, to: 45 };
 
 export interface Prescription {
 	id: string;
+	workoutDayId: string;
 	exerciseId: string;
 	exercise: string;
 	timed: boolean;
@@ -52,6 +53,22 @@ export interface WorkoutDay {
 	programId: string;
 }
 
+export interface PrescriptionDraft {
+	sets: number | undefined;
+	from: number | undefined;
+	to: number | undefined;
+	note: string;
+}
+
+export interface PrescriptionProblems {
+	sets?: string;
+	from?: string;
+	to?: string;
+}
+
+export type PrescriptionAction = 'move up' | 'move down' | 'delete';
+export type Updown = 'up' | 'down';
+
 export interface ProgramDraft {
 	name: string;
 	perWeek: number | undefined;
@@ -70,6 +87,8 @@ export type Way = 'left' | 'right';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CommandResult = { ok: true } | { ok: false; problem: string };
+export type EditResult =
+	{ ok: true } | { ok: false; problem: string; problems?: PrescriptionProblems };
 export type AddResult = { ok: true } | { ok: false; problem: string; deletedElsewhere?: true };
 
 export type ProgramStore = Pick<Store, 'write' | 'writeMany' | 'remove' | 'read' | 'live'>;
@@ -83,6 +102,10 @@ export const SAVE_FAILED = 'This Device could not save it. Try again.';
 export const FIRST_WORKOUT_DAY = 'Day 1';
 export const MAX_PER_WEEK = 7;
 
+export const MAX_SETS = 10;
+export const MAX_REPS = 100;
+export const MAX_SECONDS = 600;
+
 export const SHAPE_LOCKED = 'End the running Cycle to change Workout Days or per week.';
 export const LAST_WORKOUT_DAY = 'A Program needs at least one Workout Day.';
 export const NO_NAME = 'Enter a name.';
@@ -90,6 +113,7 @@ export const NO_NAME = 'Enter a name.';
 const NOT_HERE = 'This Program is not on this Device.';
 const DAY_NOT_HERE = 'This Workout Day is not on this Device.';
 const NO_FURTHER = (way: Way) => `This Workout Day can't move further ${way}.`;
+const NO_FURTHER_ROW = (way: Updown) => `This Exercise can't move further ${way}.`;
 const NOTHING_LOGGED = 'Nothing is logged against this Program. Delete it instead.';
 
 const archivedProblem = (name: string) => `${name} is archived. Restore it to make changes.`;
@@ -126,9 +150,36 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 }
 
 export function planOf(prescription: Prescription): string {
-	const { sets, from, to, timed } = prescription;
+	const { sets, from, to, timed, note } = prescription;
 	const range = from === to ? `${from}` : `${from}–${to}`;
-	return `${sets} × ${range}${timed ? ' s' : ''}`;
+	const plan = `${sets} × ${range}${timed ? ' s' : ''}`;
+	return note ? `${plan} · ${note}` : plan;
+}
+
+const within = (value: number | undefined, top: number) =>
+	value !== undefined && Number.isInteger(value) && value >= 1 && value <= top;
+
+export function prescriptionProblems(
+	draft: PrescriptionDraft,
+	timed: boolean
+): PrescriptionProblems {
+	const top = timed ? MAX_SECONDS : MAX_REPS;
+	const problems: PrescriptionProblems = {};
+	if (!within(draft.sets, MAX_SETS)) problems.sets = `Enter 1 to ${MAX_SETS} Sets.`;
+	if (!within(draft.from, top)) problems.from = `Enter 1 to ${top}.`;
+	if (!within(draft.to, top)) problems.to = `Enter 1 to ${top}.`;
+	else if (!problems.from && (draft.to ?? 0) < (draft.from ?? 0))
+		problems.to = `To can't be lower than From (${draft.from}).`;
+	return problems;
+}
+
+export function prescriptionMenu(held: readonly Prescription[], id: string): PrescriptionAction[] {
+	const at = held.findIndex((prescription) => prescription.id === id);
+	const menu: PrescriptionAction[] = [];
+	if (at > 0) menu.push('move up');
+	if (at >= 0 && at < held.length - 1) menu.push('move down');
+	menu.push('delete');
+	return menu;
 }
 
 export const prescriptionSafetyRule: SafetyRule = async (records, clockOf, read) => {
@@ -193,6 +244,7 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 		const exercise = byId.get(text(record.exerciseId));
 		return {
 			id: record.id,
+			workoutDayId,
 			exerciseId: text(record.exerciseId),
 			exercise: text(exercise?.name),
 			timed: exercise?.timed === true,
@@ -306,6 +358,26 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		return { ok: true, program, days, at } as const;
 	}
 
+	async function dropPrescription(id: string, before?: string): Promise<CommandResult> {
+		const records = await store.read(PRESCRIPTION.name);
+		const shown = records.find((record) => record.id === id);
+		if (!shown) return refused(PRESCRIPTION_NOT_HERE);
+		const found = await dayInProgram(text(shown.workoutDayId));
+		if (!found.ok) return found;
+		const held = heldIn(records, text(shown.workoutDayId));
+		const others = held.filter((record) => record.id !== id);
+		const at = before ? others.findIndex((record) => record.id === before) : others.length;
+		if (at < 0) return refused(PRESCRIPTION_NOT_HERE);
+		if (held.indexOf(shown) === at) return saved;
+		const keys = others.map((record) => text(record.sortKey));
+		const after = keys[at];
+		const lower = keys.slice(0, at).filter((key) => after === undefined || key < after);
+		await store.write(PRESCRIPTION.name, id, {
+			sortKey: keyBetween(lower.at(-1) || undefined, after)
+		});
+		return saved;
+	}
+
 	return {
 		list,
 		find,
@@ -378,6 +450,46 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			} catch {
 				return refused(SAVE_FAILED);
 			}
+			return saved;
+		},
+
+		async editPrescription(id: string, draft: PrescriptionDraft): Promise<EditResult> {
+			const shown = (await store.read(PRESCRIPTION.name)).find((record) => record.id === id);
+			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
+			const found = await dayInProgram(text(shown.workoutDayId));
+			if (!found.ok) return found;
+			const exercise = (await store.read(EXERCISE.name)).find(
+				(record) => record.id === shown.exerciseId
+			);
+			const problems = prescriptionProblems(draft, exercise?.timed === true);
+			const problem = problems.sets ?? problems.from ?? problems.to;
+			if (problem) return { ok: false, problem, problems };
+			await store.write(PRESCRIPTION.name, id, {
+				sets: draft.sets,
+				from: draft.from,
+				to: draft.to,
+				note: draft.note.trim()
+			});
+			return saved;
+		},
+
+		dropPrescription,
+
+		async movePrescription(id: string, way: Updown): Promise<CommandResult> {
+			const records = await store.read(PRESCRIPTION.name);
+			const shown = records.find((record) => record.id === id);
+			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
+			const held = heldIn(records, text(shown.workoutDayId));
+			const at = held.indexOf(shown);
+			if (at === (way === 'up' ? 0 : held.length - 1)) return refused(NO_FURTHER_ROW(way));
+			const before = way === 'up' ? held[at - 1] : held[at + 2];
+			return dropPrescription(id, before?.id);
+		},
+
+		async undoRemovePrescription(prescription: Prescription): Promise<CommandResult> {
+			const found = await dayInProgram(prescription.workoutDayId);
+			if (!found.ok) return found;
+			await store.write(PRESCRIPTION.name, prescription.id, { deleted: false });
 			return saved;
 		},
 

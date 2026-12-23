@@ -1,6 +1,5 @@
 import { pickerRows } from '#lib/programs/picker.js';
 import {
-	PRESCRIPTION,
 	planOf,
 	type Prescription,
 	type PrescriptionDraft,
@@ -199,7 +198,8 @@ export async function givenHoldingAs(
 ) {
 	await givenHolding(world, day, [name]);
 	const { id } = await prescriptionNamed(world, name);
-	await world.store.write(PRESCRIPTION.name, id, { ...draft });
+	const saved = await world.programs.editPrescription(id, draft);
+	if (!saved.ok) throw new Error(`could not save ${name} in ${day}: ${saved.problem}`);
 }
 
 export async function savePrescription(
@@ -238,7 +238,8 @@ export async function dayOnBothAs(
 	const day = await dayOnBoth(world, name, [exercise]);
 	const phone = on(world, 'phone');
 	const [held] = await phone.programs.prescriptions(day.id);
-	await phone.store.write(PRESCRIPTION.name, held.id, { ...draft });
+	const saved = await phone.programs.editPrescription(held.id, draft);
+	if (!saved.ok) throw new Error(`the phone could not save ${exercise}: ${saved.problem}`);
 	await bothSync(world);
 }
 

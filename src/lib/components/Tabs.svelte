@@ -75,9 +75,14 @@
 	let shown: string | undefined;
 	let leaving: HTMLElement | undefined;
 
+	const scrolls: Record<string, number> = {};
+	const RESTORE_MS = 1000;
+
 	$effect.pre(() => {
 		if (!panel || !shown || shown === selected) return;
 		leaving = panel.cloneNode(true) as HTMLElement;
+		const scroller = document.getElementById('page-scroll');
+		if (scroller) scrolls[shown] = scroller.scrollTop;
 	});
 
 	$effect(() => {
@@ -85,7 +90,32 @@
 		shown = selected;
 		if (!before || before === selected) return;
 		slide(before, selected);
+		restoreScroll(selected);
 	});
+
+	function restoreScroll(tab: string) {
+		const scroller = document.getElementById('page-scroll');
+		const target = scrolls[tab] as number | undefined;
+		if (!scroller || !panel || target === undefined) return;
+		const element = scroller;
+		const stop = () => {
+			observer.disconnect();
+			clearTimeout(timer);
+			element.removeEventListener('pointerdown', stop);
+			element.removeEventListener('wheel', stop);
+		};
+		const apply = () => {
+			if (shown !== tab) return stop();
+			element.scrollTop = target;
+			if (Math.abs(element.scrollTop - target) < 1) stop();
+		};
+		const observer = new ResizeObserver(apply);
+		observer.observe(panel);
+		const timer = setTimeout(stop, RESTORE_MS);
+		element.addEventListener('pointerdown', stop, { passive: true });
+		element.addEventListener('wheel', stop, { passive: true });
+		apply();
+	}
 
 	function fade() {
 		panel?.animate([{ opacity: 0 }, { opacity: 1 }], {

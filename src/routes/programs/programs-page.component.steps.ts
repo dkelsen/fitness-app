@@ -116,7 +116,7 @@ async function saveAndTapAgain(world: World) {
 			{ interval: 5 }
 		);
 		await commands.tapAt(box.x + box.width / 2, box.y + box.height / 2);
-		await expect.element(newProgramDialog(world)).not.toBeInTheDocument({ timeout: 4000 });
+		await expect.element(newProgramDialog(world), { timeout: 4000 }).not.toBeInTheDocument();
 		await new Promise((resolve) => setTimeout(resolve, 300));
 	} finally {
 		root.removeProperty('--motion-exit-duration');

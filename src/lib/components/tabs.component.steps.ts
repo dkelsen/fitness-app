@@ -8,7 +8,7 @@ import AppShell from './AppShell.svelte';
 import Tabs from './Tabs.svelte';
 
 interface World {
-	screen: RenderResult<typeof Tabs>;
+	screen: RenderResult<typeof Tabs> | RenderResult<typeof Tabs, typeof AppShell>;
 	label: string;
 	tabs: { id: string; label: string }[];
 	left?: Record<string, number>;
@@ -129,7 +129,7 @@ async function tapTab(world: World, name: string) {
 }
 
 async function renderOnLongPage(world: World, chosen: string) {
-	world.screen.unmount();
+	await world.screen.unmount();
 	world.screen = await render(
 		Tabs,
 		{
@@ -151,7 +151,7 @@ async function renderOnLongPage(world: World, chosen: string) {
 When('the Owner taps the tab {string}', async (world: World, name: string) => {
 	const from = tabs(world)
 		.find((one) => one.getAttribute('aria-selected') === 'true')!
-		.textContent!.trim();
+		.textContent.trim();
 	await renderOnLongPage(world, from);
 	const left = { [from]: 600, [name]: 300 };
 	world.left = left;

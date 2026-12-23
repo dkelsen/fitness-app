@@ -6,7 +6,12 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
-	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
+	import {
+		loggedAs,
+		type Exercise,
+		type ExerciseDraft,
+		type ExerciseLibrary
+	} from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { back } from '#lib/navigation/browser-history.js';
@@ -72,7 +77,7 @@
 	{#if exercise}
 		<dl>
 			<dt class="label">Logged as</dt>
-			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
+			<dd>{loggedAs(exercise.timed)}</dd>
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			<dt class="label">Secondary Muscles</dt>

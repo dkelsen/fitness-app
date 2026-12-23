@@ -205,6 +205,10 @@ export interface ExerciseSources {
 
 const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
 
+export function loggedAs(timed: boolean): string {
+	return timed ? 'Seconds held' : 'Weight × reps';
+}
+
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
 export function exerciseLibrary(

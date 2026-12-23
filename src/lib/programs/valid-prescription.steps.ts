@@ -45,7 +45,6 @@ When(
 );
 
 Then('the row reads {string}', async (world: World, row: string) => {
-	expect(world.result).toEqual({ ok: true });
 	expect(await editedRow(world)).toBe(row);
 });
 

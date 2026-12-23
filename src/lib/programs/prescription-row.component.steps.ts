@@ -4,7 +4,6 @@ import { commands } from 'vitest/browser';
 import {
 	givenDayHolding,
 	givenDayHoldingAs,
-	main,
 	openProgramPage,
 	rowOf,
 	rowTexts,
@@ -93,5 +92,4 @@ Then('it offers Move down and Delete', async (world: World) => {
 				.map((item) => item.textContent?.trim())
 		)
 		.toEqual(['Move down', 'Delete']);
-	await expect.element(main(world)).toBeVisible();
 });

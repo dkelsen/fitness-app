@@ -8,7 +8,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { deviceExercises, devicePrograms } from '#lib/device-store.js';
-	import type { Exercise } from '#lib/exercises/exercises.js';
+	import { loggedAs, type Exercise } from '#lib/exercises/exercises.js';
 	import { muscleGroupOf } from '#lib/exercises/muscles.js';
 	import { motionMs } from '#lib/components/motion.js';
 	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
@@ -97,25 +97,20 @@
 	function grab(event: PointerEvent, prescription: Prescription) {
 		const programs = library;
 		if (!list || !programs || event.button !== 0) return;
-		const ids = rows.map((row) => row.id);
-		order = ids;
+		const drag = programs.dragPrescription(rows, prescription.id);
+		order = drag.order;
 		dragging = prescription.id;
 		dragRow(
 			event,
-			ids.indexOf(prescription.id),
+			drag.at,
 			list,
-			(from, to) => {
-				const next = [...(order ?? ids)];
-				next.splice(to, 0, ...next.splice(from, 1));
-				order = next;
+			(_, to) => {
+				drag.moveTo(to);
+				order = drag.order;
 			},
-			async (at, cancelled) => {
+			async (_, cancelled) => {
 				dragging = undefined;
-				const others = ids.filter((id) => id !== prescription.id);
-				if (!cancelled)
-					await command("Couldn't move", () =>
-						programs.dropPrescription(prescription.id, others[at])
-					);
+				await command("Couldn't move", () => (cancelled ? drag.cancel() : drag.drop()));
 				order = undefined;
 			}
 		);
@@ -164,7 +159,7 @@
 	const editedSubtitle = $derived.by(() => {
 		const muscle = editedExercise?.primaryMuscle;
 		const group = muscle ? muscleGroupOf(muscle) : '';
-		return editing?.timed ? [group, 'Seconds held'].filter(Boolean).join(' · ') : group;
+		return editing?.timed ? [group, loggedAs(true)].filter(Boolean).join(' · ') : group;
 	});
 
 	function startEditingPrescription(target: Prescription) {

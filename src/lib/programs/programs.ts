@@ -69,6 +69,14 @@ export interface PrescriptionProblems {
 export type PrescriptionAction = 'move up' | 'move down' | 'delete';
 export type Updown = 'up' | 'down';
 
+export interface PrescriptionDrag {
+	readonly order: string[];
+	readonly at: number;
+	moveTo(at: number): void;
+	drop(): Promise<CommandResult>;
+	cancel(): Promise<CommandResult>;
+}
+
 export interface ProgramDraft {
 	name: string;
 	perWeek: number | undefined;
@@ -479,6 +487,24 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		},
 
 		dropPrescription,
+
+		dragPrescription(held: readonly Prescription[], id: string): PrescriptionDrag {
+			const others = held.map((prescription) => prescription.id).filter((other) => other !== id);
+			let at = held.findIndex((prescription) => prescription.id === id);
+			return {
+				get order() {
+					return [...others.slice(0, at), id, ...others.slice(at)];
+				},
+				get at() {
+					return at;
+				},
+				moveTo(to: number) {
+					at = Math.max(0, Math.min(others.length, to));
+				},
+				drop: () => dropPrescription(id, others[at]),
+				cancel: () => Promise.resolve(saved)
+			};
+		},
 
 		async movePrescription(id: string, way: Updown): Promise<CommandResult> {
 			const records = await store.read(PRESCRIPTION.name);

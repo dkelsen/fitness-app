@@ -41,19 +41,31 @@ When(
 	}
 );
 
-When('the Owner drops {string} where it was', async (world: World, name: string) => {
+async function startDrag(world: World, name: string) {
 	const { id } = await prescriptionNamed(world, name);
 	for (const day of world.days.keys()) {
 		const held = await shownIn(world, day);
-		const at = held.findIndex((prescription) => prescription.id === id);
-		if (at >= 0) return drop(world, name, held[at + 1]?.id);
+		if (held.some((prescription) => prescription.id === id)) {
+			await keepChangeLog(world);
+			world.action = 'drag';
+			return world.programs.dragPrescription(held, id);
+		}
 	}
+	throw new Error(`no Workout Day holds ${name}`);
+}
+
+When('the Owner drops {string} where it was', async (world: World, name: string) => {
+	const drag = await startDrag(world, name);
+	const from = drag.at;
+	drag.moveTo(0);
+	drag.moveTo(from);
+	world.result = await drag.drop();
 });
 
 When('the Owner cancels a drag of {string}', async (world: World, name: string) => {
-	await prescriptionNamed(world, name);
-	await keepChangeLog(world);
-	world.result = undefined;
+	const drag = await startDrag(world, name);
+	drag.moveTo(0);
+	world.result = await drag.cancel();
 });
 
 When(/^the Owner moves "([^"]*)" (up|down)$/, async (world: World, name: string, way: string) => {
@@ -80,6 +92,6 @@ Then(
 );
 
 Then('the drag wrote {int} changes', async (world: World, count: number) => {
-	if (world.result !== undefined) expect(world.result).toEqual({ ok: true });
+	expect(world.result).toEqual({ ok: true });
 	expect(await changesWritten(world)).toHaveLength(count);
 });

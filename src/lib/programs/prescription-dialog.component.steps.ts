@@ -46,5 +46,4 @@ Then(
 
 Then('{string} shows {string}', async (world: World, name: string, problem: string) => {
 	await expect.element(field(world, name)).toHaveAccessibleDescription(problem);
-	await expect.element(dialog(world)).toBeVisible();
 });

@@ -66,3 +66,27 @@ When('the Owner types {string} in {string}', async (world: World, typed: string,
 Then('the {string} field holds {string}', async (world: World, name: string, value: string) => {
 	await expect.element(field(world, name)).toHaveValue(value);
 });
+
+When('the Owner taps the {string} stepper', async (world: World, name: string) => {
+	await dialog(world).getByRole('button', { name, exact: true }).click();
+});
+
+Then(
+	'{string} holds {string} with the unit right after it',
+	async (world: World, name: string, value: string) => {
+		const input = field(world, name);
+		await expect.element(input).toHaveValue(value);
+		await expect
+			.poll(() => {
+				const box = input.element().parentElement as HTMLElement;
+				const unit = box.querySelector('.suffix') as HTMLElement;
+				const context = document.createElement('canvas').getContext('2d')!;
+				context.font = getComputedStyle(input.element()).font;
+				const half = context.measureText(value).width / 2;
+				const area = box.getBoundingClientRect();
+				const numberEnd = area.left + area.width / 2 + half;
+				return Math.round(unit.getBoundingClientRect().left - numberEnd);
+			})
+			.toBeLessThanOrEqual(8);
+	}
+);

@@ -28,3 +28,10 @@ Feature: The Prescription dialog shows the Exercise and its Muscle, and for a Ti
       | "Sets" |
       | "from" |
       | "to"   |
+
+  @nominal @component
+  Scenario: The unit follows the number when a stepper changes its digit count
+    Given the dialog for "Barbell Bench Press" is open
+    When the Owner types "9" in "from"
+    And the Owner taps the "More Reps from" stepper
+    Then "from" holds "10" with the unit right after it

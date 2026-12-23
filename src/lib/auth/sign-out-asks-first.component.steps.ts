@@ -48,7 +48,7 @@ Given('the Owner is signed in as {string} on Settings', async (world: World, ema
 	vi.stubGlobal('localStorage', memoryStorage());
 	await commands.startFakeAuthServer(email);
 	await refreshAuthSession();
-	expect(authSession.email).toBe(email);
+	expect(authSession.email, await commands.apiRequestsSeen()).toBe(email);
 	await openSettings(world);
 });
 
@@ -114,7 +114,7 @@ Then('Settings shows {string}, also when opened again', async (world: World, ema
 
 Then('no sign-out request went to the server', async () => {
 	const paths = await commands.fakeAuthServerRequests();
-	expect(paths).toContain('/api/auth/get-session');
+	expect(paths, await commands.apiRequestsSeen()).toContain('/api/auth/get-session');
 	expect(paths).not.toContain('/api/auth/sign-out');
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CLOSE_ICON } from './icons.js';
 	import {
 		closeSnackbar,
 		currentSnackbar,
@@ -117,7 +118,7 @@
 					{/if}
 					<IconButton
 						label="Close message"
-						icon={{ d: 'M6 6l12 12M18 6 6 18' }}
+						icon={CLOSE_ICON}
 						muted
 						tip="above"
 						align="end"

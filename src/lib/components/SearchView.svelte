@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BACK_ICON, CLOSE_ICON } from './icons.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
 	import { focusAfterBack, giveFocus, keepTabInside } from './focus.js';
@@ -109,7 +110,7 @@
 	onpointerdown={() => (tabbed = false)}
 >
 	<div class="bar">
-		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={onclose} />
+		<IconButton label="Back" icon={BACK_ICON} onclick={onclose} />
 		<input
 			type="search"
 			aria-label={hint}
@@ -122,12 +123,7 @@
 			onkeydown={(event) => event.key === 'Enter' && input?.blur()}
 		/>
 		{#if query}
-			<IconButton
-				label="Clear search"
-				icon={{ d: 'M6 6l12 12M18 6 6 18' }}
-				align="end"
-				onclick={clear}
-			/>
+			<IconButton label="Clear search" icon={CLOSE_ICON} align="end" onclick={clear} />
 		{/if}
 	</div>
 	<div

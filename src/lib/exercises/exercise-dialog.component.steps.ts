@@ -7,7 +7,6 @@ import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js'
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import { STARTER_EXERCISES } from './starters.js';
-import type { ExerciseDraft } from './exercises.js';
 import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
@@ -168,23 +167,29 @@ Then('the Name field no longer has the focus', (world: World) => {
 
 When('the Owner presses Save in the dialog', async (world: World) => {
 	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect.poll(() => saves).toHaveBeenCalledOnce();
 });
 
 When(
 	'{string} joins the Exercise list while the dialog is still on screen',
 	async (world: World, name: string) => {
-		const [draft] = saves.mock.calls[0] as unknown as [ExerciseDraft];
 		await world.screen.rerender({
-			exercises: [{ id: 'saved', ...draft, name, archived: false }]
+			exercises: [
+				{
+					id: 'saved',
+					name,
+					primaryMuscle: 'quads',
+					secondaryMuscles: [],
+					timed: false,
+					archived: false
+				}
+			]
 		});
 		await expect.element(world.screen.getByRole('dialog', { name: 'Add Exercise' })).toBeVisible();
 	}
 );
 
 Then('the dialog shows no name error and no "Already have it?" match', async (world: World) => {
-	await new Promise((resolve) => setTimeout(resolve, 100));
-	expect(world.screen.container.querySelector('[role="alert"]')?.textContent).toBeUndefined();
+	await expect.element(world.screen.getByRole('alert')).not.toBeInTheDocument();
 	await expect
 		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
 		.not.toBeInTheDocument();

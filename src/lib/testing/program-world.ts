@@ -1,0 +1,200 @@
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
+import {
+	PROGRAM,
+	WORKOUT_DAY,
+	programLibrary,
+	programSafetyRule,
+	type Program,
+	type ProgramDraft,
+	type ProgramLibrary
+} from '#lib/programs/programs.js';
+import type { Change } from '#lib/sync/protocol.js';
+import { openStore, type Store } from '#lib/sync/store.js';
+import { changeLog, changesSince } from './change-log.js';
+import { alias, at, sharedSyncWorld, type Device, type ExerciseWorld } from './exercise-world.js';
+
+export const PROGRAM_RECORD_TYPES = [{ ...EXERCISE, starting: [] }, PROGRAM, WORKOUT_DAY];
+
+export interface ProgramDevice extends Device {
+	programs: ProgramLibrary;
+	loggedPrograms: Set<string>;
+}
+
+export interface ProgramWorld extends ExerciseWorld {
+	programs: ProgramLibrary;
+	loggedPrograms: Set<string>;
+	cycles: Set<string>;
+	changesBefore: Change[];
+	devices: Record<string, ProgramDevice>;
+	restoreStorage?: () => void;
+	undo: () => Promise<unknown>;
+}
+
+const offline = () => Promise.reject(new Error('offline'));
+
+function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
+	return {
+		hasLoggedData: (id: string) => logged.has(id),
+		isCycleRunning: (id: string) => cycles.has(id)
+	};
+}
+
+const rulesOf = (logged: Set<string>) => ({
+	[PROGRAM.name]: programSafetyRule((id) => logged.has(id))
+});
+
+export function isProgramWorld(world: object): world is ProgramWorld {
+	const { programs, devices = {} } = world as Partial<ProgramWorld>;
+	return programs !== undefined || Object.values(devices).some((device) => 'programs' in device);
+}
+
+export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary> {
+	world.loggedPrograms ??= new Set();
+	world.cycles ??= new Set();
+	world.ids ??= new Map();
+	world.indexedDB = new IDBFactory();
+	world.store = await openStore({
+		indexedDB: world.indexedDB,
+		IDBKeyRange,
+		recordTypes: PROGRAM_RECORD_TYPES,
+		fetch: offline,
+		safetyRules: rulesOf(world.loggedPrograms)
+	});
+	world.programs = programLibrary(world.store, sourcesOf(world.loggedPrograms, world.cycles));
+	return world.programs;
+}
+
+export async function programs(world: ProgramWorld): Promise<ProgramLibrary> {
+	return world.programs ?? (await openPrograms(world));
+}
+
+export async function createProgram(
+	world: ProgramWorld,
+	name: string,
+	perWeek: number | undefined
+) {
+	world.action = 'create';
+	world.result = await (await programs(world)).create({ name, perWeek });
+	const result = world.result as Awaited<ReturnType<ProgramLibrary['create']>>;
+	if (result.ok) world.ids.set(name, result.id);
+	return result;
+}
+
+export async function givenProgram(world: ProgramWorld, name: string, perWeek = 4) {
+	const result = await createProgram(world, name, perWeek);
+	if (!result.ok) throw new Error(`could not create the Program ${name}: ${result.problem}`);
+	return result.id;
+}
+
+export async function programNamed(world: ProgramWorld, name: string): Promise<Program> {
+	const shown = (await world.programs.list()).find((program) => program.name === name);
+	if (!shown) throw new Error(`no Program is shown as ${name}`);
+	return shown;
+}
+
+export async function idOfProgram(world: ProgramWorld, name: string): Promise<string> {
+	return world.ids.get(name) ?? (await programNamed(world, name)).id;
+}
+
+export async function programsList(world: ProgramWorld): Promise<string[]> {
+	const all = await world.programs.list();
+	const archived = all.filter((program) => program.archived).length;
+	return [
+		...all.filter((program) => !program.archived).map((program) => program.name),
+		...(archived ? [`Archived ${archived}`] : [])
+	];
+}
+
+export async function archiveProgram(world: ProgramWorld, name: string) {
+	const id = await idOfProgram(world, name);
+	world.loggedPrograms.add(id);
+	const archived = await world.programs.archive(id);
+	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
+}
+
+const COMMANDS = { deletes: 'delete', archives: 'archive', restores: 'restore' } as const;
+
+export async function programCommand(
+	world: ProgramWorld,
+	command: keyof typeof COMMANDS,
+	name: string
+) {
+	const id = await idOfProgram(world, name);
+	const action = COMMANDS[command];
+	const library = world.programs;
+	const run = {
+		delete: (program: string) => library.remove(program),
+		archive: (program: string) => library.archive(program),
+		restore: (program: string) => library.restore(program)
+	};
+	world.action = action;
+	world.result = await run[action](id);
+}
+
+export async function programOffers(world: ProgramWorld, name: string) {
+	return world.programs.actionFor(await programNamed(world, name));
+}
+
+export async function keepChangeLog(world: ProgramWorld) {
+	world.changesBefore = await changeLog(world.indexedDB);
+}
+
+export async function changesWritten(world: ProgramWorld) {
+	return changesSince(world.indexedDB, world.changesBefore);
+}
+
+export async function programDevice(world: ProgramWorld, name: string, time: string) {
+	const loggedPrograms = new Set<string>();
+	const store: Store = await (
+		await sharedSyncWorld()
+	).device({
+		now: () => at(time),
+		recordTypes: PROGRAM_RECORD_TYPES,
+		safetyRules: rulesOf(loggedPrograms)
+	});
+	world.devices ??= {};
+	world.devices[name] = {
+		store,
+		exercises: exerciseLibrary(store),
+		programs: programLibrary(store, sourcesOf(loggedPrograms)),
+		loggedPrograms,
+		referred: new Set(),
+		added: ''
+	};
+	return world.devices[name];
+}
+
+export async function createOn(world: ProgramWorld, device: ProgramDevice, name: string) {
+	const draft: ProgramDraft = { name: alias(world, name), perWeek: 4 };
+	const created = await device.programs.create(draft);
+	if (!created.ok) throw new Error(`could not create ${name}: ${created.problem}`);
+	world.ids ??= new Map();
+	world.ids.set(draft.name, created.id);
+	device.added = created.id;
+	return created.id;
+}
+
+export async function serverChanges(where: string, params: unknown[]): Promise<number> {
+	const [{ count }] = await (
+		await sharedSyncWorld()
+	).sql<{ count: number }>(`select count(*)::int as count from change_log where ${where}`, params);
+	return count;
+}
+
+export function shownOnDevice(
+	device: Device | ProgramDevice
+): Promise<{ id: string; name: string }[]> {
+	return 'programs' in device ? device.programs.list() : device.exercises.list();
+}
+
+export async function renameProgram(world: ProgramWorld, on: string, shown: string, name: string) {
+	const { programs } = world.devices[on];
+	const program = (await programs.list()).find((listed) => listed.name === alias(world, shown));
+	if (!program) throw new Error(`the ${on} shows no Program ${shown}`);
+	world.action = 'rename';
+	world.result = await programs.edit(program.id, {
+		name: alias(world, name),
+		perWeek: program.perWeek
+	});
+}

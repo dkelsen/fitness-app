@@ -51,7 +51,7 @@ export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRul
 		);
 }
 
-function numberSameNames(records: Shown[], clockOf: ClockOf): Shown[] {
+export function numberSameNames(records: Shown[], clockOf: ClockOf): Shown[] {
 	const sameName = new Map<string, Shown[]>();
 	for (const record of records) {
 		if (typeof record.name !== 'string' || !record.name) continue;
@@ -92,7 +92,13 @@ function toExercise(record: Shown): Exercise {
 	return exercise;
 }
 
-function storedNameOf(exercise: Exercise): string {
+export interface Named {
+	id: string;
+	name: string;
+	storedName?: string;
+}
+
+function storedNameOf(exercise: Named): string {
 	return exercise.storedName ?? exercise.name;
 }
 
@@ -117,15 +123,15 @@ function nameKey(name: string): string {
 	return normalizeName(name).toLowerCase();
 }
 
-function shownAs(exercise: Exercise, key: string): boolean {
+function shownAs(exercise: Named, key: string): boolean {
 	return exercise.storedName !== undefined && nameKey(exercise.name) === key;
 }
 
-export function sameName(
+export function sameName<T extends Named>(
 	name: string,
-	exercises: readonly Exercise[],
-	editing?: Exercise
-): Exercise | undefined {
+	exercises: readonly T[],
+	editing?: T
+): T | undefined {
 	const key = nameKey(name);
 	if (editing && shownAs(editing, key)) return editing;
 	return exercises.find(

@@ -43,6 +43,8 @@ export interface ExitOptions {
 	guard?: boolean;
 }
 
+const DOUBLE_TAP_MS = 300;
+
 function guardTaps(ms: number) {
 	const guard = document.createElement('div');
 	guard.setAttribute('aria-hidden', 'true');
@@ -59,7 +61,7 @@ export function exit(
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const duration = motionMs('--motion-exit-duration');
-	if (guard && duration > 0) guardTaps(duration);
+	if (guard && duration > 0) guardTaps(duration + DOUBLE_TAP_MS);
 	return {
 		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),

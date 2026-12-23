@@ -79,22 +79,24 @@ a {
 
 .text-field input,
 .text-field textarea {
+	--field-border: var(--muted);
 	font: 500 22px var(--font-ui);
 	color: var(--ink);
 	background: var(--surface);
-	border: 1px solid var(--muted);
+	border: 1px solid var(--field-border);
 	border-radius: var(--radius);
 	padding: 12px;
 }
 
 .text-field input:focus,
 .text-field textarea:focus {
+	--field-border: var(--accent);
 	outline: none;
-	border-color: var(--accent);
+	box-shadow: inset 0 0 0 1px var(--field-border);
 }
 
 .text-field input[aria-invalid='true'] {
-	border-color: var(--danger);
+	--field-border: var(--danger);
 }
 
 .text-field .warn {

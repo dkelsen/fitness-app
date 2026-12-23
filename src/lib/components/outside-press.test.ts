@@ -41,3 +41,28 @@ it('stops at the next press', () => {
 
 	expect(click(target, 1)).toBe(false);
 });
+
+it('stops when the pointer moves at least the slop from where the press started', () => {
+	const target = new EventTarget();
+	swallowClickOfPress(target, { from: { x: 0, y: 0 }, slop: 10 });
+
+	target.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 6, clientY: 0 }));
+	expect(click(target, 1)).toBe(true);
+
+	swallowClickOfPress(target, { from: { x: 0, y: 0 }, slop: 10 });
+	target.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 6, clientY: 8 }));
+	expect(click(target, 1)).toBe(false);
+});
+
+it('keeps the focus where it is until the click, when asked', () => {
+	const target = new EventTarget();
+	swallowClickOfPress(target, { keepFocus: true });
+
+	const down = new Event('mousedown', { cancelable: true });
+	target.dispatchEvent(down);
+	click(target, 1);
+	const later = new Event('mousedown', { cancelable: true });
+	target.dispatchEvent(later);
+
+	expect([down.defaultPrevented, later.defaultPrevented]).toEqual([true, false]);
+});

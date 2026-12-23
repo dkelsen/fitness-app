@@ -367,6 +367,17 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		return { ok: true, program, days, at } as const;
 	}
 
+	async function clashIn(workoutDayId: string, dayName: string, exerciseIds: readonly string[]) {
+		const [records, exercises] = await Promise.all([
+			store.read(PRESCRIPTION.name),
+			store.read(EXERCISE.name)
+		]);
+		const clash = prescriptionsOf(records, exercises, workoutDayId).find((prescription) =>
+			exerciseIds.includes(prescription.exerciseId)
+		);
+		return clash && alreadyInProblem(clash.exercise, dayName);
+	}
+
 	async function dropPrescription(id: string, before?: string): Promise<CommandResult> {
 		const records = await store.read(PRESCRIPTION.name);
 		const shown = records.find((record) => record.id === id);
@@ -425,9 +436,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (program.archived) return refused(archivedProblem(program.name));
 			const exercises = await store.read(EXERCISE.name);
 			const records = await store.read(PRESCRIPTION.name);
-			const held = prescriptionsOf(records, exercises, day.id);
-			const clash = held.find((prescription) => exerciseIds.includes(prescription.exerciseId));
-			if (clash) return refused(alreadyInProblem(clash.exercise, text(shownDay.name)));
+			const clash = await clashIn(day.id, text(shownDay.name), exerciseIds);
+			if (clash) return refused(clash);
 			const known = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 			if (exerciseIds.some((id) => !known.has(id))) return refused(EXERCISE_NOT_HERE);
 			const archived = exerciseIds
@@ -508,6 +518,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			const records = await store.read(PRESCRIPTION.name);
 			const shown = records.find((record) => record.id === id);
 			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
+			const found = await dayInProgram(text(shown.workoutDayId));
+			if (!found.ok) return found;
 			const held = heldIn(records, text(shown.workoutDayId));
 			const at = held.indexOf(shown);
 			if (at === (way === 'up' ? 0 : held.length - 1)) return refused(NO_FURTHER_ROW(way));
@@ -518,6 +530,9 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		async undoRemovePrescription(prescription: Prescription): Promise<CommandResult> {
 			const found = await dayInProgram(prescription.workoutDayId);
 			if (!found.ok) return found;
+			const dayName = text(found.days[found.at]?.name);
+			const clash = await clashIn(prescription.workoutDayId, dayName, [prescription.exerciseId]);
+			if (clash) return refused(clash);
 			await store.write(PRESCRIPTION.name, prescription.id, { deleted: false });
 			return saved;
 		},

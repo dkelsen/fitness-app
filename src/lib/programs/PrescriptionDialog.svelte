@@ -137,8 +137,8 @@
 	}
 	.note {
 		field-sizing: content;
-		min-height: 56px;
-		max-height: calc(4lh + 26px);
+		padding-block: 15px;
+		max-height: calc(4lh + 32px);
 		resize: none;
 		font-size: 17px;
 		line-height: 24px;

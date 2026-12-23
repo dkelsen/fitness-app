@@ -7,6 +7,7 @@ import AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, devicePrograms } from '#lib/device-store.js';
 import { MUSCLE_GROUPS } from '#lib/exercises/muscles.js';
 import { back, page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { expectStateLayer, holdPress } from '#lib/testing/press.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from '../../routes/programs/[program]/+page.svelte';
 
@@ -17,6 +18,7 @@ interface World {
 	afterFirstBack: { groups: boolean; subtitle: string | undefined; ticked: string[] };
 	ticked: string;
 	chestNamed: (word: string) => string[];
+	press?: Promise<void>;
 }
 
 defineParameterType({ name: 'muscle group', regexp: /Chest|Back|Shoulders|Arms|Legs|Core/ });
@@ -326,3 +328,107 @@ Then('the chip {string} is selected', async (world: World, equipment: string) =>
 	await search.fill('');
 	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
 });
+
+const pickerBody = (world: World) => picker(world).element().querySelector<HTMLElement>('.body')!;
+const pickerTopBar = (world: World) =>
+	picker(world).element().querySelector<HTMLElement>('header')!;
+const pickerSearchBand = (world: World) =>
+	picker(world).getByRole('searchbox').element().closest<HTMLElement>('.search')!;
+const pickerRow = (world: World, name: string) =>
+	checkbox(world, name).element().closest<HTMLElement>('label')!;
+
+function colourOf(token: string) {
+	const probe = document.createElement('div');
+	probe.style.background = `var(${token})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).backgroundColor;
+	probe.remove();
+	return colour;
+}
+
+async function scrollPickerBy(world: World, px: number) {
+	const body = pickerBody(world);
+	const steps = 8;
+	for (let step = 0; step < steps; step++) {
+		body.scrollTop += px / steps;
+		body.dispatchEvent(new Event('scroll'));
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+	}
+}
+
+When('the Owner scrolls the picker down by {int} px', async (world: World, px: number) => {
+	await expect
+		.poll(() => pickerBody(world).scrollHeight - pickerBody(world).clientHeight)
+		.toBeGreaterThan(px);
+	await scrollPickerBy(world, px);
+});
+
+When('the Owner scrolls the picker up by {int} px', async (world: World, px: number) => {
+	await scrollPickerBy(world, -px);
+});
+
+Then("the picker's search bar is out of sight under its top bar", async (world: World) => {
+	await expect
+		.poll(() => pickerSearchBand(world).getBoundingClientRect().bottom)
+		.toBeLessThanOrEqual(pickerTopBar(world).getBoundingClientRect().bottom);
+});
+
+async function expectSearchBandUnderTopBar(world: World) {
+	await expect
+		.poll(
+			() =>
+				pickerSearchBand(world).getBoundingClientRect().top -
+				pickerTopBar(world).getBoundingClientRect().bottom
+		)
+		.toBe(0);
+}
+
+Then("the picker's search bar shows right under its top bar", async (world: World) => {
+	await expectSearchBandUnderTopBar(world);
+});
+
+Then(
+	"the picker's search bar shows right under its top bar, in the scrolled top bar colour",
+	async (world: World) => {
+		await expectSearchBandUnderTopBar(world);
+		await expect
+			.poll(() => getComputedStyle(pickerSearchBand(world)).backgroundColor)
+			.toBe(colourOf('--surface-container'));
+	}
+);
+
+Then("the picker's top bar is not in the scrolled top bar colour", (world: World) => {
+	expect(getComputedStyle(pickerTopBar(world)).backgroundColor).not.toBe(
+		colourOf('--surface-container')
+	);
+});
+
+Then("the picker's top bar is in the scrolled top bar colour", async (world: World) => {
+	await expect
+		.poll(() => getComputedStyle(pickerTopBar(world)).backgroundColor)
+		.toBe(colourOf('--surface-container'));
+});
+
+Given("the picker's search field has the focus", async (world: World) => {
+	const field = picker(world).getByRole('searchbox');
+	await field.click();
+	await expect.element(field).toHaveFocus();
+});
+
+When('the Owner holds a press on the picker row {string}', async (world: World, name: string) => {
+	await expect.element(checkbox(world, name)).toBeInTheDocument();
+	pickerRow(world, name).scrollIntoView({ block: 'center' });
+	world.press = holdPress(picker(world).getByText(name, { exact: true }));
+});
+
+Then(
+	'the picker row {string} shows a state layer as wide as the picker',
+	async (world: World, name: string) => {
+		const row = pickerRow(world, name);
+		expect(row.getBoundingClientRect().width).toBe(
+			picker(world).element().getBoundingClientRect().width
+		);
+		await expectStateLayer(row, world.press!);
+	}
+);

@@ -147,7 +147,7 @@
 		align-items: center;
 		gap: 20px;
 		min-height: 72px;
-		padding: 8px 0 8px var(--page-margin);
+		padding: 12px 0 12px var(--page-margin);
 		text-align: left;
 	}
 	.line:has(> .open:focus-visible) {

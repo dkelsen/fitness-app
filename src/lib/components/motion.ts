@@ -31,7 +31,7 @@ export function curveOf(token: `--motion-${string}`): (t: number) => number {
 	return points?.length === 4 ? bezier(points[0], points[1], points[2], points[3]) : (t) => t;
 }
 
-export interface Exit {
+export interface Motion {
 	duration: number;
 	easing: (t: number) => number;
 	css: (shown: number) => string;
@@ -56,7 +56,7 @@ function guardTaps(ms: number) {
 export function exit(
 	node: HTMLElement,
 	{ style = (shown) => `opacity: ${shown}`, skip = () => false, guard = false }: ExitOptions = {}
-): Exit {
+): Motion {
 	node.inert = true;
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -65,6 +65,25 @@ export function exit(
 	return {
 		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
+		css: reduced ? (shown) => `opacity: ${shown}` : style
+	};
+}
+
+export interface EnterOptions {
+	style: (shown: number) => string;
+	duration?: `--motion-${string}`;
+	curve?: `--motion-${string}`;
+}
+
+export function enter({
+	style,
+	duration = '--motion-spatial-fast',
+	curve = '--motion-spatial'
+}: EnterOptions): Motion {
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	return {
+		duration: motionMs(duration),
+		easing: reduced ? (t) => t : curveOf(curve),
 		css: reduced ? (shown) => `opacity: ${shown}` : style
 	};
 }

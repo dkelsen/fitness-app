@@ -6,6 +6,7 @@
 		"src/lib/server/**/*.ts",
 		"src/lib/sync/**/*.ts",
 		"src/lib/exercises/**/*.ts",
+		"src/lib/programs/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.steps.ts",
 		"!src/lib/server/db/auth-schema.ts"

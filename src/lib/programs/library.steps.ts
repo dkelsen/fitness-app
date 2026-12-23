@@ -22,6 +22,7 @@ const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name])
 
 After((world: World) => {
 	world.restoreStorage?.();
+	return Promise.resolve();
 });
 
 async function saveAs(world: World, id: string, name: string, perWeek: number) {

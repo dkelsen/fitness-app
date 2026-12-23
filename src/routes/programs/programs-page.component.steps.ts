@@ -20,6 +20,7 @@ const NOT_ANSWERED = { ...programSources };
 
 After(() => {
 	Object.assign(programSources, NOT_ANSWERED);
+	return Promise.resolve();
 });
 
 const PAGES: Record<string, Component> = new Proxy(
@@ -126,6 +127,9 @@ When(
 When('the Owner swipes {string}', async (world: World, name: string) => {
 	const row = main(world).getByRole('link', { name: new RegExp(`^${name}`) });
 	await expect.element(row).toBeVisible();
+	await expect
+		.element(main(world).getByRole('button', { name: `More actions for ${name}` }))
+		.toBeVisible();
 	await commands.dragBy(row.selector, -240, 0);
 });
 
@@ -151,8 +155,11 @@ Then('the row reads {string}', async (world: World, facts: string) => {
 Then(
 	'the Program page of {string} opens on the tab {string}',
 	async (world: World, name: string, tab: string) => {
-		const [program] = await (await devicePrograms()).list();
-		expect(program?.name).toBe(name);
+		const programs = await devicePrograms();
+		await expect
+			.poll(async () => (await programs.list()).map((shown) => shown.name))
+			.toEqual([name]);
+		const [program] = await programs.list();
 		await expect.poll(() => router.url.pathname).toBe(`/programs/${program.id}`);
 		router.params = { program: program.id };
 		await expect

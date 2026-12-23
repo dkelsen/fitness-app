@@ -2,7 +2,7 @@ import type { Icon } from '#lib/navigation/destinations.js';
 import { showProblem } from '#lib/problem/problem.svelte.js';
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { markReturning } from './row-motion.js';
-import type { CommandResult, Exercise, ExerciseAction, ExerciseLibrary } from './exercises.js';
+import type { CommandResult, ExerciseAction } from './exercises.js';
 
 export interface ItemAction {
 	kind: ExerciseAction;
@@ -30,9 +30,21 @@ const DONE: Record<ExerciseAction, string> = {
 	restore: 'restored'
 };
 
-export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAction {
-	const kind = library.actionFor(exercise);
-	const { id, name } = exercise;
+export interface ItemLibrary<T> {
+	actionFor(item: T): ExerciseAction;
+	remove(id: string): Promise<CommandResult>;
+	archive(id: string): Promise<CommandResult>;
+	restore(id: string): Promise<CommandResult>;
+	undoRestore(id: string): Promise<CommandResult>;
+}
+
+export function itemAction<T extends { id: string; name: string }>(
+	library: ItemLibrary<T>,
+	item: T,
+	done: Record<ExerciseAction, string> = DONE
+): ItemAction {
+	const kind = library.actionFor(item);
+	const { id, name } = item;
 	const act: Record<ExerciseAction, () => Promise<CommandResult>> = {
 		delete: () => library.remove(id),
 		archive: () => library.archive(id),
@@ -50,7 +62,7 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 			}
 			const undo = kind === 'restore' ? () => library.undoRestore(id) : act.restore;
 			showSnackbar({
-				text: `${name} ${DONE[kind]}`,
+				text: `${name} ${done[kind]}`,
 				subject: name,
 				action: {
 					label: 'Undo',

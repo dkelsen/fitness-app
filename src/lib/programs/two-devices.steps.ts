@@ -75,15 +75,12 @@ Then('both Devices show {string} and {string}', async (world: World, ...names: s
 	expect(await namesOn(world, [phone.added, laptop.added])).toEqual([expected, expected]);
 });
 
-Then(
-	'the phone shows {string} as Archived, with Restore',
-	async (world: World, name: string) => {
-		const { programs } = world.devices.phone;
-		const program = await programs.find(sharedProgram(world, name));
-		expect(program).toMatchObject({ name: alias(world, name), archived: true });
-		expect(programs.actionFor(program!)).toBe('restore');
-	}
-);
+Then('the phone shows {string} as Archived, with Restore', async (world: World, name: string) => {
+	const { programs } = world.devices.phone;
+	const program = await programs.find(sharedProgram(world, name));
+	expect(program).toMatchObject({ name: alias(world, name), archived: true });
+	expect(programs.actionFor(program!)).toBe('restore');
+});
 
 Then('no change marks {string} as Archived', async (world: World, name: string) => {
 	expect(

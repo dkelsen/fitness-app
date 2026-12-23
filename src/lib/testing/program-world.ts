@@ -45,7 +45,8 @@ const rulesOf = (logged: Set<string>) => ({
 });
 
 export function isProgramWorld(world: object): world is ProgramWorld {
-	return (world as Partial<ProgramWorld>).programs !== undefined;
+	const { programs, devices = {} } = world as Partial<ProgramWorld>;
+	return programs !== undefined || Object.values(devices).some((device) => 'programs' in device);
 }
 
 export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary> {
@@ -71,7 +72,7 @@ export async function programs(world: ProgramWorld): Promise<ProgramLibrary> {
 export async function createProgram(
 	world: ProgramWorld,
 	name: string,
-	perWeek: number | undefined = 4
+	perWeek: number | undefined
 ) {
 	world.action = 'create';
 	world.result = await (await programs(world)).create({ name, perWeek });
@@ -122,7 +123,11 @@ export async function programCommand(
 	const id = await idOfProgram(world, name);
 	const action = COMMANDS[command];
 	const library = world.programs;
-	const run = { delete: library.remove, archive: library.archive, restore: library.restore };
+	const run = {
+		delete: (program: string) => library.remove(program),
+		archive: (program: string) => library.archive(program),
+		restore: (program: string) => library.restore(program)
+	};
 	world.action = action;
 	world.result = await run[action](id);
 }
@@ -177,7 +182,9 @@ export async function serverChanges(where: string, params: unknown[]): Promise<n
 	return count;
 }
 
-export function shownOnDevice(device: Device | ProgramDevice): Promise<{ id: string; name: string }[]> {
+export function shownOnDevice(
+	device: Device | ProgramDevice
+): Promise<{ id: string; name: string }[]> {
 	return 'programs' in device ? device.programs.list() : device.exercises.list();
 }
 

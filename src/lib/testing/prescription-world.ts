@@ -1,10 +1,12 @@
 import { EXERCISE } from '#lib/exercises/exercises.js';
-import { pickerRows, planOf, type Prescription, type WorkoutDay } from '#lib/programs/programs.js';
+import { pickerRows } from '#lib/programs/picker.js';
+import { planOf, type Prescription, type WorkoutDay } from '#lib/programs/programs.js';
 import type { MuscleGroupName } from '#lib/exercises/muscles.js';
 import { catalogueId } from './exercise-catalogue.js';
 import { alias, bothSync } from './exercise-world.js';
 import {
 	createOn,
+	findWorkoutDay,
 	givenWorkoutDays,
 	keepChangeLog,
 	programDevice,
@@ -35,7 +37,10 @@ export async function givenDays(world: PrescriptionWorld, program: string, names
 }
 
 export async function givenDay(world: PrescriptionWorld, name: string): Promise<WorkoutDay> {
-	if (!world.days?.has(name)) await givenDays(world, `Program of ${name}`, [name]);
+	world.days ??= new Map();
+	const found = world.days.has(name) ? undefined : await findWorkoutDay(world, name);
+	if (found) world.days.set(name, found.day);
+	if (!world.days.has(name)) await givenDays(world, `Program of ${name}`, [name]);
 	return dayOf(world, name);
 }
 
@@ -96,6 +101,8 @@ export async function dayOnBoth(world: PrescriptionWorld, name: string, exercise
 	const [first] = await phone.programs.workoutDays(programId);
 	const renamed = await phone.programs.renameWorkoutDay(first.id, name);
 	if (!renamed.ok) throw new Error(`could not name the Workout Day ${name}: ${renamed.problem}`);
+	const other = await phone.programs.addWorkoutDay(programId, `Not ${name}`);
+	if (!other.ok) throw new Error(`could not add a second Workout Day: ${other.problem}`);
 	const day = { id: first.id, name };
 	world.days ??= new Map();
 	world.days.set(name, day);
@@ -109,7 +116,7 @@ export async function dayOnBoth(world: PrescriptionWorld, name: string, exercise
 export function on(world: PrescriptionWorld, device: string): ProgramDevice {
 	const found = world.devices?.[device];
 	if (!found) throw new Error(`the Scenario has no ${device}`);
-	return found as ProgramDevice;
+	return found;
 }
 
 export async function addOn(

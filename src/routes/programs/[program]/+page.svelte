@@ -6,14 +6,24 @@
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
-	import { devicePrograms } from '#lib/device-store.js';
+	import { deviceExercises, devicePrograms } from '#lib/device-store.js';
+	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
 	import { back } from '#lib/navigation/browser-history.js';
-	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		isSheetOpen,
+		openSheet
+	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
 	import {
+		canAddWorkoutDay,
 		daysLine,
+		nextWorkoutDayName,
+		planOf,
 		workoutDayMenu,
 		type Program,
 		type ProgramDraft,
@@ -34,10 +44,12 @@
 
 	let library = $state<ProgramLibrary>();
 	let all = $state<Readable<Program[] | undefined>>();
+	let exercises = $state<Readable<Exercise[] | undefined>>();
 
 	onMount(async () => {
 		library = await devicePrograms();
 		all = library.live();
+		exercises = (await deviceExercises()).live();
 	});
 
 	let leaving = $state<Program>();
@@ -46,7 +58,7 @@
 	const action = $derived(program && library && itemAction(library, program, DONE));
 	const days = $derived(program && library?.liveWorkoutDays(program.id));
 	const tabs = $derived(($days ?? []).map((day) => ({ id: day.id, label: day.name })));
-	const shapeFixed = $derived(!!program && (program.archived || program.cycleRunning));
+	const shapeFixed = $derived(!program || !canAddWorkoutDay(program));
 
 	let selected = $state('');
 	let coming = $state<string>();
@@ -56,6 +68,31 @@
 		else if (tabs.length && !coming && !shown(selected)) selected = tabs[0].id;
 	});
 	const day = $derived($days?.find((shown) => shown.id === selected));
+	const held = $derived(day && library?.livePrescriptions(day.id));
+
+	let picking = $state<WorkoutDay>();
+	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
+	const holds = $derived(new Set(($held ?? []).map((prescription) => prescription.exerciseId)));
+
+	function startPicking() {
+		if (!day) return;
+		picking = day;
+		picks = { query: '', ids: [] };
+		void openSheet('exercise-picker');
+	}
+
+	async function savePicks(ids: string[]): Promise<boolean> {
+		if (!library || !picking) return false;
+		const target = picking;
+		const result = await library.addPrescriptions(target, ids);
+		const gone = !$days?.some((shown) => shown.id === target.id);
+		if (result.ok || gone) {
+			picks = { query: '', ids: [] };
+			await closeSheetsFrom('exercise-picker');
+		}
+		if (!result.ok) showProblem({ headline: "Couldn't add", text: result.problem });
+		return result.ok || gone;
+	}
 
 	let draft = $state<ProgramDraft>({ name: '', perWeek: 1 });
 	let start = $state<ProgramDraft>({ name: '', perWeek: 1 });
@@ -101,7 +138,7 @@
 		if (!program || !library) return;
 		const programId = program.id;
 		const programs = library;
-		nameWith('New Workout Day', `Day ${tabs.length + 1}`, async (name) => {
+		nameWith('New Workout Day', nextWorkoutDayName($days ?? []), async (name) => {
 			const added = await programs.addWorkoutDay(programId, name);
 			if (!added.ok) return added.problem;
 			coming = added.id;
@@ -187,6 +224,24 @@
 							/>
 						</div>
 					{/if}
+					{#if day}
+						<ul class="prescriptions" aria-label="Exercises in {day.name}">
+							{#each $held ?? [] as prescription (prescription.id)}
+								<li>
+									<span class="name">{prescription.exercise}</span>
+									<span class="plan">{planOf(prescription)}</span>
+								</li>
+							{/each}
+						</ul>
+						{#if !program.archived}
+							<button class="add" onclick={startPicking}>
+								<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+									<path d="M12 5v14M5 12h14" />
+								</svg>
+								Add Exercise
+							</button>
+						{/if}
+					{/if}
 				</Tabs>
 			</div>
 		{/if}
@@ -225,6 +280,16 @@
 	/>
 {/if}
 
+{#if picking && isSheetOpen('exercise-picker')}
+	<ExercisePicker
+		day={picking}
+		{holds}
+		exercises={$exercises ?? []}
+		bind:picks
+		onsave={savePicks}
+	/>
+{/if}
+
 {#if naming && isSheetOpen('workout-day-name')}
 	<WorkoutDayDialog headline={naming.headline} start={naming.start} onsave={naming.save} />
 {/if}
@@ -243,6 +308,47 @@
 	}
 	.dim :global([role='tab']) {
 		color: var(--muted);
+	}
+	.prescriptions {
+		margin: 0;
+		padding: 0 var(--page-margin);
+		list-style: none;
+	}
+	.prescriptions li {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-height: 56px;
+		padding: 12px 0;
+	}
+	.prescriptions li + li {
+		border-top: 1px solid var(--line);
+	}
+	.prescriptions .name {
+		font-size: 17px;
+		font-weight: 500;
+		overflow-wrap: anywhere;
+	}
+	.plan {
+		font: 14px var(--font-num);
+		color: var(--muted);
+	}
+	.add {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 48px;
+		margin: 8px var(--page-margin) 0;
+		padding: 0 16px 0 12px;
+		border-radius: var(--radius);
+		color: var(--accent);
+		font-weight: 700;
+	}
+	.add svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
 	}
 	.dayhead {
 		display: flex;

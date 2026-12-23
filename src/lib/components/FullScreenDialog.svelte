@@ -130,7 +130,8 @@
 	class:back
 	out:exit={{
 		style: (shown: number) => `transform: translateY(${(1 - shown) * 100}%)`,
-		skip: () => !discarded && dirty()
+		skip: () => !discarded && dirty(),
+		guard: true
 	}}
 	role="dialog"
 	aria-modal="true"

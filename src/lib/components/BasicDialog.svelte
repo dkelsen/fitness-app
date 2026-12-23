@@ -44,7 +44,7 @@
 	aria-label="Close"
 	tabindex="-1"
 	style:z-index={layer}
-	out:exit
+	out:exit={{ guard: true }}
 	onclick={() => void closeSheet()}
 ></button>
 <div

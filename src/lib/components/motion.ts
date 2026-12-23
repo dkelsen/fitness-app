@@ -40,17 +40,28 @@ export interface Exit {
 export interface ExitOptions {
 	style?: (shown: number) => string;
 	skip?: () => boolean;
+	guard?: boolean;
+}
+
+function guardTaps(ms: number) {
+	const guard = document.createElement('div');
+	guard.setAttribute('aria-hidden', 'true');
+	guard.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; touch-action: none;';
+	document.body.append(guard);
+	setTimeout(() => guard.remove(), ms);
 }
 
 export function exit(
 	node: HTMLElement,
-	{ style = (shown) => `opacity: ${shown}`, skip = () => false }: ExitOptions = {}
+	{ style = (shown) => `opacity: ${shown}`, skip = () => false, guard = false }: ExitOptions = {}
 ): Exit {
 	node.inert = true;
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const duration = motionMs('--motion-exit-duration');
+	if (guard && duration > 0) guardTaps(duration);
 	return {
-		duration: motionMs('--motion-exit-duration'),
+		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
 		css: reduced ? (shown) => `opacity: ${shown}` : style
 	};

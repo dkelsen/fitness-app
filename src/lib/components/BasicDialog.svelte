@@ -1,11 +1,8 @@
-<script lang="ts" module>
-	let open = 0;
-</script>
-
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { takeDialogLayer } from './dialog-layers.js';
 	import { exit } from './motion.js';
 
 	let {
@@ -21,12 +18,12 @@
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	const layer = 12 + 2 * open++;
+	const { layer, release } = takeDialogLayer();
 
 	onMount(() => {
 		const giveBack = takeFocus(box, { first: true });
 		return () => {
-			open--;
+			release();
 			giveBack();
 		};
 	});

@@ -18,17 +18,16 @@ const EDGE = 96;
 
 export function dragRow(
 	event: PointerEvent,
-	from: number,
 	list: HTMLElement,
-	onmove: (from: number, to: number) => void,
-	onend: (at: number, cancelled: boolean) => unknown
+	onmove: (to: number) => void,
+	onend: (cancelled: boolean) => unknown
 ) {
 	event.preventDefault();
 	event.stopPropagation();
 	const handle = event.currentTarget as HTMLElement;
 	const row = handle.closest<HTMLElement>('[data-row]');
 	if (!row) return;
-	let at = from;
+	let at: number | undefined;
 	const startY = event.clientY;
 	const startTop = layoutTop(row);
 	row.style.transition = 'none';
@@ -45,7 +44,7 @@ export function dragRow(
 			if (other !== row && moved.clientY > layoutTop(other) + other.offsetHeight / 2) to++;
 		}
 		if (to !== at) {
-			onmove(at, to);
+			onmove(to);
 			at = to;
 		}
 		follow(moved.clientY);
@@ -63,7 +62,7 @@ export function dragRow(
 			row.style.transition = '';
 			row.style.zIndex = '';
 		}, motionMs('--motion-spatial-default'));
-		onend(cancelled ? from : at, cancelled);
+		onend(cancelled);
 	};
 	const drop = () => end(false);
 	const cancel = () => end(true);

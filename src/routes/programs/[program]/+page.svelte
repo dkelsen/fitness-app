@@ -102,13 +102,12 @@
 		dragging = prescription.id;
 		dragRow(
 			event,
-			drag.at,
 			list,
-			(_, to) => {
+			(to) => {
 				drag.moveTo(to);
 				order = drag.order;
 			},
-			async (_, cancelled) => {
+			async (cancelled) => {
 				dragging = undefined;
 				await command("Couldn't move", () => (cancelled ? drag.cancel() : drag.drop()));
 				order = undefined;
@@ -127,7 +126,7 @@
 			action: {
 				label: 'Undo',
 				async run() {
-					await command("Couldn't undo", () => programs.undoRemovePrescription(target));
+					await command("Couldn't undo", () => programs.undoRemovePrescription(target.id));
 				}
 			}
 		});

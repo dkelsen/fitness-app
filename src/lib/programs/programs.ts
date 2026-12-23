@@ -25,7 +25,6 @@ export const STARTING_SECONDS = { from: 30, to: 45 };
 
 export interface Prescription {
 	id: string;
-	workoutDayId: string;
 	exerciseId: string;
 	exercise: string;
 	timed: boolean;
@@ -253,7 +252,6 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 		const exercise = byId.get(text(record.exerciseId));
 		return {
 			id: record.id,
-			workoutDayId,
 			exerciseId: text(record.exerciseId),
 			exercise: text(exercise?.name),
 			timed: exercise?.timed === true,
@@ -366,6 +364,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		const at = days.findIndex((shown) => shown.id === id);
 		return { ok: true, program, days, at } as const;
 	}
+
+	const removedFrom = new Map<string, string>();
 
 	async function dropPrescription(id: string, before?: string): Promise<CommandResult> {
 		const records = await store.read(PRESCRIPTION.name);
@@ -486,8 +486,6 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			return saved;
 		},
 
-		dropPrescription,
-
 		dragPrescription(held: readonly Prescription[], id: string): PrescriptionDrag {
 			const others = held.map((prescription) => prescription.id).filter((other) => other !== id);
 			let at = held.findIndex((prescription) => prescription.id === id);
@@ -517,10 +515,13 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			return dropPrescription(id, before?.id);
 		},
 
-		async undoRemovePrescription(prescription: Prescription): Promise<CommandResult> {
-			const found = await dayInProgram(prescription.workoutDayId);
+		async undoRemovePrescription(id: string): Promise<CommandResult> {
+			const workoutDayId = removedFrom.get(id);
+			if (workoutDayId === undefined) return refused(PRESCRIPTION_NOT_HERE);
+			const found = await dayInProgram(workoutDayId);
 			if (!found.ok) return found;
-			await store.write(PRESCRIPTION.name, prescription.id, { deleted: false });
+			await store.write(PRESCRIPTION.name, id, { deleted: false });
+			removedFrom.delete(id);
 			return saved;
 		},
 
@@ -530,6 +531,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			const found = await dayInProgram(text(shown.workoutDayId));
 			if (!found.ok) return found;
 			await store.remove(PRESCRIPTION.name, id);
+			removedFrom.set(id, text(shown.workoutDayId));
 			return saved;
 		},
 

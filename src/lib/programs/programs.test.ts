@@ -374,7 +374,6 @@ describe('the Workout Days of a Program', () => {
 describe('the Prescriptions of a Workout Day', () => {
 	const prescription = (fields: { sets: number; from: number; to: number; timed: boolean }) => ({
 		id: 'p',
-		workoutDayId: 'd',
 		exerciseId: 'e',
 		exercise: 'Plank',
 		note: '',

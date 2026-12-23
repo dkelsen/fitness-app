@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import {
 	closeSyncWorld,
 	library,
-	loggedAs,
+	timedFrom,
 	muscles,
 	openLibrary,
 	openOneStore,
@@ -68,7 +68,7 @@ const CELLS: Record<string, (cell: string) => unknown> = {
 	'stored as': (cell) => cell || undefined,
 	'primary Muscle': (cell) => cell || undefined,
 	'secondary Muscles': muscles,
-	'Logged as': loggedAs,
+	'Logged as': timedFrom,
 	Archived: (cell) => cell === 'yes'
 };
 
@@ -104,7 +104,7 @@ Given('the library holds:', async (world: World, table: DataTable) => {
 			name: row.name,
 			primaryMuscle: row['primary Muscle'] || undefined,
 			secondaryMuscles: muscles(row['secondary Muscles']),
-			timed: loggedAs(row['Logged as'] ?? 'weight × reps'),
+			timed: timedFrom(row['Logged as'] ?? 'weight × reps'),
 			archived: false
 		});
 		if (row.Archived === 'yes') {

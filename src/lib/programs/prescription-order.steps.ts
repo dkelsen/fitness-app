@@ -10,13 +10,6 @@ import {
 
 const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
-async function drop(world: World, name: string, before?: string) {
-	const { id } = await prescriptionNamed(world, name);
-	await keepChangeLog(world);
-	world.action = 'drop';
-	world.result = await world.programs.dropPrescription(id, before);
-}
-
 Given(
 	'the Workout Day {string} holds {string}, {string} and {string}, none in a Superset',
 	async (world: World, day: string, ...names: string[]) => {
@@ -37,7 +30,11 @@ Given(
 When(
 	'the Owner drops {string} before {string}',
 	async (world: World, name: string, before: string) => {
-		await drop(world, name, (await prescriptionNamed(world, before)).id);
+		const drag = await startDrag(world, name);
+		const { id } = await prescriptionNamed(world, name);
+		const others = drag.order.filter((shown) => shown !== id);
+		drag.moveTo(others.indexOf((await prescriptionNamed(world, before)).id));
+		world.result = await drag.drop();
 	}
 );
 

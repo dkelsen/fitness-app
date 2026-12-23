@@ -325,7 +325,7 @@ async function findWorkoutDayOrPrescription(world: ProgramWorld, name: string) {
 export async function deletePrescription(world: ProgramWorld, prescription: Prescription) {
 	world.action = 'delete';
 	world.result = await world.programs.removePrescription(prescription.id);
-	world.undo = () => world.programs.undoRemovePrescription(prescription);
+	world.undo = () => world.programs.undoRemovePrescription(prescription.id);
 }
 
 export async function deleteNamed(world: ProgramWorld, name: string) {

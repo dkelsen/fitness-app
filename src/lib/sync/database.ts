@@ -36,6 +36,7 @@ export interface RecordType {
 export interface StartingRecord {
 	id: string;
 	fields: Record<string, unknown>;
+	deleted?: true;
 }
 
 const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
@@ -74,9 +75,9 @@ function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
 	return types;
 }
 
-function startingRow({ id, fields }: StartingRecord): StoredRecord {
+function startingRow({ id, fields, deleted }: StartingRecord): StoredRecord {
 	const row: StoredRecord = { id, fields: {} };
-	for (const [field, value] of Object.entries(fields)) {
+	for (const [field, value] of Object.entries(deleted ? { ...fields, [DELETED]: true } : fields)) {
 		put(row.fields, field, { value, clock: STARTING_CLOCK });
 	}
 	return row;

@@ -17,9 +17,9 @@ import {
 import type { IDBFactory } from 'fake-indexeddb';
 import {
 	EXERCISE,
-	NAME_TAKEN,
 	draftOf,
 	draftProblem,
+	nameTaken,
 	exerciseSafetyRule,
 	sameName,
 	type ExerciseDraft
@@ -233,7 +233,7 @@ Then(
 );
 
 Then('the name {string} is taken', (world: World, name: string) => {
-	expect(draftProblem({ ...world.draft, name }, world.others)).toBe(NAME_TAKEN);
+	expect(draftProblem({ ...world.draft, name }, world.others)).toBe(nameTaken(name));
 });
 
 Then('the name {string} is free', (world: World, name: string) => {
@@ -244,7 +244,9 @@ Then(
 	'the name {string} is taken by {string} itself',
 	(world: World, name: string, shown: string) => {
 		expect(world.shown.name).toBe(shown);
-		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toBe(NAME_TAKEN);
+		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toBe(
+			nameTaken(shown)
+		);
 		expect(sameName(name, world.others, world.shown)).toBe(world.shown);
 	}
 );

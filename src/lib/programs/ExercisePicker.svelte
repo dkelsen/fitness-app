@@ -356,7 +356,7 @@
 	}
 	.row:global(.pressed)::before {
 		opacity: 1;
-		transition-duration: var(--motion-effects-fast-duration);
+		transition-duration: 0s;
 	}
 	.text {
 		flex: 1;

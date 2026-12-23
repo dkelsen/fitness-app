@@ -11,7 +11,6 @@ import {
 	ordinals,
 	shownAs,
 	draftFrom,
-	NAME_IS_TAKEN,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
 import {
@@ -19,6 +18,7 @@ import {
 	exerciseLibrary,
 	exerciseSafetyRule,
 	isReferredTo,
+	nameTaken,
 	type Exercise
 } from './exercises.js';
 
@@ -208,14 +208,14 @@ Then('the {action} is refused: {string}', (world: World, action: string, problem
 	});
 });
 
-Then('the {action} is refused because the name is taken', (world: World, action: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({
-		action,
-		result: {
-			ok: false,
-			problem: NAME_IS_TAKEN
-		}
-	});
+Then('the {action} is refused because the name is taken', async (world: World, action: string) => {
+	const shown = (await world.exercises.list()).map((exercise) => exercise.name);
+	expect(world.action).toBe(action);
+	expect(world.result).toEqual({ ok: false, problem: expect.any(String) as string });
+	const { problem } = world.result as { problem: string };
+	expect(shown.map(nameTaken), 'the problem names an Exercise the library shows').toContain(
+		problem
+	);
 });
 
 Then('the list shows, in this order:', async (world: World, table: DataTable) => {

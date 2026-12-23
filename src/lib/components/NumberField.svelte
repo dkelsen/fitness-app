@@ -13,7 +13,7 @@
 		value: number | undefined;
 		set: (n: number | undefined) => void;
 		label: string;
-		suffix: string;
+		suffix?: string;
 		step?: number;
 		min?: number;
 		max?: number;
@@ -90,7 +90,7 @@
 				onchange={typed}
 				onkeydown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
 			/>
-			<span class="suffix" aria-hidden="true">{suffix}</span>
+			{#if suffix}<span class="suffix" aria-hidden="true">{suffix}</span>{/if}
 		</div>
 		{@render stepper(1)}
 	</div>

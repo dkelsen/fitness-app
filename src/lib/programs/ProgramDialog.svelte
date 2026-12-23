@@ -97,7 +97,6 @@
 		{#if !perWeekFixed}
 			<NumberField
 				label="Workout Days per week"
-				suffix="days"
 				value={draft.perWeek}
 				set={(perWeek: number | undefined) => {
 					draft.perWeek = perWeek;

@@ -77,7 +77,6 @@
 	>
 		<NumberField
 			label="Sets"
-			suffix="sets"
 			value={draft.sets}
 			set={(sets: number | undefined) => {
 				draft.sets = sets;

@@ -1,0 +1,14 @@
+Feature: A save adds a change only for a field whose value differs from the stored value
+
+  @limit @domain
+  Scenario: Restoring a deleted Exercise shown as Archived writes only "not deleted"
+    Given the Workout Day "Push" holds "Cable Fly", and "Cable Fly" was deleted, so it shows as Archived
+    When the Owner restores "Cable Fly"
+    Then the restore wrote 1 change, setting "Cable Fly" to not deleted
+    And no change was written to its archived field
+
+  @limit @domain
+  Scenario: Lists compare by their content
+    Given an Exercise with the secondary Muscles "triceps" and "front delts"
+    When the Owner saves it with the secondary Muscles "triceps" and "front delts"
+    Then the edit wrote 0 changes

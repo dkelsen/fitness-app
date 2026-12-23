@@ -27,12 +27,18 @@
 	const id = $props.id();
 	const clamp = (n: number) => Math.max(min, Math.min(max, Math.round(n)));
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let typing = $state<string>();
+	const shown = $derived(typing ?? (value === undefined ? '' : String(value)));
 
 	const atEnd = (dir: number) => value !== undefined && (dir > 0 ? value >= max : value <= min);
 
+	function stepBy(dir: number, by: number) {
+		typing = undefined;
+		set(clamp((value ?? 0) + dir * by));
+	}
 	function bump(dir: number, n: number) {
 		const by = n > 25 ? step * 4 : n > 10 ? step * 2 : step;
-		set(clamp((value ?? 0) + dir * by));
+		stepBy(dir, by);
 		if (atEnd(dir)) clearTimeout(timer);
 	}
 	function press(event: PointerEvent, dir: number) {
@@ -50,12 +56,21 @@
 	function release() {
 		clearTimeout(timer);
 	}
+	function take(text: string) {
+		const n = Number(text);
+		if (!text.trim()) set(undefined);
+		else if (Number.isFinite(n)) set(Math.max(0, Math.round(n)));
+	}
+	function retype(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		typing = input.value;
+		take(input.value);
+	}
 	function typed(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
-		const n = Number(input.value);
-		if (!input.value.trim()) set(undefined);
-		else if (Number.isFinite(n)) set(Math.max(0, Math.round(n)));
+		take(input.value);
 		input.value = value === undefined ? '' : String(value);
+		typing = undefined;
 	}
 </script>
 
@@ -69,7 +84,7 @@
 		onpointerup={release}
 		onpointerleave={release}
 		onpointercancel={release}
-		onclick={(event) => event.detail === 0 && set(clamp((value ?? 0) + dir * step))}
+		onclick={(event) => event.detail === 0 && stepBy(dir, step)}
 	>
 		<Icon icon={dir > 0 ? ADD_ICON : REMOVE_ICON} />
 	</button>
@@ -87,15 +102,22 @@
 				{id}
 				inputmode="numeric"
 				pattern="[0-9]*"
+				maxlength={String(max).length}
 				enterkeyhint="done"
 				value={value ?? ''}
 				aria-invalid={!!error}
 				aria-describedby={error ? `${id}-error` : undefined}
 				onfocus={(event) => event.currentTarget.select()}
+				oninput={retype}
 				onchange={typed}
 				onkeydown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
 			/>
-			{#if suffix}<span class="suffix" aria-hidden="true">{suffix}</span>{/if}
+			{#if suffix}
+				<span class="beside" aria-hidden="true">
+					<span class="ghost">{shown}</span>
+					<span class="suffix">{suffix}</span>
+				</span>
+			{/if}
 		</div>
 		{@render stepper(1)}
 	</div>
@@ -136,11 +158,12 @@
 		background: none;
 	}
 	.box {
+		--number-font: 600 22px var(--font-num);
+		position: relative;
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		align-items: center;
-		gap: 6px;
 		height: 56px;
 		padding: 0 12px;
 		background: var(--surface);
@@ -158,17 +181,34 @@
 		flex: 1;
 		min-width: 0;
 		align-self: stretch;
-		text-align: right;
+		text-align: center;
 		background: none;
 		border: 0;
 		padding: 0;
 		color: var(--ink);
-		font: 600 22px var(--font-num);
+		font: var(--number-font);
 	}
 	input:focus {
 		outline: none;
 	}
+	.beside {
+		position: absolute;
+		inset: 0 12px;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		pointer-events: none;
+	}
+	.ghost {
+		grid-column: 2;
+		visibility: hidden;
+		white-space: pre;
+		font: var(--number-font);
+	}
 	.suffix {
+		grid-column: 3;
+		justify-self: start;
+		padding-left: 6px;
 		font: 12px var(--font-num);
 		color: var(--muted);
 	}

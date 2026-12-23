@@ -11,6 +11,7 @@
 	import IconButton from './IconButton.svelte';
 	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
+	import { watchHeight } from './watch-height.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -58,6 +59,15 @@
 	let lastField = -1;
 
 	let box = $state<HTMLDivElement>();
+	let heading = $state<HTMLHeadingElement>();
+	let cut = $state(false);
+
+	$effect(() => {
+		if (!heading) return;
+		const element = heading;
+		void title;
+		return watchHeight(element, () => (cut = element.scrollHeight > element.clientHeight + 1));
+	});
 
 	onMount(() => {
 		const path = entryUrl().pathname;
@@ -155,12 +165,13 @@
 			<IconButton label="Close" icon={CLOSE_ICON} onclick={() => void close()} />
 		{/if}
 		<div class="title">
-			<h2 id="{name}-title">{title}</h2>
+			<h2 id="{name}-title" bind:this={heading}>{title}</h2>
 			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
 		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
 	<div class="body">
+		{#if cut}<p class="full-title" aria-hidden="true">{title}</p>{/if}
 		{@render children()}
 	</div>
 </div>
@@ -206,6 +217,13 @@
 		line-clamp: 2;
 		margin: 0;
 		overflow: hidden;
+		overflow-wrap: anywhere;
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 26px;
+	}
+	.full-title {
+		margin: 0 0 20px;
 		overflow-wrap: anywhere;
 		font-size: 20px;
 		font-weight: 700;

@@ -250,6 +250,9 @@
 			animation: var(--motion-reduced-duration) linear both step-fade-in;
 		}
 	}
+	:global(.full-title) + .search {
+		margin-top: 0;
+	}
 	:global(.body):has(> .search) {
 		scroll-padding-top: 88px;
 	}

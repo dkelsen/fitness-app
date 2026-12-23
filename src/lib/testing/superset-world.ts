@@ -31,25 +31,20 @@ export async function rowsShownIn(world: PrescriptionWorld, day: string): Promis
 	return labelled(await shownIn(world, day));
 }
 
-export async function join(world: PrescriptionWorld, above: string, below: string) {
-	const [upper, lower] = await Promise.all([
-		prescriptionNamed(world, above),
-		prescriptionNamed(world, below)
-	]);
+async function link(world: PrescriptionWorld, action: 'join' | 'split', names: [string, string]) {
+	const [upper, lower] = await Promise.all(names.map((name) => prescriptionNamed(world, name)));
 	await keepChangeLog(world);
-	world.action = 'join';
-	world.result = await world.programs.joinSuperset(upper.id, lower.id);
+	world.action = action;
+	world.result = await (action === 'join'
+		? world.programs.joinSuperset(upper.id, lower.id)
+		: world.programs.splitSuperset(upper.id, lower.id));
 }
 
-export async function split(world: PrescriptionWorld, above: string, below: string) {
-	const [upper, lower] = await Promise.all([
-		prescriptionNamed(world, above),
-		prescriptionNamed(world, below)
-	]);
-	await keepChangeLog(world);
-	world.action = 'split';
-	world.result = await world.programs.splitSuperset(upper.id, lower.id);
-}
+export const join = (world: PrescriptionWorld, above: string, below: string) =>
+	link(world, 'join', [above, below]);
+
+export const split = (world: PrescriptionWorld, above: string, below: string) =>
+	link(world, 'split', [above, below]);
 
 function soleDay(world: PrescriptionWorld): string {
 	const [day, ...more] = world.days?.keys() ?? [];

@@ -68,6 +68,7 @@
 
 <style>
 	.line {
+		position: relative;
 		display: flex;
 		align-items: center;
 		padding-right: calc(var(--page-margin) - 12px);
@@ -89,12 +90,16 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 72px;
-		padding: 8px 0 8px var(--page-margin);
+		margin-left: calc(var(--page-margin) + 44px);
+		padding: 8px 0;
 		text-align: left;
 	}
 	.letter {
-		flex: none;
+		position: absolute;
+		left: var(--page-margin);
 		width: 24px;
+		text-align: center;
+		pointer-events: none;
 		font: 13px var(--font-num);
 		color: var(--muted);
 	}

@@ -498,27 +498,30 @@
 	.link {
 		position: absolute;
 		z-index: 1;
-		bottom: -14px;
-		left: calc(var(--page-margin) - 2px);
+		bottom: -24px;
+		left: calc(var(--page-margin) - 12px);
 		display: grid;
 		place-items: center;
-		width: 28px;
-		height: 28px;
-		border: 1px solid var(--line);
-		border-radius: 50%;
-		background: var(--bg);
+		width: 48px;
+		height: 48px;
 		color: var(--muted);
 	}
 	.link::before {
 		content: '';
 		position: absolute;
-		inset: -10px;
+		inset: 10px;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		background: var(--bg);
 	}
 	.link.on {
-		border-color: var(--accent);
 		color: var(--accent);
 	}
+	.link.on::before {
+		border-color: var(--accent);
+	}
 	.link svg {
+		position: relative;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2.2;

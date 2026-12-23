@@ -2,6 +2,7 @@ import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { commands } from 'vitest/browser';
+import { boxOf, middleOf } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
@@ -292,3 +293,15 @@ Then(/^the rows read, in this order: (.+)$/, async (world: World, list: string) 
 	const names = [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 	await expect.poll(() => rowNames(world)).toEqual(names);
 });
+
+Then(
+	'the row of {string} is at least 88 pixels tall, with ⋮ centred on it',
+	async (world: World, name: string) => {
+		const link = main(world).getByRole('link', { name: new RegExp(`^${name}`) });
+		await expect.element(link).toBeVisible();
+		const row = boxOf(link.element());
+		expect(row.height).toBeGreaterThanOrEqual(88);
+		const more = main(world).getByRole('button', { name: `More actions for ${name}`, exact: true });
+		expect(Math.abs(middleOf(boxOf(more.element())) - middleOf(row))).toBeLessThanOrEqual(1);
+	}
+);

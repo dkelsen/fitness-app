@@ -167,7 +167,7 @@ Then('it offers Move down and Delete', async (world: World) => {
 });
 
 Then(
-	'the row of {string} is taller than 72 pixels, with its handle and ⋮ centred on it',
+	'the row of {string} is taller than 72 pixels, with its label, handle and ⋮ centred on it',
 	async (world: World, name: string) => {
 		const item = rowOf(world, name);
 		await expect.element(item).toBeVisible();
@@ -176,9 +176,9 @@ Then(
 		await expect.poll(() => boxOf(line).height).toBeGreaterThan(72);
 		const handle = item.getByRole('button', { name: `Reorder ${name}`, exact: true });
 		const more = item.getByRole('button', { name: `More actions for ${name}`, exact: true });
-		for (const button of [handle, more])
-			expect(
-				Math.abs(middleOf(boxOf(button.element())) - middleOf(boxOf(line)))
-			).toBeLessThanOrEqual(1);
+		const label = line.querySelector('.letter');
+		if (!label) throw new Error(`no label for ${name}`);
+		for (const part of [label, handle.element(), more.element()])
+			expect(Math.abs(middleOf(boxOf(part)) - middleOf(boxOf(line)))).toBeLessThanOrEqual(1);
 	}
 );

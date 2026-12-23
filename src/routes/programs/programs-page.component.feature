@@ -44,3 +44,8 @@ Feature: The Programs page lists Programs with their facts, creates them from th
     Given the Programs "Push Pull Legs" and "Upper Lower" on the Programs page
     When the Owner taps Duplicate in the menu of "Push Pull Legs"
     Then the rows read, in this order: "Push Pull Legs", "Push Pull Legs (copy)", "Upper Lower"
+
+  @limit @component
+  Scenario: A row whose name wraps keeps ⋮ centred
+    Given the Program "Upper Lower Strength And Hypertrophy Block For The Winter Months" with nothing logged
+    Then the row of "Upper Lower Strength And Hypertrophy Block For The Winter Months" is at least 88 pixels tall, with ⋮ centred on it

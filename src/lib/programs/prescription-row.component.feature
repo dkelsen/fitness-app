@@ -26,6 +26,6 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
     Then it offers Move down and Delete
 
   @limit @component
-  Scenario: A row whose name wraps keeps its handle and ⋮ centred
+  Scenario: A row whose name wraps keeps its label, handle and ⋮ centred
     Given the Workout Day "Push" holds "Barbell Close-Grip Bench Press With A Long Pause Wrap" and "Cable Fly"
-    Then the row of "Barbell Close-Grip Bench Press With A Long Pause Wrap" is taller than 72 pixels, with its handle and ⋮ centred on it
+    Then the row of "Barbell Close-Grip Bench Press With A Long Pause Wrap" is taller than 72 pixels, with its label, handle and ⋮ centred on it

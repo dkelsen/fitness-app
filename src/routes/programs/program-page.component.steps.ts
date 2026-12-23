@@ -83,6 +83,9 @@ Given('the Archived Program {string}', async (world: World, name: string) => {
 	const exercises = await Promise.all(['Barbell Bench Press', 'Dumbbell Fly'].map(exerciseId));
 	const added = await programs.addPrescriptions(first, exercises);
 	if (!added.ok) throw new Error(`could not add to ${first.name}: ${added.problem}`);
+	const [upper, lower] = await programs.prescriptions(first.id);
+	const joined = await programs.joinSuperset(upper.id, lower.id);
+	if (!joined.ok) throw new Error(`could not join in ${first.name}: ${joined.problem}`);
 	programSources.hasLoggedData = (program) => program === id;
 	const archived = await (await devicePrograms()).archive(id);
 	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
@@ -189,13 +192,15 @@ Then(
 		await expect
 			.element(world.screen.getByRole('button', { name: 'Restore', exact: true }))
 			.toBeVisible();
+		await expect
+			.element(world.screen.getByRole('button', { name: /^Superset /, pressed: true }))
+			.not.toBeInTheDocument();
 		for (const name of [
 			'Edit',
 			'Add Workout Day',
 			/^More actions/,
 			/^Reorder /,
 			/^Superset /,
-			/^Split the Superset/,
 			'Add Exercise'
 		]) {
 			await expect.element(world.screen.getByRole('button', { name })).not.toBeInTheDocument();

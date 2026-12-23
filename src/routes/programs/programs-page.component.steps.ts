@@ -102,6 +102,8 @@ async function save(world: World) {
 async function saveAndTapAgain(world: World) {
 	const button = newProgramDialog(world).getByRole('button', { name: 'Save', exact: true });
 	const box = button.element().getBoundingClientRect();
+	const root = document.documentElement.style;
+	root.setProperty('--motion-exit-duration', '1500ms');
 	await commands.emulateMotion('no-preference');
 	try {
 		await button.click();
@@ -114,9 +116,10 @@ async function saveAndTapAgain(world: World) {
 			{ interval: 5 }
 		);
 		await commands.tapAt(box.x + box.width / 2, box.y + box.height / 2);
-		await expect.element(newProgramDialog(world)).not.toBeInTheDocument();
+		await expect.element(newProgramDialog(world)).not.toBeInTheDocument({ timeout: 4000 });
 		await new Promise((resolve) => setTimeout(resolve, 300));
 	} finally {
+		root.removeProperty('--motion-exit-duration');
 		await commands.emulateMotion('reduce');
 	}
 }

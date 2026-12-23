@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { flip } from 'svelte/animate';
 	import type { Readable } from 'svelte/store';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { deviceExercises, devicePrograms } from '#lib/device-store.js';
-	import type { Exercise } from '#lib/exercises/exercises.js';
+	import { loggedAs, type Exercise } from '#lib/exercises/exercises.js';
+	import { muscleGroupOf } from '#lib/exercises/muscles.js';
+	import { motionMs } from '#lib/components/motion.js';
 	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
@@ -17,14 +20,20 @@
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import { dragRow } from '#lib/programs/drag.js';
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
+	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
+	import PrescriptionRow from '#lib/programs/PrescriptionRow.svelte';
 	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
 	import {
 		canAddWorkoutDay,
 		daysLine,
 		nextWorkoutDayName,
-		planOf,
+		prescriptionMenu,
 		workoutDayMenu,
+		type Prescription,
+		type PrescriptionAction,
+		type PrescriptionDraft,
 		type Program,
 		type ProgramDraft,
 		type ProgramLibrary,
@@ -39,6 +48,11 @@
 		rename: 'Rename',
 		'move left': 'Move left',
 		'move right': 'Move right',
+		delete: 'Delete'
+	};
+	const ROW_LABELS: Record<PrescriptionAction, string> = {
+		'move up': 'Move up',
+		'move down': 'Move down',
 		delete: 'Delete'
 	};
 
@@ -69,6 +83,100 @@
 	});
 	const day = $derived($days?.find((shown) => shown.id === selected));
 	const held = $derived(day && library?.livePrescriptions(day.id));
+
+	let order = $state<string[]>();
+	let dragging = $state<string>();
+	let list = $state<HTMLElement>();
+	const rows = $derived.by(() => {
+		const shown = $held ?? [];
+		if (!order) return shown;
+		const byId = new Map(shown.map((prescription) => [prescription.id, prescription]));
+		return order.flatMap((id) => byId.get(id) ?? []);
+	});
+
+	function grab(event: PointerEvent, prescription: Prescription) {
+		const programs = library;
+		if (!list || !programs || event.button !== 0) return;
+		const drag = programs.dragPrescription(rows, prescription.id);
+		order = drag.order;
+		dragging = prescription.id;
+		dragRow(
+			event,
+			list,
+			(to) => {
+				drag.moveTo(to);
+				order = drag.order;
+			},
+			async (cancelled) => {
+				dragging = undefined;
+				await command("Couldn't move", () => (cancelled ? drag.cancel() : drag.drop()));
+				order = undefined;
+			}
+		);
+	}
+
+	async function removePrescription(target: Prescription): Promise<boolean> {
+		const programs = library;
+		if (!programs) return false;
+		if (!(await command("Couldn't delete", () => programs.removePrescription(target.id))))
+			return false;
+		showSnackbar({
+			text: `${target.exercise} deleted`,
+			subject: target.exercise,
+			action: {
+				label: 'Undo',
+				async run() {
+					await command("Couldn't undo", () => programs.undoRemovePrescription(target));
+				}
+			}
+		});
+		return true;
+	}
+
+	function rowMenu(target: Prescription): MenuItem[] {
+		const programs = library;
+		if (!programs) return [];
+		const run: Record<PrescriptionAction, () => unknown> = {
+			'move up': () => command("Couldn't move", () => programs.movePrescription(target.id, 'up')),
+			'move down': () =>
+				command("Couldn't move", () => programs.movePrescription(target.id, 'down')),
+			delete: () => removePrescription(target)
+		};
+		return prescriptionMenu(rows, target.id).map((action) => ({
+			label: ROW_LABELS[action],
+			run: run[action],
+			danger: action === 'delete'
+		}));
+	}
+
+	let editing = $state<Prescription>();
+	let prescriptionStart = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
+	let prescriptionDraft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
+	const editedExercise = $derived(
+		editing && ($exercises ?? []).find((exercise) => exercise.id === editing?.exerciseId)
+	);
+	const editedSubtitle = $derived.by(() => {
+		const muscle = editedExercise?.primaryMuscle;
+		const group = muscle ? muscleGroupOf(muscle) : '';
+		return editing?.timed ? [group, loggedAs(true)].filter(Boolean).join(' · ') : group;
+	});
+
+	function startEditingPrescription(target: Prescription) {
+		editing = target;
+		prescriptionStart = { sets: target.sets, from: target.from, to: target.to, note: target.note };
+		prescriptionDraft = { ...prescriptionStart };
+		void openSheet('prescription-edit');
+	}
+
+	async function savePrescription(saved: PrescriptionDraft): Promise<boolean> {
+		const programs = library;
+		if (!programs || !editing) return false;
+		const target = editing;
+		if (!(await command("Couldn't save", () => programs.editPrescription(target.id, saved))))
+			return false;
+		await closeSheet();
+		return true;
+	}
 
 	let picking = $state<WorkoutDay>();
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
@@ -225,11 +333,24 @@
 						</div>
 					{/if}
 					{#if day}
-						<ul class="prescriptions" aria-label="Exercises in {day.name}">
-							{#each $held ?? [] as prescription (prescription.id)}
-								<li>
-									<span class="name">{prescription.exercise}</span>
-									<span class="plan">{planOf(prescription)}</span>
+						<ul class="prescriptions" aria-label="Exercises in {day.name}" bind:this={list}>
+							{#each rows as prescription (prescription.id)}
+								<li
+									data-row
+									animate:flip={{
+										duration:
+											dragging === prescription.id ? 0 : motionMs('--motion-spatial-default')
+									}}
+								>
+									<PrescriptionRow
+										{prescription}
+										readonly={program.archived}
+										lifted={dragging === prescription.id}
+										menu={rowMenu(prescription)}
+										onopen={() => startEditingPrescription(prescription)}
+										ongrab={(event: PointerEvent) => grab(event, prescription)}
+										onremove={() => removePrescription(prescription)}
+									/>
 								</li>
 							{/each}
 						</ul>
@@ -290,6 +411,17 @@
 	/>
 {/if}
 
+{#if editing && isSheetOpen('prescription-edit')}
+	<PrescriptionDialog
+		title={editing.exercise}
+		subtitle={editedSubtitle}
+		timed={editing.timed}
+		start={prescriptionStart}
+		bind:draft={prescriptionDraft}
+		onsave={savePrescription}
+	/>
+{/if}
+
 {#if naming && isSheetOpen('workout-day-name')}
 	<WorkoutDayDialog headline={naming.headline} start={naming.start} onsave={naming.save} />
 {/if}
@@ -311,27 +443,14 @@
 	}
 	.prescriptions {
 		margin: 0;
-		padding: 0 var(--page-margin);
+		padding: 0;
 		list-style: none;
 	}
 	.prescriptions li {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		min-height: 56px;
-		padding: 12px 0;
+		position: relative;
 	}
 	.prescriptions li + li {
 		border-top: 1px solid var(--line);
-	}
-	.prescriptions .name {
-		font-size: 17px;
-		font-weight: 500;
-		overflow-wrap: anywhere;
-	}
-	.plan {
-		font: 14px var(--font-num);
-		color: var(--muted);
 	}
 	.add {
 		display: flex;

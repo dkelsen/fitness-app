@@ -99,7 +99,7 @@ export const muscles = (cell = '') =>
 
 const LOGGED_AS: Record<string, boolean> = { 'weight × reps': false, 'seconds held': true };
 
-export function loggedAs(cell: string): boolean {
+export function timedFrom(cell: string): boolean {
 	if (!(cell in LOGGED_AS)) throw new Error(`Logged as is "weight × reps" or "seconds held"`);
 	return LOGGED_AS[cell];
 }
@@ -112,7 +112,7 @@ export function draftFrom(fields: Record<string, string>): ExerciseDraft {
 		name: text(fields.name),
 		primaryMuscle: (fields['primary Muscle'] || undefined) as MuscleKey | undefined,
 		secondaryMuscles: muscles(fields['secondary Muscles']),
-		timed: loggedAs(fields['Logged as'])
+		timed: timedFrom(fields['Logged as'])
 	};
 }
 

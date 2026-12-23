@@ -7,6 +7,7 @@ import {
 	prescriptionSafetyRule,
 	programLibrary,
 	workoutDayMenu,
+	type Prescription,
 	type Program,
 	type ProgramDraft,
 	type ProgramLibrary
@@ -150,8 +151,8 @@ export async function programCommand(
 	command: keyof typeof COMMANDS,
 	name: string
 ) {
-	const day = await findWorkoutDay(world, name);
-	if (day && command === 'deletes') return deleteWorkoutDay(world, name);
+	if (command === 'deletes' && (await findWorkoutDayOrPrescription(world, name)))
+		return deleteNamed(world, name);
 	const id = await idOfProgram(world, name);
 	const action = COMMANDS[command];
 	const library = world.programs;
@@ -297,6 +298,39 @@ export async function deleteWorkoutDay(world: ProgramWorld, name: string) {
 	const { day } = await workoutDayNamed(world, name);
 	world.action = 'delete';
 	world.result = await world.programs.removeWorkoutDay(day.id);
+}
+
+export async function findPrescription(world: ProgramWorld, name: string) {
+	if (!world.programs) return undefined;
+	for (const program of await world.programs.list()) {
+		for (const day of await world.programs.workoutDays(program.id)) {
+			const held = await world.programs.prescriptions(day.id);
+			const found = held.find((prescription) => prescription.exercise === name);
+			if (found) return found;
+		}
+	}
+	return undefined;
+}
+
+export async function prescriptionNamed(world: ProgramWorld, name: string) {
+	const found = await findPrescription(world, name);
+	if (!found) throw new Error(`no Prescription is shown for ${name}`);
+	return found;
+}
+
+async function findWorkoutDayOrPrescription(world: ProgramWorld, name: string) {
+	return (await findPrescription(world, name)) ?? (await findWorkoutDay(world, name));
+}
+
+export async function deletePrescription(world: ProgramWorld, prescription: Prescription) {
+	world.action = 'delete';
+	world.result = await world.programs.removePrescription(prescription.id);
+	world.undo = () => world.programs.undoRemovePrescription(prescription);
+}
+
+export async function deleteNamed(world: ProgramWorld, name: string) {
+	const prescription = await findPrescription(world, name);
+	return prescription ? deletePrescription(world, prescription) : deleteWorkoutDay(world, name);
 }
 
 export async function workoutDayMenuOf(world: ProgramWorld, name: string) {

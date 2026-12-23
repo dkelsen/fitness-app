@@ -37,8 +37,12 @@ A body area that groups **Muscles**, such as Chest, Back or Legs.
 _Avoid_: Region, body part
 
 **Prescription**:
-The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). A **Workout Day** can hold several **Prescriptions** for the same **Exercise**.
+The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). A **Workout Day** holds each **Exercise** at most once. If two Devices add the same Exercise at once, both **Prescriptions** are kept.
 _Avoid_: Planned exercise, target, slot
+
+**Prescription Note**:
+A note on a **Prescription** about how to perform its **Exercise** on that **Workout Day**, such as "pause at the bottom".
+_Avoid_: Exercise Note, Lifting Session Note, instructions
 
 **Rep Range**:
 The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.

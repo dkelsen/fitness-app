@@ -1,0 +1,95 @@
+import { Given, Then, When } from 'quickpickle';
+import { expect } from 'vitest';
+import { commands } from 'vitest/browser';
+import {
+	givenDayHolding,
+	givenDayHoldingAs,
+	openProgramPage,
+	rowOf,
+	rowTexts,
+	type ProgramScreen as World
+} from '../testing/program-screen.js';
+
+const containing = (names: string[]): unknown[] =>
+	names.map((name): unknown => expect.stringContaining(name));
+
+Given(
+	'the Workout Day {string} holds {string} at {int} × {int}–{int} with the note {string}',
+	async (
+		world: World,
+		day: string,
+		name: string,
+		sets: number,
+		from: number,
+		to: number,
+		note: string
+	) => {
+		await givenDayHoldingAs(world, day, name, { sets, from, to, note });
+	}
+);
+
+Given(
+	'the Workout Day {string} holds {string}, {string} and {string}',
+	async (world: World, day: string, ...names: string[]) => {
+		await givenDayHolding(world, day, names);
+		await openProgramPage(world);
+	}
+);
+
+Given(
+	'the Workout Day {string} holds {string} and {string}',
+	async (world: World, day: string, ...names: string[]) => {
+		await givenDayHolding(world, day, names);
+		await openProgramPage(world);
+	}
+);
+
+When('the Owner opens {string}', async (world: World, name: string) => {
+	await openProgramPage(world);
+	if (name === world.day) return;
+	await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
+});
+
+When(
+	'the Owner drags {string} by its handle above {string}',
+	async (world: World, name: string, above: string) => {
+		const handle = rowOf(world, name).getByRole('button', { name: 'Drag to reorder' });
+		await expect.element(handle).toBeVisible();
+		const from = handle.element().getBoundingClientRect();
+		const to = rowOf(world, above).element().getBoundingClientRect();
+		await commands.dragBy(handle.selector, 0, to.top + 8 - (from.top + from.height / 2));
+	}
+);
+
+When('the Owner swipes {string} left', async (world: World, name: string) => {
+	const row = rowOf(world, name);
+	await expect.element(row).toBeVisible();
+	await commands.dragBy(row.getByRole('button', { name, exact: false }).first().selector, -240, 0);
+});
+
+Then('the row reads {string}, {string} and {string}', async (world: World, ...parts: string[]) => {
+	const row = rowOf(world, parts[1]);
+	for (const part of parts) {
+		await expect.element(row.getByText(part, { exact: true })).toBeVisible();
+	}
+});
+
+Then('the rows read {string}, {string}, {string}', async (world: World, ...names: string[]) => {
+	await expect.poll(() => rowTexts(world)).toEqual(containing(names));
+});
+
+Then('{string} shows only {string}', async (world: World, day: string, name: string) => {
+	expect(day).toBe(world.day);
+	await expect.poll(() => rowTexts(world)).toEqual(containing([name]));
+});
+
+Then('it offers Move down and Delete', async (world: World) => {
+	await expect
+		.poll(() =>
+			world.screen
+				.getByRole('menuitem')
+				.elements()
+				.map((item) => item.textContent?.trim())
+		)
+		.toEqual(['Move down', 'Delete']);
+});

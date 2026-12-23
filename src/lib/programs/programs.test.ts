@@ -374,6 +374,7 @@ describe('the Workout Days of a Program', () => {
 describe('the Prescriptions of a Workout Day', () => {
 	const prescription = (fields: { sets: number; from: number; to: number; timed: boolean }) => ({
 		id: 'p',
+		workoutDayId: 'd',
 		exerciseId: 'e',
 		exercise: 'Plank',
 		note: '',
@@ -449,6 +450,33 @@ describe('the Prescriptions of a Workout Day', () => {
 			problem: 'Push Pull Legs is archived. Restore it to make changes.'
 		});
 		expect(await programs.prescriptions(push.id)).toHaveLength(1);
+	});
+
+	it('refuse an Undo of a delete when the Workout Day holds that Exercise again', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await programs.removePrescription(plank.id);
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		expect(await programs.undoRemovePrescription(plank)).toEqual({
+			ok: false,
+			problem: 'Plank is already in Push.'
+		});
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.exercise)).toEqual([
+			'Plank'
+		]);
+	});
+
+	it('refuse a move in an Archived Program, naming it, even past the end', async () => {
+		const { programs, logged, id, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank'), catalogueId('Squat')]);
+		const [plank] = await programs.prescriptions(push.id);
+		logged.add(id);
+		await programs.archive(id);
+		expect(await programs.movePrescription(plank.id, 'up')).toEqual({
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		});
 	});
 
 	it('refuse to delete a Prescription that is not on this Device', async () => {

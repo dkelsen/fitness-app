@@ -9,6 +9,7 @@
 	import {
 		draftOf,
 		draftProblem,
+		loggedAs,
 		nameTaken,
 		normalizeName,
 		sameName,
@@ -20,8 +21,8 @@
 	import { closeMatchTag, closeMatches } from './search.js';
 
 	const LOGGED_AS_OPTIONS = [
-		{ value: false, label: 'Weight × reps' },
-		{ value: true, label: 'Seconds held' }
+		{ value: false, label: loggedAs(false) },
+		{ value: true, label: loggedAs(true) }
 	];
 
 	let {

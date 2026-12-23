@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
 	addWorkoutDay,
-	deleteWorkoutDay,
+	deleteNamed,
 	givenProgram,
 	givenWorkoutDays,
 	keepChangeLog,
@@ -96,7 +96,7 @@ When('the Owner tries to add the Workout Day {string}', async (world: World, nam
 });
 
 When('the Owner tries to delete {string}', async (world: World, name: string) => {
-	await deleteWorkoutDay(world, name);
+	await deleteNamed(world, name);
 });
 
 When(
@@ -127,6 +127,10 @@ Then(
 		expect(actions).not.toContain(`move ${hides}`);
 	}
 );
+
+Then('the change is saved', (world: World) => {
+	expect(world.result).toEqual({ ok: true });
+});
 
 Then('the change is refused: {string}', (world: World, problem: string) => {
 	expect(world.result).toEqual({ ok: false, problem });

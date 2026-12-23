@@ -132,7 +132,7 @@ export const at = (time: string) => Date.parse(`2030-03-17T${time}Z`);
 
 export function alias(world: ExerciseWorld, name: string): string {
 	world.aliases ??= new Map();
-	const numbered = /^(.*) \((\d+)\)$/.exec(name);
+	const numbered = /^(.*) \((\d+|copy(?: \d+)?)\)$/.exec(name);
 	if (numbered) return `${alias(world, numbered[1])} (${numbered[2]})`;
 	if (!world.aliases.has(name)) {
 		world.aliases.set(name, `${name} ${crypto.randomUUID().slice(0, 8)}`);

@@ -16,6 +16,7 @@ export const FEATURE_SETUPS: Record<string, FeatureSetup> = {
 	'src/lib/exercises/secondary-muscles-whole.feature': { server: 'shared Exercise server' },
 	'src/lib/programs/deleted-but-used-program.feature': { server: 'shared Exercise server' },
 	'src/lib/programs/deleted-parent-hides-children.feature': { server: 'shared Exercise server' },
+	'src/lib/programs/duplicate-during-edit.feature': { server: 'shared Exercise server' },
 	'src/lib/programs/same-exercise-after-sync.feature': { server: 'shared Exercise server' },
 	'src/lib/programs/same-program-name.feature': { server: 'shared Exercise server' },
 	'src/lib/programs/superset-after-sync.feature': { server: 'shared Exercise server' },

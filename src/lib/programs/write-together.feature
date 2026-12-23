@@ -31,3 +31,12 @@ Feature: A save that changes several records saves all of them or none
     When the Owner splits between "Cable Fly" and "Push-Up"
     Then the split is refused because it could not be saved
     And "Push" shows the labels "A1", "A2", "A3"
+
+  @nominal @domain
+  Scenario: A failed duplicate leaves no part of the copy
+    Given the Program "Push Pull Legs" with 18 Prescriptions
+    And the Device's storage fails after the 10th record of the next step
+    When the Owner duplicates "Push Pull Legs"
+    Then the duplicate is refused because it could not be saved
+    And the Programs list shows only "Push Pull Legs"
+    And no Workout Day or Prescription of a copy exists

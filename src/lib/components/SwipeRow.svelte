@@ -35,7 +35,9 @@
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
-	let start: { x: number; y: number; from: number; pointer: number; at: number } | undefined;
+	let start:
+		| { x: number; y: number; from: number; pointer: number; at: number; onAction: boolean }
+		| undefined;
 	let way: 'sideways' | 'scroll' | undefined;
 	let trail: { offset: number; at: number }[] = [];
 	const FLING_WINDOW_MS = 100;
@@ -129,7 +131,8 @@
 			y: event.clientY,
 			from: offset,
 			pointer: event.pointerId,
-			at: event.timeStamp
+			at: event.timeStamp,
+			onAction: !frontBox?.contains(event.target as Node)
 		};
 		way = undefined;
 		trail = [];
@@ -162,8 +165,10 @@
 		if (!start) return;
 		const wasOpen = start.from > 0;
 		const held = event.timeStamp - start.at >= LONG_PRESS_MS;
+		const onAction = start.onAction;
 		start = undefined;
 		if (!dragging) {
+			if (onAction) return;
 			if (held) swallowClick = true;
 			if (wasOpen) {
 				swallowClick = true;
@@ -187,7 +192,23 @@
 	}
 </script>
 
-<div class="swipe {className}" bind:this={row}>
+<div
+	class="swipe {className}"
+	bind:this={row}
+	onpointerdown={down}
+	onpointermove={move}
+	onpointerup={up}
+	onclickcapture={click}
+	onpointercancel={() => {
+		start = undefined;
+		if (dragging) {
+			dragging = false;
+			if (open) opened();
+			else close();
+		}
+	}}
+	role="presentation"
+>
 	<div
 		class="behind"
 		class:danger
@@ -211,18 +232,6 @@
 		class:dragging
 		bind:this={frontBox}
 		style:transform={offset ? `translateX(${-offset}px)` : undefined}
-		onpointerdown={down}
-		onpointermove={move}
-		onpointerup={up}
-		onpointercancel={() => {
-			start = undefined;
-			if (dragging) {
-				dragging = false;
-				if (open) opened();
-				else close();
-			}
-		}}
-		onclickcapture={click}
 		role="presentation"
 	>
 		{@render children()}

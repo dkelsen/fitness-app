@@ -16,7 +16,13 @@
 	} = $props();
 </script>
 
-<button class="text-button state-layer" class:with-icon={!!icon} bind:this={element} {onclick}>
+<button
+	type="button"
+	class="text-button state-layer"
+	class:with-icon={!!icon}
+	bind:this={element}
+	{onclick}
+>
 	{#if icon}<Icon {icon} />{/if}
 	{@render children()}
 </button>

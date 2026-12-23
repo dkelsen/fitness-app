@@ -1,7 +1,6 @@
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import { CHECK_ICON } from '#lib/components/icons.js';
+	import FilterChip from '#lib/components/FilterChip.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
@@ -169,33 +168,26 @@
 					{/each}
 				</div>
 			{:else}
+				{#if chips.length > 1}
+					<div class="chips" role="group" aria-label="Equipment">
+						{#each chips as equipment (equipment)}
+							<FilterChip
+								label={equipment}
+								on={on === equipment}
+								onclick={() => (only = on === equipment ? undefined : equipment)}
+							/>
+						{/each}
+					</div>
+				{/if}
 				{#if searching}
 					<div role="status">
 						{#if found}
-							<p class="label found">{found} found</p>
+							<p class="lead found">{found} found</p>
 						{:else}
 							<p class="empty">
 								{noMatchLine(picks.query, { chip: on, hidden: rows.length })}
 							</p>
 						{/if}
-					</div>
-				{/if}
-				{#if chips.length > 1}
-					<div class="chips" role="group" aria-label="Equipment">
-						{#each chips as equipment (equipment)}
-							<button
-								class:on={on === equipment}
-								aria-pressed={on === equipment}
-								onclick={() => (only = on === equipment ? undefined : equipment)}
-							>
-								<span class="pill">
-									{#if on === equipment}
-										<Icon icon={CHECK_ICON} size={18} />
-									{/if}
-									{equipment}
-								</span>
-							</button>
-						{/each}
 					</div>
 				{/if}
 				{#each shown as { equipment, items }, at (equipment)}
@@ -232,7 +224,7 @@
 	.step.moved {
 		animation:
 			var(--motion-spatial-default) var(--motion-spatial) both step-from-left,
-			var(--motion-fade-in-duration) var(--motion-effects) both step-fade-in;
+			var(--motion-effects-duration) var(--motion-effects) both step-fade-in;
 	}
 	.step.moved.deeper {
 		animation-name: step-from-right, step-fade-in;
@@ -270,11 +262,10 @@
 		background: var(--bg);
 	}
 	.found {
-		margin: 20px 0 0;
-		color: var(--accent);
+		margin: 16px 0 0;
 	}
 	.section {
-		margin: 20px 0 0;
+		margin: 28px 0 0;
 		color: var(--accent);
 	}
 	.chips {
@@ -284,40 +275,6 @@
 		margin: 0 calc(-1 * var(--page-margin));
 		padding: 0 var(--page-margin);
 		scrollbar-width: none;
-	}
-	.chips button {
-		flex: none;
-		display: grid;
-		align-items: center;
-		height: 48px;
-	}
-	.pill {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		height: 32px;
-		padding: 0 16px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		font-size: 14px;
-		font-weight: 500;
-		color: var(--muted);
-	}
-	.on .pill {
-		padding-left: 8px;
-		border-color: var(--surface);
-		background: var(--surface);
-		color: var(--ink);
-	}
-	.chips button:active .pill {
-		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
-	}
-	.chips button:focus-visible {
-		outline: none;
-	}
-	.chips button:focus-visible .pill {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 	.groups {
 		margin-top: 16px;
@@ -402,7 +359,10 @@
 		color: var(--muted);
 	}
 	.row input:disabled {
-		opacity: 0.38;
+		border-color: var(--dim);
+	}
+	.row input:checked:disabled {
+		background: var(--dim);
 	}
 	.empty {
 		margin: 0;

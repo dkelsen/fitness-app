@@ -134,6 +134,9 @@
 		onpointerdown={keepFromRow}
 	>
 		{#each items as item, index (item.label)}
+			{#if item.danger && index > 0 && !items[index - 1].danger}
+				<div class="divider" role="separator"></div>
+			{/if}
 			<button
 				role="menuitem"
 				class:danger={item.danger}
@@ -175,6 +178,10 @@
 	}
 	.menu.above {
 		animation-name: expand-up;
+	}
+	.divider {
+		margin: 8px 0;
+		border-top: 1px solid var(--line);
 	}
 	[role='menuitem'] {
 		display: block;

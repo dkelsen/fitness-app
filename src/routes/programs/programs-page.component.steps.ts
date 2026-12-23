@@ -1,6 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
@@ -98,6 +99,31 @@ async function save(world: World) {
 	await newProgramDialog(world).getByRole('button', { name: 'Save', exact: true }).click();
 }
 
+async function saveAndTapAgain(world: World) {
+	const button = newProgramDialog(world).getByRole('button', { name: 'Save', exact: true });
+	const box = button.element().getBoundingClientRect();
+	const root = document.documentElement.style;
+	root.setProperty('--motion-exit-duration', '1500ms');
+	await commands.emulateMotion('no-preference');
+	try {
+		await button.click();
+		await vi.waitFor(() => expect(router.url.pathname).toMatch(/^\/programs\/[^/]+$/), {
+			interval: 5
+		});
+		router.params = { program: router.url.pathname.split('/')[2] };
+		await vi.waitFor(
+			() => main(world).getByRole('button', { name: 'Delete', exact: true }).element(),
+			{ interval: 5 }
+		);
+		await commands.tapAt(box.x + box.width / 2, box.y + box.height / 2);
+		await expect.element(newProgramDialog(world), { timeout: 4000 }).not.toBeInTheDocument();
+		await new Promise((resolve) => setTimeout(resolve, 300));
+	} finally {
+		root.removeProperty('--motion-exit-duration');
+		await commands.emulateMotion('reduce');
+	}
+}
+
 Given(
 	/^the Programs "([^"]*)" \((\d+) Workout Days, (\d+) per week\) and "([^"]*)" \((\d+) Workout Days, (\d+) per week\)$/,
 	async (_world: World, ...cells: string[]) => {
@@ -160,7 +186,7 @@ When(
 		await openNewProgram(world);
 		await nameField(world).fill(name);
 		await setPerWeek(world, perWeek);
-		await save(world);
+		await saveAndTapAgain(world);
 	}
 );
 

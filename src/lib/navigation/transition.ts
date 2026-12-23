@@ -20,9 +20,14 @@ function isExercisePage(segments: string[]): boolean {
 	);
 }
 
+function isProgramPage(segments: string[]): boolean {
+	const [top, page] = segments;
+	return segments.length === 2 && top === 'programs' && page !== 'archived';
+}
+
 function levelOf(pathname: string): number {
 	const segments = segmentsOf(pathname);
-	const belowItsList = isExercisePage(segments) ? 1 : 0;
+	const belowItsList = isExercisePage(segments) || isProgramPage(segments) ? 1 : 0;
 	return segments.length + belowItsList;
 }
 

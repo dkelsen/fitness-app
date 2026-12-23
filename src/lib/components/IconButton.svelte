@@ -12,6 +12,7 @@
 		danger = false,
 		tip = 'below',
 		align = 'center',
+		pressed,
 		onclick,
 		onkeydown
 	}: {
@@ -21,6 +22,7 @@
 		danger?: boolean;
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
+		pressed?: boolean;
 		onclick: () => void;
 		onkeydown?: (event: KeyboardEvent) => void;
 	} = $props();
@@ -32,13 +34,16 @@
 	class="icon-button state-layer"
 	class:muted
 	class:danger
+	class:toggle={pressed !== undefined}
+	class:on={pressed}
 	aria-label={label}
+	aria-pressed={pressed}
 	{onclick}
 	{onkeydown}
 	{@attach tooltip.anchor}
 	{@attach actOnlyOnOwnPress}
 >
-	<Icon {icon} />
+	<Icon {icon} size={pressed === undefined ? 24 : 16} />
 	<Tooltip tip={tooltip} text={label} place={tip} {align} />
 </button>
 
@@ -58,5 +63,25 @@
 	}
 	.danger {
 		color: var(--danger-soft);
+	}
+	.toggle {
+		color: var(--muted);
+	}
+	.toggle::before {
+		content: '';
+		position: absolute;
+		inset: 10px;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		background: var(--bg);
+	}
+	.toggle.on {
+		color: var(--accent);
+	}
+	.toggle.on::before {
+		border-color: var(--accent);
+	}
+	.toggle :global(svg) {
+		position: relative;
 	}
 </style>

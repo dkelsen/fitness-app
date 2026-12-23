@@ -42,7 +42,7 @@ async function pickChest(page: Page, names: string[]) {
 
 async function savePlan(page: Page, name: string, from: number, to: number) {
 	await rows(page)
-		.getByRole('button', { name: new RegExp(`^[A-Z]\\d*\\s*${name}`) })
+		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.click();
 	const sheet = dialog(page, name);
 	await sheet.getByRole('textbox', { name: 'Reps from' }).fill(String(from));
@@ -62,8 +62,9 @@ test('From an empty app to a Workout Day with a Superset', async ({ page }) => {
 		.click();
 	await expect(
 		page.getByRole('button', {
-			name: 'Split the Superset between Barbell Bench Press and Cable Fly',
-			exact: true
+			name: 'Superset Barbell Bench Press with Cable Fly',
+			exact: true,
+			pressed: true
 		})
 	).toBeVisible();
 

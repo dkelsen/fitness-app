@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { keepFocusNear, noteRowsNear } from '#lib/components/focus.js';
@@ -15,14 +16,12 @@
 
 	let { program, dim = false }: { program: Program; dim?: boolean } = $props();
 
-	const DONE = { delete: 'deleted', archive: 'archived', restore: 'restored' };
-
 	let library = $state<ProgramLibrary>();
 	onMount(async () => {
 		library = await devicePrograms();
 	});
 
-	const action = $derived(library && itemAction(library, program, DONE));
+	const action = $derived(library && itemAction(library, program));
 
 	async function duplicate() {
 		if (!library) return;
@@ -31,7 +30,15 @@
 			showProblem({ headline: "Couldn't duplicate", text: result.problem });
 			return;
 		}
-		showSnackbar({ text: `${result.name} created`, subject: result.name });
+		const copy = result.id;
+		showSnackbar({
+			text: `${result.name} created`,
+			subject: result.name,
+			action: {
+				label: 'Open',
+				run: () => goto(resolve('/programs/[program]', { program: copy }))
+			}
+		});
 	}
 
 	let box = $state<HTMLElement>();
@@ -49,6 +56,7 @@
 			return item ? keepFocusNear(item, '.progrow', removeAndCollapse) : removeAndCollapse();
 		};
 	}
+	let height = $state(0);
 </script>
 
 {#snippet line()}
@@ -81,7 +89,13 @@
 			danger={action.danger}
 			run={keepFocus(action.run)}
 		>
-			<div class="with-menu" bind:this={box} {@attach listKeys('.progrow')}>
+			<div
+				class="with-menu"
+				class:tall={height > 88}
+				bind:this={box}
+				bind:clientHeight={height}
+				{@attach listKeys('.progrow')}
+			>
 				{@render line()}
 				<OverflowMenu
 					name={`row-menu:${program.id}`}
@@ -109,7 +123,11 @@
 	.with-menu {
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		padding-right: calc(var(--page-margin) - 12px);
+	}
+	.with-menu.tall {
+		align-items: flex-start;
 	}
 	.row {
 		flex: 1;

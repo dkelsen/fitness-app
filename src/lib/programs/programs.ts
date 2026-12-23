@@ -4,7 +4,8 @@ import {
 	librarySafetyRule,
 	nameTaken,
 	normalizeName,
-	sameName
+	sameName,
+	SAVE_FAILED
 } from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
@@ -114,7 +115,7 @@ export interface ProgramSources {
 	isCycleRunning?: (id: string) => boolean;
 }
 
-export const SAVE_FAILED = 'This Device could not save it. Try again.';
+export { SAVE_FAILED };
 export const FIRST_WORKOUT_DAY = 'Day 1';
 export const MAX_PER_WEEK = 7;
 
@@ -144,6 +145,15 @@ const PRESCRIPTION_NOT_HERE = 'This Prescription is not on this Device.';
 
 const saved = { ok: true } as const;
 const refused = (problem: string) => ({ ok: false, problem }) as const;
+
+async function stored(write: () => Promise<unknown>): Promise<CommandResult> {
+	try {
+		await write();
+	} catch {
+		return refused(SAVE_FAILED);
+	}
+	return saved;
+}
 
 export function daysLine(program: Program): string {
 	const days = program.workoutDays;
@@ -621,13 +631,14 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			const problems = prescriptionProblems(draft, exercise?.timed === true);
 			const problem = problems.sets ?? problems.from ?? problems.to;
 			if (problem) return { ok: false, problem, problems };
-			await store.write(PRESCRIPTION.name, id, {
-				sets: draft.sets,
-				from: draft.from,
-				to: draft.to,
-				note: draft.note.trim()
-			});
-			return saved;
+			return stored(() =>
+				store.write(PRESCRIPTION.name, id, {
+					sets: draft.sets,
+					from: draft.from,
+					to: draft.to,
+					note: draft.note.trim()
+				})
+			);
 		},
 
 		async joinSuperset(above: string, below: string): Promise<CommandResult> {
@@ -794,20 +805,21 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (!normalizeName(name)) return refused(NO_NAME);
 			const last = rotationOf(await store.read(WORKOUT_DAY.name), programId).at(-1);
 			const id = newId();
-			await store.write(WORKOUT_DAY.name, id, {
-				programId,
-				name: normalizeName(name),
-				sortKey: keyBetween(text(last?.sortKey) || undefined, undefined)
-			});
-			return { ok: true, id };
+			const written = await stored(() =>
+				store.write(WORKOUT_DAY.name, id, {
+					programId,
+					name: normalizeName(name),
+					sortKey: keyBetween(text(last?.sortKey) || undefined, undefined)
+				})
+			);
+			return written.ok ? { ok: true, id } : written;
 		},
 
 		async renameWorkoutDay(id: string, name: string): Promise<CommandResult> {
 			const found = await dayInProgram(id);
 			if (!found.ok) return found;
 			if (!normalizeName(name)) return refused(NO_NAME);
-			await store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) });
-			return saved;
+			return stored(() => store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) }));
 		},
 
 		async moveWorkoutDay(id: string, way: Way): Promise<CommandResult> {
@@ -848,11 +860,12 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (before.cycleRunning && draft.perWeek !== before.perWeek) return refused(SHAPE_LOCKED);
 			const problem = draftProblem(draft, all, before);
 			if (problem) return refused(problem);
-			await store.write(PROGRAM.name, id, {
-				name: normalizeName(draft.name),
-				perWeek: draft.perWeek
-			});
-			return saved;
+			return stored(() =>
+				store.write(PROGRAM.name, id, {
+					name: normalizeName(draft.name),
+					perWeek: draft.perWeek
+				})
+			);
 		},
 
 		actionFor(program: Program): ProgramAction {

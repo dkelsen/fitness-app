@@ -1,14 +1,17 @@
 import { Given, Then, When } from 'quickpickle';
 import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { nextFrame } from '#lib/testing/measure.js';
+import AppShell from './AppShell.svelte';
 import Tabs from './Tabs.svelte';
 
 interface World {
-	screen: RenderResult<typeof Tabs>;
+	screen: RenderResult<typeof Tabs> | RenderResult<typeof Tabs, typeof AppShell>;
 	label: string;
 	tabs: { id: string; label: string }[];
+	left?: Record<string, number>;
 }
 
 const tablist = (world: World) => world.screen.getByRole('tablist', { name: world.label });
@@ -111,8 +114,54 @@ Given(
 	}
 );
 
+const pageScroll = () => document.getElementById('page-scroll')!;
+
+async function scrollPageTo(top: number) {
+	pageScroll().scrollTop = top;
+	await nextFrame();
+	await nextFrame();
+}
+
+async function tapTab(world: World, name: string) {
+	await commands.tap(tab(world, name).selector);
+	await expect.element(tab(world, name)).toHaveAttribute('aria-selected', 'true');
+	await new Promise((resolve) => setTimeout(resolve, 600));
+}
+
+async function renderOnLongPage(world: World, chosen: string) {
+	await world.screen.unmount();
+	world.screen = await render(
+		Tabs,
+		{
+			label: world.label,
+			tabs: world.tabs,
+			selected: idOf(world, chosen),
+			sticky: true,
+			children: createRawSnippet(() => ({
+				render: () => '<p style="height: 4000px; margin: 0">The view</p>'
+			}))
+		},
+		{ wrapper: AppShell }
+	);
+	const headline = document.createElement('h1');
+	headline.style.height = '160px';
+	pageScroll().prepend(headline);
+}
+
 When('the Owner taps the tab {string}', async (world: World, name: string) => {
-	await tab(world, name).click();
+	const from = tabs(world)
+		.find((one) => one.getAttribute('aria-selected') === 'true')!
+		.textContent.trim();
+	await renderOnLongPage(world, from);
+	const left = { [from]: 600, [name]: 300 };
+	world.left = left;
+	await scrollPageTo(left[from]);
+	await tapTab(world, name);
+	expect(Math.round(pageScroll().scrollTop)).toBe(left[from]);
+	await scrollPageTo(left[name]);
+	await tapTab(world, from);
+	await expect.poll(() => Math.round(pageScroll().scrollTop)).toBe(left[from]);
+	await tapTab(world, name);
 });
 
 When('the Owner presses Tab, then the right arrow key', async (world: World) => {
@@ -138,6 +187,10 @@ Then('{string} is the only chosen tab', async (world: World, name: string) => {
 Then('the view under the tabs is the view of {string}', async (world: World, name: string) => {
 	const view = world.screen.getByRole('tabpanel', { name, exact: true });
 	await expect.element(view).toBeVisible();
+	if (world.left) {
+		await expect.poll(() => Math.round(pageScroll().scrollTop)).toBe(world.left[name]);
+		await scrollPageTo(0);
+	}
 	expect(view.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
 		tablist(world).element().getBoundingClientRect().bottom
 	);

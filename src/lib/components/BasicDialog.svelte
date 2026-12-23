@@ -2,6 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { takeDialogLayer } from './dialog-layers.js';
 	import { exit } from './motion.js';
 
 	let {
@@ -17,7 +18,15 @@
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	onMount(() => takeFocus(box, { first: true }));
+	const { layer, release } = takeDialogLayer();
+
+	onMount(() => {
+		const giveBack = takeFocus(box, { first: true });
+		return () => {
+			release();
+			giveBack();
+		};
+	});
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
@@ -27,7 +36,13 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" out:exit onclick={() => void closeSheet()}
+<button
+	class="scrim"
+	aria-label="Close"
+	tabindex="-1"
+	style:z-index={layer}
+	out:exit={{ guard: true }}
+	onclick={() => void closeSheet()}
 ></button>
 <div
 	class="dialog"
@@ -37,6 +52,7 @@
 	aria-label={headline ? undefined : text}
 	aria-describedby={text ? `${id}-text` : undefined}
 	tabindex="-1"
+	style:z-index={layer + 1}
 	bind:this={box}
 	out:exit
 	onkeydown={keydown}

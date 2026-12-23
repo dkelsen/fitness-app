@@ -135,3 +135,41 @@ export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
 	const { x, y } = await centreOf(context, selector, 'tap');
 	await touchFor(context, x, y, holdMs);
 };
+
+const touchesPerSession = new Map<
+	string,
+	{ cdp: Awaited<ReturnType<typeof openTouchSession>>; x: number; y: number; scale: number }
+>();
+
+export const touchDown: BrowserCommand<[selector: string]> = async (context, selector) => {
+	const cdp = await openTouchSession(context, 'touchDown');
+	const point = await centreOf(context, selector, 'touch');
+	touchesPerSession.set(context.sessionId, { cdp, ...point });
+	await cdp.send('Input.dispatchTouchEvent', {
+		type: 'touchStart',
+		touchPoints: [{ x: point.x, y: point.y, id: 1 }]
+	});
+};
+
+export const touchMoveBy: BrowserCommand<[dx: number, dy: number]> = async (context, dx, dy) => {
+	const touch = touchesPerSession.get(context.sessionId);
+	if (!touch) throw new Error('touchMoveBy needs a touchDown first');
+	const [fromX, fromY] = [touch.x, touch.y];
+	for (let step = 1; step <= 8; step++) {
+		touch.x = fromX + (dx * touch.scale * step) / 8;
+		touch.y = fromY + (dy * touch.scale * step) / 8;
+		await touch.cdp.send('Input.dispatchTouchEvent', {
+			type: 'touchMove',
+			touchPoints: [{ x: touch.x, y: touch.y, id: 1 }]
+		});
+		await new Promise((resolve) => setTimeout(resolve, 16));
+	}
+};
+
+export const touchUp: BrowserCommand<[]> = async (context) => {
+	const touch = touchesPerSession.get(context.sessionId);
+	if (!touch) throw new Error('touchUp needs a touchDown first');
+	touchesPerSession.delete(context.sessionId);
+	await touch.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await touch.cdp.detach();
+};

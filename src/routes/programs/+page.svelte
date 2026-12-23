@@ -46,7 +46,7 @@
 
 <Scaffold title="Programs" {fab}>
 	{#if active.length}
-		<div class="label">{programCount(active.length)}</div>
+		<p class="lead">{programCount(active.length)}</p>
 		{#each active as program (program.id)}
 			<ProgramRow {program} />
 		{/each}
@@ -80,6 +80,8 @@
 <style>
 	.small {
 		margin-top: 16px;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
 	}
 	.small a {
 		display: flex;
@@ -90,12 +92,10 @@
 		padding: 6px var(--page-margin);
 		font-size: 20px;
 		font-weight: 500;
-		color: var(--muted);
+		color: var(--ink);
 		text-decoration: none;
 	}
 	.n {
-		width: 48px;
-		text-align: center;
 		font: 400 14px var(--font-num);
 		color: var(--muted);
 	}

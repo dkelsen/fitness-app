@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
 
-	const returning: { to?: SheetName } = {};
+	const returning: { to?: SheetName; field?: number } = {};
 </script>
 
 <script lang="ts">
@@ -9,8 +9,9 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
 	import IconButton from './IconButton.svelte';
-	import { keepTabInside, takeFocus } from './focus.js';
+	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
+	import { watchHeight } from './watch-height.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -48,29 +49,49 @@
 
 	// svelte-ignore state_referenced_locally
 	const back = returning.to === name;
+	const field = back ? returning.field : undefined;
 	returning.to = undefined;
+	returning.field = undefined;
 	// svelte-ignore state_referenced_locally
 	const grows = !!from && !back;
 
 	let discarded = false;
+	let lastField = -1;
 
 	let box = $state<HTMLDivElement>();
+	let heading = $state<HTMLHeadingElement>();
+	let cut = $state(false);
+
+	$effect(() => {
+		if (!heading) return;
+		const element = heading;
+		void title;
+		return watchHeight(element, () => (cut = element.scrollHeight > element.clientHeight + 1));
+	});
 
 	onMount(() => {
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
+		const kept = field === undefined ? undefined : fieldsIn(box)[field];
+		if (kept) giveFocus(kept);
 		if (grows && from && box) grow(box, from);
 		return () => {
+			const focused = lastField;
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
 				returning.to = name;
+				returning.field = focused >= 0 ? focused : undefined;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};
 	});
+
+	function fieldsIn(element: HTMLElement | undefined): HTMLElement[] {
+		return [...(element?.querySelectorAll<HTMLElement>('input, textarea') ?? [])];
+	}
 
 	function grow(element: HTMLElement, origin: DOMRect) {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -79,16 +100,23 @@
 		const left = origin.left - size.left;
 		const bottom = size.bottom - origin.bottom;
 		const right = size.right - origin.right;
+		const duration = motionMs('--motion-full-screen-enter-duration');
 		element.animate(
 			[
 				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-full-screen-enter-duration'),
+				duration,
 				easing: getComputedStyle(element).getPropertyValue('--motion-full-screen-enter')
 			}
 		);
+		for (const part of element.children) {
+			part.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], {
+				duration,
+				easing: 'linear'
+			});
+		}
 	}
 
 	async function close() {
@@ -119,7 +147,8 @@
 	class:back
 	out:exit={{
 		style: (shown: number) => `transform: translateY(${(1 - shown) * 100}%)`,
-		skip: () => !discarded && dirty()
+		skip: () => !discarded && dirty(),
+		guard: true
 	}}
 	role="dialog"
 	aria-modal="true"
@@ -127,6 +156,7 @@
 	tabindex="-1"
 	bind:this={box}
 	onkeydown={keydown}
+	onfocusin={(event) => (lastField = fieldsIn(box).indexOf(event.target as HTMLElement))}
 >
 	<header>
 		{#if step}
@@ -135,12 +165,13 @@
 			<IconButton label="Close" icon={CLOSE_ICON} onclick={() => void close()} />
 		{/if}
 		<div class="title">
-			<h2 id="{name}-title">{title}</h2>
+			<h2 id="{name}-title" bind:this={heading}>{title}</h2>
 			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
 		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
 	<div class="body">
+		{#if cut}<p class="full-title" aria-hidden="true">{title}</p>{/if}
 		{@render children()}
 	</div>
 </div>
@@ -180,9 +211,23 @@
 		min-width: 0;
 	}
 	h2 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		margin: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 		font-size: 20px;
 		font-weight: 700;
+		line-height: 26px;
+	}
+	.full-title {
+		margin: 0 0 20px;
+		overflow-wrap: anywhere;
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 26px;
 	}
 	.subtitle {
 		margin: 2px 0 0;

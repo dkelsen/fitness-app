@@ -36,8 +36,8 @@
 		const root = document.getElementById('page-scroll');
 		const row = bar.offsetHeight;
 		const observer = new IntersectionObserver(
-			([entry]) => (scrolled = !entry.isIntersecting && entry.boundingClientRect.top < row),
-			{ root, rootMargin: `-${row}px 0px 0px 0px` }
+			([entry]) => (scrolled = entry.intersectionRatio < 0.5 && entry.boundingClientRect.top < row),
+			{ root, rootMargin: `-${row}px 0px 0px 0px`, threshold: [0, 0.5, 1] }
 		);
 		observer.observe(marker);
 		return () => observer.disconnect();
@@ -146,6 +146,7 @@
 	.actions {
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		flex: none;
 	}
 	.expanded {

@@ -44,3 +44,11 @@ export function pickerRows(exercises: readonly Exercise[], step: PickerStep): Pi
 }
 
 export const isSearching = (query: string) => wordsOf(query).length > 0;
+
+export function noMatchLine(
+	query: string,
+	{ chip, hidden }: { chip: string | undefined; hidden: number }
+): string {
+	const what = chip && hidden > 0 ? `${chip} Exercise` : 'Exercise';
+	return `No ${what} matches “${query.trim()}”`;
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import {
 		MAX_REPS,
@@ -17,6 +18,7 @@
 		timed,
 		start,
 		draft = $bindable(),
+		from,
 		onsave
 	}: {
 		title: string;
@@ -24,6 +26,7 @@
 		timed: boolean;
 		start: PrescriptionDraft;
 		draft: PrescriptionDraft;
+		from?: DOMRect;
 		onsave: (draft: PrescriptionDraft) => Promise<boolean>;
 	} = $props();
 
@@ -61,12 +64,14 @@
 	{title}
 	{subtitle}
 	{dirty}
+	{from}
 	keep={() => {}}
 	onsave={() => void save()}
 >
 	<form
 		class="body"
 		bind:this={form}
+		{@attach enterMovesOn}
 		novalidate
 		onsubmit={(event) => {
 			event.preventDefault();
@@ -75,9 +80,11 @@
 	>
 		<NumberField
 			label="Sets"
-			suffix="sets"
 			value={draft.sets}
-			set={(sets: number | undefined) => (draft.sets = sets)}
+			set={(sets: number | undefined) => {
+				draft.sets = sets;
+				errors.sets = undefined;
+			}}
 			max={MAX_SETS}
 			error={errors.sets}
 		/>
@@ -85,7 +92,11 @@
 			label="{unit} from"
 			{suffix}
 			value={draft.from}
-			set={(from: number | undefined) => (draft.from = from)}
+			set={(from: number | undefined) => {
+				draft.from = from;
+				errors.from = undefined;
+				errors.to = undefined;
+			}}
 			{step}
 			{max}
 			error={errors.from}
@@ -94,19 +105,26 @@
 			label="{unit} to"
 			{suffix}
 			value={draft.to}
-			set={(to: number | undefined) => (draft.to = to)}
+			set={(to: number | undefined) => {
+				draft.to = to;
+				errors.from = undefined;
+				errors.to = undefined;
+			}}
 			{step}
 			{max}
 			error={errors.to}
 		/>
-		<div class="field">
-			<label class="label" for="prescription-note">Prescription note</label>
-			<input
+		<div class="text-field">
+			<label class="label" for="prescription-note">Prescription Note</label>
+			<textarea
 				id="prescription-note"
+				class="note"
+				rows="1"
 				bind:value={draft.note}
 				autocomplete="off"
-				enterkeyhint="done"
-			/>
+				aria-describedby="prescription-note-hint"
+				enterkeyhint="enter"></textarea>
+			<p class="hint" id="prescription-note-hint">Optional</p>
 		</div>
 	</form>
 </FullScreenDialog>
@@ -117,21 +135,17 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
+	.note {
+		field-sizing: content;
+		min-height: 56px;
+		max-height: calc(4lh + 26px);
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
 	}
-	input {
-		font: 500 22px var(--font-ui);
-		color: var(--ink);
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		padding: 12px;
-	}
-	input:focus {
-		outline: none;
-		border-color: var(--accent);
+	.hint {
+		margin: 0;
+		font-size: 13px;
+		color: var(--muted);
 	}
 </style>

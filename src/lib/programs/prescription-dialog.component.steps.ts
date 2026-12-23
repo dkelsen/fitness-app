@@ -24,7 +24,9 @@ Given(
 		world.editing = name;
 		await expect.element(dialog(world)).toBeVisible();
 		await field(world, at).fill(String(first));
-		await userEvent.tab();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(field(world, to)).toHaveFocus();
+		await expect.element(dialog(world)).toBeVisible();
 		await field(world, to).fill(String(second));
 		await userEvent.tab();
 		await expect.element(dialog(world).getByRole('alert')).not.toBeInTheDocument();

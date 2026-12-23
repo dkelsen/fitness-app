@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import {
@@ -64,25 +65,28 @@
 	<form
 		class="body"
 		bind:this={form}
+		{@attach enterMovesOn}
 		novalidate
 		onsubmit={(event) => {
 			event.preventDefault();
 			void save();
 		}}
 	>
-		<div class="field">
+		<div class="text-field">
 			<label class="label" for="program-name">Name <span aria-hidden="true">*</span></label>
 			<input
 				id="program-name"
 				bind:value={draft.name}
 				autocomplete="off"
-				enterkeyhint="done"
 				required
+				oninput={() => (errors.name = undefined)}
 				aria-invalid={!!errors.name}
 				aria-describedby={errors.name ? 'program-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
 					if (start.name) return;
-					const timer = setTimeout(() => element.focus(), 50);
+					const timer = setTimeout(() => {
+						if (openSheetName() === sheet) element.focus();
+					}, 50);
 					return () => clearTimeout(timer);
 				}}
 			/>
@@ -93,10 +97,13 @@
 		{#if !perWeekFixed}
 			<NumberField
 				label="Workout Days per week"
-				suffix="days"
 				value={draft.perWeek}
-				set={(perWeek: number | undefined) => (draft.perWeek = perWeek)}
+				set={(perWeek: number | undefined) => {
+					draft.perWeek = perWeek;
+					errors.perWeek = undefined;
+				}}
 				max={MAX_PER_WEEK}
+				required
 				error={errors.perWeek}
 			/>
 		{/if}
@@ -118,31 +125,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	input {
-		font: 500 22px var(--font-ui);
-		color: var(--ink);
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		padding: 12px;
-	}
-	input:focus {
-		outline: none;
-		border-color: var(--accent);
-	}
-	input[aria-invalid='true'] {
-		border-color: var(--danger);
-	}
-	.warn {
-		margin: 0;
-		font-size: 14px;
-		color: var(--danger);
 	}
 	.hint {
 		margin: 0;

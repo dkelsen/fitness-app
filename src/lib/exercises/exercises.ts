@@ -225,6 +225,17 @@ export function loggedAs(timed: boolean): string {
 	return timed ? 'Seconds held' : 'Weight × reps';
 }
 
+export const SAVE_FAILED = 'This Device could not save it. Try again.';
+
+async function written(write: () => Promise<unknown>): Promise<boolean> {
+	try {
+		await write();
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
 export function exerciseLibrary(
@@ -257,8 +268,10 @@ export function exerciseLibrary(
 			const problem = draftProblem(draft, await list());
 			if (problem) return { ok: false, problem };
 			const id = newId();
-			await store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false });
-			return { ok: true, id };
+			const added = await written(() =>
+				store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false })
+			);
+			return added ? { ok: true, id } : { ok: false, problem: SAVE_FAILED };
 		},
 
 		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
@@ -275,8 +288,8 @@ export function exerciseLibrary(
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			await store.write(EXERCISE.name, id, after);
-			return { ok: true };
+			const edited = await written(() => store.write(EXERCISE.name, id, after));
+			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
 		},
 
 		actionFor(exercise: Exercise): ExerciseAction {

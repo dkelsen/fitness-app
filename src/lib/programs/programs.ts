@@ -4,7 +4,8 @@ import {
 	librarySafetyRule,
 	nameTaken,
 	normalizeName,
-	sameName
+	sameName,
+	SAVE_FAILED
 } from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
@@ -114,7 +115,7 @@ export interface ProgramSources {
 	isCycleRunning?: (id: string) => boolean;
 }
 
-export const SAVE_FAILED = 'This Device could not save it. Try again.';
+export { SAVE_FAILED };
 export const FIRST_WORKOUT_DAY = 'Day 1';
 export const MAX_PER_WEEK = 7;
 

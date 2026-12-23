@@ -12,6 +12,7 @@
 		loggedAs,
 		nameProblem,
 		normalizeName,
+		SAVE_FAILED,
 		type Exercise,
 		type ExerciseDraft
 	} from './exercises.js';
@@ -155,7 +156,9 @@
 			return;
 		}
 		saved = true;
-		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] });
+		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] }).catch(
+			() => SAVE_FAILED
+		);
 		if (problem) {
 			saved = false;
 			failed = problem;

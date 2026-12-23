@@ -4,6 +4,7 @@
 	import { flip } from 'svelte/animate';
 	import type { Readable } from 'svelte/store';
 	import { giveFocus } from '#lib/components/focus.js';
+	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
@@ -408,6 +409,9 @@
 								</li>
 							{/each}
 						</ul>
+						{#if $held && !rows.length}
+							<div class="empty"><EmptyCard title="No Exercises yet" /></div>
+						{/if}
 						{#if !program.archived}
 							<button class="add" onclick={startPicking}>
 								<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -503,6 +507,9 @@
 	}
 	.dim :global([role='tab']) {
 		color: var(--muted);
+	}
+	.empty {
+		margin: 0 var(--page-margin);
 	}
 	.prescriptions {
 		margin: 0;

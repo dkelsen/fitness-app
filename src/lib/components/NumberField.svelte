@@ -7,6 +7,7 @@
 		step = 1,
 		min = 1,
 		max = 999,
+		required = false,
 		error
 	}: {
 		value: number | undefined;
@@ -16,6 +17,7 @@
 		step?: number;
 		min?: number;
 		max?: number;
+		required?: boolean;
 		error?: string;
 	} = $props();
 
@@ -69,7 +71,9 @@
 {/snippet}
 
 <div class="field">
-	<label class="label" for={id}>{label}</label>
+	<label class="label" for={id}>
+		{label}{#if required}{' '}<span aria-hidden="true">*</span>{/if}
+	</label>
 	<div class="line">
 		{@render stepper(-1)}
 		<div class="box" class:invalid={!!error}>

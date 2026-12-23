@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import {
@@ -64,6 +65,7 @@
 	<form
 		class="body"
 		bind:this={form}
+		{@attach enterMovesOn}
 		novalidate
 		onsubmit={(event) => {
 			event.preventDefault();
@@ -76,8 +78,8 @@
 				id="program-name"
 				bind:value={draft.name}
 				autocomplete="off"
-				enterkeyhint="done"
 				required
+				oninput={() => (errors.name = undefined)}
 				aria-invalid={!!errors.name}
 				aria-describedby={errors.name ? 'program-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
@@ -97,8 +99,12 @@
 				label="Workout Days per week"
 				suffix="days"
 				value={draft.perWeek}
-				set={(perWeek: number | undefined) => (draft.perWeek = perWeek)}
+				set={(perWeek: number | undefined) => {
+					draft.perWeek = perWeek;
+					errors.perWeek = undefined;
+				}}
 				max={MAX_PER_WEEK}
+				required
 				error={errors.perWeek}
 			/>
 		{/if}

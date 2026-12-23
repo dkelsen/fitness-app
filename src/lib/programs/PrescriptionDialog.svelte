@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import {
 		MAX_REPS,
@@ -67,6 +68,7 @@
 	<form
 		class="body"
 		bind:this={form}
+		{@attach enterMovesOn}
 		novalidate
 		onsubmit={(event) => {
 			event.preventDefault();
@@ -77,7 +79,10 @@
 			label="Sets"
 			suffix="sets"
 			value={draft.sets}
-			set={(sets: number | undefined) => (draft.sets = sets)}
+			set={(sets: number | undefined) => {
+				draft.sets = sets;
+				errors.sets = undefined;
+			}}
 			max={MAX_SETS}
 			error={errors.sets}
 		/>
@@ -85,7 +90,11 @@
 			label="{unit} from"
 			{suffix}
 			value={draft.from}
-			set={(from: number | undefined) => (draft.from = from)}
+			set={(from: number | undefined) => {
+				draft.from = from;
+				errors.from = undefined;
+				errors.to = undefined;
+			}}
 			{step}
 			{max}
 			error={errors.from}
@@ -94,7 +103,11 @@
 			label="{unit} to"
 			{suffix}
 			value={draft.to}
-			set={(to: number | undefined) => (draft.to = to)}
+			set={(to: number | undefined) => {
+				draft.to = to;
+				errors.from = undefined;
+				errors.to = undefined;
+			}}
 			{step}
 			{max}
 			error={errors.to}
@@ -105,8 +118,9 @@
 				id="prescription-note"
 				bind:value={draft.note}
 				autocomplete="off"
-				enterkeyhint="done"
+				aria-describedby="prescription-note-hint"
 			/>
+			<p class="hint" id="prescription-note-hint">Optional</p>
 		</div>
 	</form>
 </FullScreenDialog>
@@ -133,5 +147,10 @@
 	input:focus {
 		outline: none;
 		border-color: var(--accent);
+	}
+	.hint {
+		margin: 0;
+		font-size: 13px;
+		color: var(--muted);
 	}
 </style>

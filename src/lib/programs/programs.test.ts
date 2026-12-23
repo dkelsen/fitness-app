@@ -1,7 +1,8 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
-import { EXERCISE, librarySafetyRule } from '#lib/exercises/exercises.js';
+import { deviceSafetyRules } from '#lib/device-records.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { openStore } from '#lib/sync/store.js';
 import {
@@ -12,7 +13,6 @@ import {
 	draftProblems,
 	nextWorkoutDayName,
 	planOf,
-	prescriptionSafetyRule,
 	factsLine,
 	programCount,
 	programLibrary,
@@ -26,19 +26,17 @@ Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 async function open() {
 	const logged = new Set<string>();
 	const cycles = new Set<string>();
+	const sources = {
+		hasLoggedData: (id: string) => logged.has(id),
+		isCycleRunning: (id: string) => cycles.has(id)
+	};
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
-		safetyRules: {
-			[PROGRAM.name]: librarySafetyRule((id) => logged.has(id)),
-			[PRESCRIPTION.name]: prescriptionSafetyRule
-		}
+		safetyRules: deviceSafetyRules(sources)
 	});
-	const programs = programLibrary(store, {
-		hasLoggedData: (id) => logged.has(id),
-		isCycleRunning: (id) => cycles.has(id)
-	});
+	const programs = programLibrary(store, sources);
 	async function create(name: string, perWeek = 4) {
 		const created = await programs.create({ name, perWeek });
 		if (!created.ok) throw new Error(created.problem);
@@ -116,6 +114,30 @@ describe('the Program library', () => {
 		const { programs, create } = await open();
 		const id = await create('  Push   Pull Legs ');
 		expect(await programs.find(id)).toMatchObject({ name: 'Push Pull Legs', perWeek: 4 });
+	});
+
+	it('hides the Workout Days and Prescriptions of a deleted Program', async () => {
+		const { programs, store, create } = await open();
+		const id = await create('Push Pull Legs');
+		const kept = await create('Upper Lower');
+		const [day] = await programs.workoutDays(id);
+		await programs.addPrescriptions(day, [catalogueId('Barbell Bench Press')]);
+		await programs.remove(id);
+		const days = await store.read(WORKOUT_DAY.name);
+		expect(days.map((shown) => shown.programId)).toEqual([kept]);
+		expect(await store.read(PRESCRIPTION.name)).toEqual([]);
+	});
+
+	it('keeps the Workout Days of a deleted Program that has logged Sets', async () => {
+		const { programs, store, logged, create } = await open();
+		const id = await create('Push Pull Legs');
+		const [day] = await programs.workoutDays(id);
+		await programs.addPrescriptions(day, [catalogueId('Barbell Bench Press')]);
+		logged.add(id);
+		await store.remove(PROGRAM.name, id);
+		expect(await programs.find(id)).toMatchObject({ archived: true, workoutDays: 1 });
+		expect((await store.read(WORKOUT_DAY.name)).map((shown) => shown.id)).toEqual([day.id]);
+		expect(await store.read(PRESCRIPTION.name)).toHaveLength(1);
 	});
 
 	it('shows when a Cycle runs on a Program', async () => {

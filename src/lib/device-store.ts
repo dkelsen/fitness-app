@@ -56,10 +56,7 @@ export async function devicePrograms(): Promise<ProgramLibrary> {
 	const store = await deviceStore();
 	let library = programLibraries.get(store);
 	if (!library) {
-		library = programLibrary(store, {
-			hasLoggedData: (id) => programSources.hasLoggedData(id),
-			isCycleRunning: (id) => programSources.isCycleRunning(id)
-		});
+		library = programLibrary(store, programSources);
 		programLibraries.set(store, library);
 	}
 	return library;

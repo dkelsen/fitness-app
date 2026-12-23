@@ -1,5 +1,11 @@
 import { derived, type Readable } from 'svelte/store';
-import { EXERCISE, nameTaken, normalizeName, sameName } from '#lib/exercises/exercises.js';
+import {
+	EXERCISE,
+	librarySafetyRule,
+	nameTaken,
+	normalizeName,
+	sameName
+} from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
@@ -192,12 +198,25 @@ export function prescriptionMenu(held: readonly Prescription[], id: string): Pre
 	return menu;
 }
 
-export const prescriptionSafetyRule: SafetyRule = async (records, clockOf, read) => {
+const workoutDaySafetyRule: SafetyRule = async (records, _clockOf, read) => {
+	const programs = new Set((await read(PROGRAM.name)).map((program) => program.id));
+	return records.filter((record) => programs.has(text(record.programId)));
+};
+
+const prescriptionSafetyRule: SafetyRule = async (records, clockOf, read) => {
 	const days = new Set((await read(WORKOUT_DAY.name)).map((day) => day.id));
 	return records
 		.filter((record) => days.has(text(record.workoutDayId)))
 		.map((record) => ({ ...record, placedAt: clockOf(record.id, 'sortKey') ?? '' }));
 };
+
+export function programSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
+	return {
+		[PROGRAM.name]: librarySafetyRule((id) => sources.hasLoggedData?.(id) ?? false),
+		[WORKOUT_DAY.name]: workoutDaySafetyRule,
+		[PRESCRIPTION.name]: prescriptionSafetyRule
+	};
+}
 
 export function draftProblems(
 	draft: ProgramDraft,
@@ -386,8 +405,8 @@ export function workoutDayMenu(
 }
 
 export function programLibrary(store: ProgramStore, sources: ProgramSources = {}) {
-	const hasLoggedData = sources.hasLoggedData ?? (() => false);
-	const isCycleRunning = sources.isCycleRunning ?? (() => false);
+	const hasLoggedData = (id: string) => sources.hasLoggedData?.(id) ?? false;
+	const isCycleRunning = (id: string) => sources.isCycleRunning?.(id) ?? false;
 
 	function programsOf(records: Shown[], days: Shown[]): Program[] {
 		const count = new Map<string, number>();
@@ -437,7 +456,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		const all = await store.read(WORKOUT_DAY.name);
 		const day = all.find((record) => record.id === id);
 		const program = day && (await find(text(day.programId)));
-		if (!day || !program) return refused(DAY_NOT_HERE);
+		if (!program) return refused(DAY_NOT_HERE);
 		const problem = [notArchived, ...checks].map((check) => check(program)).find(Boolean);
 		if (problem) return refused(problem);
 		const days = rotationOf(all, program.id);
@@ -537,7 +556,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (!exerciseIds.length) return saved;
 			const shownDay = (await store.read(WORKOUT_DAY.name)).find((shown) => shown.id === day.id);
 			const program = shownDay && (await find(text(shownDay.programId)));
-			if (!shownDay || !program)
+			if (!program)
 				return { ...refused(deletedElsewhereProblem(day.name)), deletedElsewhere: true };
 			if (program.archived) return refused(archivedProblem(program.name));
 			const exercises = await store.read(EXERCISE.name);

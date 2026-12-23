@@ -9,6 +9,8 @@
 	import { devicePrograms } from '#lib/device-store.js';
 	import { ACTION_ICONS, itemAction } from '#lib/exercises/item-action.js';
 	import { takeReturning } from '#lib/exercises/row-motion.js';
+	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { daysLine, type Program, type ProgramLibrary } from './programs.js';
 
 	let { program, dim = false }: { program: Program; dim?: boolean } = $props();
@@ -21,6 +23,17 @@
 	});
 
 	const action = $derived(library && itemAction(library, program, DONE));
+
+	async function duplicate() {
+		if (!library) return;
+		const result = await library.duplicate(program.id);
+		if (!result.ok) {
+			showProblem({ headline: "Couldn't duplicate", text: result.problem });
+			return;
+		}
+		const copy = await library.find(result.id);
+		if (copy) showSnackbar({ text: `${copy.name} created`, subject: copy.name });
+	}
 
 	let box = $state<HTMLElement>();
 	let removing = false;
@@ -74,7 +87,10 @@
 				<OverflowMenu
 					name={`row-menu:${program.id}`}
 					label={`More actions for ${program.name}`}
-					items={[{ label: action.label, danger: action.danger, run: keepFocus(action.run) }]}
+					items={[
+						{ label: 'Duplicate', run: duplicate },
+						{ label: action.label, danger: action.danger, run: keepFocus(action.run) }
+					]}
 				/>
 			</div>
 		</SwipeRow>

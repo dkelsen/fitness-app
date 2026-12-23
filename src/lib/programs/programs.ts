@@ -1,7 +1,7 @@
 import { derived, type Readable } from 'svelte/store';
 import { EXERCISE, nameTaken, normalizeName, sameName } from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
-import type { RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 
 export const PROGRAM: RecordType = {
@@ -329,6 +329,45 @@ function keyBeside(keys: string[], at: number, way: Way): string {
 		before,
 		keys.slice(at + 2).find((key) => key > before)
 	);
+}
+
+export function copyName(name: string, programs: readonly Program[]): string {
+	const named = (count: number) => `${name} (copy${count > 1 ? ` ${count}` : ''})`;
+	let count = 1;
+	while (sameName(named(count), programs)) count += 1;
+	return named(count);
+}
+
+function copyOfDay(
+	day: Shown,
+	programId: string,
+	sortKey: string,
+	prescriptions: Shown[],
+	supersets: Map<string, string>
+): RecordWrite[] {
+	const id = newId();
+	let last: string | undefined;
+	const rows = heldIn(prescriptions, day.id).map((row): RecordWrite => {
+		last = keyBetween(last, undefined);
+		const old = text(row.supersetId);
+		if (old && !supersets.has(old)) supersets.set(old, newId());
+		return {
+			recordType: PRESCRIPTION.name,
+			id: newId(),
+			fields: {
+				workoutDayId: id,
+				exerciseId: text(row.exerciseId),
+				sets: number(row.sets),
+				from: number(row.from),
+				to: number(row.to),
+				note: text(row.note),
+				sortKey: last,
+				supersetId: supersets.get(old) ?? ''
+			}
+		};
+	});
+	const fields = { programId, name: text(day.name), sortKey };
+	return [{ recordType: WORKOUT_DAY.name, id, fields }, ...rows];
 }
 
 export function workoutDayMenu(
@@ -673,6 +712,45 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				return refused(SAVE_FAILED);
 			}
 			return { ok: true, id };
+		},
+
+		async duplicate(id: string): Promise<CreateResult> {
+			const [programs, days] = await records();
+			const all = programsOf(programs, days);
+			const program = all.find((shown) => shown.id === id);
+			if (!program) return refused(NOT_HERE);
+			const own = text(programs.find((record) => record.id === id)?.sortKey) || undefined;
+			const next = programs
+				.map((record) => text(record.sortKey))
+				.filter((key) => own === undefined || key > own)
+				.sort()
+				.at(0);
+			const copyId = newId();
+			const prescriptions = await store.read(PRESCRIPTION.name);
+			const supersets = new Map<string, string>();
+			let dayKey: string | undefined;
+			const copied = rotationOf(days, id).flatMap((day) => {
+				dayKey = keyBetween(dayKey, undefined);
+				return copyOfDay(day, copyId, dayKey, prescriptions, supersets);
+			});
+			try {
+				await store.writeMany([
+					{
+						recordType: PROGRAM.name,
+						id: copyId,
+						fields: {
+							name: copyName(program.name, all),
+							perWeek: program.perWeek,
+							sortKey: keyBetween(own, next || undefined),
+							archived: false
+						}
+					},
+					...copied
+				]);
+			} catch {
+				return refused(SAVE_FAILED);
+			}
+			return { ok: true, id: copyId };
 		},
 
 		async addWorkoutDay(programId: string, name: string): Promise<CreateResult> {

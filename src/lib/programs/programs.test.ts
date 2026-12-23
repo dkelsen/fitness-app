@@ -583,3 +583,98 @@ describe('the Supersets of a Workout Day', () => {
 		expect(await programs.splitSuperset(missing, ids[0])).toEqual(notHere);
 	});
 });
+
+describe('a duplicate of a Program', () => {
+	async function withSupersets() {
+		const opened = await open();
+		const id = await opened.create('Push Pull Legs');
+		const [push] = await opened.programs.workoutDays(id);
+		const names = ['Barbell Bench Press', 'Cable Fly', 'Dumbbell Fly', 'Push-Up'];
+		await opened.programs.addPrescriptions(push, names.map(catalogueId));
+		const ids = (await opened.programs.prescriptions(push.id)).map((row) => row.id);
+		await opened.programs.joinSuperset(ids[0], ids[1]);
+		await opened.programs.joinSuperset(ids[2], ids[3]);
+		const copied = await opened.programs.duplicate(id);
+		if (!copied.ok) throw new Error(copied.problem);
+		const [copyDay] = await opened.programs.workoutDays(copied.id);
+		return { ...opened, id, push, copy: copied.id, copyDay };
+	}
+
+	it('gives the copy new ids for its Workout Days, Prescriptions and Supersets', async () => {
+		const { programs, push, copyDay } = await withSupersets();
+		const [before, after] = await Promise.all([
+			programs.prescriptions(push.id),
+			programs.prescriptions(copyDay.id)
+		]);
+		expect(copyDay.id).not.toBe(push.id);
+		const ids = (rows: typeof before, field: 'id' | 'supersetId') =>
+			new Set(rows.map((row) => row[field]));
+		expect([...ids(after, 'id')].filter((id) => ids(before, 'id').has(id))).toEqual([]);
+		expect(ids(after, 'supersetId').size).toBe(2);
+		expect([...ids(after, 'supersetId')].filter((id) => ids(before, 'supersetId').has(id))).toEqual(
+			[]
+		);
+		expect(after.map((row) => row.label)).toEqual(['A1', 'A2', 'B1', 'B2']);
+	});
+
+	it('keeps the copy apart when the original joins or splits later', async () => {
+		const { programs, push, copyDay } = await withSupersets();
+		const [first, second] = await programs.prescriptions(push.id);
+		expect(await programs.splitSuperset(first.id, second.id)).toEqual({ ok: true });
+		const labels = async (dayId: string) =>
+			(await programs.prescriptions(dayId)).map((row) => row.label);
+		expect(await labels(push.id)).toEqual(['A', 'B', 'C1', 'C2']);
+		expect(await labels(copyDay.id)).toEqual(['A1', 'A2', 'B1', 'B2']);
+	});
+
+	it('names the copy by the next free number, ignoring letter case and extra spaces', async () => {
+		const { programs, create } = await open();
+		const id = await create('Push Pull Legs');
+		await create('push pull legs (COPY)');
+		await create('Push  Pull Legs (copy 2)');
+		const copied = await programs.duplicate(id);
+		if (!copied.ok) throw new Error(copied.problem);
+		expect((await programs.find(copied.id))?.name).toBe('Push Pull Legs (copy 3)');
+	});
+
+	it('leaves out a deleted Workout Day, and keeps per week', async () => {
+		const { programs, create } = await open();
+		const id = await create('Push Pull Legs', 5);
+		const added = await programs.addWorkoutDay(id, 'Legs');
+		if (!added.ok) throw new Error(added.problem);
+		await programs.removeWorkoutDay(added.id);
+		const copied = await programs.duplicate(id);
+		if (!copied.ok) throw new Error(copied.problem);
+		expect(names(await programs.workoutDays(copied.id))).toEqual(['Day 1']);
+		expect(await programs.find(copied.id)).toMatchObject({ perWeek: 5, workoutDays: 1 });
+	});
+
+	it('puts the copy of the last Program at the end', async () => {
+		const { programs, create } = await open();
+		await create('Upper Lower');
+		const id = await create('Push Pull Legs');
+		await programs.duplicate(id);
+		expect((await programs.list()).map((program) => program.name)).toEqual([
+			'Upper Lower',
+			'Push Pull Legs',
+			'Push Pull Legs (copy)'
+		]);
+	});
+
+	it('copies a Program while a Cycle runs on it, and the copy runs none', async () => {
+		const { programs, create, cycles } = await open();
+		const id = await create('Push Pull Legs');
+		cycles.add(id);
+		const copied = await programs.duplicate(id);
+		if (!copied.ok) throw new Error(copied.problem);
+		expect(await programs.find(copied.id)).toMatchObject({ cycleRunning: false });
+	});
+
+	it('refuses a Program that is not on this Device', async () => {
+		const { programs } = await open();
+		expect(await programs.duplicate('0193b3a0-0000-7000-8000-00000000000d')).toEqual({
+			ok: false,
+			problem: 'This Program is not on this Device.'
+		});
+	});
+});

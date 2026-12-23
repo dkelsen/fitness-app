@@ -291,13 +291,14 @@ Then(
 			...plank,
 			id: SECOND,
 			name,
-			secondaryMuscles: [muscle]
+			secondaryMuscles: [muscle],
+			referred: false
 		});
 	}
 );
 
 Then('the first is {string} with no stored name', async (world: World, name: string) => {
-	expect(await world.exercises.find(FIRST)).toEqual({ ...plank, id: FIRST, name });
+	expect(await world.exercises.find(FIRST)).toEqual({ ...plank, id: FIRST, name, referred: false });
 	expect(await world.exercises.find(FIRST)).not.toHaveProperty('storedName');
 });
 

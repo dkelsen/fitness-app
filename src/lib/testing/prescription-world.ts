@@ -1,4 +1,3 @@
-import { EXERCISE } from '#lib/exercises/exercises.js';
 import { pickerRows } from '#lib/programs/picker.js';
 import {
 	PRESCRIPTION,
@@ -17,7 +16,6 @@ import {
 	keepChangeLog,
 	prescriptionNamed,
 	programDevice,
-	programs,
 	type ProgramDevice,
 	type ProgramWorld
 } from './program-world.js';
@@ -89,8 +87,9 @@ export async function rowsIn(world: PrescriptionWorld, name: string) {
 }
 
 export async function archiveExercise(world: PrescriptionWorld, name: string) {
-	await programs(world);
-	await world.store.write(EXERCISE.name, catalogueId(name), { archived: true });
+	await givenHolding(world, `Uses ${name}`, [name]);
+	const archived = await world.exercises.archive(catalogueId(name));
+	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
 }
 
 export async function openPicker(world: PrescriptionWorld, name: string, group: MuscleGroupName) {
@@ -118,6 +117,28 @@ export async function dayOnBoth(world: PrescriptionWorld, name: string, exercise
 	if (!added.ok) throw new Error(`could not add to ${name}: ${added.problem}`);
 	await phone.store.sync();
 	await laptop.store.sync();
+	return day;
+}
+
+export async function newExerciseOn(world: PrescriptionWorld, device: string, name: string) {
+	const added = await on(world, device).exercises.add({
+		name: alias(world, name),
+		primaryMuscle: 'chest',
+		secondaryMuscles: [],
+		timed: false
+	});
+	if (!added.ok) throw new Error(`the ${device} could not add ${name}: ${added.problem}`);
+	world.ids ??= new Map();
+	world.ids.set(alias(world, name), added.id);
+	return added.id;
+}
+
+export async function dayOnBothWithNew(world: PrescriptionWorld, name: string, exercise: string) {
+	const day = await dayOnBoth(world, name, []);
+	const id = await newExerciseOn(world, 'phone', exercise);
+	const added = await on(world, 'phone').programs.addPrescriptions(day, [id]);
+	if (!added.ok) throw new Error(`could not add ${exercise} to ${name}: ${added.problem}`);
+	await bothSync(world);
 	return day;
 }
 

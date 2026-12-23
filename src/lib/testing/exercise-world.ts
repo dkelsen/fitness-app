@@ -3,7 +3,7 @@ import { openStore, type Store } from '#lib/sync/store.js';
 import {
 	EXERCISE,
 	exerciseLibrary,
-	librarySafetyRule,
+	exerciseSafetyRule,
 	type Exercise,
 	type ExerciseDraft,
 	type ExerciseLibrary
@@ -67,15 +67,14 @@ export function openOneStore(indexedDB: IDBFactory, safetyRules = {}, starters =
 export async function openLibrary(world: ExerciseWorld, { starters = false } = {}) {
 	world.referred ??= new Set();
 	world.logged ??= new Set();
-	const referred = (id: string) => world.referred.has(id);
+	const referred = () => Promise.resolve(world.referred);
 	world.indexedDB = new IDBFactory();
 	world.store = await openOneStore(
 		world.indexedDB,
-		{ exercise: librarySafetyRule(referred) },
+		{ exercise: exerciseSafetyRule(referred) },
 		starters
 	);
 	world.exercises = exerciseLibrary(world.store, {
-		isReferredTo: referred,
 		loggedSets: () => Promise.resolve([...world.logged].map((exerciseId) => ({ exerciseId })))
 	});
 }
@@ -143,17 +142,16 @@ export function alias(world: ExerciseWorld, name: string): string {
 
 export async function device(world: ExerciseWorld, name: string, time: string) {
 	const referred = new Set<string>();
-	const isReferredTo = (id: string) => referred.has(id);
 	const store = await (
 		await sharedSyncWorld()
 	).device({
 		now: () => at(time),
-		safetyRules: { [EXERCISE.name]: librarySafetyRule(isReferredTo) }
+		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(() => Promise.resolve(referred)) }
 	});
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store, { isReferredTo }),
+		exercises: exerciseLibrary(store),
 		referred,
 		added: ''
 	};

@@ -106,7 +106,8 @@ Then('both Devices show:', async (world: World, table: DataTable) => {
 		id,
 		...draft,
 		name: alias(world, draft.name),
-		archived: false
+		archived: false,
+		referred: false
 	};
 	expect(await shownOn(world, id)).toEqual([exercise, exercise]);
 });

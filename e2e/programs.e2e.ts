@@ -42,7 +42,7 @@ async function pickChest(page: Page, names: string[]) {
 
 async function savePlan(page: Page, name: string, from: number, to: number) {
 	await rows(page)
-		.getByRole('button', { name: new RegExp(`^[A-Z]\\d*\\s*${name}`) })
+		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.click();
 	const sheet = dialog(page, name);
 	await sheet.getByRole('textbox', { name: 'Reps from' }).fill(String(from));

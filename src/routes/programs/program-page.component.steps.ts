@@ -25,7 +25,7 @@ const menuOf = (world: World, day: string) =>
 const menuItem = (world: World, name: string) =>
 	world.screen.getByRole('menuitem', { name, exact: true });
 const nameDialog = (world: World) =>
-	world.screen.getByRole('alertdialog', { name: 'New Workout Day', exact: true });
+	world.screen.getByRole('alertdialog', { name: 'Add Workout Day', exact: true });
 
 async function addProgram(world: World, name: string, days: string[] = []) {
 	const programs = await devicePrograms();

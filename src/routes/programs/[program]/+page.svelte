@@ -289,7 +289,7 @@
 		if (!program || !library) return;
 		const programId = program.id;
 		const programs = library;
-		nameWith('New Workout Day', nextWorkoutDayName($days ?? []), async (name) => {
+		nameWith('Add Workout Day', nextWorkoutDayName($days ?? []), async (name) => {
 			const added = await programs.addWorkoutDay(programId, name);
 			if (!added.ok) return failedOrRefused("Couldn't save", added.problem);
 			coming = added.id;

@@ -5,7 +5,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { devicePrograms } from '#lib/device-store.js';
 	import ProgramRow from '#lib/programs/ProgramRow.svelte';
-	import type { Program } from '#lib/programs/programs.js';
+	import { programCount, type Program } from '#lib/programs/programs.js';
 
 	let all = $state<Readable<Program[] | undefined>>();
 
@@ -17,6 +17,7 @@
 </script>
 
 <Scaffold title="Archived" back>
+	{#if archived.length}<p class="lead">{programCount(archived.length)}</p>{/if}
 	{#each archived as program (program.id)}
 		<ProgramRow {program} dim />
 	{:else}

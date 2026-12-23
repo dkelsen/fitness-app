@@ -56,6 +56,7 @@ export const startFakeAuthServer: BrowserCommand<[email: string | null]> = async
 	email
 ) => {
 	watchApiRequests(context.sessionId, context.page);
+	seen.get(context.sessionId)?.splice(0);
 	note(context.sessionId, `start fake server for ${email}`);
 	const paths: string[] = [];
 	requests.set(context.sessionId, paths);

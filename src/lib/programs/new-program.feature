@@ -13,3 +13,9 @@ Feature: A new Program is saved with its name and per week, and starts with one 
     Given the Programs "Upper Lower" and "Full Body"
     When the Owner creates the Program "Push Pull Legs" with 4 Workout Days per week
     Then the Programs list shows, in this order: "Upper Lower", "Full Body", "Push Pull Legs"
+
+  @nominal @domain
+  Scenario: Per week stays as set when Workout Days are added
+    Given the Program "Push Pull Legs" with 4 Workout Days per week and the Workout Days "Push", "Pull"
+    When the Owner adds the Workout Day "Legs"
+    Then "Push Pull Legs" shows "3 Workout Days · 4 per week"

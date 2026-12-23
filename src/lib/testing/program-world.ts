@@ -4,6 +4,7 @@ import {
 	PROGRAM,
 	WORKOUT_DAY,
 	programLibrary,
+	workoutDayMenu,
 	type Program,
 	type ProgramDraft,
 	type ProgramLibrary
@@ -119,6 +120,8 @@ export async function programCommand(
 	command: keyof typeof COMMANDS,
 	name: string
 ) {
+	const day = await findWorkoutDay(world, name);
+	if (day && command === 'deletes') return deleteWorkoutDay(world, name);
 	const id = await idOfProgram(world, name);
 	const action = COMMANDS[command];
 	const library = world.programs;
@@ -196,4 +199,71 @@ export async function renameProgram(world: ProgramWorld, on: string, shown: stri
 		name: alias(world, name),
 		perWeek: program.perWeek
 	});
+}
+
+export async function givenWorkoutDays(
+	world: ProgramWorld,
+	name: string,
+	days: string[],
+	perWeek = 4
+) {
+	const id = await givenProgram(world, name, perWeek);
+	const [first] = await world.programs.workoutDays(id);
+	const renamed = await world.programs.renameWorkoutDay(first.id, days[0]);
+	if (!renamed.ok) throw new Error(`could not rename Day 1 to ${days[0]}: ${renamed.problem}`);
+	for (const day of days.slice(1)) {
+		const added = await world.programs.addWorkoutDay(id, day);
+		if (!added.ok) throw new Error(`could not add ${day}: ${added.problem}`);
+	}
+	return id;
+}
+
+export async function findWorkoutDay(world: ProgramWorld, name: string) {
+	if (!world.programs) return undefined;
+	for (const program of await world.programs.list()) {
+		const days = await world.programs.workoutDays(program.id);
+		const day = days.find((shown) => shown.name === name);
+		if (day) return { program, days, day };
+	}
+	return undefined;
+}
+
+export async function workoutDayNamed(world: ProgramWorld, name: string) {
+	const found = await findWorkoutDay(world, name);
+	if (!found) throw new Error(`no Workout Day is shown as ${name}`);
+	return found;
+}
+
+export async function rotation(world: ProgramWorld, name: string): Promise<string[]> {
+	const { id } = await programNamed(world, name);
+	return (await world.programs.workoutDays(id)).map((day) => day.name);
+}
+
+export async function addWorkoutDay(world: ProgramWorld, name: string) {
+	const [program] = await world.programs.list();
+	world.action = 'add';
+	world.result = await world.programs.addWorkoutDay(program.id, name);
+}
+
+export async function renameWorkoutDay(world: ProgramWorld, shown: string, name: string) {
+	const { day } = await workoutDayNamed(world, shown);
+	world.action = 'rename';
+	world.result = await world.programs.renameWorkoutDay(day.id, name);
+}
+
+export async function moveWorkoutDay(world: ProgramWorld, name: string, way: 'left' | 'right') {
+	const { day } = await workoutDayNamed(world, name);
+	world.action = 'edit';
+	world.result = await world.programs.moveWorkoutDay(day.id, way);
+}
+
+export async function deleteWorkoutDay(world: ProgramWorld, name: string) {
+	const { day } = await workoutDayNamed(world, name);
+	world.action = 'delete';
+	world.result = await world.programs.removeWorkoutDay(day.id);
+}
+
+export async function workoutDayMenuOf(world: ProgramWorld, name: string) {
+	const { program, days, day } = await workoutDayNamed(world, name);
+	return workoutDayMenu(program, days, day.id);
 }

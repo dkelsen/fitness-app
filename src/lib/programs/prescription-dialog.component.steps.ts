@@ -1,6 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import {
 	givenDayHolding,
 	openProgramPage,
@@ -70,13 +70,7 @@ Then('the {string} field holds {string}', async (world: World, name: string, val
 When('the Owner taps the {string} stepper', async (world: World, name: string) => {
 	const button = dialog(world).getByRole('button', { name, exact: true });
 	await expect.element(button).toBeVisible();
-	const target = button.element();
-	const touch = { bubbles: true, cancelable: true, button: 0, pointerType: 'touch' };
-	const down = new PointerEvent('pointerdown', touch);
-	target.dispatchEvent(down);
-	target.dispatchEvent(new PointerEvent('pointerup', touch));
-	if (!down.defaultPrevented) target.focus();
-	target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+	await commands.tap(button.selector);
 });
 
 Then(

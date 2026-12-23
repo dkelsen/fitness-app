@@ -32,11 +32,13 @@
 
 	const atEnd = (dir: number) => value !== undefined && (dir > 0 ? value >= max : value <= min);
 
+	function stepBy(dir: number, by: number) {
+		typing = undefined;
+		set(clamp((value ?? 0) + dir * by));
+	}
 	function bump(dir: number, n: number) {
 		const by = n > 25 ? step * 4 : n > 10 ? step * 2 : step;
-		const base = typing?.trim() ? Number(typing) : (value ?? 0);
-		typing = undefined;
-		set(clamp((Number.isFinite(base) ? base : 0) + dir * by));
+		stepBy(dir, by);
 		if (atEnd(dir)) clearTimeout(timer);
 	}
 	function press(event: PointerEvent, dir: number) {
@@ -54,11 +56,19 @@
 	function release() {
 		clearTimeout(timer);
 	}
+	function take(text: string) {
+		const n = Number(text);
+		if (!text.trim()) set(undefined);
+		else if (Number.isFinite(n)) set(Math.max(0, Math.round(n)));
+	}
+	function retype(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		typing = input.value;
+		take(input.value);
+	}
 	function typed(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
-		const n = Number(input.value);
-		if (!input.value.trim()) set(undefined);
-		else if (Number.isFinite(n)) set(Math.max(0, Math.round(n)));
+		take(input.value);
 		input.value = value === undefined ? '' : String(value);
 		typing = undefined;
 	}
@@ -74,7 +84,7 @@
 		onpointerup={release}
 		onpointerleave={release}
 		onpointercancel={release}
-		onclick={(event) => event.detail === 0 && set(clamp((value ?? 0) + dir * step))}
+		onclick={(event) => event.detail === 0 && stepBy(dir, step)}
 	>
 		<Icon icon={dir > 0 ? ADD_ICON : REMOVE_ICON} />
 	</button>
@@ -98,7 +108,7 @@
 				aria-invalid={!!error}
 				aria-describedby={error ? `${id}-error` : undefined}
 				onfocus={(event) => event.currentTarget.select()}
-				oninput={(event) => (typing = event.currentTarget.value)}
+				oninput={retype}
 				onchange={typed}
 				onkeydown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
 			/>

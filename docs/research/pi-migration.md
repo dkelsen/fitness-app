@@ -6,9 +6,9 @@ This note builds on two notes from #105, on branch `docs/105-agent-github-identi
 
 ## Answer
 
-**Move fully to Pi. Pi runs every role, and Claude Code goes away.** At the switch, `.claude/`, `CLAUDE.md` and the Claude Code install are deleted. Claude stays only as a model that Pi's background subagents use to write and review code.
+**Move fully to Pi, with Claude as its default model.** Claude runs the main session and writes and reviews all code. OpenAI models do side work, and take over when Claude's budget runs out. At the switch, `.claude/`, `CLAUDE.md` and the Claude Code install are deleted.
 
-- **Payment:** the ChatGPT plan works inside Pi. For Claude, use an API key that the monthly API credits of Claude Max, Ultra or Team pay for. **Claude Pro has no credits: then OpenAI models take every role** (section 6).
+- **Payment:** for Claude, use an API key that the plan's monthly API credits pay for (Max, Ultra or Team). **Claude Pro has no credits: Claude in Pi then costs extra.** For OpenAI, sign in with the ChatGPT plan inside Pi (section 6).
 - **Subagents:** Pi has none built in. Use `pi-subagents`, pinned to 0.91.0 (section 2).
 - **Works as is:** `AGENTS.md`, all 23 skills, `gh` and `git`, all CI jobs and all GitHub rules.
 - **Needs a change:** the hooks and deny rules (one Pi extension replaces them), and text that names Claude Code.
@@ -61,7 +61,7 @@ Pi has no built-in subagents. The choices:
 | Our own extension                                                                                                                                    | We must write it: start, status, wake-up, continue, stop, clean-up | Yes, but it repeats what the package has                                                     |
 | No package: you start one Pi session per role                                                                                                        | You do it by hand, for example tmux                                | Only for small work. `implement-spec` would not run by itself                                |
 
-**Recommendation: `pi-subagents`, pinned to 0.91.0 (commit `5d9cde8`).** It covers all six needs: background runs, wake-up at the end, fresh context, worktrees, a model per role, and a guard in every child. The risk: it is third-party, before 1.0, and one person wrote most of it. It runs with your full rights. Read its code before you install it, and the diff before each update. If you reject it, write our own extension from Pi's example. Don't use its built-in `claude-code` agents: they start the Claude Code program.
+**Recommendation: `pi-subagents`, pinned to 0.91.0 (commit `5d9cde8`).** It covers all six needs: background runs, wake-up at the end, fresh context, worktrees, a model per role, and a guard in every child. The risk: it is third-party, before 1.0, and one person wrote most of it. It runs with your full rights. Read its code before you install it, and the diff before each update. If you reject it, write our own extension from Pi's example. Use only its native Pi agents.
 
 How the rules in `AGENTS.md` map to `pi-subagents` ([agents](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/agents.md), [workflows](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/workflows.md), [configuration](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/configuration.md)):
 
@@ -72,7 +72,7 @@ How the rules in `AGENTS.md` map to `pi-subagents` ([agents](https://github.com/
 | A fresh subagent reviews                       | Set `context: "fresh"`, or `defaultSubagentContext: "fresh"` for all. Leave `edit` and `write` out of the reviewer's tools. It still needs `bash` |
 | A subagent doesn't hand work on                | The default. A child gets the `subagent` tool only if its file lists it                                                                           |
 | Each implementer has its own worktree          | `worktree: true`, or our own `git worktree` steps. Keep ours: the package's default folder and branch names differ from `git-workflow`            |
-| Files from `.worktreeinclude` in each worktree | Claude Code copies these. With Pi, a script must do it (`worktreeSetupHook`, or a line in `git-workflow`)                                         |
+| Files from `.worktreeinclude` in each worktree | Copied automatically today. With Pi, a script must do it (`worktreeSetupHook`, or a line in `git-workflow`)                                       |
 | Subagents get `AGENTS.md`                      | Set `inheritProjectContext: true` and `inheritSkills: true` in our agent files                                                                    |
 
 ## 3. Guard rails
@@ -118,7 +118,7 @@ The scripts use `$CLAUDE_PROJECT_DIR` and fall back to the current folder. The e
 
 ### The trap with subagents
 
-In `pi-subagents`, foreground subagents "never load the parent's ambient extensions". So a guard in `.pi/extensions/` protects the main session and background subagents, but not foreground ones. The package documents a fix that fails closed: register the guard as a required extension ([Keep a guard in every child](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/agents.md#keep-a-guard-in-every-child)). Add `requireForAllRunners: true`: then the package refuses agents that can't load the guard, such as `claude-code`. Test the guard with a harmless blocked command in the main session, a foreground subagent and a background subagent.
+In `pi-subagents`, foreground subagents "never load the parent's ambient extensions". So a guard in `.pi/extensions/` protects the main session and background subagents, but not foreground ones. The package documents a fix that fails closed: register the guard as a required extension ([Keep a guard in every child](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/agents.md#keep-a-guard-in-every-child)). Add `requireForAllRunners: true`: then the package refuses agents that can't load the guard. Test the guard with a harmless blocked command in the main session, a foreground subagent and a background subagent.
 
 An agent can still edit the guard in its own checkout. That is also true of `.claude/settings.json` today. Add `/.pi/` to CODEOWNERS so that such a change can't merge without the owner.
 
@@ -146,12 +146,11 @@ Leave 6.1 and 6.2 for the merge of #131. Code-owner review has no effect until `
 
 The #105 recommendation holds: a **plain container**. Pi says the same: running all of Pi in a container, VM or sandbox "is usually the strongest practical option" ([security](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/security.md)).
 
-| Option in `agent-sandbox.md`        | With Pi                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plain container (recommended)       | Pi documents [a Dockerfile](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/containerization.md) on Node 24. Add pnpm, `gh`, tmux and the Playwright browsers. Keep `~/.pi/agent` in a named volume; don't mount the owner's                                                                                        |
-| Claude Code dev container           | Use only its firewall script. Replace the allowed hosts: OpenAI, Anthropic, npm, GitHub                                                                                                                                                                                                                                                          |
-| Docker Sandboxes                    | **Changed since that note.** Docker now publishes [`sbx/pi`](https://hub.docker.com/r/sbx/pi), which can keep the Claude API key outside the sandbox. I found no such support for a ChatGPT login. Docker's [agent list](https://docs.docker.com/ai/sandboxes/agents/) still doesn't name Pi. The kit trusts the workspace and asks no questions |
-| T3 Code (phone and browser control) | [Supports Pi](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-pi.md) 0.84.3 and later. Its "Supervised" mode asks before commands and edits. Its auto mode doesn't work with Pi                                                                                                                                                |
+| Option in `agent-sandbox.md`        | With Pi                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain container (recommended)       | Pi documents [a Dockerfile](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/containerization.md) on Node 24. Add pnpm, `gh`, tmux and the Playwright browsers. Keep `~/.pi/agent` in a named volume; don't mount the owner's. Use the firewall script from `agent-sandbox.md` and allow only OpenAI, Anthropic, npm and GitHub |
+| Docker Sandboxes                    | **Changed since that note.** Docker now publishes [`sbx/pi`](https://hub.docker.com/r/sbx/pi), which can keep the Claude API key outside the sandbox. I found no such support for a ChatGPT login. Docker's [agent list](https://docs.docker.com/ai/sandboxes/agents/) still doesn't name Pi. The kit trusts the workspace and asks no questions            |
+| T3 Code (phone and browser control) | [Supports Pi](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-pi.md) 0.84.3 and later. Its "Supervised" mode asks before commands and edits. Its auto mode doesn't work with Pi                                                                                                                                                           |
 
 Install the subagent package when you build the image, and make `~/.pi/agent/extensions` read-only. The sizing in `agent-sandbox.md` should hold, because tests use most of the memory. Pi's own memory use is not measured.
 
@@ -166,67 +165,68 @@ It holds three secrets: the agent's GitHub credentials (section 4), the ChatGPT 
 
 ## 6. Models and payment
 
-The owner's decision: pay only through the ChatGPT and Claude subscriptions. Pi runs every role. Claude is only a model that Pi's subagents use.
+The owner's decision: Claude is Pi's default model, and it writes and reviews all code. Other models do side work. Payment should come from the subscriptions the owner has.
 
-### ChatGPT plan: sign in inside Pi
+### Models for each role
 
-Run `/login openai` and choose **Sign in with ChatGPT**. It works with Go, Plus, Pro and Business ([Pi subscriptions](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/subscriptions.md)). OpenAI lists Pi under "Open-source integrations", and use counts toward the plan's limits ([Sign in with ChatGPT](https://learn.chatgpt.com/docs/sign-in-with-chatgpt)).
+| Role                                                      | Model                                                   | When Claude's budget runs out |
+| --------------------------------------------------------- | ------------------------------------------------------- | ----------------------------- |
+| Main session (Pi's default)                               | `claude-sonnet-5-6`                                     | `gpt-6.2-sol`                 |
+| Implementer                                               | `claude-sonnet-5-6`; `claude-opus-5-6` for hard tickets | `gpt-6.2-sol`                 |
+| Reviewer, always with a fresh context                     | `claude-opus-5-6`                                       | `gpt-6.2-sol`                 |
+| Side work: search; second review of a risky PR (optional) | `gpt-6.1-terra`; `gpt-6.2-sol`                          | Same                          |
+
+Set `defaultProvider` to `anthropic` and `defaultModel` in `.pi/settings.json` ([settings](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/settings.md)). Each subagent gets its model in its agent file. These are proposals: no model was compared on this repo. Issue #135 (evals for skills) could compare them.
+
+### Paying for Claude
+
+**Recommended: an API key, paid by the monthly API credits of the Claude plan.** Max gets $100, Ultra $200, and Team $20 or $100 per seat, up to $500 ([credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)).
+
+- **Allowed with Pi:** yes, by our reading. An API key is "the preferred way" for third-party tools ([login article](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account)). The credits cover the Messages API and "any available Claude model" ([help](https://support.claude.com/en/articles/17154008)). The [terms](https://www.anthropic.com/legal/credit-terms) don't limit the tool. No page names Pi.
+- **When they run out:** requests stop until next month's credits. With no payment method and no bought credits, nothing more can be charged. Credits don't roll over, and new subscribers wait 7 days. You can't change the linked Console organization without support.
+
+**With Claude Pro there are no credits. Claude in Pi then costs extra.** That is the owner's choice: buy API credits at list prices, move to Max, or let OpenAI models take every role.
+
+**Not recommended: sign in to the Claude plan inside Pi.** It is possible, but Anthropic's and Pi's pages disagree on what pays:
+
+| Source                                                                                                                                      | What it says                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Agent SDK article](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan), update of 15 June 2026 | "third-party app usage still draw from your subscription limits"                                                                                            |
+| [Login article](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account)                                              | Anthropic "may at its discretion" allow some third-party tools for subscribers who turned on usage credits. It can charge those credits instead of the plan |
+| [Usage bundles](https://support.claude.com/en/articles/14246112-buy-usage-bundles)                                                          | A bought balance also works in "third-party products that use your Claude account"                                                                          |
+| [Pi 1.11.0 warning](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts)      | Such use "draws from extra usage and is billed per token, not your Claude plan limits"                                                                      |
+
+So third-party use of a plan is not forbidden as such. The problem is how Pi does it. The login article prohibits tools that "misrepresent their identity to Anthropic's servers". With a plan login, Pi says that it is another program: it sends a `claude-cli` user agent and "You are Claude Code" ([source](https://github.com/earendil-works/pi/blob/v1.11.0/packages/ai/src/api/anthropic-messages.ts)). I found no documented way to turn this off. My reading: that is a risk to the account.
+
+**Excluded by the owner:** [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code), by Pi's makers, uses the normal plan limits. But it needs the Claude Code program installed and signed in.
+
+### Paying for OpenAI: the ChatGPT plan
+
+Run `/login openai` and choose **Sign in with ChatGPT**. It works with Go, Plus, Pro and Business ([Pi subscriptions](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/subscriptions.md)). OpenAI lists Pi under "Open-source integrations", and use counts toward the plan's limits ([Sign in with ChatGPT](https://learn.chatgpt.com/docs/sign-in-with-chatgpt)). Check the models with `/model` after you sign in.
 
 - **Limits:** on Plus, about 17–180 messages per five hours with GPT-6.2 Sol, and weekly limits may apply ([pricing](https://learn.chatgpt.com/docs/pricing)). Pro has a weekly limit only ([Pro tiers](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-plans)).
 - **No extra cost:** credit use by other apps is "off by default" in **Settings > Usage**. Leave it off ([help](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)).
 
-### Claude: two ways, one recommended
+### How far the Claude credits go
 
-|                  | (a) API key, paid by the plan's monthly API credits                                                                                                                                                                   | (b) Claude plan login inside Pi                                                                                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verdict          | **Recommended, if the plan has credits**                                                                                                                                                                              | **Not recommended**                                                                                                                                                                                           |
-| What pays        | Max $100, Ultra $200 a month. Team: $20 or $100 per seat, up to $500. **Pro and Free: none** ([credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers))                                | The plan, or paid usage credits: Anthropic "reserves the right" to choose                                                                                                                                     |
-| Allowed with Pi? | Yes, by our reading. An API key is "the preferred way" for third-party tools ([login article](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account)), and the credits cover the Messages API | Only "at its discretion". Tools that "misrepresent their identity to Anthropic's servers" are prohibited (same article)                                                                                       |
-| Risk             | The credits run out                                                                                                                                                                                                   | The account. With a plan token, Pi sends a `claude-cli` user agent and the text "You are Claude Code" ([source](https://github.com/earendil-works/pi/blob/v1.11.0/packages/ai/src/api/anthropic-messages.ts)) |
+**An example, not a measurement.** Each session has 5M cache reads, 0.5M cache writes (5-minute) and 0.1M output, at [list prices](https://platform.claude.com/docs/en/about-claude/pricing) of 2026-12-23. That is $2.75 on Sonnet 5.6 and $5.50 on Opus 5.6. One ticket needs three sessions: main, implementer and one review.
 
-**Pi has no documented way to use a plan login without the Claude Code identity.** Its source says "For OAuth tokens, we MUST include Claude Code identity". The option `claudeCodeToolNames: false` changes only tool names. Pi also warns that such use is "billed per token, not your Claude plan limits" ([source](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts)), and its list of supported plans leaves Claude out.
+| One ticket                                  | Cost   | $100 (Max) | $200 (Ultra) |
+| ------------------------------------------- | ------ | ---------- | ------------ |
+| Proposal: Sonnet, Sonnet, Opus review       | $11.00 | 9 tickets  | 18 tickets   |
+| Sonnet for all three                        | $8.25  | 12         | 24           |
+| Opus for all three                          | $16.50 | 6          | 12           |
+| Main session on OpenAI, Sonnet, Opus review | $8.25  | 12         | 24           |
 
-What the credits page and [help page](https://support.claude.com/en/articles/17154008) say:
+Real sessions can be much larger or smaller, and our skills often start several reviewers. Measure this in the trial.
 
-- **Models:** "any available Claude model on the Claude Platform".
-- **Not covered:** Claude Code, extra usage in the Claude apps, and third-party apps that use "linked billing". Pi with your own key is not linked billing. No page names Pi or the case "own key in a third-party tool". The [terms](https://www.anthropic.com/legal/credit-terms) don't limit the tool. They say that only the account holder may use the credits.
-- **When they run out:** requests stop until the next month's credits arrive, "Usage is never charged to your Claude plan". With no payment method, no bought credits and no auto-reload, nothing more can be charged.
-- **Limits:** credits don't roll over, and new subscribers wait 7 days. You can't change the linked Console organization without support.
+**When the budget gets short**, keep Claude on the code for as long as possible:
 
-**Only the credits pay for work in Pi.** The normal usage of the Claude plan (chat and Claude Code) can't. **With Pro there are no credits:** OpenAI models then take every role through the ChatGPT login, and no Claude key is needed.
+1. Watch the balance in the Console. At about 20% left, move the main session to `gpt-6.2-sol` with `/model`.
+2. At zero, move the implementer and the reviewer. Change `subagents.agentOverrides.<name>.model` in `.pi/settings.json`. `pi-subagents` doesn't change the model by itself; it returns the provider's error ([models](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/models.md)).
+3. A continued subagent keeps its old model. So start a new one in the same worktree, and tell it to read the commits so far.
 
-### Models for each role
-
-| Role         | With Claude credits                                     | Without credits, or when they run out |
-| ------------ | ------------------------------------------------------- | ------------------------------------- |
-| Main session | `gpt-6.2-sol`                                           | Same                                  |
-| Implementer  | `claude-sonnet-5-6`; `claude-opus-5-6` for hard tickets | `gpt-6.2-sol`                         |
-| Reviewer     | `claude-opus-5-6`                                       | `gpt-6.2-sol`                         |
-| Search work  | `gpt-6.1-terra`                                         | Same                                  |
-
-These are proposals: no model was compared on this repo. Issue #135 (evals for skills) could compare them. The OpenAI list depends on the account, so check `/model` after you sign in ([OpenAI models](https://learn.chatgpt.com/docs/models)).
-
-### How far the credits go
-
-**An example, not a measurement.** One session with 5M cache reads, 0.5M cache writes (5-minute) and 0.1M output, at [list prices](https://platform.claude.com/docs/en/about-claude/pricing) of 2026-12-23:
-
-| Work                                             | Cost  | $100 (Max) | $200 (Ultra) |
-| ------------------------------------------------ | ----- | ---------- | ------------ |
-| One Sonnet 5.6 session                           | $2.75 | 36         | 72           |
-| One Opus 5.6 session                             | $5.50 | 18         | 36           |
-| One ticket: Sonnet implements, Opus reviews once | $8.25 | 12         | 24           |
-
-Real sessions can be much larger or smaller. Our skills also start several reviewers and repeat reviews. Measure this in the trial.
-
-**If the credits don't cover both roles, give Claude to the implementer first.** The owner named coding first. Then a GPT reviewer also gives a second vendor's view of Claude's code.
-
-**Fallback when the credits run out:** `pi-subagents` doesn't change the model by itself; it returns the provider's error ([models](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/models.md)).
-
-1. Watch the balance in the Console. At about 20% left, move the reviewer to `gpt-6.2-sol`.
-2. At zero, move the implementer too. Change `subagents.agentOverrides.<name>.model` in `.pi/settings.json`, or pass `model` for one run.
-3. A continued run keeps its old model. So start a new implementer in the same worktree, and tell it to read the commits so far.
-
-**Track cost:** `/session` and `/subagent-cost` show estimates ([observability](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/observability.md#usage-and-cost-accounting)). The Console shows the real balance. A `usageBudget` stops new subagents, not running ones. A workspace spend limit in the Console can stop everything earlier.
+`/session` and `/subagent-cost` show estimates ([observability](https://github.com/nicobailon/pi-subagents/blob/5d9cde8aec8f0ab44a4716f9b0ee2d4c9af2ffb0/docs/observability.md#usage-and-cost-accounting)). The Console shows the real balance.
 
 ## 7. CI and the Claude GitHub app
 
@@ -261,39 +261,38 @@ Real sessions can be much larger or smaller. Our skills also start several revie
 | **B. Full move at once**                  | One setup, least work in total                                                 | Guards, subagents, models and container all change together. A failure is hard to trace   |
 | **C. Pi without a subagent package**      | No third-party code. Smallest setup                                            | You start each role by hand. `implement-spec`, `diagnose` and `code-review` need new text |
 
-**Recommendation: A.** Build the Pi setup next to the old one, do one Bug or Ticket with only Pi, then switch when that PR passes the same checks with no lost guard.
-
-**The way back:** do the switch in one commit. `git revert` brings the Claude Code files back. You then install Claude Code again.
+**Recommendation: A.** Build the Pi setup next to the old one, do one Bug or Ticket with only Pi, then switch when that PR passes the same checks with no lost guard. **The way back:** do the switch in one commit, so that `git revert` undoes it.
 
 ## Decisions for the owner
 
-1. **Which Claude plan do you have?** This decides the models. Max, Ultra or Team: claim the credits. Pro: OpenAI models for every role.
+1. **Which Claude plan do you have?** Max, Ultra or Team: claim the credits. Pro: choose between extra cost for Claude, a move to Max, and OpenAI models for every role.
 2. **Which option?** A, in stages.
 3. **Does #131 come first?** Not its merge. The trial needs only the agent account (steps 1 to 5) and a tested merge block (step 6.3). Merge #131 before the switch.
 4. **Machine account or GitHub App?** Keep the machine account from #131. Pi works with both.
 5. **Which subagent package?** `pi-subagents` 0.91.0, after a code review.
 6. **Is it acceptable to lose the auto mode check for every role?** Yes, but only inside a container with no owner GitHub credentials, and after the merge block is tested.
 7. **Where does Pi run?** A plain container: on the 8 GB server for one session, on the Mac for more.
-8. **How do you pay for models?** The ChatGPT login, and a Claude API key on the plan's credits, with no payment method on the Console organization. No Claude plan login in Pi.
-9. **Which models?** Sonnet 5.6 implements, Opus 5.6 reviews, `gpt-6.2-sol` runs the main session. When credits are short, the reviewer moves to OpenAI first.
+8. **How do you pay for models?** Claude: an API key on the plan's credits, with no payment method on the Console organization. OpenAI: the ChatGPT login. No Claude plan login in Pi.
+9. **Which models?** Decided: Claude is the default, and writes and reviews all code. Proposal: Sonnet 5.6 for the main session and the implementer, Opus 5.6 for the reviewer. When credits are short, the main session moves to OpenAI first.
 10. **Who may allow fewer tests?** Only the owner, enforced on GitHub.
 
 ## Proposed tickets (draft)
 
 1. **Agent account and merge block.** #131 steps 1 to 5 and 6.3, then tests 1 to 3 of step 8. This is the owner's work. No dependency; #131 can stay open.
 2. **Enforce `tests-reduced` on GitHub.** The workflow accepts the label only from the owner. No dependency.
-3. **Agent container with Pi.** Pinned Pi and `pi-subagents`, firewall, the agent's GitHub credentials, the ChatGPT login and one Claude API key. No Claude Code. You can build it now; adding the GitHub credentials needs 1.
+3. **Agent container with Pi.** Pinned Pi and `pi-subagents`, firewall, the agent's GitHub credentials, the ChatGPT login and one Claude API key. You can build it now; adding the GitHub credentials needs 1.
 4. **Guard and hook extension in `.pi/`.** Deny rules, stop checks, `DESIGN.md` lint, worktree clean-up. Register it for all subagents. Add `.pi` to the sensitive paths (`CODEOWNERS` after #131) and the path lists. Test each block in the main session, a foreground subagent and a background one. No dependency.
-5. **Roles, models and payment.** Agent files for implementer, reviewer and search. Claim the credits, make a workspace with a spend limit, and test the change to OpenAI models. After 3 and 4.
+5. **Roles, models and payment.** Claude as the default model. Agent files for implementer, reviewer, search and second review. Claim the credits, make a workspace with a spend limit, and test the change to OpenAI models. After 3 and 4.
 6. **Neutral words in skills and docs.** "Load the skill", worktree folder, `.worktreeinclude` script. No dependency.
 7. **Trial.** One Bug or Ticket from start to PR with Pi. Write down the credits used by each role, the time and what failed. After 1 to 6.
-8. **Switch.** Merge #131 first. First finish or remove the worktrees in `.claude/worktrees/`. Then, in one commit: delete `.claude/` and `CLAUDE.md`, and update `README.md` and `docs/software-factory.md`. Then uninstall Claude Code, and the Claude GitHub app if it is there. After 7 and the owner's yes.
+8. **Switch.** Merge #131 first. First finish or remove the worktrees in `.claude/worktrees/`. Then, in one commit: delete `.claude/` and `CLAUDE.md`, and update `README.md` and `docs/software-factory.md`. Then uninstall Claude Code and the Claude GitHub app if it is there. After 7 and the owner's yes.
 
 ## Not confirmed
 
 - Anything that needs Pi to run: the guard in each kind of subagent, the stop check in print mode, and how well the skills work with other models.
 - That "Restrict updates" stops a merge by the agent account (#131, step 8).
 - Which plans the owner has, so also whether there are credits, and how many credits one real ticket uses.
-- That the credits pay for calls from Pi. By the pages above they should; no page names this case. Check the balance after the first call.
+- That the credits pay for calls from Pi. The pages in section 6 imply it, but none names this case. Check the balance after the first call.
+- What pays when you sign in to a Claude plan inside Pi. The sources disagree.
 - Pi's memory use, and how `sbx/pi` works with this repo's tests.
 - The code of `pi-subagents` and `pi-web-access`. I read the docs and a few source files, not all of it.

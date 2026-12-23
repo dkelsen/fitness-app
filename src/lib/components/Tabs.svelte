@@ -79,7 +79,8 @@
 	const RESTORE_MS = 1000;
 
 	$effect.pre(() => {
-		if (!panel || !shown || shown === selected) return;
+		const next = selected;
+		if (!panel || !shown || shown === next) return;
 		leaving = panel.cloneNode(true) as HTMLElement;
 		const scroller = document.getElementById('page-scroll');
 		if (scroller) scrolls[shown] = scroller.scrollTop;

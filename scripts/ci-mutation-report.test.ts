@@ -144,4 +144,64 @@ describe('ci-mutation-report.ts', () => {
 	it('scores an empty list of shard reports as no mutants', () => {
 		expect(merge([])).toEqual({ files: {} });
 	});
+
+	it('scores only the mutants inside the line ranges that a shard mutated', () => {
+		const json = mutants(9, 11);
+
+		const result = report(merge([{ files: ['src/lib/sync/merge.ts:1-10'], json }]), 85, [
+			'src/lib/sync/merge.ts:1-10'
+		]);
+
+		expect(result.summary).toContain('Score: 90.00% (10 mutants)');
+		expect(result.annotations).toEqual([
+			'::warning file=src/lib/sync/merge.ts,line=10::ConditionalExpression survived'
+		]);
+	});
+
+	it('scores each range of one file from the shard that mutated that range', () => {
+		const first = mutants(10, 10);
+		const second = mutants(0, 20);
+		for (const mutant of second.files['src/lib/sync/merge.ts'].mutants) {
+			if (mutant.location.start.line > 10) mutant.status = 'Killed';
+		}
+
+		const result = report(
+			merge([
+				{ files: ['src/lib/sync/merge.ts:1-10'], json: first },
+				{ files: ['src/lib/sync/merge.ts:11-20'], json: second }
+			]),
+			85,
+			['src/lib/sync/merge.ts:1-10', 'src/lib/sync/merge.ts:11-20']
+		);
+
+		expect(result.summary).toContain('Score: 100.00% (20 mutants)');
+	});
+
+	it('leaves out a mutant that starts inside a range but ends after it', () => {
+		const json = mutants(10, 1);
+		const last = json.files['src/lib/sync/merge.ts'].mutants[10];
+		last.location = { start: { line: 10 }, end: { line: 12 } };
+
+		const result = report(merge([{ files: ['src/lib/sync/merge.ts:1-11'], json }]), 85);
+
+		expect(result.summary).toContain('Score: 100.00% (10 mutants)');
+	});
+
+	it('names a file by its path when its ranges have no mutants', () => {
+		const json: MutationJson = {
+			files: {
+				...mutants(12, 0).files,
+				'src/lib/server/db/schema.ts': mutants(0, 2).files['src/lib/sync/merge.ts']
+			}
+		};
+
+		const result = report(
+			merge([{ files: ['src/lib/sync/merge.ts:1-12', 'src/lib/server/db/schema.ts:3-4'], json }]),
+			85,
+			['src/lib/sync/merge.ts:1-12', 'src/lib/server/db/schema.ts:3-4']
+		);
+
+		expect(result.summary).toContain('Score: 100.00% (12 mutants)');
+		expect(result.summary).toContain('No mutants in: `src/lib/server/db/schema.ts`');
+	});
 });

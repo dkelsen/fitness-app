@@ -76,14 +76,25 @@
 	let leaving: HTMLElement | undefined;
 
 	const scrolls: Record<string, number> = {};
+	let restoring: string | undefined;
 	const RESTORE_MS = 1000;
 
 	$effect.pre(() => {
 		const next = selected;
 		if (!panel || !shown || shown === next) return;
 		leaving = panel.cloneNode(true) as HTMLElement;
+	});
+
+	$effect(() => {
 		const scroller = document.getElementById('page-scroll');
-		if (scroller) scrolls[shown] = scroller.scrollTop;
+		if (!scroller) return;
+		const element = scroller;
+		const save = () => {
+			if (shown && shown !== restoring) scrolls[shown] = element.scrollTop;
+		};
+		save();
+		element.addEventListener('scroll', save, { passive: true });
+		return () => element.removeEventListener('scroll', save);
 	});
 
 	$effect(() => {
@@ -99,7 +110,10 @@
 		const target = scrolls[tab] as number | undefined;
 		if (!scroller || !panel || target === undefined) return;
 		const element = scroller;
+		restoring = tab;
 		const stop = () => {
+			if (restoring === tab) restoring = undefined;
+			if (shown === tab) scrolls[tab] = element.scrollTop;
 			observer.disconnect();
 			clearTimeout(timer);
 			element.removeEventListener('pointerdown', stop);
@@ -257,6 +271,9 @@
 		text-overflow: ellipsis;
 		color: var(--muted);
 		white-space: nowrap;
+	}
+	.sticky [role='tab'] {
+		scroll-margin-top: -100vh;
 	}
 	[role='tab'][aria-selected='true'] {
 		color: var(--accent);

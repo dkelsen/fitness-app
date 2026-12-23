@@ -25,7 +25,7 @@ An **Exercise** measured in seconds held, not in reps, such as a plank.
 _Avoid_: Duration exercise, hold, isometric
 
 **Equipment**:
-What an **Exercise** is done with, such as a barbell, a dumbbell or a cable. It is read from the Exercise's name, not set on it.
+What an **Exercise** is done with, such as a barbell, a dumbbell or a cable.
 _Avoid_: Gear, implement, machine (as the general word)
 
 **Muscle**:
@@ -37,7 +37,7 @@ A body area that groups **Muscles**, such as Chest, Back or Legs.
 _Avoid_: Region, body part
 
 **Prescription**:
-The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). A **Workout Day** holds each **Exercise** at most once. If two Devices add the same Exercise at once, both **Prescriptions** are kept.
+The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**).
 _Avoid_: Planned exercise, target, slot
 
 **Prescription Note**:
@@ -65,8 +65,7 @@ One week of a **Cycle**. It holds a set number of **Workout Days**, taken in tur
 _Avoid_: Week, calendar week, microcycle
 
 **Archived**:
-An **Exercise** or **Program** hidden from picking but kept, because something refers to it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
-An **Exercise** or **Program** that is deleted on one **Device** while still being used on another also becomes Archived.
+An **Exercise** or **Program** hidden from picking but kept, because a **Program** or **Workout Session** uses it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
 _Avoid_: Deleted, hidden, retired
 
 ## Logging
@@ -98,7 +97,7 @@ _Avoid_: Substitute, replace
 ## App
 
 **Owner**:
-The one person FitAlly is for. Only the Owner can sign in to sync their data.
+The one person FitAlly is for.
 _Avoid_: User, admin, allowed account
 
 **Page**:
@@ -106,7 +105,7 @@ One full screen of FitAlly, such as the Home page or the History page.
 _Avoid_: Section, screen, view
 
 **Device**:
-A phone, laptop or other browser where FitAlly runs. Each Device keeps its own copy of the **Owner**'s data.
+A phone, laptop or other browser where FitAlly runs.
 _Avoid_: Phone, client, browser
 
 **Auth Session**:

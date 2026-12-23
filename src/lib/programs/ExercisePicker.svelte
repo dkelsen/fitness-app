@@ -3,7 +3,14 @@
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
-	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import { untrack } from 'svelte';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		isSheetOpen,
+		openSheet,
+		openSheetName
+	} from '#lib/navigation/navigation.js';
 	import { isSearching, pickable, pickerRows } from './picker.js';
 	import type { WorkoutDay } from './programs.js';
 
@@ -38,6 +45,27 @@
 		only = undefined;
 	});
 
+	let searched = false;
+
+	$effect(() => {
+		const typed = picks.query !== '';
+		untrack(() => {
+			if (typed && !isSheetOpen('exercise-picker-search')) void openSheet('exercise-picker-search');
+			else if (!typed && openSheetName() === 'exercise-picker-search') void closeSheet();
+		});
+	});
+
+	$effect(() => {
+		if (isSheetOpen('exercise-picker-search')) searched = true;
+		else if (searched) {
+			searched = false;
+			untrack(() => {
+				picks.query = '';
+				field?.blur();
+			});
+		}
+	});
+
 	const searching = $derived(isSearching(picks.query));
 	const browsing = $derived(!searching && !group);
 	const hint = $derived(group ? `Search ${group} Exercises` : 'Search Exercises');
@@ -46,7 +74,9 @@
 	const on = $derived(groups.some(({ equipment }) => equipment === only) ? only : undefined);
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const subtitle = $derived(
-		group ?? (picks.ids.length ? `${picks.ids.length} selected` : undefined)
+		[group, picks.ids.length ? `${picks.ids.length} selected` : undefined]
+			.filter(Boolean)
+			.join(' · ') || undefined
 	);
 
 	function pickGroup(name: MuscleGroupName) {
@@ -79,7 +109,9 @@
 	{dirty}
 	keep={() => {}}
 	onsave={save}
-	back={group ? { label: 'Back to Muscle Groups', go: () => void closeSheet() } : undefined}
+	back={group
+		? { label: 'Back to Muscle Groups', go: () => void closeSheetsFrom('exercise-picker-group') }
+		: undefined}
 >
 	<div class="search">
 		<div class="searchbar">

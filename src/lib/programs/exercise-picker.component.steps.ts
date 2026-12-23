@@ -136,7 +136,14 @@ Given(
 		await openProgram(world);
 		await openPicker(world);
 		await openGroup(world, group);
+		const search = picker(world).getByRole('searchbox');
+		await search.fill(name);
 		await checkbox(world, name).click();
+		await expect.element(checkbox(world, name)).toBeChecked();
+		await back();
+		await expect.element(search).toHaveValue('');
+		await expect.element(search).not.toHaveFocus();
+		await expect.element(stepBack(world)).toBeVisible();
 		await expect.element(checkbox(world, name)).toBeChecked();
 		world.ticked = name;
 	}

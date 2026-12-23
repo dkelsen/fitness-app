@@ -21,6 +21,7 @@ export type Sheet =
 	| 'prescription-edit'
 	| 'exercise-picker'
 	| 'exercise-picker-group'
+	| 'exercise-picker-search'
 	| 'save-failed'
 	| 'problem'
 	| `row-menu:${string}`

@@ -35,6 +35,8 @@
 	let only = $state<Equipment>();
 	let field = $state<HTMLInputElement>();
 	let saving = false;
+	let kept = $state<ReadonlySet<string>>();
+	const there = $derived(kept ?? holds);
 
 	const dirty = () => !saving && picks.ids.length > 0;
 
@@ -51,7 +53,7 @@
 	}
 
 	$effect(() => {
-		if (isSheetOpen('exercise-picker-group')) return;
+		if (isSheetOpen('exercise-picker-group') || untrack(() => kept)) return;
 		const left = untrack(() => group);
 		group = undefined;
 		if (left) moved = true;
@@ -78,7 +80,7 @@
 
 	$effect(() => {
 		if (isSheetOpen('exercise-picker-search')) searched = true;
-		else if (searched) {
+		else if (searched && !untrack(() => kept)) {
 			searched = false;
 			untrack(() => {
 				picks.query = '';
@@ -90,10 +92,12 @@
 	const searching = $derived(isSearching(picks.query));
 	const browsing = $derived(!searching && !group);
 	const hint = $derived(group ? `Search ${group} Exercises` : 'Search Exercises');
-	const rows = $derived(pickerRows(exercises, { group, query: picks.query, holds, day: day.name }));
+	const rows = $derived(
+		pickerRows(exercises, { group, query: picks.query, holds: there, day: day.name })
+	);
 	const groups = $derived(byEquipment(rows));
 	const chips = $derived(
-		byEquipment(pickerRows(exercises, { group, query: '', holds, day: day.name })).map(
+		byEquipment(pickerRows(exercises, { group, query: '', holds: there, day: day.name })).map(
 			({ equipment }) => equipment
 		)
 	);
@@ -122,7 +126,10 @@
 	async function save() {
 		if (saving) return;
 		saving = true;
-		if (!(await onsave([...picks.ids]))) saving = false;
+		kept = holds;
+		if (await onsave([...picks.ids])) return;
+		saving = false;
+		kept = undefined;
 	}
 </script>
 

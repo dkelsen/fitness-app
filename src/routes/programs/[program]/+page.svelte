@@ -291,10 +291,7 @@
 		const target = picking;
 		const result = await library.addPrescriptions(target, ids);
 		const gone = !result.ok && result.deletedElsewhere === true;
-		if (result.ok || gone) {
-			picks = { query: '', ids: [] };
-			await closeSheetsFrom('exercise-picker');
-		}
+		if (result.ok || gone) await closeSheetsFrom('exercise-picker');
 		if (!result.ok) showProblem({ headline: "Couldn't add", text: result.problem });
 		return result.ok || gone;
 	}

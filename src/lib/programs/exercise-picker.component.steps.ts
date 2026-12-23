@@ -1,6 +1,7 @@
 import { Given, Then, When, defineParameterType } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, devicePrograms } from '#lib/device-store.js';
@@ -181,6 +182,34 @@ Given(
 	}
 );
 
+async function saveAndWatchTheExit(world: World) {
+	const dialog = picker(world).element();
+	const frames: { moving: boolean; same: boolean }[] = [];
+	await commands.emulateMotion('no-preference');
+	try {
+		await Promise.all(dialog.getAnimations({ subtree: true }).map((shown) => shown.finished));
+		const before = dialog.textContent ?? '';
+		await picker(world).getByRole('button', { name: 'Save', exact: true }).click();
+		await vi.waitFor(() => expect((dialog as HTMLElement).inert).toBe(true), { interval: 5 });
+		while (dialog.isConnected) {
+			const moving = dialog
+				.getAnimations({ subtree: true })
+				.some(
+					(animation) =>
+						animation.playState === 'running' &&
+						(animation.effect as KeyframeEffect).target !== dialog
+				);
+			frames.push({ moving, same: dialog.textContent === before });
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+		}
+	} finally {
+		await commands.emulateMotion('reduce');
+	}
+	expect(frames.length).toBeGreaterThan(0);
+	expect(frames.filter((frame) => frame.moving)).toEqual([]);
+	expect(frames.filter((frame) => !frame.same)).toEqual([]);
+}
+
 When(
 	'the Owner opens {string}, opens {muscle group}, ticks {string} and {string} and taps Save',
 	async (world: World, title: string, group: string, ...names: string[]) => {
@@ -188,7 +217,7 @@ When(
 		await openGroup(world, group);
 		await picker(world).getByRole('searchbox').fill('Fly');
 		for (const name of names) await checkbox(world, name).click();
-		await picker(world).getByRole('button', { name: 'Save', exact: true }).click();
+		await saveAndWatchTheExit(world);
 		await expect.element(picker(world)).not.toBeInTheDocument();
 		expect(router.url.pathname).toBe(`/programs/${world.programId}`);
 	}

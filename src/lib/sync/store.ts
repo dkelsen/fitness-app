@@ -13,7 +13,11 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
-export type SafetyRule = (records: Shown[], clockOf: ClockOf) => Shown[];
+export type SafetyRule = (
+	records: Shown[],
+	clockOf: ClockOf,
+	read: (recordType: string) => Promise<Shown[]>
+) => Shown[] | Promise<Shown[]>;
 
 export type ClockOf = (id: string, field: string) => string | undefined;
 
@@ -124,8 +128,12 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 	}
 
-	async function read(recordType: string): Promise<Shown[]> {
+	async function read(recordType: string, reading: readonly string[] = []): Promise<Shown[]> {
 		assertKnownType(recordType);
+		const chain = [...reading, recordType];
+		if (reading.includes(recordType)) {
+			throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+		}
 		const rows = await db.records(recordType).toArray();
 		const byId = new Map(rows.map((row) => [row.id, row.fields]));
 		const clockOf: ClockOf = (id, field) => {
@@ -138,7 +146,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			return record;
 		});
 		const rule = own(options.safetyRules ?? {}, recordType);
-		return (rule ? rule(shown, clockOf) : shown).filter((record) => own(record, DELETED) !== true);
+		const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
+		return kept.filter((record) => own(record, DELETED) !== true);
 	}
 
 	const pulling = writable<number | undefined>(undefined);
@@ -148,7 +157,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
 		writeMany,
 		remove,
-		read,
+		read: (recordType) => read(recordType),
 		live: (recordType) =>
 			readable<Shown[] | undefined>(undefined, (set) => {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });

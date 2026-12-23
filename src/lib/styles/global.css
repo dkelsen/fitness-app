@@ -77,7 +77,8 @@ a {
 	gap: 6px;
 }
 
-.text-field input {
+.text-field input,
+.text-field textarea {
 	font: 500 22px var(--font-ui);
 	color: var(--ink);
 	background: var(--surface);
@@ -86,7 +87,8 @@ a {
 	padding: 12px;
 }
 
-.text-field input:focus {
+.text-field input:focus,
+.text-field textarea:focus {
 	outline: none;
 	border-color: var(--accent);
 }

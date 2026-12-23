@@ -180,12 +180,16 @@
 		min-width: 0;
 	}
 	h2 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		margin: 0;
 		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
 		font-size: 20px;
 		font-weight: 700;
+		line-height: 26px;
 	}
 	.subtitle {
 		margin: 2px 0 0;

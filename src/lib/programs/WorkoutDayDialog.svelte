@@ -36,7 +36,9 @@
 <BasicDialog {headline}>
 	{#snippet field()}
 		<form id="{id}-form" class="text-field" novalidate onsubmit={submit}>
-			<label class="label" for="{id}-input">Workout Day name</label>
+			<label class="label" for="{id}-input">
+				Workout Day name <span aria-hidden="true">*</span>
+			</label>
 			<input
 				id="{id}-input"
 				bind:value={name}
@@ -51,6 +53,7 @@
 				}}
 			/>
 			{#if error}<p class="warn" id="{id}-error" role="alert">{error}</p>{/if}
+			<p class="hint"><span aria-hidden="true">*</span> Required</p>
 		</form>
 	{/snippet}
 	<button class="btn" type="button" onclick={() => void closeSheet()}>Cancel</button>

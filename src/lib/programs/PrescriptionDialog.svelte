@@ -86,6 +86,7 @@
 				errors.sets = undefined;
 			}}
 			max={MAX_SETS}
+			required
 			error={errors.sets}
 		/>
 		<NumberField
@@ -99,6 +100,7 @@
 			}}
 			{step}
 			{max}
+			required
 			error={errors.from}
 		/>
 		<NumberField
@@ -112,18 +114,20 @@
 			}}
 			{step}
 			{max}
+			required
 			error={errors.to}
 		/>
 		<div class="text-field">
-			<label class="label" for="prescription-note">Prescription note</label>
-			<input
+			<label class="label" for="prescription-note">Prescription Note</label>
+			<textarea
 				id="prescription-note"
+				class="note"
+				rows="1"
 				bind:value={draft.note}
 				autocomplete="off"
-				aria-describedby="prescription-note-hint"
-			/>
-			<p class="hint" id="prescription-note-hint">Optional</p>
+				enterkeyhint="enter"></textarea>
 		</div>
+		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
 
@@ -132,5 +136,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+	.note {
+		field-sizing: content;
+		min-height: 56px;
+		max-height: calc(4lh + 26px);
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
+	}
+	.hint {
+		margin: 0;
+		font-size: 13px;
+		color: var(--muted);
 	}
 </style>

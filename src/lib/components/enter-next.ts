@@ -12,7 +12,8 @@ export const enterMovesOn: Attachment<HTMLFormElement> = (form) => {
 	function focusin(event: FocusEvent) {
 		const fields = fieldsOf(form);
 		const at = fields.indexOf(event.target as HTMLElement);
-		if (at >= 0) fields[at].enterKeyHint = at === fields.length - 1 ? 'done' : 'next';
+		if (at >= 0 && !(fields[at] instanceof HTMLTextAreaElement))
+			fields[at].enterKeyHint = at === fields.length - 1 ? 'done' : 'next';
 	}
 
 	function keydown(event: KeyboardEvent) {

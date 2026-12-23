@@ -149,8 +149,15 @@ describe('engine properties of starting records, undelete and the clocks rules g
 						s.kind === 'write' ? { [s.field]: s.value } : { deleted: s.kind === 'remove' };
 					if (s.kind === 'remove') await store.remove('lift', s.id);
 					else await store.write('lift', s.id, written);
-					fields.set(s.id, { ...fields.get(s.id), ...written });
-					for (const field of Object.keys(written)) lastWrite.set(`${s.id} ${field}`, i);
+					const before = fields.get(s.id) ?? {};
+					const [[field, value]] = Object.entries(written);
+					const unchanged =
+						field === 'deleted'
+							? (before.deleted ?? false) === value
+							: field in before && before[field] === value;
+					if (unchanged) continue;
+					fields.set(s.id, { ...before, ...written });
+					lastWrite.set(`${s.id} ${field}`, i);
 				}
 
 				const expected = [...fields]

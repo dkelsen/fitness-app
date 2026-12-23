@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import { DELETED, DeviceDb, inOutbox, type RecordType, type StoredChange } from './database.js';
-import { own, put } from './merge.js';
+import { own, put, type RecordFields } from './merge.js';
 import { syncRounds } from './rounds.js';
 import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
@@ -13,9 +13,19 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
-export type SafetyRule = (records: Shown[], clockOf: ClockOf) => Shown[];
+export type SafetyRule = (
+	records: Shown[],
+	clockOf: ClockOf,
+	read: (recordType: string) => Promise<Shown[]>
+) => Shown[] | Promise<Shown[]>;
 
 export type ClockOf = (id: string, field: string) => string | undefined;
+
+export interface RecordWrite {
+	recordType: string;
+	id: string;
+	fields: Record<string, unknown>;
+}
 
 export interface StoreOptions {
 	name?: string;
@@ -33,6 +43,7 @@ export interface StoreOptions {
 export interface Store {
 	readonly deviceId: string;
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
+	writeMany(writes: readonly RecordWrite[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -69,7 +80,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		knownFields(recordType);
 	}
 
-	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
+	function assertKnownFields({ recordType, fields }: RecordWrite): void {
 		const known = knownFields(recordType);
 		for (const [field, value] of Object.entries(fields)) {
 			const undelete = field === DELETED && value === false;
@@ -77,36 +88,59 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				throw new Error(`Unknown field ${field} of ${recordType}`);
 			}
 		}
-		await addChanges(recordType, id, fields);
+	}
+
+	async function writeMany(writes: readonly RecordWrite[]) {
+		writes.forEach(assertKnownFields);
+		await addChanges(writes);
 	}
 
 	async function remove(recordType: string, id: string) {
 		assertKnownType(recordType);
-		await addChanges(recordType, id, { [DELETED]: true });
+		await addChanges([{ recordType, id, fields: { [DELETED]: true } }]);
 	}
 
-	async function addChanges(recordType: string, id: string, fields: Record<string, unknown>) {
+	async function addChanges(writes: readonly RecordWrite[]) {
 		await db.transaction('rw', db.tables, async () => {
 			let clock = await db.getMeta('clock');
-			const made: StoredChange[] = Object.entries(fields).map(([field, value]) => {
-				clock = nextClock(clock, now(), deviceId);
-				return inOutbox({
-					changeId: newId(),
-					deviceId,
-					recordType,
-					recordId: id,
-					field,
-					value,
-					clock
-				});
-			});
+			const made: StoredChange[] = [];
+			const pending = new Map<string, RecordFields>();
+			for (const { recordType, id, fields } of writes) {
+				const key = JSON.stringify([recordType, id]);
+				let stored = pending.get(key);
+				if (!stored) {
+					stored = { ...(await db.records(recordType).get(id))?.fields };
+					pending.set(key, stored);
+				}
+				for (const [field, value] of Object.entries(fields)) {
+					if (unchanged(stored, field, value)) continue;
+					clock = nextClock(clock, now(), deviceId);
+					put(stored, field, { value, clock });
+					made.push(
+						inOutbox({
+							changeId: newId(),
+							deviceId,
+							recordType,
+							recordId: id,
+							field,
+							value,
+							clock
+						})
+					);
+				}
+			}
+			if (!made.length) return;
 			await db.changes.bulkAdd(made);
 			await db.applyChanges(made);
 		});
 	}
 
-	async function read(recordType: string): Promise<Shown[]> {
+	async function read(recordType: string, reading: readonly string[] = []): Promise<Shown[]> {
 		assertKnownType(recordType);
+		const chain = [...reading, recordType];
+		if (reading.includes(recordType)) {
+			throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+		}
 		const rows = await db.records(recordType).toArray();
 		const byId = new Map(rows.map((row) => [row.id, row.fields]));
 		const clockOf: ClockOf = (id, field) => {
@@ -119,16 +153,18 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			return record;
 		});
 		const rule = own(options.safetyRules ?? {}, recordType);
-		return (rule ? rule(shown, clockOf) : shown).filter((record) => own(record, DELETED) !== true);
+		const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
+		return kept.filter((record) => own(record, DELETED) !== true);
 	}
 
 	const pulling = writable<number | undefined>(undefined);
 
 	return {
 		deviceId,
-		write,
+		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
+		writeMany,
 		remove,
-		read,
+		read: (recordType) => read(recordType),
 		live: (recordType) =>
 			readable<Shown[] | undefined>(undefined, (set) => {
 				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
@@ -159,4 +195,28 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		},
 		close: () => db.close()
 	};
+}
+
+function unchanged(stored: RecordFields, field: string, value: unknown): boolean {
+	const before = own(stored, field);
+	if (field === DELETED) return (before?.value ?? false) === value;
+	return before !== undefined && sameValue(before.value, value);
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+	if (Array.isArray(a) && Array.isArray(b)) {
+		return a.length === b.length && a.every((item, index) => sameValue(item, b[index]));
+	}
+	if (isPlainObject(a) && isPlainObject(b)) {
+		const keys = Object.keys(a);
+		return (
+			keys.length === Object.keys(b).length &&
+			keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]))
+		);
+	}
+	return Object.is(a, b);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -172,6 +172,12 @@ export class DeviceDb extends Dexie {
 	}
 }
 
+const RECORD_TABLE = 'record_';
+
 function recordTableName(recordType: string): string {
-	return `record_${recordType}`;
+	return `${RECORD_TABLE}${recordType}`;
+}
+
+export function isRecordTable(table: string): boolean {
+	return table.startsWith(RECORD_TABLE);
 }

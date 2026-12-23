@@ -1,3 +1,4 @@
+import { IDBKeyRange } from 'fake-indexeddb';
 import { AfterAll, DataTable, Given, Then, When, defineParameterType } from 'quickpickle';
 import { get } from 'svelte/store';
 import { expect } from 'vitest';
@@ -7,21 +8,15 @@ import {
 	timedFrom,
 	muscles,
 	openLibrary,
-	openOneStore,
 	ordinals,
 	shownAs,
 	draftFrom,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
+import { recordTypes, safetyRules } from '#lib/device-records.js';
+import { openStore } from '#lib/sync/store.js';
 import { isProgramWorld, programCommand, programOffers } from '../testing/program-world.js';
-import {
-	EXERCISE,
-	exerciseLibrary,
-	librarySafetyRule,
-	isReferredTo,
-	nameTaken,
-	type Exercise
-} from './exercises.js';
+import { EXERCISE, exerciseLibrary, nameTaken, type Exercise } from './exercises.js';
 
 defineParameterType({
 	name: 'ordinal',
@@ -238,8 +233,12 @@ Then('{string} offers {item action}', async (world: World, name: string, action:
 Given("the app's library, where nothing uses an Exercise yet", async (world: World) => {
 	await openLibrary(world);
 	world.store.close();
-	world.store = await openOneStore(world.indexedDB, {
-		exercise: librarySafetyRule(isReferredTo)
+	world.store = await openStore({
+		indexedDB: world.indexedDB,
+		IDBKeyRange,
+		recordTypes: recordTypes.map((type) => ({ ...type, starting: [] })),
+		fetch: () => Promise.reject(new Error('offline')),
+		safetyRules
 	});
 	world.exercises = exerciseLibrary(world.store);
 });
@@ -253,5 +252,5 @@ Then('{string} counts as having no logged Sets', async (world: World, name: stri
 });
 
 Then('nothing uses {string}', async (world: World, name: string) => {
-	expect(isReferredTo(await idOf(world, name))).toBe(false);
+	expect(await world.exercises.find(await idOf(world, name))).toMatchObject({ referred: false });
 });

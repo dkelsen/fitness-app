@@ -2,7 +2,8 @@
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
-	import { planOf, type Prescription } from './programs.js';
+	import type { Prescription } from './programs.js';
+	import { supportLineOf } from './row-text.js';
 
 	let {
 		prescription,
@@ -29,7 +30,7 @@
 	<span class="letter">{prescription.label}</span>
 	<span class="text">
 		<span class="name" class:dim={readonly}>{prescription.exercise}</span>
-		<span class="plan">{planOf(prescription)}</span>
+		<span class="plan">{supportLineOf(prescription)}</span>
 	</span>
 {/snippet}
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { formatClock } from '#lib/sync/clock.js';
 import type { LoggedChange, SyncResponse } from '#lib/sync/protocol.js';
 import { openStore } from '#lib/sync/store.js';
-import { EXERCISE, exerciseLibrary, librarySafetyRule } from './exercises.js';
+import { EXERCISE, exerciseLibrary, exerciseSafetyRule } from './exercises.js';
 
 const PHONE = '0193b3a0-0000-7000-8000-000000000001';
 const LAPTOP = '0193b3a0-0000-7000-8000-000000000002';
@@ -67,17 +67,18 @@ async function shownAfter(batches: LoggedChange[][], referred: readonly string[]
 		};
 		return Promise.resolve(Response.json(answer));
 	};
-	const isReferredTo = (id: string) => referred.includes(id);
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: [] }],
 		fetch,
-		safetyRules: { [EXERCISE.name]: librarySafetyRule(isReferredTo) }
+		safetyRules: {
+			[EXERCISE.name]: exerciseSafetyRule(() => Promise.resolve(new Set(referred)))
+		}
 	});
 	try {
 		await store.sync();
-		return await exerciseLibrary(store, { isReferredTo }).list();
+		return await exerciseLibrary(store).list();
 	} finally {
 		store.close();
 	}

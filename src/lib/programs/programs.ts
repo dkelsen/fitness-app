@@ -28,6 +28,7 @@ export interface Prescription {
 	workoutDayId: string;
 	exerciseId: string;
 	exercise: string;
+	exerciseArchived?: boolean;
 	timed: boolean;
 	sets: number;
 	from: number;
@@ -293,6 +294,7 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 			workoutDayId,
 			exerciseId: text(record.exerciseId),
 			exercise: text(exercise?.name),
+			exerciseArchived: exercise?.archived === true,
 			timed: exercise?.timed === true,
 			sets: number(record.sets),
 			from: number(record.from),

@@ -243,14 +243,10 @@ export function exerciseLibrary(
 				return { ok: false, problem: LOGGED_AS_FIXED };
 			}
 			const after = fieldsOf(draft);
-			const changed: Record<string, unknown> = {};
-			if (after.name !== storedNameOf(before)) changed.name = after.name;
-			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
-			if (!sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
-				changed.secondaryMuscles = after.secondaryMuscles;
+			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
+				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			if (after.timed !== before.timed) changed.timed = after.timed;
-			if (Object.keys(changed).length) await store.write(EXERCISE.name, id, changed);
+			await store.write(EXERCISE.name, id, after);
 			return { ok: true };
 		},
 

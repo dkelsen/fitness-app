@@ -6,7 +6,8 @@ export async function changeLog(indexedDB: IDBFactory, name = 'fitally'): Promis
 	const db = new Dexie(name, { indexedDB, IDBKeyRange });
 	try {
 		await db.open();
-		return await db.table<Change>('changes').toArray();
+		const changes = await db.table<Change>('changes').toArray();
+		return changes.sort((a, b) => (a.clock < b.clock ? -1 : 1));
 	} finally {
 		db.close();
 	}

@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import { DELETED, DeviceDb, inOutbox, type RecordType, type StoredChange } from './database.js';
-import { own, put } from './merge.js';
+import { own, put, type RecordFields } from './merge.js';
 import { syncRounds } from './rounds.js';
 import type { SyncDeps } from './sync.js';
 import { newId } from './uuid.js';
@@ -87,19 +87,23 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 
 	async function addChanges(recordType: string, id: string, fields: Record<string, unknown>) {
 		await db.transaction('rw', db.tables, async () => {
+			const stored = (await db.records(recordType).get(id))?.fields ?? {};
 			let clock = await db.getMeta('clock');
-			const made: StoredChange[] = Object.entries(fields).map(([field, value]) => {
-				clock = nextClock(clock, now(), deviceId);
-				return inOutbox({
-					changeId: newId(),
-					deviceId,
-					recordType,
-					recordId: id,
-					field,
-					value,
-					clock
+			const made: StoredChange[] = Object.entries(fields)
+				.filter(([field, value]) => !unchanged(stored, field, value))
+				.map(([field, value]) => {
+					clock = nextClock(clock, now(), deviceId);
+					return inOutbox({
+						changeId: newId(),
+						deviceId,
+						recordType,
+						recordId: id,
+						field,
+						value,
+						clock
+					});
 				});
-			});
+			if (!made.length) return;
 			await db.changes.bulkAdd(made);
 			await db.applyChanges(made);
 		});
@@ -159,4 +163,28 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		},
 		close: () => db.close()
 	};
+}
+
+function unchanged(stored: RecordFields, field: string, value: unknown): boolean {
+	const before = own(stored, field);
+	if (field === DELETED) return (before?.value ?? false) === value;
+	return before !== undefined && sameValue(before.value, value);
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+	if (Array.isArray(a) && Array.isArray(b)) {
+		return a.length === b.length && a.every((item, index) => sameValue(item, b[index]));
+	}
+	if (isPlainObject(a) && isPlainObject(b)) {
+		const keys = Object.keys(a);
+		return (
+			keys.length === Object.keys(b).length &&
+			keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]))
+		);
+	}
+	return Object.is(a, b);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

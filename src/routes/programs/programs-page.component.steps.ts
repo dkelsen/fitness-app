@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
-import { commands } from 'vitest/browser';
+import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
@@ -128,7 +128,7 @@ When('the Owner swipes {string}', async (world: World, name: string) => {
 			.getByRole('button', { name: `More actions for ${name}` })
 			.element();
 	});
-	await commands.dragBy(row.selector, -240, 0);
+	await swipeFullyLeft(row);
 });
 
 When('the Owner sets {int} per week and taps Save', async (world: World, perWeek: number) => {

@@ -50,3 +50,11 @@ Feature: A Device on an older app keeps what it can't show, and shows it after a
     When the Devices sync in this order: laptop, phone
     Then the phone shows "Bench Press" as:
       | name | Bench Press |
+
+  @nominal @sync
+  Scenario: An app without Programs keeps a real Program and shows it after an update
+    Given the laptop runs the app with Programs
+    And the phone runs the app from before Programs
+    And the laptop creates "Push Pull Legs" and adds "Barbell Bench Press" to "Day 1"
+    When the Devices sync in this order: laptop, phone
+    Then after the phone updates, it shows "Push Pull Legs" with "Day 1" holding "Barbell Bench Press" at 3 × 8–12

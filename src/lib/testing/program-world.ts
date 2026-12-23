@@ -1,8 +1,10 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { EXERCISE, exerciseLibrary, librarySafetyRule } from '#lib/exercises/exercises.js';
 import {
+	PRESCRIPTION,
 	PROGRAM,
 	WORKOUT_DAY,
+	prescriptionSafetyRule,
 	programLibrary,
 	workoutDayMenu,
 	type Program,
@@ -10,15 +12,23 @@ import {
 	type ProgramLibrary
 } from '#lib/programs/programs.js';
 import type { Change } from '#lib/sync/protocol.js';
-import { openStore, type Store } from '#lib/sync/store.js';
+import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
 import { changeLog, changesSince } from './change-log.js';
+import { TEST_EXERCISES } from './exercise-catalogue.js';
 import { alias, at, sharedSyncWorld, type Device, type ExerciseWorld } from './exercise-world.js';
 
-export const PROGRAM_RECORD_TYPES = [{ ...EXERCISE, starting: [] }, PROGRAM, WORKOUT_DAY];
+export const PROGRAM_RECORD_TYPES = [
+	{ ...EXERCISE, starting: TEST_EXERCISES },
+	PROGRAM,
+	WORKOUT_DAY,
+	PRESCRIPTION
+];
 
 export interface ProgramDevice extends Device {
 	programs: ProgramLibrary;
 	loggedPrograms: Set<string>;
+	written: RecordWrite[];
+	setTime: (time: string) => void;
 }
 
 export interface ProgramWorld extends ExerciseWorld {
@@ -40,9 +50,28 @@ function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 	};
 }
 
-const rulesOf = (logged: Set<string>) => ({
-	[PROGRAM.name]: librarySafetyRule((id) => logged.has(id))
+export const rulesOf = (logged: Set<string>) => ({
+	[PROGRAM.name]: librarySafetyRule((id) => logged.has(id)),
+	[PRESCRIPTION.name]: prescriptionSafetyRule
 });
+
+export function counting(store: Store, written: RecordWrite[]): Store {
+	return {
+		...store,
+		write: (recordType, id, fields) => {
+			written.push({ recordType, id, fields });
+			return store.write(recordType, id, fields);
+		},
+		writeMany: (writes) => {
+			written.push(...writes);
+			return store.writeMany(writes);
+		},
+		remove: (recordType, id) => {
+			written.push({ recordType, id, fields: { deleted: true } });
+			return store.remove(recordType, id);
+		}
+	};
+}
 
 export function isProgramWorld(world: object): world is ProgramWorld {
 	const { programs, devices = {} } = world as Partial<ProgramWorld>;
@@ -62,6 +91,7 @@ export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary>
 		safetyRules: rulesOf(world.loggedPrograms)
 	});
 	world.programs = programLibrary(world.store, sourcesOf(world.loggedPrograms, world.cycles));
+	world.exercises = exerciseLibrary(world.store);
 	return world.programs;
 }
 
@@ -148,10 +178,12 @@ export async function changesWritten(world: ProgramWorld) {
 
 export async function programDevice(world: ProgramWorld, name: string, time: string) {
 	const loggedPrograms = new Set<string>();
+	const clock = { time };
+	const written: RecordWrite[] = [];
 	const store: Store = await (
 		await sharedSyncWorld()
 	).device({
-		now: () => at(time),
+		now: () => at(clock.time),
 		recordTypes: PROGRAM_RECORD_TYPES,
 		safetyRules: rulesOf(loggedPrograms)
 	});
@@ -159,10 +191,14 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 	world.devices[name] = {
 		store,
 		exercises: exerciseLibrary(store),
-		programs: programLibrary(store, sourcesOf(loggedPrograms)),
+		programs: programLibrary(counting(store, written), sourcesOf(loggedPrograms)),
 		loggedPrograms,
 		referred: new Set(),
-		added: ''
+		added: '',
+		written,
+		setTime: (later) => {
+			clock.time = later;
+		}
 	};
 	return world.devices[name];
 }

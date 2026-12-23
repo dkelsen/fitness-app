@@ -57,11 +57,7 @@ async function changeLog(world: World): Promise<StoredChange[]> {
 
 async function deviceOnAnEarlierVersion(world: World, starter: string) {
 	world.indexedDB = new IDBFactory();
-	world.store = await open(
-		world,
-		{ ...EXERCISE, starting: shippedInAnEarlierVersion },
-		'earlier'
-	);
+	world.store = await open(world, { ...EXERCISE, starting: shippedInAnEarlierVersion }, 'earlier');
 	const shipped = shippedInAnEarlierVersion.find((record) => record.fields.name === starter);
 	if (!shipped) throw new Error(`no starter ${starter} shipped`);
 	world.id = shipped.id;

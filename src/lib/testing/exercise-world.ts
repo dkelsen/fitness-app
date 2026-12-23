@@ -1,4 +1,5 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { expect } from 'vitest';
 import { openStore, type Store } from '#lib/sync/store.js';
 import {
 	EXERCISE,
@@ -170,3 +171,7 @@ export async function bothSync(world: ExerciseWorld) {
 export const namesOf = (list: readonly Exercise[]) => list.map((exercise) => exercise.name);
 
 export const listOf = (text: string) => (text ? text.split(', ') : []);
+
+export const NAME_IS_TAKEN: unknown = expect.stringMatching(
+	/ already exists\. Choose another name\.$/
+);

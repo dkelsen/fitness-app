@@ -57,7 +57,7 @@ describe('the store', () => {
 				...note,
 				starting: [
 					{ id: kept, fields: { text: 'Bench' } },
-					{ id: retired, fields: { text: 'Crunch', deleted: true } }
+					{ id: retired, fields: { text: 'Crunch' }, deleted: true }
 				]
 			}
 		]);

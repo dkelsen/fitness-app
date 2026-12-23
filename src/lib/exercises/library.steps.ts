@@ -11,6 +11,7 @@ import {
 	ordinals,
 	shownAs,
 	draftFrom,
+	NAME_IS_TAKEN,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
 import {
@@ -210,7 +211,10 @@ Then('the {action} is refused: {string}', (world: World, action: string, problem
 Then('the {action} is refused because the name is taken', (world: World, action: string) => {
 	expect({ action: world.action, result: world.result }).toEqual({
 		action,
-		result: { ok: false, problem: expect.stringMatching(/ already exists\. Choose another name\.$/) }
+		result: {
+			ok: false,
+			problem: NAME_IS_TAKEN
+		}
 	});
 });
 

@@ -12,6 +12,7 @@ import {
 	openLibrary,
 	openOneStore,
 	shownAs,
+	NAME_IS_TAKEN,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
 import type { IDBFactory } from 'fake-indexeddb';
@@ -232,7 +233,7 @@ Then(
 );
 
 Then('the name {string} is taken', (world: World, name: string) => {
-	expect(draftProblem({ ...world.draft, name }, world.others)).toEqual(expect.stringMatching(/ already exists\. Choose another name\.$/));
+	expect(draftProblem({ ...world.draft, name }, world.others)).toEqual(NAME_IS_TAKEN);
 });
 
 Then('the name {string} is free', (world: World, name: string) => {
@@ -243,7 +244,9 @@ Then(
 	'the name {string} is taken by {string} itself',
 	(world: World, name: string, shown: string) => {
 		expect(world.shown.name).toBe(shown);
-		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toEqual(expect.stringMatching(/ already exists\. Choose another name\.$/));
+		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toEqual(
+			NAME_IS_TAKEN
+		);
 		expect(sameName(name, world.others, world.shown)).toBe(world.shown);
 	}
 );

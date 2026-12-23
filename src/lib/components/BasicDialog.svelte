@@ -24,8 +24,11 @@
 	const layer = 12 + 2 * open++;
 
 	onMount(() => {
-		takeFocus(box, { first: true });
-		return () => open--;
+		const giveBack = takeFocus(box, { first: true });
+		return () => {
+			open--;
+			giveBack();
+		};
 	});
 
 	function keydown(event: KeyboardEvent) {

@@ -58,7 +58,7 @@
 			{@attach listKeys('[data-rx-row]')}
 		>
 			<button
-				class="open"
+				class="open state-layer"
 				data-list-stop
 				onclick={(event) => onopen(event.currentTarget.parentElement?.getBoundingClientRect())}
 			>
@@ -68,7 +68,7 @@
 				class="grip"
 				role="button"
 				tabindex="-1"
-				aria-label="Drag to reorder"
+				aria-label="Reorder {prescription.exercise}"
 				onpointerdown={ongrab}
 			>
 				<Icon icon={DRAG_ICON} />
@@ -87,6 +87,7 @@
 		position: relative;
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		padding-right: calc(var(--page-margin) - 12px);
 		background: var(--bg);
 	}
@@ -105,21 +106,23 @@
 	.open {
 		flex: 1;
 		min-width: 0;
+		align-self: stretch;
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 20px;
 		min-height: 72px;
-		margin-left: calc(var(--page-margin) + 44px);
-		padding: 8px 0;
+		padding: 8px 0 8px var(--page-margin);
 		text-align: left;
 	}
+	.tall .open {
+		align-items: flex-start;
+	}
 	.letter {
-		position: absolute;
-		left: var(--page-margin);
+		flex: none;
 		width: 24px;
 		text-align: center;
 		pointer-events: none;
-		font: 13px var(--font-num);
+		font: 13px/24px var(--font-num);
 		color: var(--muted);
 	}
 	.text {
@@ -137,6 +140,11 @@
 		color: var(--muted);
 	}
 	.plan {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		font-size: 14px;
 		color: var(--muted);
 		overflow-wrap: anywhere;

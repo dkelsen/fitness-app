@@ -392,20 +392,24 @@
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
 										onremove={() => removePrescription(prescription)}
 									/>
-									{#if at < rows.length - 1 && !program.archived && !dragging}
+									{#if !program.archived}
 										{@const below = rows[at + 1]}
 										{@const linked = linkedToNext(rows, at)}
-										<button
-											class="link"
-											class:on={linked}
-											aria-pressed={linked}
-											aria-label={linked
-												? `Split the Superset between ${prescription.exercise} and ${below.exercise}`
-												: `Superset ${prescription.exercise} with ${below.exercise}`}
-											onclick={() => toggleSuperset(prescription, below, linked)}
-										>
-											<Icon icon={LINK_ICON} size={16} />
-										</button>
+										<div class="joint" class:on={linked}>
+											{#if below && !dragging}
+												<button
+													class="link state-layer"
+													class:on={linked}
+													aria-pressed={linked}
+													aria-label={linked
+														? `Split the Superset between ${prescription.exercise} and ${below.exercise}`
+														: `Superset ${prescription.exercise} with ${below.exercise}`}
+													onclick={() => toggleSuperset(prescription, below, linked)}
+												>
+													<Icon icon={LINK_ICON} size={16} />
+												</button>
+											{/if}
+										</div>
 									{/if}
 								</li>
 							{/each}
@@ -522,15 +526,38 @@
 	.prescriptions li + li {
 		border-top: 1px solid var(--line);
 	}
+	.prescriptions:has(.joint) li + li {
+		border-top: 0;
+	}
+	.joint {
+		position: relative;
+		height: 48px;
+	}
+	.joint::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		border-top: 1px solid var(--line);
+	}
+	.joint.on {
+		box-shadow: inset 2px 0 var(--accent);
+	}
+	.joint.on::after,
+	li:last-child .joint::after {
+		content: none;
+	}
 	.link {
 		position: absolute;
 		z-index: 1;
-		bottom: -24px;
+		top: 0;
 		left: calc(var(--page-margin) - 12px);
 		display: grid;
 		place-items: center;
 		width: 48px;
 		height: 48px;
+		border-radius: 50%;
 		color: var(--muted);
 	}
 	.link::before {
@@ -549,6 +576,9 @@
 	}
 	.link :global(svg) {
 		position: relative;
+	}
+	.prescriptions:has(.joint) ~ .add {
+		margin-top: 0;
 	}
 	.add {
 		display: flex;

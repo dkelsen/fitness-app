@@ -193,7 +193,7 @@ Then(
 			'Edit',
 			'Add Workout Day',
 			/^More actions/,
-			'Drag to reorder',
+			/^Reorder /,
 			/^Superset /,
 			/^Split the Superset/,
 			'Add Exercise'

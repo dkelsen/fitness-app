@@ -55,7 +55,7 @@ When('the Owner opens {string}', async (world: World, name: string) => {
 When(
 	'the Owner drags {string} by its handle above {string}',
 	async (world: World, name: string, above: string) => {
-		const handle = rowOf(world, name).getByRole('button', { name: 'Drag to reorder' });
+		const handle = rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
 		await expect.element(handle).toBeVisible();
 		const from = handle.element().getBoundingClientRect();
 		const to = rowOf(world, above).element().getBoundingClientRect();
@@ -73,6 +73,12 @@ Then('the row reads {string}, {string} and {string}', async (world: World, ...pa
 	const row = rowOf(world, parts[1]);
 	for (const part of parts) {
 		await expect.element(row.getByText(part, { exact: true })).toBeVisible();
+	}
+	const label = row.getByText(parts[0], { exact: true }).element().getBoundingClientRect();
+	const opener = row.getByRole('button', { name: parts[1], exact: false }).first().element();
+	for (const x of [1, label.left + label.width / 2]) {
+		const hit = document.elementFromPoint(x, label.top + label.height / 2);
+		expect(hit && opener.contains(hit)).toBe(true);
 	}
 });
 

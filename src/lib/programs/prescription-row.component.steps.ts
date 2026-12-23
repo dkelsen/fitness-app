@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
-import { boxOf, middleOf } from '#lib/testing/measure.js';
+import { boxOf, middleOf, nextFrame } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '../testing/press.js';
 import {
 	givenDayHolding,
@@ -136,6 +136,46 @@ async function savedNames(world: World): Promise<string[]> {
 	if (!day) throw new Error(`no Workout Day ${world.day}`);
 	return (await programs.prescriptions(day.id)).map((prescription) => prescription.exercise);
 }
+
+When(
+	'the Owner drags {string} by its handle below {string}',
+	async (world: World, name: string, below: string) => {
+		const handle = rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
+		await expect.element(handle).toBeVisible();
+		const from = handle.element().getBoundingClientRect();
+		const to = rowOf(world, below).element().getBoundingClientRect();
+		await commands.dragBy(handle.selector, 0, to.bottom - 8 - (from.top + from.height / 2));
+	}
+);
+
+function coveredLinks(): string[] {
+	const links = [...document.querySelectorAll<HTMLElement>('[aria-label^="Superset "]')];
+	if (links.length < 2) return [`${links.length} links shown`];
+	return links.flatMap((link) => {
+		const box = link.getBoundingClientRect();
+		const label = link.getAttribute('aria-label');
+		if (shownOpacity(link) < 1) return [`${label} faded`];
+		return [-16, 0, 16]
+			.filter((dy) => {
+				const hit = document.elementFromPoint(box.x + box.width / 2, middleOf(box) + dy);
+				return !link.contains(hit);
+			})
+			.map((dy) => `${label} at ${dy} px`);
+	});
+}
+
+Then(
+	'for 1 second from the drop, both Superset links show, and no row covers either one',
+	async () => {
+		const covered = new Set<string>();
+		const until = performance.now() + 1000;
+		while (performance.now() < until) {
+			for (const problem of coveredLinks()) covered.add(problem);
+			await nextFrame();
+		}
+		expect([...covered].join('; ')).toBe('');
+	}
+);
 
 Then('the rows read {string}, {string}, {string}', async (world: World, ...names: string[]) => {
 	await expect.poll(() => rowTexts(world)).toEqual(containing(names));

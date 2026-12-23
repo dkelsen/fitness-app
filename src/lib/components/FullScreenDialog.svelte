@@ -202,7 +202,7 @@
 	.body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 20px var(--page-margin) calc(32px + var(--safe-bottom));
+		padding: var(--dialog-body-top) var(--page-margin) calc(32px + var(--safe-bottom));
 	}
 	@keyframes up {
 		from {

@@ -258,6 +258,9 @@
 			animation: var(--motion-reduced-duration) linear both step-fade-in;
 		}
 	}
+	:global(.body):has(> .search) {
+		scroll-padding-top: 88px;
+	}
 	.search {
 		position: sticky;
 		top: calc(-1 * var(--dialog-body-top));

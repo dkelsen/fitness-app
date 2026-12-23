@@ -123,6 +123,7 @@
 	.with-menu {
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		padding-right: calc(var(--page-margin) - 12px);
 	}
 	.with-menu.tall {

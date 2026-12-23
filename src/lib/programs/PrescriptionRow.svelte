@@ -35,7 +35,7 @@
 		grip.parentElement?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')?.click();
 	}
 
-	function gripKeys(grip: HTMLElement) {
+	function gripActions(grip: HTMLElement) {
 		function keydown(event: KeyboardEvent) {
 			if (event.key === 'Enter' || event.key === ' ') {
 				event.preventDefault();
@@ -47,8 +47,15 @@
 			event.preventDefault();
 			onmove(way);
 		}
+		function click(event: MouseEvent) {
+			if (event.detail === 0) openMenu(grip);
+		}
 		grip.addEventListener('keydown', keydown);
-		return () => grip.removeEventListener('keydown', keydown);
+		grip.addEventListener('click', click);
+		return () => {
+			grip.removeEventListener('keydown', keydown);
+			grip.removeEventListener('click', click);
+		};
 	}
 </script>
 
@@ -95,10 +102,7 @@
 				data-list-stop
 				aria-label="Reorder {prescription.exercise}"
 				onpointerdown={ongrab}
-				onclick={(event) => {
-					if (event.detail === 0) openMenu(event.currentTarget);
-				}}
-				{@attach gripKeys}
+				{@attach gripActions}
 			>
 				<Icon icon={DRAG_ICON} />
 			</span>

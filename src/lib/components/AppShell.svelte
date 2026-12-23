@@ -63,5 +63,9 @@
 	.scroll {
 		flex: 1;
 		overflow-y: auto;
+		scroll-padding-top: calc(var(--top-bar-height) + var(--safe-top) + 8px);
+	}
+	.scroll:has(:global([data-sticky])) {
+		scroll-padding-top: calc(var(--top-bar-height) + var(--safe-top) + 57px);
 	}
 </style>

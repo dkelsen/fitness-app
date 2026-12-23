@@ -30,11 +30,12 @@
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
+	let menu = $state<HTMLElement>();
 
 	$effect(() => {
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
-		const height = items.length * 48 + 16;
+		const height = menu?.offsetHeight ?? items.length * 48 + 16;
 		const navTop = innerHeight - navHeight();
 		const below = rect.bottom + 4 + height <= navTop;
 		above = !below;
@@ -42,7 +43,6 @@
 		right = innerWidth - rect.right;
 	});
 
-	let menu = $state<HTMLElement>();
 	let wasOpen = false;
 	$effect(() => {
 		const now = document.activeElement;

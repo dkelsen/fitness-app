@@ -652,6 +652,6 @@ export const STARTER_EXERCISES: StartingRecord[] = [
 
 const RETIRED_STARTER_IDS: ReadonlySet<string> = new Set(['b3ed0e55-62d5-4ad5-b2a9-0145e42a3350']);
 
-export const STARTING_EXERCISES: StartingRecord[] = STARTER_EXERCISES.map(({ id, fields }) =>
-	RETIRED_STARTER_IDS.has(id) ? { id, fields, deleted: true } : { id, fields }
+export const STARTERS_WITH_RETIRED_DELETED: StartingRecord[] = STARTER_EXERCISES.map(
+	({ id, fields }) => (RETIRED_STARTER_IDS.has(id) ? { id, fields, deleted: true } : { id, fields })
 );

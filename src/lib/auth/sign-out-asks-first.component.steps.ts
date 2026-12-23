@@ -48,8 +48,8 @@ Given('the Owner is signed in as {string} on Settings', async (world: World, ema
 	vi.stubGlobal('localStorage', memoryStorage());
 	await commands.startFakeAuthServer(email);
 	await refreshAuthSession();
-	if (authSession.email !== email)
-		expect(authSession.email, await commands.apiRequestsSeen()).toBe(email);
+	const got = authSession.email;
+	if (got !== email) expect(got, await commands.apiRequestsSeen()).toBe(email);
 	await openSettings(world);
 });
 

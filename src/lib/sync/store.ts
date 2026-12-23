@@ -17,6 +17,12 @@ export type SafetyRule = (records: Shown[], clockOf: ClockOf) => Shown[];
 
 export type ClockOf = (id: string, field: string) => string | undefined;
 
+export interface RecordWrite {
+	recordType: string;
+	id: string;
+	fields: Record<string, unknown>;
+}
+
 export interface StoreOptions {
 	name?: string;
 	recordTypes: RecordType[];
@@ -33,6 +39,7 @@ export interface StoreOptions {
 export interface Store {
 	readonly deviceId: string;
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
+	writeMany(writes: readonly RecordWrite[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
@@ -69,7 +76,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		knownFields(recordType);
 	}
 
-	async function write(recordType: string, id: string, fields: Record<string, unknown>) {
+	function assertKnownFields({ recordType, fields }: RecordWrite): void {
 		const known = knownFields(recordType);
 		for (const [field, value] of Object.entries(fields)) {
 			const undelete = field === DELETED && value === false;
@@ -77,32 +84,40 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 				throw new Error(`Unknown field ${field} of ${recordType}`);
 			}
 		}
-		await addChanges(recordType, id, fields);
+	}
+
+	async function writeMany(writes: readonly RecordWrite[]) {
+		writes.forEach(assertKnownFields);
+		await addChanges(writes);
 	}
 
 	async function remove(recordType: string, id: string) {
 		assertKnownType(recordType);
-		await addChanges(recordType, id, { [DELETED]: true });
+		await addChanges([{ recordType, id, fields: { [DELETED]: true } }]);
 	}
 
-	async function addChanges(recordType: string, id: string, fields: Record<string, unknown>) {
+	async function addChanges(writes: readonly RecordWrite[]) {
 		await db.transaction('rw', db.tables, async () => {
-			const stored = (await db.records(recordType).get(id))?.fields ?? {};
 			let clock = await db.getMeta('clock');
-			const made: StoredChange[] = Object.entries(fields)
-				.filter(([field, value]) => !unchanged(stored, field, value))
-				.map(([field, value]) => {
+			const made: StoredChange[] = [];
+			for (const { recordType, id, fields } of writes) {
+				const stored = (await db.records(recordType).get(id))?.fields ?? {};
+				for (const [field, value] of Object.entries(fields)) {
+					if (unchanged(stored, field, value)) continue;
 					clock = nextClock(clock, now(), deviceId);
-					return inOutbox({
-						changeId: newId(),
-						deviceId,
-						recordType,
-						recordId: id,
-						field,
-						value,
-						clock
-					});
-				});
+					made.push(
+						inOutbox({
+							changeId: newId(),
+							deviceId,
+							recordType,
+							recordId: id,
+							field,
+							value,
+							clock
+						})
+					);
+				}
+			}
 			if (!made.length) return;
 			await db.changes.bulkAdd(made);
 			await db.applyChanges(made);
@@ -130,7 +145,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 
 	return {
 		deviceId,
-		write,
+		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
+		writeMany,
 		remove,
 		read,
 		live: (recordType) =>

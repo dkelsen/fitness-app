@@ -60,7 +60,6 @@
 
 	$effect(() => {
 		void group;
-		void picks.query;
 		only = undefined;
 	});
 
@@ -93,8 +92,14 @@
 	const hint = $derived(group ? `Search ${group} Exercises` : 'Search Exercises');
 	const rows = $derived(pickerRows(exercises, { group, query: picks.query, holds, day: day.name }));
 	const groups = $derived(byEquipment(rows));
-	const on = $derived(groups.some(({ equipment }) => equipment === only) ? only : undefined);
+	const chips = $derived(
+		byEquipment(pickerRows(exercises, { group, query: '', holds, day: day.name })).map(
+			({ equipment }) => equipment
+		)
+	);
+	const on = $derived(chips.includes(only as Equipment) ? only : undefined);
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
+	const found = $derived(shown.reduce((sum, { items }) => sum + items.length, 0));
 	const subtitle = $derived(
 		[group, picks.ids.length ? `${picks.ids.length} selected` : undefined]
 			.filter(Boolean)
@@ -146,7 +151,7 @@
 				<div class="groups">
 					{#each MUSCLE_GROUPS as muscleGroup (muscleGroup.name)}
 						<button
-							class="group"
+							class="group state-layer"
 							data-group={muscleGroup.name}
 							onclick={() => pickGroup(muscleGroup.name)}
 						>
@@ -159,16 +164,16 @@
 			{:else}
 				{#if searching}
 					<div role="status">
-						{#if rows.length}
-							<p class="label found">{rows.length} found</p>
+						{#if found}
+							<p class="label found">{found} found</p>
 						{:else}
 							<p class="empty">No Exercise matches “{picks.query.trim()}”</p>
 						{/if}
 					</div>
 				{/if}
-				{#if groups.length > 1}
+				{#if chips.length > 1}
 					<div class="chips" role="group" aria-label="Equipment">
-						{#each groups as { equipment } (equipment)}
+						{#each chips as equipment (equipment)}
 							<button
 								class:on={on === equipment}
 								aria-pressed={on === equipment}
@@ -190,7 +195,7 @@
 						<ul class="rows" aria-label="{equipment} Exercises">
 							{#each items as row (row.id)}
 								<li>
-									<label class="row" class:there={row.there}>
+									<label class="row state-layer" class:there={row.there}>
 										<span class="text">
 											<span class="name" id="pick-name-{row.id}">{row.name}</span>
 											<span class="support" id="pick-{row.id}">{row.support}</span>
@@ -292,6 +297,9 @@
 		background: var(--surface);
 		color: var(--ink);
 	}
+	.chips button:active .pill {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
 	.chips button:focus-visible {
 		outline: none;
 	}
@@ -330,7 +338,7 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		min-height: 56px;
+		min-height: 72px;
 		padding: 12px 0;
 		cursor: pointer;
 	}

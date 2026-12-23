@@ -285,4 +285,12 @@ Then('the chip {string} is selected', async (world: World, equipment: string) =>
 		.getByRole('button', { pressed: true })
 		.elements();
 	expect(pressed).toHaveLength(1);
+	const search = picker(world).getByRole('searchbox');
+	await search.fill('Fly');
+	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
+	await search.fill('zzzqq');
+	await expect.element(picker(world).getByText('No Exercise matches “zzzqq”')).toBeVisible();
+	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
+	await search.fill('');
+	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
 });

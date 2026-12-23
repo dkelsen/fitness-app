@@ -14,7 +14,7 @@
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
-	import { isSearching, pickable, pickerRows } from './picker.js';
+	import { isSearching, noMatchLine, pickable, pickerRows } from './picker.js';
 	import type { WorkoutDay } from './programs.js';
 
 	let {
@@ -174,7 +174,9 @@
 						{#if found}
 							<p class="label found">{found} found</p>
 						{:else}
-							<p class="empty">No Exercise matches “{picks.query.trim()}”</p>
+							<p class="empty">
+								{noMatchLine(picks.query, { chip: on, hidden: rows.length })}
+							</p>
 						{/if}
 					</div>
 				{/if}

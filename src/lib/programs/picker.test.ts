@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise } from '#lib/exercises/exercises.js';
 import type { MuscleKey } from '#lib/exercises/muscles.js';
-import { isSearching, pickable, pickerRows } from './picker.js';
+import { isSearching, noMatchLine, pickable, pickerRows } from './picker.js';
 
 const exercise = (
 	id: string,
@@ -67,5 +67,23 @@ describe('the Exercise picker', () => {
 	it('shows an Exercise with no Muscle only in a search', () => {
 		const rows = pickerRows(EXERCISES, { query: 'odd', holds: new Set(), day: 'Push' });
 		expect(rows).toEqual([{ id: 'odd', name: 'Odd Lift', support: '', there: false }]);
+	});
+});
+
+describe('the line when the picker finds nothing', () => {
+	it('says no Exercise matches when nothing matches the search', () => {
+		expect(noMatchLine(' hammer ', { chip: undefined, hidden: 0 })).toBe(
+			'No Exercise matches “hammer”'
+		);
+	});
+
+	it('names the Equipment when its chip hides the matches', () => {
+		expect(noMatchLine('hammer', { chip: 'Machine', hidden: 2 })).toBe(
+			'No Machine Exercise matches “hammer”'
+		);
+	});
+
+	it('says no Exercise matches when a chip is on and nothing else matches either', () => {
+		expect(noMatchLine('zzz', { chip: 'Machine', hidden: 0 })).toBe('No Exercise matches “zzz”');
 	});
 });

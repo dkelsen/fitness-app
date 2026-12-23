@@ -30,12 +30,34 @@
 		onremove: () => Promise<boolean>;
 	} = $props();
 	let height = $state(0);
+
+	function openMenu(grip: HTMLElement) {
+		grip.parentElement?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')?.click();
+	}
+
+	function gripKeys(grip: HTMLElement) {
+		function keydown(event: KeyboardEvent) {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				openMenu(grip);
+				return;
+			}
+			const way = { ArrowUp: 'up', ArrowDown: 'down' }[event.key] as 'up' | 'down' | undefined;
+			if (!way || !onmove) return;
+			event.preventDefault();
+			onmove(way);
+		}
+		grip.addEventListener('keydown', keydown);
+		return () => grip.removeEventListener('keydown', keydown);
+	}
 </script>
 
 {#snippet text()}
 	<span class="letter">{prescription.label}</span>
 	<span class="text">
-		<span class="name" class:dim={readonly}>{prescription.exercise}</span>
+		<span class="name" class:dim={readonly || prescription.exerciseArchived}>
+			{prescription.exercise}
+		</span>
 		<span class="plan">{supportLineOf(prescription)}</span>
 	</span>
 {/snippet}
@@ -54,7 +76,7 @@
 			class="line"
 			class:lifted
 			class:grouped
-			class:tall={height > 88}
+			class:tall={height > 72}
 			data-rx-row
 			bind:clientHeight={height}
 			{@attach listKeys('[data-rx-row]')}
@@ -67,17 +89,16 @@
 				{@render text()}
 			</button>
 			<span
-				class="grip"
+				class="grip state-layer"
 				role="button"
 				tabindex="-1"
+				data-list-stop
 				aria-label="Reorder {prescription.exercise}"
 				onpointerdown={ongrab}
-				onkeydown={(event) => {
-					const way = { ArrowUp: 'up', ArrowDown: 'down' }[event.key] as 'up' | 'down' | undefined;
-					if (!way || !onmove) return;
-					event.preventDefault();
-					onmove(way);
+				onclick={(event) => {
+					if (event.detail === 0) openMenu(event.currentTarget);
 				}}
+				{@attach gripKeys}
 			>
 				<Icon icon={DRAG_ICON} />
 			</span>

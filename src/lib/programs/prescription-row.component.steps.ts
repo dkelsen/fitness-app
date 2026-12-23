@@ -1,6 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { commands } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
 import { swipeFullyLeft } from '../testing/press.js';
 import {
@@ -74,11 +74,32 @@ When('the Owner opens {string}', async (world: World, name: string) => {
 	}
 });
 
+async function moveByKeysAndBack(world: World, name: string) {
+	const start = rowTexts(world);
+	(
+		rowOf(world, name).getByRole('button', { name, exact: false }).first().element() as HTMLElement
+	).focus();
+	await userEvent.keyboard('{ArrowRight}');
+	const handle = rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
+	await expect.element(handle).toHaveFocus();
+	await userEvent.keyboard('{ArrowDown}');
+	await expect.poll(() => rowTexts(world)[1]).toContain(name);
+	await expect.element(handle).toHaveFocus();
+	await userEvent.keyboard('{ArrowUp}');
+	await expect.poll(() => rowTexts(world)).toEqual(start);
+	await expect.element(handle).toHaveFocus();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(world.screen.getByRole('menuitem', { name: 'Move down' })).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect.element(world.screen.getByRole('menu')).not.toBeInTheDocument();
+}
+
 When(
 	'the Owner drags {string} by its handle above {string}',
 	async (world: World, name: string, above: string) => {
 		const handle = rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
 		await expect.element(handle).toBeVisible();
+		await moveByKeysAndBack(world, above);
 		const from = handle.element().getBoundingClientRect();
 		const to = rowOf(world, above).element().getBoundingClientRect();
 		await commands.dragBy(handle.selector, 0, to.top + 8 - (from.top + from.height / 2));

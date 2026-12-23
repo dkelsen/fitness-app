@@ -13,6 +13,7 @@ export function listKeys(rows: string): Attachment<HTMLElement> {
 	return (row) => {
 		function keydown(event: KeyboardEvent) {
 			const from = event.target as HTMLElement;
+			if (event.defaultPrevented) return;
 			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 			const stops = stopsIn(row);
 			const at = stops.indexOf(from);

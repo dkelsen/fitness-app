@@ -248,9 +248,46 @@ function heldIn(records: Shown[], workoutDayId: string): Shown[] {
 	return records.filter((record) => record.workoutDayId === workoutDayId).sort(byPlaceAndTime);
 }
 
+type Grouped = Pick<Shown, 'id'> & { supersetId?: unknown };
+
+export function linkedToNext(held: readonly Grouped[], at: number): boolean {
+	const id = text(held[at]?.supersetId);
+	return id !== '' && id === text(held[at + 1]?.supersetId);
+}
+
+function supersetOf(held: readonly Grouped[], at: number): number[] {
+	let first = at;
+	while (linkedToNext(held, first - 1)) first -= 1;
+	let last = at;
+	while (linkedToNext(held, last)) last += 1;
+	return Array.from({ length: last - first + 1 }, (_, step) => first + step);
+}
+
+function supersetAfterDrop(own: string, above?: Grouped, below?: Grouped): string {
+	const [before, after] = [text(above?.supersetId), text(below?.supersetId)];
+	if (before && before === after) return before;
+	return own === before || own === after ? own : '';
+}
+
+function labelsOf(held: readonly Grouped[]): string[] {
+	const labels: string[] = [];
+	let letter = -1;
+	let place = 0;
+	held.forEach((_, at) => {
+		if (linkedToNext(held, at - 1)) place += 1;
+		else [letter, place] = [letter + 1, 1];
+		const grouped = linkedToNext(held, at - 1) || linkedToNext(held, at);
+		const name = LETTERS[letter % LETTERS.length];
+		labels.push(grouped ? `${name}${place}` : name);
+	});
+	return labels;
+}
+
 function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: string) {
 	const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-	return heldIn(records, workoutDayId).map((record, at): Prescription => {
+	const held = heldIn(records, workoutDayId);
+	const labels = labelsOf(held);
+	return held.map((record, at): Prescription => {
 		const exercise = byId.get(text(record.exerciseId));
 		return {
 			id: record.id,
@@ -264,7 +301,7 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 			to: number(record.to),
 			note: text(record.note),
 			supersetId: text(record.supersetId),
-			label: LETTERS[at % LETTERS.length]
+			label: labels[at]
 		};
 	});
 }
@@ -395,8 +432,36 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		const after = keys[at];
 		const lower = keys.slice(0, at).filter((key) => after === undefined || key < after);
 		await store.write(PRESCRIPTION.name, id, {
-			sortKey: keyBetween(lower.at(-1) || undefined, after)
+			sortKey: keyBetween(lower.at(-1) || undefined, after),
+			supersetId: supersetAfterDrop(text(shown.supersetId), others[at - 1], others[at])
 		});
+		return saved;
+	}
+
+	async function besideEachOther(above: string, below: string) {
+		const records = await store.read(PRESCRIPTION.name);
+		const upper = records.find((record) => record.id === above);
+		if (!upper || !records.some((record) => record.id === below))
+			return refused(PRESCRIPTION_NOT_HERE);
+		const found = await dayInProgram(text(upper.workoutDayId));
+		if (!found.ok) return found;
+		const held = heldIn(records, text(upper.workoutDayId));
+		const at = held.indexOf(upper);
+		return { ok: true, held, at, beside: held[at + 1]?.id === below } as const;
+	}
+
+	async function writeSupersetIds(rows: readonly (readonly [Shown, string])[]) {
+		try {
+			await store.writeMany(
+				rows.map(([row, supersetId]) => ({
+					recordType: PRESCRIPTION.name,
+					id: row.id,
+					fields: { supersetId }
+				}))
+			);
+		} catch {
+			return refused(SAVE_FAILED);
+		}
 		return saved;
 	}
 
@@ -496,6 +561,31 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				note: draft.note.trim()
 			});
 			return saved;
+		},
+
+		async joinSuperset(above: string, below: string): Promise<CommandResult> {
+			const found = await besideEachOther(above, below);
+			if (!found.ok) return found;
+			const { held, at, beside } = found;
+			if (!beside || linkedToNext(held, at)) return saved;
+			const rows = [...supersetOf(held, at), ...supersetOf(held, at + 1)].map((row) => held[row]);
+			const supersetId = newId();
+			return writeSupersetIds(rows.map((row) => [row, supersetId] as const));
+		},
+
+		async splitSuperset(above: string, below: string): Promise<CommandResult> {
+			const found = await besideEachOther(above, below);
+			if (!found.ok) return found;
+			const { held, at, beside } = found;
+			if (!beside || !linkedToNext(held, at)) return saved;
+			const rows = supersetOf(held, at).map((row) => held[row]);
+			const upper = rows.slice(0, rows.indexOf(held[at]) + 1);
+			const lower = rows.slice(upper.length);
+			const lowerId = lower.length > 1 ? newId() : '';
+			return writeSupersetIds([
+				...(upper.length > 1 ? [] : upper.map((row) => [row, ''] as const)),
+				...lower.map((row) => [row, lowerId] as const)
+			]);
 		},
 
 		dragPrescription(held: readonly Prescription[], id: string): PrescriptionDrag {

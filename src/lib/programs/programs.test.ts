@@ -499,3 +499,87 @@ describe('the Prescriptions of a Workout Day', () => {
 		stop();
 	});
 });
+
+describe('the Supersets of a Workout Day', () => {
+	const NAMES = ['Barbell Bench Press', 'Cable Fly', 'Push-Up', 'Plank'];
+
+	async function pushDay(count = NAMES.length) {
+		const opened = await rotation(['Push', 'Pull']);
+		const push = { id: await opened.idOf('Push'), name: 'Push', programId: opened.id };
+		await opened.programs.addPrescriptions(push, NAMES.slice(0, count).map(catalogueId));
+		const held = async () => opened.programs.prescriptions(push.id);
+		const ids = (await held()).map((shown) => shown.id);
+		const shown = async () =>
+			(await held()).map((row) => ({ label: row.label, supersetId: row.supersetId }));
+		const labels = async () => (await held()).map((row) => row.label);
+		return { ...opened, push, ids, held, shown, labels };
+	}
+
+	it('split a Superset of four in the middle into two Supersets', async () => {
+		const { programs, ids, labels } = await pushDay();
+		await programs.joinSuperset(ids[0], ids[1]);
+		await programs.joinSuperset(ids[1], ids[2]);
+		await programs.joinSuperset(ids[2], ids[3]);
+		expect(await labels()).toEqual(['A1', 'A2', 'A3', 'A4']);
+		expect(await programs.splitSuperset(ids[1], ids[2])).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A1', 'A2', 'B1', 'B2']);
+	});
+
+	it('give each part of one row an empty Superset id on a split', async () => {
+		const { programs, ids, shown } = await pushDay(2);
+		await programs.joinSuperset(ids[0], ids[1]);
+		await programs.splitSuperset(ids[0], ids[1]);
+		expect(await shown()).toEqual([
+			{ label: 'A', supersetId: '' },
+			{ label: 'B', supersetId: '' }
+		]);
+	});
+
+	it('keep the Superset id on a join of two rows already in one Superset', async () => {
+		const { programs, ids, shown } = await pushDay(2);
+		expect(await programs.splitSuperset(ids[0], ids[1])).toEqual({ ok: true });
+		await programs.joinSuperset(ids[0], ids[1]);
+		const joined = await shown();
+		expect(await programs.joinSuperset(ids[0], ids[1])).toEqual({ ok: true });
+		expect(await shown()).toEqual(joined);
+	});
+
+	it('write nothing for rows that are no longer next to each other', async () => {
+		const { programs, ids, labels } = await pushDay(3);
+		expect(await programs.joinSuperset(ids[0], ids[2])).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A', 'B', 'C']);
+	});
+
+	it('keep a row dropped at the edge of its own Superset in it', async () => {
+		const { programs, ids, held, labels } = await pushDay(3);
+		await programs.joinSuperset(ids[1], ids[2]);
+		const drag = programs.dragPrescription(await held(), ids[2]);
+		drag.moveTo(1);
+		expect(await drag.drop()).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A', 'B1', 'B2']);
+	});
+
+	it('join and split while a Cycle runs, but not in an Archived Program', async () => {
+		const { programs, ids, labels, id, cycles, logged } = await pushDay(2);
+		cycles.add(id);
+		expect(await programs.joinSuperset(ids[0], ids[1])).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A1', 'A2']);
+		logged.add(id);
+		await programs.archive(id);
+		const archived = {
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		};
+		expect(await programs.splitSuperset(ids[0], ids[1])).toEqual(archived);
+		expect(await programs.joinSuperset(ids[0], ids[1])).toEqual(archived);
+		expect(await labels()).toEqual(['A1', 'A2']);
+	});
+
+	it('refuse a join or split of a Prescription that is not on this Device', async () => {
+		const { programs, ids } = await pushDay(1);
+		const missing = '0193b3a0-0000-7000-8000-00000000000c';
+		const notHere = { ok: false, problem: 'This Prescription is not on this Device.' };
+		expect(await programs.joinSuperset(ids[0], missing)).toEqual(notHere);
+		expect(await programs.splitSuperset(missing, ids[0])).toEqual(notHere);
+	});
+});

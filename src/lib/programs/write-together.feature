@@ -15,3 +15,19 @@ Feature: A save that changes several records saves all of them or none
     When the Owner adds "Cable Fly", "Dumbbell Fly" and "Push-Up" to "Push"
     Then the add is refused because it could not be saved
     And "Push" holds only "Barbell Bench Press"
+
+  @limit @domain
+  Scenario: A failed join leaves both rows as they were
+    Given the Workout Day "Push" holds "Cable Fly" and "Push-Up", none in a Superset
+    And the Device's storage fails after the 1st record of the next step
+    When the Owner joins "Cable Fly" with "Push-Up"
+    Then the join is refused because it could not be saved
+    And "Push" shows the labels "A", "B"
+
+  @limit @domain
+  Scenario: A failed split leaves the Superset as it was
+    Given the Workout Day "Push" holds "Cable Fly", "Push-Up" and "Plank" as one Superset
+    And the Device's storage fails after the 1st record of the next step
+    When the Owner splits between "Cable Fly" and "Push-Up"
+    Then the split is refused because it could not be saved
+    And "Push" shows the labels "A1", "A2", "A3"

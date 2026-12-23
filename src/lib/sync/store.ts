@@ -1,7 +1,14 @@
 import { liveQuery } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
-import { DELETED, DeviceDb, inOutbox, type RecordType, type StoredChange } from './database.js';
+import {
+	DATABASE_NAME,
+	DELETED,
+	DeviceDb,
+	inOutbox,
+	type RecordType,
+	type StoredChange
+} from './database.js';
 import { own, put, type RecordFields } from './merge.js';
 import { syncRounds } from './rounds.js';
 import type { SyncDeps } from './sync.js';
@@ -60,7 +67,7 @@ export interface SyncProgress {
 
 export async function openStore(options: StoreOptions): Promise<Store> {
 	const db = new DeviceDb({
-		name: options.name ?? 'fitally',
+		name: options.name ?? DATABASE_NAME,
 		recordTypes: options.recordTypes,
 		schemaVersion: options.schemaVersion ?? 1,
 		indexedDB: options.indexedDB,

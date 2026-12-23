@@ -420,6 +420,15 @@ describe('the Prescriptions of a Workout Day', () => {
 		expect(await programs.prescriptions(push.id)).toEqual([]);
 	});
 
+	it('refuse an Archived Exercise, naming it, and add none of the others', async () => {
+		const { programs, store, push } = await pushDay();
+		await store.write(EXERCISE.name, catalogueId('Pull-Up'), { archived: true });
+		expect(
+			await programs.addPrescriptions(push, [catalogueId('Plank'), catalogueId('Pull-Up')])
+		).toEqual({ ok: false, problem: 'Pull-Up is archived. Restore it to add it.' });
+		expect(await programs.prescriptions(push.id)).toEqual([]);
+	});
+
 	it('refuse an add in an Archived Program, naming it', async () => {
 		const { programs, logged, id, push } = await pushDay();
 		logged.add(id);

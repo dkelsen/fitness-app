@@ -24,6 +24,10 @@ _Avoid_: Lift, movement, workout, custom exercise
 An **Exercise** measured in seconds held, not in reps, such as a plank.
 _Avoid_: Duration exercise, hold, isometric
 
+**Equipment**:
+What an **Exercise** is done with, such as a barbell, a dumbbell or a cable. It is read from the Exercise's name, not set on it.
+_Avoid_: Gear, implement, machine (as the general word)
+
 **Muscle**:
 A muscle, or a part of one, that an **Exercise** can target, such as "Side delts". It belongs to one **Muscle Group**.
 _Avoid_: Target, muscle head

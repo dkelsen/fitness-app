@@ -122,6 +122,7 @@ const notArchivedProblem = (name: string) => `${name} is not Archived.`;
 const alreadyInProblem = (exercise: string, day: string) => `${exercise} is already in ${day}.`;
 const deletedElsewhereProblem = (day: string) =>
 	`${day} was deleted on another Device. Nothing was added.`;
+const archivedExerciseProblem = (name: string) => `${name} is archived. Restore it to add it.`;
 const EXERCISE_NOT_HERE = 'This Exercise is not on this Device.';
 const PRESCRIPTION_NOT_HERE = 'This Prescription is not on this Device.';
 
@@ -421,6 +422,10 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (clash) return refused(alreadyInProblem(clash.exercise, text(shownDay.name)));
 			const known = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 			if (exerciseIds.some((id) => !known.has(id))) return refused(EXERCISE_NOT_HERE);
+			const archived = exerciseIds
+				.map((id) => known.get(id))
+				.find((exercise) => exercise?.archived === true);
+			if (archived) return refused(archivedExerciseProblem(text(archived.name)));
 			let last =
 				heldIn(records, day.id)
 					.map((record) => text(record.sortKey))

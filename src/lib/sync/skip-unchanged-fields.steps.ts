@@ -31,9 +31,8 @@ async function keepChangeLog(world: World) {
 
 Given(
 	'the Workout Day {string} holds {string}, and {string} was deleted, so it shows as Archived',
-	async (world: World, workoutDay: string, name: string) => {
-		// Workout Days don't exist yet: #147 replaces this stub with real Prescriptions.
-		void workoutDay;
+	async (world: World, workoutDayUntilIssue147: string, name: string) => {
+		void workoutDayUntilIssue147;
 		const id = await addExercise(world, name);
 		world.referred.add(id);
 		await world.store.remove(EXERCISE.name, id);

@@ -11,7 +11,8 @@ import { PROGRAM } from './programs.js';
 
 Given(
 	'the Workout Day {string} holds {string}, and no other Prescription uses {string}',
-	async (world: World, day: string, name: string) => {
+	async (world: World, day: string, name: string, unused: string) => {
+		if (unused !== name) throw new Error(`only ${name} can be the Exercise nothing else uses`);
 		await givenDays(world, `Program of ${day}`, [day, `Not ${day}`]);
 		await givenHolding(world, day, [name]);
 	}

@@ -8,6 +8,7 @@
 		prescription,
 		readonly = false,
 		lifted = false,
+		grouped = false,
 		menu,
 		onopen,
 		ongrab,
@@ -16,6 +17,7 @@
 		prescription: Prescription;
 		readonly?: boolean;
 		lifted?: boolean;
+		grouped?: boolean;
 		menu: MenuItem[];
 		onopen: () => void;
 		ongrab: (event: PointerEvent) => void;
@@ -32,7 +34,7 @@
 {/snippet}
 
 {#if readonly}
-	<div class="line"><div class="open">{@render text()}</div></div>
+	<div class="line" class:grouped><div class="open">{@render text()}</div></div>
 {:else}
 	<SwipeRow
 		label="Delete"
@@ -41,7 +43,7 @@
 		danger
 		run={onremove}
 	>
-		<div class="line" class:lifted>
+		<div class="line" class:lifted class:grouped>
 			<button class="open" onclick={onopen}>{@render text()}</button>
 			<span
 				class="grip"
@@ -72,6 +74,12 @@
 	}
 	.line.lifted {
 		background: var(--raised);
+	}
+	.line.grouped {
+		box-shadow: inset 2px 0 var(--accent);
+	}
+	.grouped .letter {
+		color: var(--accent);
 	}
 	.open {
 		flex: 1;

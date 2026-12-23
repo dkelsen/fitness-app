@@ -28,6 +28,7 @@
 	import {
 		canAddWorkoutDay,
 		daysLine,
+		linkedToNext,
 		nextWorkoutDayName,
 		prescriptionMenu,
 		workoutDayMenu,
@@ -113,6 +114,13 @@
 				order = undefined;
 			}
 		);
+	}
+
+	async function toggleSuperset(above: Prescription, below: Prescription, linked: boolean) {
+		const programs = library;
+		if (!programs) return;
+		if (linked) await command("Couldn't split", () => programs.splitSuperset(above.id, below.id));
+		else await command("Couldn't join", () => programs.joinSuperset(above.id, below.id));
 	}
 
 	async function removePrescription(target: Prescription): Promise<boolean> {
@@ -334,7 +342,7 @@
 					{/if}
 					{#if day}
 						<ul class="prescriptions" aria-label="Exercises in {day.name}" bind:this={list}>
-							{#each rows as prescription (prescription.id)}
+							{#each rows as prescription, at (prescription.id)}
 								<li
 									data-row
 									animate:flip={{
@@ -342,10 +350,29 @@
 											dragging === prescription.id ? 0 : motionMs('--motion-spatial-default')
 									}}
 								>
+									{#if at > 0 && !program.archived && !dragging}
+										{@const above = rows[at - 1]}
+										{@const linked = linkedToNext(rows, at - 1)}
+										<button
+											class="link"
+											class:on={linked}
+											aria-pressed={linked}
+											aria-label={linked
+												? `Split the Superset between ${above.exercise} and ${prescription.exercise}`
+												: `Superset ${above.exercise} with ${prescription.exercise}`}
+											onclick={() => toggleSuperset(above, prescription, linked)}
+										>
+											<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+												<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+												<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+											</svg>
+										</button>
+									{/if}
 									<PrescriptionRow
 										{prescription}
 										readonly={program.archived}
 										lifted={dragging === prescription.id}
+										grouped={linkedToNext(rows, at - 1) || linkedToNext(rows, at)}
 										menu={rowMenu(prescription)}
 										onopen={() => startEditingPrescription(prescription)}
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
@@ -451,6 +478,35 @@
 	}
 	.prescriptions li + li {
 		border-top: 1px solid var(--line);
+	}
+	.link {
+		position: absolute;
+		z-index: 1;
+		top: -14px;
+		left: calc(var(--page-margin) - 2px);
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		background: var(--bg);
+		color: var(--muted);
+	}
+	.link::before {
+		content: '';
+		position: absolute;
+		inset: -10px;
+	}
+	.link.on {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+	.link svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
 	}
 	.add {
 		display: flex;

@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
@@ -118,9 +118,10 @@ Given('the Owner opened the ⋮ menu of the row', async () => {
 When('the Owner presses Tab in the menu', () => userEvent.keyboard('{Tab}'));
 
 When('the Owner taps outside the menu', async () => {
-	await page
-		.getByRole('button', { name: 'Close menu', exact: true })
-		.click({ position: { x: 20, y: 300 } });
+	const outside = page.getByRole('button', { name: 'Close menu', exact: true });
+	await commands.pressDown(outside.selector);
+	await expect.element(outside).not.toBeInTheDocument();
+	await commands.pressUp();
 });
 
 Then('⋮ has the focus', async () => {

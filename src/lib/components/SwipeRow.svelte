@@ -9,6 +9,7 @@
 	import Icon from './Icon.svelte';
 	import { LONG_PRESS_MS } from './long-press.js';
 	import { motionMs } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
 
 	let {
 		label,
@@ -61,28 +62,12 @@
 
 	function watchOutside() {
 		stopWatching?.();
-		let from: { x: number; y: number } | undefined;
-		const forget = () => {
-			removeEventListener('click', swallow, true);
-			removeEventListener('pointermove', moved, true);
-			removeEventListener('pointerdown', forget, true);
-		};
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			forget();
-		};
-		const moved = (event: PointerEvent) => {
-			if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) >= DECIDE_AFTER)
-				forget();
-		};
 		const press = (event: PointerEvent) => {
-			forget();
 			if (row?.contains(event.target as Node)) return;
-			from = { x: event.clientX, y: event.clientY };
-			addEventListener('click', swallow, true);
-			addEventListener('pointermove', moved, true);
-			addEventListener('pointerdown', forget, true);
+			swallowClickOfPress(window, {
+				from: { x: event.clientX, y: event.clientY },
+				slop: DECIDE_AFTER
+			});
 			close();
 		};
 		const scrolled = () => close();

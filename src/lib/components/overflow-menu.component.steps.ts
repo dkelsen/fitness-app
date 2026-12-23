@@ -58,7 +58,7 @@ When(
 		page
 			.getByRole('link', { name })
 			.element()
-			.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+			.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 	}
 );
 

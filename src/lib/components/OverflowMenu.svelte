@@ -12,6 +12,7 @@
 	import { navHeight } from './cover.svelte.js';
 	import { giveFocus } from './focus.js';
 	import { exit } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
 	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
@@ -55,20 +56,7 @@
 
 	function closeOnPress(event: PointerEvent) {
 		keepFromRow(event);
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			stop();
-		};
-		const stop = () => {
-			removeEventListener('mousedown', keepFocus, true);
-			removeEventListener('click', swallow, true);
-			removeEventListener('pointerdown', stop, true);
-		};
-		const keepFocus = (event: Event) => event.preventDefault();
-		addEventListener('mousedown', keepFocus, true);
-		addEventListener('click', swallow, true);
-		addEventListener('pointerdown', stop, true);
+		swallowClickOfPress(window, { keepFocus: true });
 		void closeSheet();
 	}
 

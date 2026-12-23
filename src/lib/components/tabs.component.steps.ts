@@ -125,7 +125,8 @@ async function scrollPageTo(top: number) {
 async function tapTab(world: World, name: string) {
 	await commands.tap(tab(world, name).selector);
 	await expect.element(tab(world, name)).toHaveAttribute('aria-selected', 'true');
-	await new Promise((resolve) => setTimeout(resolve, 600));
+	await nextFrame();
+	await nextFrame();
 }
 
 async function renderOnLongPage(world: World, chosen: string) {

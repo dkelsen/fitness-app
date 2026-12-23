@@ -2,12 +2,12 @@ import { derived, type Readable } from 'svelte/store';
 import type { ClockOf, RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
-import { STARTER_EXERCISES } from './starters.js';
+import { STARTING_EXERCISES } from './starters.js';
 
 export const EXERCISE: RecordType = {
 	name: 'exercise',
 	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
-	starting: STARTER_EXERCISES
+	starting: STARTING_EXERCISES
 };
 
 export interface Exercise {

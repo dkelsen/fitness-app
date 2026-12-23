@@ -63,7 +63,7 @@ function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
 		const fields = new Set(type.fields);
 		for (const record of type.starting ?? []) {
 			for (const field of Object.keys(record.fields)) {
-				if (!fields.has(field))
+				if (field !== DELETED && !fields.has(field))
 					throw new Error(
 						`Starting record ${record.id} of ${type.name} has an unknown field ${field}`
 					);

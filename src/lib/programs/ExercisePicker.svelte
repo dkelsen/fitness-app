@@ -37,6 +37,7 @@
 	const dirty = () => !saving && picks.ids.length > 0;
 
 	let box = $state<HTMLElement>();
+	let moved = $state(false);
 
 	function focusIfLost(selector: string) {
 		void tick().then(() => {
@@ -51,6 +52,7 @@
 		if (isSheetOpen('exercise-picker-group')) return;
 		const left = untrack(() => group);
 		group = undefined;
+		if (left) moved = true;
 		if (left) focusIfLost(`[data-group="${left}"]`);
 	});
 
@@ -96,6 +98,7 @@
 
 	async function pickGroup(name: MuscleGroupName) {
 		group = name;
+		moved = true;
 		await openSheet('exercise-picker-group');
 		focusIfLost('[aria-label="Back to Muscle Groups"]');
 	}
@@ -153,79 +156,112 @@
 			{/if}
 		</div>
 	</div>
-	{#if browsing}
-		<div class="groups">
-			{#each MUSCLE_GROUPS as muscleGroup (muscleGroup.name)}
-				<button
-					class="group"
-					data-group={muscleGroup.name}
-					onclick={() => pickGroup(muscleGroup.name)}
-				>
-					{muscleGroup.name}<span class="count">
-						{pickable(exercises, muscleGroup.name).length}
-					</span>
-				</button>
-			{/each}
-		</div>
-	{:else}
-		{#if searching}
-			<div role="status">
-				{#if rows.length}
-					<p class="label found">{rows.length} found</p>
-				{:else}
-					<p class="empty">No Exercise matches “{picks.query.trim()}”</p>
-				{/if}
-			</div>
-		{/if}
-		{#if groups.length > 1}
-			<div class="chips" role="group" aria-label="Equipment">
-				{#each groups as { equipment } (equipment)}
-					<button
-						class:on={on === equipment}
-						aria-pressed={on === equipment}
-						onclick={() => (only = on === equipment ? undefined : equipment)}
-					>
-						<span class="pill">
-							{#if on === equipment}
-								<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-									<path d="M5 12l5 5L20 7" />
-								</svg>
-							{/if}
-							{equipment}
-						</span>
-					</button>
-				{/each}
-			</div>
-		{/if}
-		{#each shown as { equipment, items }, at (equipment)}
-			<section aria-labelledby="equipment-{at}">
-				<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
-				<ul class="rows" aria-label="{equipment} Exercises">
-					{#each items as row (row.id)}
-						<li>
-							<label class="row" class:there={row.there}>
-								<span class="text">
-									<span class="name" id="pick-name-{row.id}">{row.name}</span>
-									<span class="support" id="pick-{row.id}">{row.support}</span>
-								</span>
-								<input
-									type="checkbox"
-									aria-labelledby="pick-name-{row.id}"
-									aria-describedby="pick-{row.id}"
-									checked={row.there || picks.ids.includes(row.id)}
-									disabled={row.there}
-									onchange={() => toggle(row.id)}
-								/>
-							</label>
-						</li>
+	{#key group}
+		<div class="step" class:moved class:deeper={!!group}>
+			{#if browsing}
+				<div class="groups">
+					{#each MUSCLE_GROUPS as muscleGroup (muscleGroup.name)}
+						<button
+							class="group"
+							data-group={muscleGroup.name}
+							onclick={() => pickGroup(muscleGroup.name)}
+						>
+							{muscleGroup.name}<span class="count">
+								{pickable(exercises, muscleGroup.name).length}
+							</span>
+						</button>
 					{/each}
-				</ul>
-			</section>
-		{/each}
-	{/if}
+				</div>
+			{:else}
+				{#if searching}
+					<div role="status">
+						{#if rows.length}
+							<p class="label found">{rows.length} found</p>
+						{:else}
+							<p class="empty">No Exercise matches “{picks.query.trim()}”</p>
+						{/if}
+					</div>
+				{/if}
+				{#if groups.length > 1}
+					<div class="chips" role="group" aria-label="Equipment">
+						{#each groups as { equipment } (equipment)}
+							<button
+								class:on={on === equipment}
+								aria-pressed={on === equipment}
+								onclick={() => (only = on === equipment ? undefined : equipment)}
+							>
+								<span class="pill">
+									{#if on === equipment}
+										<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+											<path d="M5 12l5 5L20 7" />
+										</svg>
+									{/if}
+									{equipment}
+								</span>
+							</button>
+						{/each}
+					</div>
+				{/if}
+				{#each shown as { equipment, items }, at (equipment)}
+					<section aria-labelledby="equipment-{at}">
+						<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
+						<ul class="rows" aria-label="{equipment} Exercises">
+							{#each items as row (row.id)}
+								<li>
+									<label class="row" class:there={row.there}>
+										<span class="text">
+											<span class="name" id="pick-name-{row.id}">{row.name}</span>
+											<span class="support" id="pick-{row.id}">{row.support}</span>
+										</span>
+										<input
+											type="checkbox"
+											aria-labelledby="pick-name-{row.id}"
+											aria-describedby="pick-{row.id}"
+											checked={row.there || picks.ids.includes(row.id)}
+											disabled={row.there}
+											onchange={() => toggle(row.id)}
+										/>
+									</label>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			{/if}
+		</div>
+	{/key}
 </FullScreenDialog>
 
 <style>
+	.step.moved {
+		animation:
+			var(--motion-spatial-default) var(--motion-spatial) both step-from-left,
+			var(--motion-fade-in-duration) var(--motion-effects) both step-fade-in;
+	}
+	.step.moved.deeper {
+		animation-name: step-from-right, step-fade-in;
+	}
+	@keyframes step-from-right {
+		from {
+			transform: translateX(var(--page-slide));
+		}
+	}
+	@keyframes step-from-left {
+		from {
+			transform: translateX(calc(-1 * var(--page-slide)));
+		}
+	}
+	@keyframes step-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.step.moved,
+		.step.moved.deeper {
+			animation: var(--motion-reduced-duration) linear both step-fade-in;
+		}
+	}
 	.search {
 		position: sticky;
 		top: calc(-1 * var(--dialog-body-top));

@@ -181,6 +181,9 @@
 	}
 	h2 {
 		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		font-size: 20px;
 		font-weight: 700;
 	}

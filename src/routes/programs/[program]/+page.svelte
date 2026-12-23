@@ -26,6 +26,7 @@
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { dragRow } from '#lib/programs/drag.js';
+	import { holdWhile } from '#lib/programs/hold.js';
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import PrescriptionRow from '#lib/programs/PrescriptionRow.svelte';
@@ -77,7 +78,11 @@
 	const program = $derived(leaving ?? live);
 	const action = $derived(program && library && itemAction(library, program));
 	const programId = $derived(program?.id);
-	const days = $derived(programId ? library?.liveWorkoutDays(programId) : undefined);
+	const days = $derived(
+		programId && library
+			? holdWhile(library.liveWorkoutDays(programId), () => !!leaving)
+			: undefined
+	);
 	const tabs = $derived(($days ?? []).map((day) => ({ id: day.id, label: day.name })));
 	const shapeFixed = $derived(!program || !canAddWorkoutDay(program));
 
@@ -90,7 +95,9 @@
 	});
 	const day = $derived($days?.find((shown) => shown.id === selected));
 	const dayId = $derived(day?.id);
-	const held = $derived(dayId ? library?.livePrescriptions(dayId) : undefined);
+	const held = $derived(
+		dayId && library ? holdWhile(library.livePrescriptions(dayId), () => !!leaving) : undefined
+	);
 
 	let order = $state<string[]>();
 	let dragging = $state<string>();

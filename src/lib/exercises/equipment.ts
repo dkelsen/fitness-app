@@ -1,4 +1,4 @@
-export const EQUIPMENT = [
+const EQUIPMENT = [
 	'Barbell',
 	'Dumbbell',
 	'Machine',
@@ -33,7 +33,7 @@ const GUESSES: [RegExp, Equipment][] = [
 	]
 ];
 
-export function equipmentOf(name: string): Equipment {
+function equipmentOf(name: string): Equipment {
 	return GUESSES.find(([guess]) => guess.test(name))?.[1] ?? 'Bodyweight';
 }
 

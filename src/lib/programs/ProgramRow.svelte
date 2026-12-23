@@ -56,7 +56,6 @@
 			return item ? keepFocusNear(item, '.progrow', removeAndCollapse) : removeAndCollapse();
 		};
 	}
-	let height = $state(0);
 </script>
 
 {#snippet line()}
@@ -89,13 +88,7 @@
 			danger={action.danger}
 			run={keepFocus(action.run)}
 		>
-			<div
-				class="with-menu"
-				class:tall={height > 88}
-				bind:this={box}
-				bind:clientHeight={height}
-				{@attach listKeys('.progrow')}
-			>
+			<div class="with-menu" bind:this={box} {@attach listKeys('.progrow')}>
 				{@render line()}
 				<OverflowMenu
 					name={`row-menu:${program.id}`}
@@ -125,9 +118,6 @@
 		align-items: center;
 		gap: 8px;
 		padding-right: calc(var(--page-margin) - 12px);
-	}
-	.with-menu.tall {
-		align-items: flex-start;
 	}
 	.row {
 		flex: 1;

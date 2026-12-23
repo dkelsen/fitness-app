@@ -22,8 +22,3 @@ Some records ship with the app, such as the starter Exercises. Every device has 
 ## Consequences
 
 - A shipped starting value can't change in a new version, or devices on different versions would show different data.
-
-## History
-
-- 2026-12-15: The original version.
-- 2026-12-23: A starting record is retired by changing its starting value to deleted, never by removing it from the list. The log may hold changes for its id, and without the record those changes would have nothing to apply to. From [New Exercise name-clash text, and retire Weighted Crunch](https://github.com/dkelsen/fitness-app/issues/141).

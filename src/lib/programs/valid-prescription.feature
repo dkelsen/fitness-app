@@ -1,4 +1,4 @@
-Feature: A Prescription has 1 to 10 Sets, and a range from 1 to 100 reps or 1 to 600 seconds, with "to" at least "from"
+Feature: A Prescription has 1 to 999 Sets, and a range from 1 to 999 reps or seconds, with "to" at least "from"
 
   @nominal @domain
   Scenario: Saving a Prescription with a Prescription Note
@@ -20,13 +20,13 @@ Feature: A Prescription has 1 to 10 Sets, and a range from 1 to 100 reps or 1 to
     Then the save is refused with <field>: <problem>
 
     Examples:
-      | Exercise              | sets | from | to  | field  | problem                                     |
-      | "Barbell Bench Press" | 0    | 8    | 12  | "Sets" | "Enter 1 to 10 Sets."                       |
-      | "Barbell Bench Press" | 11   | 8    | 12  | "Sets" | "Enter 1 to 10 Sets."                       |
-      | "Barbell Bench Press" | 3    | 0    | 12  | "from" | "Enter 1 to 100."                           |
-      | "Barbell Bench Press" | 3    | 8    | 101 | "to"   | "Enter 1 to 100."                           |
-      | "Barbell Bench Press" | 3    | 12   | 8   | "to"   | "To can't be lower than From (12)."         |
-      | "Plank"               | 3    | 30   | 601 | "to"   | "Enter 1 to 600."                           |
+      | Exercise              | sets | from | to   | field  | problem                                     |
+      | "Barbell Bench Press" | 0    | 8    | 12   | "Sets" | "Enter 1 to 999 Sets."                      |
+      | "Barbell Bench Press" | 1000 | 8    | 12   | "Sets" | "Enter 1 to 999 Sets."                      |
+      | "Barbell Bench Press" | 3    | 0    | 12   | "from" | "Enter 1 to 999."                           |
+      | "Barbell Bench Press" | 3    | 8    | 1000 | "to"   | "Enter 1 to 999."                           |
+      | "Barbell Bench Press" | 3    | 12   | 8    | "to"   | "To can't be lower than From (12)."         |
+      | "Plank"               | 3    | 30   | 1000 | "to"   | "Enter 1 to 999."                           |
 
   @limit @domain
   Scenario Outline: The edges of each range are allowed
@@ -36,6 +36,6 @@ Feature: A Prescription has 1 to 10 Sets, and a range from 1 to 100 reps or 1 to
 
     Examples:
       | Exercise              | sets | from | to  |
-      | "Barbell Bench Press" | 1    | 1    | 100 |
-      | "Barbell Bench Press" | 10   | 100  | 100 |
-      | "Plank"               | 10   | 1    | 600 |
+      | "Barbell Bench Press" | 1    | 1    | 999 |
+      | "Barbell Bench Press" | 999  | 999  | 999 |
+      | "Plank"               | 999  | 1    | 999 |

@@ -119,9 +119,9 @@ export { SAVE_FAILED };
 export const FIRST_WORKOUT_DAY = 'Day 1';
 export const MAX_PER_WEEK = 7;
 
-export const MAX_SETS = 10;
-export const MAX_REPS = 100;
-export const MAX_SECONDS = 600;
+export const MAX_SETS = 999;
+export const MAX_REPS = 999;
+export const MAX_SECONDS = 999;
 
 export const SHAPE_LOCKED = 'End the running Cycle to change Workout Days or per week.';
 export const LAST_WORKOUT_DAY = 'A Program needs at least one Workout Day.';

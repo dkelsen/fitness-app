@@ -1,6 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import {
 	givenDayHolding,
 	openProgramPage,
@@ -33,6 +33,14 @@ Given(
 	}
 );
 
+Given('the dialog for {string} is open', async (world: World, name: string) => {
+	await givenDayHolding(world, 'Push', [name]);
+	await openProgramPage(world);
+	await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
+	world.editing = name;
+	await expect.element(dialog(world)).toBeVisible();
+});
+
 When('the Owner taps Save', async (world: World) => {
 	await dialog(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
@@ -48,4 +56,49 @@ Then(
 
 Then('{string} shows {string}', async (world: World, name: string, problem: string) => {
 	await expect.element(field(world, name)).toHaveAccessibleDescription(problem);
+});
+
+When('the Owner types {string} in {string}', async (world: World, typed: string, name: string) => {
+	await field(world, name).click();
+	await userEvent.keyboard(typed);
+});
+
+Then('the {string} field holds {string}', async (world: World, name: string, value: string) => {
+	await expect.element(field(world, name)).toHaveValue(value);
+});
+
+When('the Owner taps the {string} stepper', async (world: World, name: string) => {
+	const button = dialog(world).getByRole('button', { name, exact: true });
+	await expect.element(button).toBeVisible();
+	await commands.tap(button.selector);
+});
+
+Then(
+	'{string} holds {string} with the unit right after it',
+	async (world: World, name: string, value: string) => {
+		const input = field(world, name);
+		await expect.element(input).toHaveValue(value);
+		const gap = () => {
+			const area = input.element().getBoundingClientRect();
+			const middle = (area.top + area.bottom) / 2;
+			const unit = dialog(world)
+				.getByText('reps', { exact: true })
+				.elements()
+				.find((element) => {
+					const box = element.getBoundingClientRect();
+					return box.top < middle && box.bottom > middle;
+				});
+			if (!unit) return Number.NaN;
+			const context = document.createElement('canvas').getContext('2d')!;
+			context.font = getComputedStyle(input.element()).font;
+			const numberEnd = area.left + area.width / 2 + context.measureText(value).width / 2;
+			return Math.round(unit.getBoundingClientRect().left - numberEnd);
+		};
+		await expect.poll(gap).toBeGreaterThanOrEqual(0);
+		await expect.poll(gap).toBeLessThanOrEqual(8);
+	}
+);
+
+When('the Owner leaves the field', async () => {
+	await userEvent.tab();
 });

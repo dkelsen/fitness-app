@@ -126,7 +126,7 @@
 			action: {
 				label: 'Undo',
 				async run() {
-					await command("Couldn't undo", () => programs.undoRemovePrescription(target.id));
+					await command("Couldn't undo", () => programs.undoRemovePrescription(target));
 				}
 			}
 		});

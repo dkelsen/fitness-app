@@ -16,6 +16,7 @@
 		menu,
 		onopen,
 		ongrab,
+		onmove,
 		onremove
 	}: {
 		prescription: Prescription;
@@ -25,6 +26,7 @@
 		menu: MenuItem[];
 		onopen: (from?: DOMRect) => void;
 		ongrab: (event: PointerEvent) => void;
+		onmove?: (way: 'up' | 'down') => void;
 		onremove: () => Promise<boolean>;
 	} = $props();
 	let height = $state(0);
@@ -70,6 +72,12 @@
 				tabindex="-1"
 				aria-label="Reorder {prescription.exercise}"
 				onpointerdown={ongrab}
+				onkeydown={(event) => {
+					const way = { ArrowUp: 'up', ArrowDown: 'down' }[event.key] as 'up' | 'down' | undefined;
+					if (!way || !onmove) return;
+					event.preventDefault();
+					onmove(way);
+				}}
 			>
 				<Icon icon={DRAG_ICON} />
 			</span>

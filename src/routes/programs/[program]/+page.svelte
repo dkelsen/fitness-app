@@ -8,6 +8,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { ADD_ICON, LINK_ICON } from '#lib/components/icons.js';
 	import IconButton from '#lib/components/IconButton.svelte';
+	import TextButton from '#lib/components/TextButton.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
@@ -189,14 +190,32 @@
 			?.querySelector<HTMLElement>('[data-list-stop]');
 	}
 
+	async function movePrescription(
+		target: Prescription,
+		way: 'up' | 'down',
+		refocus: () => HTMLElement | null | undefined
+	) {
+		const moved = await command("Couldn't move", (programs) =>
+			programs.movePrescription(target.id, way)
+		);
+		keepFocusOnRows(refocus);
+		return moved;
+	}
+
+	function gripOf(target: Prescription) {
+		return list?.querySelector<HTMLElement>(
+			`[aria-label="${CSS.escape(`Reorder ${target.exercise}`)}"]`
+		);
+	}
+
+	function moveByKey(target: Prescription, way: 'up' | 'down') {
+		const at = rows.findIndex((row) => row.id === target.id);
+		if (way === 'up' ? at <= 0 : at < 0 || at >= rows.length - 1) return;
+		void movePrescription(target, way, () => gripOf(target));
+	}
+
 	function rowMenu(target: Prescription): MenuItem[] {
-		const move = async (way: 'up' | 'down') => {
-			const moved = await command("Couldn't move", (programs) =>
-				programs.movePrescription(target.id, way)
-			);
-			keepFocusOnRows(() => rowMenuButton(target));
-			return moved;
-		};
+		const move = (way: 'up' | 'down') => movePrescription(target, way, () => rowMenuButton(target));
 		const remove = async () => {
 			const at = rows.findIndex((row) => row.id === target.id);
 			const next = rows[at + 1] ?? rows[at - 1];
@@ -393,7 +412,7 @@
 	actions={action ? actions : undefined}
 >
 	{#if program}
-		<p class="facts">
+		<p class="lead">
 			{#if program.cycleRunning}<span class="run">Cycle running ·</span>{/if}
 			{daysLine(program)}
 		</p>
@@ -424,6 +443,7 @@
 										menu={rowMenu(prescription)}
 										onopen={(from?: DOMRect) => startEditingPrescription(prescription, from)}
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
+										onmove={(way: 'up' | 'down') => moveByKey(prescription, way)}
 										onremove={() => removePrescription(prescription)}
 									/>
 									{#if !program.archived}
@@ -452,10 +472,11 @@
 							<div class="empty"><EmptyCard title="No Exercises yet" /></div>
 						{/if}
 						{#if !program.archived}
-							<button class="add" bind:this={addButton} onclick={startPicking}>
-								<Icon icon={ADD_ICON} />
-								Add Exercise
-							</button>
+							<div class="add">
+								<TextButton icon={ADD_ICON} bind:element={addButton} onclick={startPicking}>
+									Add Exercise
+								</TextButton>
+							</div>
 						{/if}
 					{/if}
 				</Tabs>
@@ -532,11 +553,6 @@
 {/if}
 
 <style>
-	.facts {
-		margin: 0 0 12px;
-		font-size: 14px;
-		color: var(--muted);
-	}
 	.run {
 		color: var(--accent);
 	}
@@ -615,14 +631,6 @@
 		margin-top: 0;
 	}
 	.add {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 48px;
 		margin: 8px var(--page-margin) 0;
-		padding: 0 16px 0 12px;
-		border-radius: var(--radius);
-		color: var(--accent);
-		font-weight: 700;
 	}
 </style>

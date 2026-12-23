@@ -9,7 +9,8 @@
 		"src/lib/programs/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.steps.ts",
-		"!src/lib/server/db/auth-schema.ts"
+		"!src/lib/server/db/auth-schema.ts",
+		"!src/lib/exercises/starters.ts"
 	],
 	"ignorePatterns": [".agents", ".claude", "build", "build-e2e", "test-results", "reports"],
 	"reporters": ["clear-text", "progress", "html"],

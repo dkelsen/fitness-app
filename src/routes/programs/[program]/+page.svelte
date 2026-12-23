@@ -49,7 +49,6 @@
 	import WorkoutDayDialog from '#lib/programs/WorkoutDayDialog.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 
-	const DONE = { delete: 'deleted', archive: 'archived', restore: 'restored' };
 	const LABELS: Record<WorkoutDayAction, string> = {
 		rename: 'Rename',
 		'move left': 'Move left',
@@ -75,7 +74,7 @@
 	let leaving = $state<Program>();
 	const live = $derived($all?.find((candidate) => candidate.id === page.params.program));
 	const program = $derived(leaving ?? live);
-	const action = $derived(program && library && itemAction(library, program, DONE));
+	const action = $derived(program && library && itemAction(library, program));
 	const programId = $derived(program?.id);
 	const days = $derived(programId ? library?.liveWorkoutDays(programId) : undefined);
 	const tabs = $derived(($days ?? []).map((day) => ({ id: day.id, label: day.name })));

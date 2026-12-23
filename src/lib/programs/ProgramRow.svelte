@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { keepFocusNear, noteRowsNear } from '#lib/components/focus.js';
@@ -15,14 +16,12 @@
 
 	let { program, dim = false }: { program: Program; dim?: boolean } = $props();
 
-	const DONE = { delete: 'deleted', archive: 'archived', restore: 'restored' };
-
 	let library = $state<ProgramLibrary>();
 	onMount(async () => {
 		library = await devicePrograms();
 	});
 
-	const action = $derived(library && itemAction(library, program, DONE));
+	const action = $derived(library && itemAction(library, program));
 
 	async function duplicate() {
 		if (!library) return;
@@ -31,7 +30,15 @@
 			showProblem({ headline: "Couldn't duplicate", text: result.problem });
 			return;
 		}
-		showSnackbar({ text: `${result.name} created`, subject: result.name });
+		const copy = result.id;
+		showSnackbar({
+			text: `${result.name} created`,
+			subject: result.name,
+			action: {
+				label: 'Open',
+				run: () => goto(resolve('/programs/[program]', { program: copy }))
+			}
+		});
 	}
 
 	let box = $state<HTMLElement>();

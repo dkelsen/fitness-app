@@ -5,6 +5,7 @@ import {
 	archiveProgram,
 	changesWritten,
 	createProgram,
+	findWorkoutDay,
 	givenProgram,
 	idOfProgram,
 	keepChangeLog,
@@ -105,11 +106,17 @@ Given(
 Given(
 	'the Owner deleted {string}, which wrote {int} change(s)',
 	async (world: World, name: string, count: number) => {
-		const id = await idOfProgram(world, name);
+		const found = await findWorkoutDay(world, name);
+		const day = found?.day;
+		const id = day ? day.id : await idOfProgram(world, name);
 		await keepChangeLog(world);
-		expect(await world.programs.remove(id)).toEqual({ ok: true });
+		expect(await (day ? world.programs.removeWorkoutDay(id) : world.programs.remove(id))).toEqual({
+			ok: true
+		});
 		expect(await changesWritten(world)).toHaveLength(count);
-		world.undo = () => world.programs.restore(id);
+		world.undo = day
+			? () => world.programs.undoRemoveWorkoutDay(day)
+			: () => world.programs.restore(id);
 		await keepChangeLog(world);
 	}
 );
@@ -178,7 +185,9 @@ Then(
 	'{string} has one Workout Day {string} with no Prescriptions',
 	async (world: World, name: string, day: string) => {
 		const { id } = await programNamed(world, name);
-		expect((await world.programs.workoutDays(id)).map((shown) => shown.name)).toEqual([day]);
+		const days = await world.programs.workoutDays(id);
+		expect(days.map((shown) => shown.name)).toEqual([day]);
+		expect(await world.programs.prescriptions(days[0].id)).toEqual([]);
 	}
 );
 
@@ -210,9 +219,9 @@ Then(
 	}
 );
 
-Then('the create is refused because it could not be saved', (world: World) => {
+Then('the {action} is refused because it could not be saved', (world: World, action: string) => {
 	expect({ action: world.action, result: world.result }).toEqual({
-		action: 'create',
+		action,
 		result: { ok: false, problem: SAVE_FAILED }
 	});
 });

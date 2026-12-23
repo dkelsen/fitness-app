@@ -18,6 +18,8 @@ export type Sheet =
 	| 'program-add'
 	| 'program-edit'
 	| 'workout-day-name'
+	| 'exercise-picker'
+	| 'exercise-picker-group'
 	| 'save-failed'
 	| 'problem'
 	| `row-menu:${string}`

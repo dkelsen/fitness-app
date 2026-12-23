@@ -1,12 +1,18 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
-import { librarySafetyRule } from '#lib/exercises/exercises.js';
+import { describe, expect, it, vi } from 'vitest';
+import { EXERCISE, librarySafetyRule } from '#lib/exercises/exercises.js';
+import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { openStore } from '#lib/sync/store.js';
 import {
+	PRESCRIPTION,
 	PROGRAM,
 	WORKOUT_DAY,
+	canAddWorkoutDay,
 	draftProblems,
+	nextWorkoutDayName,
+	planOf,
+	prescriptionSafetyRule,
 	factsLine,
 	programCount,
 	programLibrary,
@@ -23,8 +29,11 @@ async function open() {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		recordTypes: [PROGRAM, WORKOUT_DAY],
-		safetyRules: { [PROGRAM.name]: librarySafetyRule((id) => logged.has(id)) }
+		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
+		safetyRules: {
+			[PROGRAM.name]: librarySafetyRule((id) => logged.has(id)),
+			[PRESCRIPTION.name]: prescriptionSafetyRule
+		}
 	});
 	const programs = programLibrary(store, {
 		hasLoggedData: (id) => logged.has(id),
@@ -222,7 +231,7 @@ describe('the Program library', () => {
 });
 
 describe('the Workout Days of a Program', () => {
-	const day = (id: string, name = id) => ({ id, name });
+	const day = (id: string, name = id) => ({ id, name, programId: 'p' });
 	const days = [day('push'), day('pull'), day('legs')];
 
 	it('offer Rename, the moves that exist, and Delete', () => {
@@ -265,9 +274,9 @@ describe('the Workout Days of a Program', () => {
 	});
 
 	it('bring a deleted Workout Day back in its place on Undo', async () => {
-		const { programs, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
-		const pull = await idOf('Pull');
-		expect(await programs.removeWorkoutDay(pull)).toEqual({ ok: true });
+		const { programs, id, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
+		const pull = { id: await idOf('Pull'), name: 'Pull', programId: id };
+		expect(await programs.removeWorkoutDay(pull.id)).toEqual({ ok: true });
 		expect(await shown()).toEqual(['Push', 'Legs']);
 		expect(await programs.undoRemoveWorkoutDay(pull)).toEqual({ ok: true });
 		expect(await shown()).toEqual(['Push', 'Pull', 'Legs']);
@@ -319,5 +328,137 @@ describe('the Workout Days of a Program', () => {
 			problem: 'End the running Cycle to change Workout Days or per week.'
 		});
 		expect(await shown()).toEqual(['Push A', 'Pull']);
+	});
+
+	it('refuse an Undo of a delete in an Archived Program, while a Cycle runs, or for a Program not on this Device', async () => {
+		const { programs, logged, cycles, id, idOf } = await rotation(['Push', 'Pull', 'Legs']);
+		const [pull, legs] = [
+			{ id: await idOf('Pull'), name: 'Pull', programId: id },
+			{ id: await idOf('Legs'), name: 'Legs', programId: id }
+		];
+		await programs.removeWorkoutDay(pull.id);
+		await programs.removeWorkoutDay(legs.id);
+		cycles.add(id);
+		expect(await programs.undoRemoveWorkoutDay(pull)).toEqual({
+			ok: false,
+			problem: 'End the running Cycle to change Workout Days or per week.'
+		});
+		cycles.delete(id);
+		logged.add(id);
+		await programs.archive(id);
+		expect(await programs.undoRemoveWorkoutDay(legs)).toEqual({
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		});
+		const away = '0193b3a0-0000-7000-8000-00000000000e';
+		expect(
+			await programs.undoRemoveWorkoutDay({ id: legs.id, name: 'Legs', programId: away })
+		).toEqual({
+			ok: false,
+			problem: 'This Workout Day is not on this Device.'
+		});
+	});
+
+	it('can be added only when the Program is not Archived and no Cycle runs', () => {
+		expect(canAddWorkoutDay(program({}))).toBe(true);
+		expect(canAddWorkoutDay(program({ archived: true }))).toBe(false);
+		expect(canAddWorkoutDay(program({ cycleRunning: true }))).toBe(false);
+	});
+
+	it('get the next free number as their default name', () => {
+		expect(nextWorkoutDayName([])).toBe('Day 1');
+		expect(nextWorkoutDayName(days)).toBe('Day 4');
+	});
+});
+
+describe('the Prescriptions of a Workout Day', () => {
+	const prescription = (fields: { sets: number; from: number; to: number; timed: boolean }) => ({
+		id: 'p',
+		exerciseId: 'e',
+		exercise: 'Plank',
+		note: '',
+		supersetId: '',
+		label: 'A',
+		...fields
+	});
+
+	async function pushDay() {
+		const { programs, store, logged, id, idOf } = await rotation(['Push', 'Pull']);
+		return {
+			programs,
+			store,
+			logged,
+			id,
+			push: { id: await idOf('Push'), name: 'Push', programId: id }
+		};
+	}
+
+	it('read as Sets × range, with one number for a fixed target and "s" for seconds', () => {
+		expect(planOf(prescription({ sets: 3, from: 8, to: 12, timed: false }))).toBe('3 × 8–12');
+		expect(planOf(prescription({ sets: 5, from: 5, to: 5, timed: false }))).toBe('5 × 5');
+		expect(planOf(prescription({ sets: 3, from: 30, to: 45, timed: true }))).toBe('3 × 30–45 s');
+	});
+
+	it('add an Exercise ticked twice only once', async () => {
+		const { programs, push } = await pushDay();
+		const bench = catalogueId('Barbell Bench Press');
+		expect(await programs.addPrescriptions(push, [bench, bench])).toEqual({ ok: true });
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.exercise)).toEqual([
+			'Barbell Bench Press'
+		]);
+	});
+
+	it('refuse an Exercise that is not on this Device, and add none of the others', async () => {
+		const { programs, push } = await pushDay();
+		expect(
+			await programs.addPrescriptions(push, [
+				catalogueId('Plank'),
+				'0193b3a0-0000-7000-8000-00000000000d'
+			])
+		).toEqual({ ok: false, problem: 'This Exercise is not on this Device.' });
+		expect(await programs.prescriptions(push.id)).toEqual([]);
+	});
+
+	it('refuse an add in an Archived Program, naming it', async () => {
+		const { programs, logged, id, push } = await pushDay();
+		logged.add(id);
+		await programs.archive(id);
+		expect(await programs.addPrescriptions(push, [catalogueId('Plank')])).toEqual({
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		});
+	});
+
+	it('refuse to delete a Prescription in an Archived Program, naming it', async () => {
+		const { programs, logged, id, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		logged.add(id);
+		await programs.archive(id);
+		expect(await programs.removePrescription(plank.id)).toEqual({
+			ok: false,
+			problem: 'Push Pull Legs is archived. Restore it to make changes.'
+		});
+		expect(await programs.prescriptions(push.id)).toHaveLength(1);
+	});
+
+	it('refuse to delete a Prescription that is not on this Device', async () => {
+		const { programs } = await pushDay();
+		expect(await programs.removePrescription('0193b3a0-0000-7000-8000-00000000000c')).toEqual({
+			ok: false,
+			problem: 'This Prescription is not on this Device.'
+		});
+	});
+
+	it('keep the live list up to date, in the order they were added', async () => {
+		const { programs, push } = await pushDay();
+		const seen: string[][] = [];
+		const stop = programs
+			.livePrescriptions(push.id)
+			.subscribe((list) => list && seen.push(list.map((shown) => shown.label + shown.exercise)));
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		await programs.addPrescriptions(push, [catalogueId('Push-Up'), catalogueId('Cable Fly')]);
+		await vi.waitFor(() => expect(seen.at(-1)).toEqual(['APlank', 'BPush-Up', 'CCable Fly']));
+		stop();
 	});
 });

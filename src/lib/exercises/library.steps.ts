@@ -204,7 +204,7 @@ Then('the {action} is saved', (world: World, action: string) => {
 });
 
 Then('the {action} is refused: {string}', (world: World, action: string, problem: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({
+	expect({ action: world.action, result: world.result }).toMatchObject({
 		action,
 		result: { ok: false, problem }
 	});

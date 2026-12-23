@@ -8,21 +8,42 @@
 
 	let { children }: { children: Snippet } = $props();
 
+	let scroller = $state<HTMLElement>();
+	let room = $state(0);
+
+	$effect(() => {
+		const height = snackbarHeight();
+		if (height) {
+			room = height;
+			return;
+		}
+		const element = scroller;
+		if (!element || !room) return;
+		const dropWhenEndHidden = () => {
+			const gap = parseFloat(getComputedStyle(element).getPropertyValue('--snackbar-gap')) || 0;
+			const fromEnd = element.scrollHeight - element.scrollTop - element.clientHeight;
+			if (fromEnd >= room + gap) room = 0;
+		};
+		dropWhenEndHidden();
+		element.addEventListener('scroll', dropWhenEndHidden, { passive: true });
+		return () => element.removeEventListener('scroll', dropWhenEndHidden);
+	});
+
 	afterNavigate((navigation) => {
+		if (!snackbarHeight()) room = 0;
 		if (navigation.type !== 'popstate' || navigation.delta >= 0) return;
 		const { from, to } = navigation;
 		if (from && to && from.url.pathname !== to.url.pathname) focusAfterBack(from.url.pathname);
 	});
 
-	const snackbarRoom = $derived(
-		snackbarHeight() ? `calc(${snackbarHeight()}px + var(--snackbar-gap))` : '0px'
-	);
+	const snackbarRoom = $derived(room ? `calc(${room}px + var(--snackbar-gap))` : '0px');
 </script>
 
 <div class="app" style:--snackbar-room={snackbarRoom}>
 	<div
 		class="scroll"
 		id="page-scroll"
+		bind:this={scroller}
 		style:scroll-padding-bottom="calc({fabHeight() ? 'var(--fab-room)' : '0px'} + var(--snackbar-room))"
 	>
 		{@render children()}

@@ -35,3 +35,20 @@ Feature: The Prescription dialog shows the Exercise and its Muscle, and for a Ti
     When the Owner types "9" in "from"
     And the Owner taps the "More Reps from" stepper
     Then "from" holds "10" with the unit right after it
+
+  @limit @component
+  Scenario: Fewer works on a typed number above the lower limit
+    Given the dialog for "Barbell Bench Press" is open
+    When the Owner types "1" in "Sets"
+    And the Owner leaves the field
+    And the Owner types "5" in "Sets"
+    And the Owner taps the "Fewer Sets" stepper
+    Then the "Sets" field holds "4"
+
+  @nominal @component
+  Scenario: A stepper tap on a typed number keeps its result after the field loses focus
+    Given the dialog for "Barbell Bench Press" is open
+    When the Owner types "4" in "Sets"
+    And the Owner taps the "Fewer Sets" stepper
+    And the Owner leaves the field
+    Then the "Sets" field holds "3"

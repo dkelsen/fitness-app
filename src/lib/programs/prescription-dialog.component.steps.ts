@@ -68,7 +68,15 @@ Then('the {string} field holds {string}', async (world: World, name: string, val
 });
 
 When('the Owner taps the {string} stepper', async (world: World, name: string) => {
-	await dialog(world).getByRole('button', { name, exact: true }).click();
+	const button = dialog(world).getByRole('button', { name, exact: true });
+	await expect.element(button).toBeVisible();
+	const target = button.element();
+	const touch = { bubbles: true, cancelable: true, button: 0, pointerType: 'touch' };
+	const down = new PointerEvent('pointerdown', touch);
+	target.dispatchEvent(down);
+	target.dispatchEvent(new PointerEvent('pointerup', touch));
+	if (!down.defaultPrevented) target.focus();
+	target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
 });
 
 Then(
@@ -76,17 +84,27 @@ Then(
 	async (world: World, name: string, value: string) => {
 		const input = field(world, name);
 		await expect.element(input).toHaveValue(value);
-		await expect
-			.poll(() => {
-				const box = input.element().parentElement as HTMLElement;
-				const unit = box.querySelector('.suffix') as HTMLElement;
-				const context = document.createElement('canvas').getContext('2d')!;
-				context.font = getComputedStyle(input.element()).font;
-				const half = context.measureText(value).width / 2;
-				const area = box.getBoundingClientRect();
-				const numberEnd = area.left + area.width / 2 + half;
-				return Math.round(unit.getBoundingClientRect().left - numberEnd);
-			})
-			.toBeLessThanOrEqual(8);
+		const gap = () => {
+			const area = input.element().getBoundingClientRect();
+			const middle = (area.top + area.bottom) / 2;
+			const unit = dialog(world)
+				.getByText('reps', { exact: true })
+				.elements()
+				.find((element) => {
+					const box = element.getBoundingClientRect();
+					return box.top < middle && box.bottom > middle;
+				});
+			if (!unit) return Number.NaN;
+			const context = document.createElement('canvas').getContext('2d')!;
+			context.font = getComputedStyle(input.element()).font;
+			const numberEnd = area.left + area.width / 2 + context.measureText(value).width / 2;
+			return Math.round(unit.getBoundingClientRect().left - numberEnd);
+		};
+		await expect.poll(gap).toBeGreaterThanOrEqual(0);
+		await expect.poll(gap).toBeLessThanOrEqual(8);
 	}
 );
+
+When('the Owner leaves the field', async () => {
+	await userEvent.tab();
+});

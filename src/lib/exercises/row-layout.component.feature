@@ -13,10 +13,10 @@ Feature: An Exercise row is a Material 3 list item, with dividers between rows a
     And ⋮ is centred on the row
 
   @limit @component
-  Scenario: A row of three lines (a name that wraps, then the Muscle) puts ⋮ at the top
+  Scenario: A row of three lines (a name that wraps, then the Muscle) keeps ⋮ centred
     Given an Exercise row for "Barbell Close-Grip Bench Press With A Long Pause Wrap", primary Muscle "Quads", with the page margins
     Then the name wraps, with the Muscle on the line below, in line with the name
-    And the row is at least 88 pixels tall, with ⋮ at its top
+    And the row is at least 88 pixels tall, with ⋮ centred on it
 
   @nominal @component
   Scenario: The ⋮ menu closes on Tab

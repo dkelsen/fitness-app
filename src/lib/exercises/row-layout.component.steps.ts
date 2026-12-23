@@ -103,11 +103,10 @@ Then('the name wraps, with the Muscle on the line below, in line with the name',
 	expect(Math.abs(support.x - name.x)).toBeLessThanOrEqual(1);
 });
 
-Then('the row is at least 88 pixels tall, with ⋮ at its top', async () => {
+Then('the row is at least 88 pixels tall, with ⋮ centred on it', () => {
 	const row = boxOf(link().element());
 	expect(row.height).toBeGreaterThanOrEqual(88);
-	await expect.poll(() => boxOf(more().element()).y - row.y).toBeLessThanOrEqual(1);
-	expect(middleOf(boxOf(more().element()))).toBeLessThan(middleOf(row) - 10);
+	expect(Math.abs(middleOf(boxOf(more().element())) - middleOf(row))).toBeLessThanOrEqual(1);
 });
 
 Given('the Owner opened the ⋮ menu of the row', async () => {

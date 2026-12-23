@@ -48,9 +48,6 @@
 		};
 	}
 
-	let height = $state(0);
-	const tall = $derived(height >= 88);
-
 	function open(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
 		noteRowsNear(event.currentTarget, '.exrow');
 		if (!onopen || event.defaultPrevented || event.button !== 0) return;
@@ -67,7 +64,6 @@
 		class:two={muscle && !!exercise.primaryMuscle}
 		draggable="false"
 		href={resolve('/exercises/[id]', { id: exercise.id })}
-		bind:clientHeight={height}
 		onclick={open}
 	>
 		<span class="name">{exercise.name}</span>
@@ -91,7 +87,7 @@
 			danger={action.danger}
 			run={keepFocus(action.run)}
 		>
-			<div class="with-menu" class:tall bind:this={box} {@attach listKeys('.exrow')}>
+			<div class="with-menu" bind:this={box} {@attach listKeys('.exrow')}>
 				{@render line()}
 				<OverflowMenu
 					name={`row-menu:${exercise.id}`}
@@ -117,9 +113,6 @@
 		display: flex;
 		align-items: center;
 		padding-right: calc(var(--page-margin) - 12px);
-	}
-	.with-menu.tall {
-		align-items: flex-start;
 	}
 	.row {
 		flex: 1;

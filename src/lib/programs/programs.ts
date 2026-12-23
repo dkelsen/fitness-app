@@ -758,7 +758,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 						recordType: PROGRAM.name,
 						id: copyId,
 						fields: {
-							name: copyName(program.name, all),
+							name: copyName(program.storedName ?? program.name, all),
 							perWeek: program.perWeek,
 							sortKey: keyBetween(own, next || undefined),
 							archived: false

@@ -649,6 +649,17 @@ describe('a duplicate of a Program', () => {
 		expect(await labels(copyDay.id)).toEqual(['A1', 'A2', 'B1', 'B2']);
 	});
 
+	it('names the copy from the stored name, not the numbered name it shows', async () => {
+		const { programs, store, create } = await open();
+		await create('Push');
+		const other = '0193b3a0-0000-7000-8000-0000000000aa';
+		await store.write(PROGRAM.name, other, { name: 'Push', perWeek: 3, sortKey: 'b' });
+		expect((await programs.find(other))?.name).toBe('Push (2)');
+		const copied = await programs.duplicate(other);
+		if (!copied.ok) throw new Error(copied.problem);
+		expect((await programs.find(copied.id))?.name).toBe('Push (copy)');
+	});
+
 	it('names the copy by the next free number, ignoring letter case and extra spaces', async () => {
 		const { programs, create } = await open();
 		const id = await create('Push Pull Legs');

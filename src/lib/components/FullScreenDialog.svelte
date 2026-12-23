@@ -61,6 +61,7 @@
 	let box = $state<HTMLDivElement>();
 	let heading = $state<HTMLHeadingElement>();
 	let cut = $state(false);
+	let scrolled = $state(false);
 
 	$effect(() => {
 		if (!heading) return;
@@ -158,7 +159,7 @@
 	onkeydown={keydown}
 	onfocusin={(event) => (lastField = fieldsIn(box).indexOf(event.target as HTMLElement))}
 >
-	<header>
+	<header class:scrolled>
 		{#if step}
 			<IconButton label={step.label} icon={BACK_ICON} onclick={step.go} />
 		{:else}
@@ -170,7 +171,7 @@
 		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
-	<div class="body">
+	<div class="body" onscroll={(event) => (scrolled = event.currentTarget.scrollTop > 0)}>
 		{#if cut}<p class="full-title" aria-hidden="true">{title}</p>{/if}
 		{@render children()}
 	</div>
@@ -205,6 +206,13 @@
 		min-height: 64px;
 		padding: calc(8px + var(--safe-top)) 8px 8px 4px;
 		border-bottom: 1px solid var(--line);
+		transition:
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
+			border-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	header.scrolled {
+		border-bottom-color: var(--surface-container);
+		background: var(--surface-container);
 	}
 	.title {
 		flex: 1;
@@ -261,6 +269,9 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		header {
+			transition: none;
+		}
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}

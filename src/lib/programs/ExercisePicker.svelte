@@ -2,6 +2,8 @@
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import FilterChip from '#lib/components/FilterChip.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
+	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
+	import { pressLayer } from '#lib/components/press-layer.js';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
@@ -146,6 +148,7 @@
 	<div
 		class="search"
 		bind:this={box}
+		{@attach comeBackOnScrollUp}
 		onfocusin={(event) => (focused = event.target === field)}
 		onfocusout={() => (focused = false)}
 	>
@@ -190,31 +193,35 @@
 						{/if}
 					</div>
 				{/if}
-				{#each shown as { equipment, items }, at (equipment)}
-					<section aria-labelledby="equipment-{at}">
-						<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
-						<ul class="rows" aria-label="{equipment} Exercises">
-							{#each items as row (row.id)}
-								<li>
-									<label class="row state-layer" class:there={row.there}>
-										<span class="text">
-											<span class="name" id="pick-name-{row.id}">{row.name}</span>
-											<span class="support" id="pick-{row.id}">{row.support}</span>
-										</span>
-										<input
-											type="checkbox"
-											aria-labelledby="pick-name-{row.id}"
-											aria-describedby="pick-{row.id}"
-											checked={row.there || picks.ids.includes(row.id)}
-											disabled={row.there}
-											onchange={() => toggle(row.id)}
-										/>
-									</label>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/each}
+				{#key on}
+					<div class="filtered">
+						{#each shown as { equipment, items }, at (equipment)}
+							<section aria-labelledby="equipment-{at}">
+								<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
+								<ul class="rows" aria-label="{equipment} Exercises">
+									{#each items as row (row.id)}
+										<li>
+											<label class="row" class:there={row.there} {@attach pressLayer}>
+												<span class="text">
+													<span class="name" id="pick-name-{row.id}">{row.name}</span>
+													<span class="support" id="pick-{row.id}">{row.support}</span>
+												</span>
+												<input
+													type="checkbox"
+													aria-labelledby="pick-name-{row.id}"
+													aria-describedby="pick-{row.id}"
+													checked={row.there || picks.ids.includes(row.id)}
+													disabled={row.there}
+													onchange={() => toggle(row.id)}
+												/>
+											</label>
+										</li>
+									{/each}
+								</ul>
+							</section>
+						{/each}
+					</div>
+				{/key}
 			{/if}
 		</div>
 	{/key}
@@ -246,8 +253,15 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.step.moved,
-		.step.moved.deeper {
+		.step.moved.deeper,
+		.filtered {
 			animation: var(--motion-reduced-duration) linear both step-fade-in;
+		}
+		.search,
+		.row::before,
+		.row input,
+		.row input::after {
+			transition: none;
 		}
 	}
 	:global(.full-title) + .search {
@@ -263,6 +277,20 @@
 		margin: calc(-1 * var(--dialog-body-top)) calc(-1 * var(--page-margin)) 0;
 		padding: 16px var(--page-margin) 8px;
 		background: var(--bg);
+		transition:
+			transform var(--motion-spatial-fast) var(--motion-spatial),
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.search:global(.pinned) {
+		background: var(--surface-container);
+	}
+	.search:global(.away) {
+		transform: translateY(calc(-100% - 1px));
+		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
+		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
+	}
+	.filtered {
+		animation: var(--motion-effects-duration) var(--motion-effects) both step-fade-in;
 	}
 	.found {
 		margin: 16px 0 0;
@@ -303,16 +331,32 @@
 		padding: 0;
 		list-style: none;
 	}
-	li + li .row {
+	li + li {
 		border-top: 1px solid var(--line);
 	}
 	.row {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 16px;
 		min-height: 72px;
-		padding: 12px 0;
+		margin: 0 calc(-1 * var(--page-margin));
+		padding: 12px var(--page-margin);
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.row::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--state-pressed);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--motion-fade-in-duration) var(--motion-effects);
+	}
+	.row:global(.pressed)::before {
+		opacity: 1;
+		transition-duration: var(--motion-effects-fast-duration);
 	}
 	.text {
 		flex: 1;
@@ -341,19 +385,30 @@
 		border: 2px solid var(--muted);
 		border-radius: 4px;
 		cursor: inherit;
+		transition:
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
+			border-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
-	.row input:checked {
-		border-color: var(--accent);
-		background: var(--accent);
-	}
-	.row input:checked::after {
+	.row input::after {
 		content: '';
 		width: 5px;
 		height: 10px;
 		margin-top: -2px;
 		border: solid var(--accent-ink);
 		border-width: 0 2px 2px 0;
-		transform: rotate(45deg);
+		opacity: 0;
+		transform: rotate(45deg) scale(0);
+		transition:
+			transform var(--motion-spatial-fast) var(--motion-spatial),
+			opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.row input:checked {
+		border-color: var(--accent);
+		background: var(--accent);
+	}
+	.row input:checked::after {
+		opacity: 1;
+		transform: rotate(45deg) scale(1);
 	}
 	.row.there {
 		cursor: default;

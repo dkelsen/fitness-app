@@ -581,27 +581,20 @@
 	}
 	.joint {
 		position: relative;
-		height: 48px;
-	}
-	.joint::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		top: 50%;
-		border-top: 1px solid var(--line);
+		height: 1px;
+		background: var(--line);
 	}
 	.joint.on {
+		background: none;
 		box-shadow: inset 2px 0 var(--accent);
 	}
-	.joint.on::after,
-	li:last-child .joint::after {
-		content: none;
+	li:last-child .joint {
+		display: none;
 	}
 	.link {
 		position: absolute;
 		z-index: 1;
-		top: 0;
+		top: -24px;
 		left: calc(var(--page-margin) - 12px);
 	}
 	.prescriptions:has(.joint) ~ .add {

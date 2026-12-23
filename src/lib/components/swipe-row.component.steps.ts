@@ -206,14 +206,12 @@ Then('the row is open on {string}', async (world: World, action: string) => {
 	await vi.waitFor(() => expect(getComputedStyle(front(world)).transform).toMatch(/matrix/));
 	const shift = () => -new DOMMatrix(getComputedStyle(front(world)).transform).m41;
 	const open = shift();
-	const box = button.element().getBoundingClientRect();
-	const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-	pointer(button.element(), 'pointerdown', x, y);
-	for (let step = 1; step <= 8; step++) pointer(button.element(), 'pointermove', x - step * 4, y);
+	await commands.touchDown(button.selector);
+	await commands.touchMoveBy(-32, 0);
 	await nextFrame();
 	const moved = shift();
 	await new Promise((resolve) => setTimeout(resolve, 150));
-	pointer(button.element(), 'pointerup', x - 32, y);
+	await commands.touchUp();
 	expect(moved).toBeGreaterThan(open + 16);
 	await vi.waitFor(() => expect(shift()).toBe(open));
 });

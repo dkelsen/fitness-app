@@ -257,6 +257,7 @@
 		justify-content: flex-end;
 		background: color-mix(in srgb, var(--tone) 30%, var(--bg));
 		color: var(--ink);
+		touch-action: pan-y;
 		transition:
 			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
 			color var(--motion-effects-fast-duration) var(--motion-effects-fast),

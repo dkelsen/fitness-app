@@ -360,16 +360,13 @@
 		</p>
 		{#if tabs.length}
 			<div class="days" class:dim={program.archived}>
-				<Tabs label="Workout Days" {tabs} bind:selected end={shapeFixed ? undefined : add}>
-					{#if day && !program.archived}
-						<div class="dayhead">
-							<OverflowMenu
-								name={`row-menu:day-${day.id}`}
-								label={`More actions for ${day.name}`}
-								items={menuOf(day)}
-							/>
-						</div>
-					{/if}
+				<Tabs
+					label="Workout Days"
+					{tabs}
+					sticky
+					bind:selected
+					end={shapeFixed && (!day || program.archived) ? undefined : tabEnd}
+				>
 					{#if day}
 						<ul class="prescriptions" aria-label="Exercises in {day.name}" bind:this={list}>
 							{#each rows as prescription, at (prescription.id)}
@@ -428,8 +425,17 @@
 	{/if}
 </Scaffold>
 
-{#snippet add()}
-	<IconButton label="Add Workout Day" icon={{ d: 'M12 5v14M5 12h14' }} onclick={startAdding} />
+{#snippet tabEnd()}
+	{#if !shapeFixed}
+		<IconButton label="Add Workout Day" icon={{ d: 'M12 5v14M5 12h14' }} onclick={startAdding} />
+	{/if}
+	{#if day && program && !program.archived}
+		<OverflowMenu
+			name={`row-menu:day-${day.id}`}
+			label={`More actions for ${day.name}`}
+			items={menuOf(day)}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet actions()}
@@ -557,11 +563,5 @@
 		stroke: currentColor;
 		stroke-width: 2;
 		stroke-linecap: round;
-	}
-	.dayhead {
-		display: flex;
-		justify-content: flex-end;
-		min-height: 48px;
-		margin: 8px calc(var(--page-margin) - 12px) 0 0;
 	}
 </style>

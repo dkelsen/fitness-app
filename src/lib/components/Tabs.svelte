@@ -7,12 +7,14 @@
 		tabs,
 		selected = $bindable(),
 		end,
+		sticky = false,
 		children
 	}: {
 		label: string;
 		tabs: { id: string; label: string }[];
 		selected: string;
 		end?: Snippet;
+		sticky?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -39,7 +41,7 @@
 	});
 </script>
 
-<div class="row">
+<div class="row" class:sticky data-sticky={sticky || undefined}>
 	<div class="tabs" role="tablist" aria-label={label} bind:this={list}>
 		{#each tabs as tab (tab.id)}
 			<button
@@ -66,12 +68,21 @@
 	.row {
 		display: flex;
 		align-items: center;
+		padding-right: calc(var(--page-margin) - 12px);
 		border-bottom: 1px solid var(--line);
+		background: var(--bg);
+	}
+	.sticky {
+		position: sticky;
+		top: calc(var(--top-bar-height) + var(--safe-top));
+		z-index: 2;
 	}
 	.tabs {
 		flex: 1;
 		min-width: 0;
 		display: flex;
+		padding-left: calc(var(--page-margin) - 16px);
+		scroll-padding-inline: calc(var(--page-margin) - 16px);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

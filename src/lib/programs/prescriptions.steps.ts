@@ -2,7 +2,13 @@ import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import type { MuscleGroupName } from '#lib/exercises/muscles.js';
 import { catalogueId, catalogueNames } from '../testing/exercise-catalogue.js';
-import { changesWritten, keepChangeLog, rotation } from '../testing/program-world.js';
+import {
+	archiveProgram,
+	changesWritten,
+	keepChangeLog,
+	programNamed,
+	rotation
+} from '../testing/program-world.js';
 import {
 	addTo,
 	archiveExercise,
@@ -158,3 +164,37 @@ Then("the picker doesn't list {string}", (world: World, name: string) => {
 	expect(world.pickerNames.length).toBeGreaterThan(0);
 	expect(world.pickerNames).not.toContain(name);
 });
+
+Given(
+	'the Program {string} is Archived, with the Workout Day {string} holding {string}',
+	async (world: World, program: string, day: string, name: string) => {
+		await givenDays(world, program, [day]);
+		await givenHolding(world, day, [name]);
+		await archiveProgram(world, program);
+	}
+);
+
+Given(
+	/^the Program "([^"]*)" with the Workout Days ((?:"[^"]*"(?:, )?)+) and a Cycle running, and "([^"]*)" holds "([^"]*)"$/,
+	async (world: World, program: string, days: string, day: string, name: string) => {
+		await givenDays(world, program, quoted(days));
+		await givenHolding(world, day, [name]);
+		world.cycles.add((await programNamed(world, program)).id);
+	}
+);
+
+When('the Owner tries to rename {string}', async (world: World, name: string) => {
+	const program = await programNamed(world, name);
+	world.action = 'rename';
+	world.result = await world.programs.edit(program.id, {
+		name: `${name} renamed`,
+		perWeek: program.perWeek
+	});
+});
+
+When(
+	'the Owner tries to add {string} to {string}',
+	async (world: World, name: string, day: string) => {
+		await addTo(world, [name], day);
+	}
+);

@@ -93,9 +93,9 @@ When('the Owner taps "+", types {string} and taps Save', async (world: World, na
 	await nameDialog(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
 
-When('the Owner opens the menu of {string}', async (world: World, day: string) => {
-	await tab(world, day).click();
-	await menuOf(world, day).click();
+When('the Owner opens the menu of {string}', async (world: World, name: string) => {
+	if (tab(world, name).query()) await tab(world, name).click();
+	await menuOf(world, name).click();
 });
 
 When('the Owner deletes {string} from its menu', async (world: World, day: string) => {

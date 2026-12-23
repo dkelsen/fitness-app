@@ -1,6 +1,12 @@
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { pickerRows } from '#lib/programs/picker.js';
-import { planOf, type Prescription, type WorkoutDay } from '#lib/programs/programs.js';
+import {
+	PRESCRIPTION,
+	planOf,
+	type Prescription,
+	type PrescriptionDraft,
+	type WorkoutDay
+} from '#lib/programs/programs.js';
 import type { MuscleGroupName } from '#lib/exercises/muscles.js';
 import { catalogueId } from './exercise-catalogue.js';
 import { alias, bothSync } from './exercise-world.js';
@@ -9,6 +15,7 @@ import {
 	findWorkoutDay,
 	givenWorkoutDays,
 	keepChangeLog,
+	prescriptionNamed,
 	programDevice,
 	programs,
 	type ProgramDevice,
@@ -21,6 +28,7 @@ export interface PrescriptionWorld extends ProgramWorld {
 	pickerNames: string[];
 	shownBefore: Prescription[];
 	addedIds: string[];
+	edited: string;
 }
 
 export function dayOf(world: PrescriptionWorld, name: string): WorkoutDay {
@@ -160,6 +168,80 @@ export async function dayShownOn(world: PrescriptionWorld, device: string, name:
 	const days = await library.workoutDays(programId);
 	if (!days.some((shown) => shown.id === day.id)) return undefined;
 	return (await library.prescriptions(day.id)).map((prescription) => prescription.exercise);
+}
+
+export async function givenHoldingAs(
+	world: PrescriptionWorld,
+	day: string,
+	name: string,
+	draft: PrescriptionDraft
+) {
+	await givenHolding(world, day, [name]);
+	const { id } = await prescriptionNamed(world, name);
+	await world.store.write(PRESCRIPTION.name, id, { ...draft });
+}
+
+export async function savePrescription(
+	world: PrescriptionWorld,
+	name: string,
+	draft: Partial<PrescriptionDraft>
+) {
+	const prescription = await prescriptionNamed(world, name);
+	await keepChangeLog(world);
+	world.action = 'edit';
+	world.edited = prescription.id;
+	world.result = await world.programs.editPrescription(prescription.id, {
+		sets: prescription.sets,
+		from: prescription.from,
+		to: prescription.to,
+		note: prescription.note,
+		...draft
+	});
+}
+
+export async function editedRow(world: PrescriptionWorld): Promise<string> {
+	for (const day of world.days.values()) {
+		const held = await world.programs.prescriptions(day.id);
+		const edited = held.find((prescription) => prescription.id === world.edited);
+		if (edited) return planOf(edited);
+	}
+	throw new Error('no edited Prescription is shown');
+}
+
+export async function dayOnBothAs(
+	world: PrescriptionWorld,
+	name: string,
+	exercise: string,
+	draft: PrescriptionDraft
+) {
+	const day = await dayOnBoth(world, name, [exercise]);
+	const phone = on(world, 'phone');
+	const [held] = await phone.programs.prescriptions(day.id);
+	await phone.store.write(PRESCRIPTION.name, held.id, { ...draft });
+	await bothSync(world);
+}
+
+export async function saveOn(
+	world: PrescriptionWorld,
+	device: string,
+	exercise: string,
+	name: string,
+	draft: Pick<PrescriptionDraft, 'sets' | 'from' | 'to'>,
+	time: string
+) {
+	const target = on(world, device);
+	target.setTime(time);
+	const held = await target.programs.prescriptions(dayOf(world, name).id);
+	const prescription = held.find((shown) => shown.exercise === exercise);
+	if (!prescription) throw new Error(`the ${device} shows no ${exercise} in ${name}`);
+	await target.store.write(PRESCRIPTION.name, prescription.id, { ...draft });
+}
+
+export async function plansShownOn(world: PrescriptionWorld, device: string, name: string) {
+	const { programs: library } = on(world, device);
+	if (!(await dayShownOn(world, device, name))) return undefined;
+	const held = await library.prescriptions(dayOf(world, name).id);
+	return held.map((prescription) => [prescription.exercise, planOf(prescription)]);
 }
 
 export { bothSync };

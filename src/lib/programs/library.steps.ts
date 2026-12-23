@@ -5,6 +5,8 @@ import {
 	archiveProgram,
 	changesWritten,
 	createProgram,
+	deletePrescription,
+	findPrescription,
 	findWorkoutDay,
 	givenProgram,
 	idOfProgram,
@@ -106,6 +108,15 @@ Given(
 Given(
 	'the Owner deleted {string}, which wrote {int} change(s)',
 	async (world: World, name: string, count: number) => {
+		const prescription = await findPrescription(world, name);
+		if (prescription) {
+			await keepChangeLog(world);
+			await deletePrescription(world, prescription);
+			expect(world.result).toEqual({ ok: true });
+			expect(await changesWritten(world)).toHaveLength(count);
+			await keepChangeLog(world);
+			return;
+		}
 		const found = await findWorkoutDay(world, name);
 		const day = found?.day;
 		const id = day ? day.id : await idOfProgram(world, name);

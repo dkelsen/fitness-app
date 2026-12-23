@@ -15,6 +15,14 @@ Feature: Changes made on one Device inside a Workout Day that another Device del
     And both Devices sync
     Then both Devices show "Legs" holding "Squat" and "Plank"
 
+  @nominal @sync
+  Scenario: Undo on the laptop shows the phone's edit made while "Legs" was deleted
+    Given the Workout Day "Legs" with "Squat" at 3 × 8–12 is on both Devices
+    And the laptop deleted "Legs" offline at 10:00:00, the phone saved "Squat" as 5 Sets from 5 to 5 offline at 10:00:05, and both Devices synced
+    When the laptop taps Undo
+    And both Devices sync
+    Then both Devices show "Legs" holding "Squat" at 5 × 5
+
   @violation @sync
   Scenario: A picker Save after a sync deleted its Workout Day is refused
     Given the phone has the picker open for "Legs", with "Plank" and "Leg Curl" ticked

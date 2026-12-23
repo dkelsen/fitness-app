@@ -6,9 +6,12 @@ import {
 	bothSync,
 	dayOf,
 	dayOnBoth,
+	dayOnBothAs,
 	dayShownOn,
 	deleteOn,
 	on,
+	plansShownOn,
+	saveOn,
 	type PrescriptionWorld as World
 } from '../testing/prescription-world.js';
 
@@ -115,3 +118,37 @@ Then(
 Then('the phone wrote {int} changes', (world: World, count: number) => {
 	expect(on(world, 'phone').written).toHaveLength(count);
 });
+
+Given(
+	'the Workout Day {string} with {string} at {int} × {int}–{int} is on both Devices',
+	async (world: World, day: string, name: string, sets: number, from: number, to: number) => {
+		await dayOnBothAs(world, day, name, { sets, from, to, note: '' });
+	}
+);
+
+Given(
+	'the laptop deleted {string} offline at {word}, the phone saved {string} as {int} Sets from {int} to {int} offline at {word}, and both Devices synced',
+	async (
+		world: World,
+		day: string,
+		deletedAt: string,
+		name: string,
+		sets: number,
+		from: number,
+		to: number,
+		savedAt: string
+	) => {
+		await deleteOn(world, 'laptop', day, deletedAt);
+		await saveOn(world, 'phone', name, day, { sets, from, to }, savedAt);
+		await bothSync(world);
+	}
+);
+
+Then(
+	/^both Devices show "([^"]*)" holding "([^"]*)" at (.+)$/,
+	async (world: World, day: string, name: string, plan: string) => {
+		for (const device of DEVICES) {
+			expect(await plansShownOn(world, device, day)).toEqual([[name, plan]]);
+		}
+	}
+);

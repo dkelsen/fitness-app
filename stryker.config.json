@@ -2,6 +2,7 @@
 	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
 	"plugins": ["@stryker-mutator/vitest-runner"],
 	"testRunner": "vitest",
+	"mutate_comment": "starters.ts is left out: it is almost all data, and pnpm test:starters guards it.",
 	"mutate": [
 		"src/lib/server/**/*.ts",
 		"src/lib/sync/**/*.ts",

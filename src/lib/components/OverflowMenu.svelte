@@ -64,11 +64,13 @@
 			removeEventListener('mousedown', keepFocus, true);
 			removeEventListener('click', swallow, true);
 			removeEventListener('pointerdown', stop, true);
+			removeEventListener('keydown', stop, true);
 		};
 		const keepFocus = (event: Event) => event.preventDefault();
 		addEventListener('mousedown', keepFocus, true);
 		addEventListener('click', swallow, true);
 		addEventListener('pointerdown', stop, true);
+		addEventListener('keydown', stop, true);
 		void closeSheet();
 	}
 

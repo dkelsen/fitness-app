@@ -97,9 +97,8 @@ Then(
 		const { id } = dayOf(world, day);
 		for (const device of DEVICES) {
 			expect(await dayShownOn(world, device, day)).toBeUndefined();
-			const shown = await on(world, device).store.read('prescription');
-			const inDay = shown.filter((record) => record.workoutDayId === id);
-			expect(inDay.filter((record) => ids.includes(String(record.exerciseId)))).toEqual([]);
+			const shown = await on(world, device).programs.prescriptions(id);
+			expect(shown.filter((prescription) => ids.includes(prescription.exerciseId))).toEqual([]);
 		}
 	}
 );

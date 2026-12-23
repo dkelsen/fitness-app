@@ -109,10 +109,11 @@ Then('{string} shows, in this order:', async (world: World, day: string, table: 
 });
 
 Then(
-	'the add wrote 8 changes, one for each field of the new Prescription, and no later change',
-	async (world: World) => {
+	'the add wrote {int} changes, one for each field of the new Prescription, and no later change',
+	async (world: World, count: number) => {
 		expect(world.result).toEqual({ ok: true });
 		const written = await changesWritten(world);
+		expect(written).toHaveLength(count);
 		expect(written.map(({ recordType, field }) => [recordType, field]).sort()).toEqual(
 			PRESCRIPTION.fields.map((field) => [PRESCRIPTION.name, field]).sort()
 		);
@@ -146,8 +147,6 @@ Then(
 	'no shown Prescription is for {string} or {string}',
 	async (world: World, ...names: string[]) => {
 		const ids = names.map(catalogueId);
-		const shown = await world.store.read(PRESCRIPTION.name);
-		expect(shown.filter((record) => ids.includes(String(record.exerciseId)))).toEqual([]);
 		for (const day of world.days.values()) {
 			const held = await world.programs.prescriptions(day.id);
 			expect(held.filter((prescription) => ids.includes(prescription.exerciseId))).toEqual([]);

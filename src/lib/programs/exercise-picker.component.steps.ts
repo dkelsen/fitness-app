@@ -1,9 +1,10 @@
-import { Given, Then, When } from 'quickpickle';
+import { Given, Then, When, defineParameterType } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, devicePrograms } from '#lib/device-store.js';
+import { MUSCLE_GROUPS } from '#lib/exercises/muscles.js';
 import { back, page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from '../../routes/programs/[program]/+page.svelte';
@@ -12,12 +13,15 @@ interface World {
 	screen: RenderResult<Component, typeof AppShell>;
 	programId: string;
 	day: string;
-	afterFirstBack: { groups: boolean; subtitle: string | null | undefined };
+	afterFirstBack: { groups: boolean; subtitle: string | undefined; ticked: string[] };
+	ticked: string;
 }
 
+defineParameterType({ name: 'muscle group', regexp: /Chest|Back|Shoulders|Arms|Legs|Core/ });
+
 const main = (world: World) => world.screen.getByRole('main');
-const picker = (world: World) =>
-	world.screen.getByRole('dialog', { name: `Add to ${world.day}`, exact: true });
+const picker = (world: World, title = `Add to ${world.day}`) =>
+	world.screen.getByRole('dialog', { name: title, exact: true });
 const groupButton = (world: World, group: string) =>
 	picker(world).getByRole('button', { name: new RegExp(`^${group} \\d+$`) });
 const checkbox = (world: World, name: string) =>
@@ -52,7 +56,7 @@ async function givenDayHolding(world: World, day: string, names: string[]) {
 	const renamed = await programs.renameWorkoutDay(first.id, day);
 	if (!renamed.ok) throw new Error(`could not name the Workout Day ${day}: ${renamed.problem}`);
 	const ids = await Promise.all(names.map(exerciseId));
-	const added = await programs.addPrescriptions({ id: first.id, name: day }, ids);
+	const added = await programs.addPrescriptions({ ...first, name: day }, ids);
 	if (!added.ok) throw new Error(`could not add to ${day}: ${added.problem}`);
 	await exerciseId('Cable Fly');
 }
@@ -69,9 +73,23 @@ async function openProgram(world: World) {
 	await vi.waitFor(() => main(world).getByRole('tablist', { name: 'Workout Days' }).element());
 }
 
-async function openPicker(world: World) {
+async function openPicker(world: World, title?: string) {
 	await main(world).getByRole('button', { name: 'Add Exercise', exact: true }).click();
-	await expect.element(picker(world)).toBeVisible();
+	await expect.element(picker(world, title)).toBeVisible();
+}
+
+async function tickedNamed(world: World, name: string) {
+	const search = picker(world).getByRole('searchbox');
+	await search.fill(name);
+	await expect.element(checkbox(world, name)).toBeVisible();
+	const ticked = picker(world)
+		.getByRole('checkbox', { checked: true })
+		.elements()
+		.map((box) => box.getAttribute('aria-labelledby') ?? '')
+		.map((id) => document.getElementById(id)?.textContent?.trim() ?? '');
+	await search.fill('');
+	await expect.element(search).toHaveValue('');
+	return ticked;
 }
 
 async function openGroup(world: World, group: string) {
@@ -96,14 +114,15 @@ Given(
 );
 
 Given(
-	'the picker for {string} is open at Chest with {string} ticked',
-	async (world: World, day: string, name: string) => {
+	'the picker for {string} is open at {muscle group} with {string} ticked',
+	async (world: World, day: string, group: string, name: string) => {
 		await givenDayHolding(world, day, []);
 		await openProgram(world);
 		await openPicker(world);
-		await openGroup(world, 'Chest');
+		await openGroup(world, group);
 		await checkbox(world, name).click();
 		await expect.element(checkbox(world, name)).toBeChecked();
+		world.ticked = name;
 	}
 );
 
@@ -121,32 +140,36 @@ Given(
 );
 
 When(
-	'the Owner opens {string}, opens Chest, ticks {string} and {string} and taps Save',
-	async (world: World, _title: string, ...names: string[]) => {
-		await openPicker(world);
-		await openGroup(world, 'Chest');
+	'the Owner opens {string}, opens {muscle group}, ticks {string} and {string} and taps Save',
+	async (world: World, title: string, group: string, ...names: string[]) => {
+		await openPicker(world, title);
+		await openGroup(world, group);
 		for (const name of names) await checkbox(world, name).click();
 		await picker(world).getByRole('button', { name: 'Save', exact: true }).click();
 		await expect.element(picker(world)).not.toBeInTheDocument();
 	}
 );
 
-When('the Owner opens {string} at Chest', async (world: World) => {
-	await openPicker(world);
-	await openGroup(world, 'Chest');
-});
+When(
+	'the Owner opens {string} at {muscle group}',
+	async (world: World, title: string, group: string) => {
+		await openPicker(world, title);
+		await openGroup(world, group);
+	}
+);
 
-When('the Owner opens Chest', async (world: World) => {
-	await groupButton(world, 'Chest').click();
+When('the Owner opens {muscle group}', async (world: World, group: string) => {
+	await groupButton(world, group).click();
 });
 
 When('the Owner goes Back twice', async (world: World) => {
 	await back();
 	await expect.element(groupButton(world, 'Chest')).toBeVisible();
-	world.afterFirstBack = {
-		groups: groupButton(world, 'Chest').query() !== null,
-		subtitle: subtitle(world).query()?.textContent?.trim()
-	};
+	const groups = MUSCLE_GROUPS.every(({ name }) => groupButton(world, name).query() !== null);
+	const shownSubtitle = subtitle(world).query()?.textContent?.trim();
+	const ticked = await tickedNamed(world, world.ticked);
+	world.afterFirstBack = { groups, subtitle: shownSubtitle, ticked };
+	await expect.element(groupButton(world, 'Chest')).toBeVisible();
 	await back();
 });
 
@@ -173,9 +196,10 @@ Then(
 Then(
 	'the first Back shows the Muscle Groups with {string} still ticked',
 	(world: World, name: string) => {
-		expect(world.afterFirstBack, `${name} is still ticked`).toEqual({
+		expect(world.afterFirstBack).toEqual({
 			groups: true,
-			subtitle: '1 selected'
+			subtitle: '1 selected',
+			ticked: [name]
 		});
 	}
 );

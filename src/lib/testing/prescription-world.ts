@@ -103,7 +103,7 @@ export async function dayOnBoth(world: PrescriptionWorld, name: string, exercise
 	if (!renamed.ok) throw new Error(`could not name the Workout Day ${name}: ${renamed.problem}`);
 	const other = await phone.programs.addWorkoutDay(programId, `Not ${name}`);
 	if (!other.ok) throw new Error(`could not add a second Workout Day: ${other.problem}`);
-	const day = { id: first.id, name };
+	const day = { ...first, name };
 	world.days ??= new Map();
 	world.days.set(name, day);
 	const added = await phone.programs.addPrescriptions(day, exercises.map(catalogueId));
@@ -149,7 +149,7 @@ export async function deleteOn(
 	const day = dayOf(world, name);
 	const removed = await target.programs.removeWorkoutDay(day.id);
 	if (!removed.ok) throw new Error(`the ${device} could not delete ${name}: ${removed.problem}`);
-	world.undo = () => target.programs.undoRemoveWorkoutDay(day.id);
+	world.undo = () => target.programs.undoRemoveWorkoutDay(day);
 }
 
 export async function dayShownOn(world: PrescriptionWorld, device: string, name: string) {

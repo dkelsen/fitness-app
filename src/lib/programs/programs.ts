@@ -49,6 +49,7 @@ export interface Program {
 export interface WorkoutDay {
 	id: string;
 	name: string;
+	programId: string;
 }
 
 export interface ProgramDraft {
@@ -69,6 +70,7 @@ export type Way = 'left' | 'right';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CommandResult = { ok: true } | { ok: false; problem: string };
+export type AddResult = { ok: true } | { ok: false; problem: string; deletedElsewhere?: true };
 
 export type ProgramStore = Pick<Store, 'write' | 'writeMany' | 'remove' | 'read' | 'live'>;
 
@@ -209,7 +211,11 @@ function rotationOf(days: Shown[], programId: string): Shown[] {
 }
 
 function daysOf(days: Shown[], programId: string): WorkoutDay[] {
-	return rotationOf(days, programId).map((day) => ({ id: day.id, name: text(day.name) }));
+	return rotationOf(days, programId).map((day) => ({
+		id: day.id,
+		name: text(day.name),
+		programId
+	}));
 }
 
 function keyBeside(keys: string[], at: number, way: Way): string {
@@ -242,7 +248,6 @@ export function workoutDayMenu(
 
 export function programLibrary(store: ProgramStore, sources: ProgramSources = {}) {
 	const hasLoggedData = sources.hasLoggedData ?? (() => false);
-	const removedDays = new Map<string, string>();
 	const isCycleRunning = sources.isCycleRunning ?? (() => false);
 
 	function programsOf(records: Shown[], days: Shown[]): Program[] {
@@ -330,14 +335,12 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			);
 		},
 
-		async addPrescriptions(
-			day: WorkoutDay,
-			exerciseIds: readonly string[]
-		): Promise<CommandResult> {
+		async addPrescriptions(day: WorkoutDay, exerciseIds: readonly string[]): Promise<AddResult> {
 			if (!exerciseIds.length) return saved;
 			const shownDay = (await store.read(WORKOUT_DAY.name)).find((shown) => shown.id === day.id);
 			const program = shownDay && (await find(text(shownDay.programId)));
-			if (!shownDay || !program) return refused(deletedElsewhereProblem(day.name));
+			if (!shownDay || !program)
+				return { ...refused(deletedElsewhereProblem(day.name)), deletedElsewhere: true };
 			if (program.archived) return refused(archivedProblem(program.name));
 			const exercises = await store.read(EXERCISE.name);
 			const records = await store.read(PRESCRIPTION.name);
@@ -379,8 +382,10 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		},
 
 		async removePrescription(id: string): Promise<CommandResult> {
-			const shown = (await store.read(PRESCRIPTION.name)).some((record) => record.id === id);
+			const shown = (await store.read(PRESCRIPTION.name)).find((record) => record.id === id);
 			if (!shown) return refused(PRESCRIPTION_NOT_HERE);
+			const found = await dayInProgram(text(shown.workoutDayId));
+			if (!found.ok) return found;
 			await store.remove(PRESCRIPTION.name, id);
 			return saved;
 		},
@@ -461,17 +466,15 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (!found.ok) return found;
 			if (found.days.length < 2) return refused(LAST_WORKOUT_DAY);
 			await store.remove(WORKOUT_DAY.name, id);
-			removedDays.set(id, found.program.id);
 			return saved;
 		},
 
-		async undoRemoveWorkoutDay(id: string): Promise<CommandResult> {
-			const program = await find(removedDays.get(id) ?? '');
+		async undoRemoveWorkoutDay(day: WorkoutDay): Promise<CommandResult> {
+			const program = await find(day.programId);
 			if (!program) return refused(DAY_NOT_HERE);
 			const problem = notArchived(program) ?? unlocked(program);
 			if (problem) return refused(problem);
-			await store.write(WORKOUT_DAY.name, id, { deleted: false });
-			removedDays.delete(id);
+			await store.write(WORKOUT_DAY.name, day.id, { deleted: false });
 			return saved;
 		},
 

@@ -85,7 +85,7 @@
 		if (!library || !picking) return false;
 		const target = picking;
 		const result = await library.addPrescriptions(target, ids);
-		const gone = !$days?.some((shown) => shown.id === target.id);
+		const gone = !result.ok && result.deletedElsewhere === true;
 		if (result.ok || gone) {
 			picks = { query: '', ids: [] };
 			await closeSheetsFrom('exercise-picker');
@@ -175,7 +175,7 @@
 			action: {
 				label: 'Undo',
 				async run() {
-					if (await command("Couldn't undo", () => programs.undoRemoveWorkoutDay(target.id)))
+					if (await command("Couldn't undo", () => programs.undoRemoveWorkoutDay(target)))
 						coming = target.id;
 				}
 			}

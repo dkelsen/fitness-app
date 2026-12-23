@@ -106,15 +106,16 @@ Given(
 Given(
 	'the Owner deleted {string}, which wrote {int} change(s)',
 	async (world: World, name: string, count: number) => {
-		const day = await findWorkoutDay(world, name);
-		const id = day ? day.day.id : await idOfProgram(world, name);
+		const found = await findWorkoutDay(world, name);
+		const day = found?.day;
+		const id = day ? day.id : await idOfProgram(world, name);
 		await keepChangeLog(world);
 		expect(await (day ? world.programs.removeWorkoutDay(id) : world.programs.remove(id))).toEqual({
 			ok: true
 		});
 		expect(await changesWritten(world)).toHaveLength(count);
 		world.undo = day
-			? () => world.programs.undoRemoveWorkoutDay(id)
+			? () => world.programs.undoRemoveWorkoutDay(day)
 			: () => world.programs.restore(id);
 		await keepChangeLog(world);
 	}

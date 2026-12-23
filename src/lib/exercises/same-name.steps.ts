@@ -21,7 +21,7 @@ import {
 	draftOf,
 	draftProblem,
 	nameTaken,
-	exerciseSafetyRule,
+	librarySafetyRule,
 	sameName,
 	type ExerciseDraft
 } from './exercises.js';
@@ -53,7 +53,7 @@ async function storedNames(indexedDB: IDBFactory, safetyRules = {}) {
 	return names;
 }
 
-const sameNameRule = { exercise: exerciseSafetyRule(() => false) };
+const sameNameRule = { exercise: librarySafetyRule(() => false) };
 
 const draftNamed = (name: string): ExerciseDraft => ({
 	name,

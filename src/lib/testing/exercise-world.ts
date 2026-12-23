@@ -3,7 +3,7 @@ import { openStore, type Store } from '#lib/sync/store.js';
 import {
 	EXERCISE,
 	exerciseLibrary,
-	exerciseSafetyRule,
+	librarySafetyRule,
 	type Exercise,
 	type ExerciseDraft,
 	type ExerciseLibrary
@@ -71,7 +71,7 @@ export async function openLibrary(world: ExerciseWorld, { starters = false } = {
 	world.indexedDB = new IDBFactory();
 	world.store = await openOneStore(
 		world.indexedDB,
-		{ exercise: exerciseSafetyRule(referred) },
+		{ exercise: librarySafetyRule(referred) },
 		starters
 	);
 	world.exercises = exerciseLibrary(world.store, {
@@ -148,7 +148,7 @@ export async function device(world: ExerciseWorld, name: string, time: string) {
 		await sharedSyncWorld()
 	).device({
 		now: () => at(time),
-		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(isReferredTo) }
+		safetyRules: { [EXERCISE.name]: librarySafetyRule(isReferredTo) }
 	});
 	world.devices ??= {};
 	world.devices[name] = {

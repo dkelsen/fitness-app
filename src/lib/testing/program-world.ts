@@ -1,10 +1,9 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
+import { EXERCISE, exerciseLibrary, librarySafetyRule } from '#lib/exercises/exercises.js';
 import {
 	PROGRAM,
 	WORKOUT_DAY,
 	programLibrary,
-	programSafetyRule,
 	type Program,
 	type ProgramDraft,
 	type ProgramLibrary
@@ -41,7 +40,7 @@ function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 }
 
 const rulesOf = (logged: Set<string>) => ({
-	[PROGRAM.name]: programSafetyRule((id) => logged.has(id))
+	[PROGRAM.name]: librarySafetyRule((id) => logged.has(id))
 });
 
 export function isProgramWorld(world: object): world is ProgramWorld {

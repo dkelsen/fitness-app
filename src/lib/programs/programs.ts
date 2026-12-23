@@ -1,12 +1,7 @@
 import { derived, type Readable } from 'svelte/store';
-import {
-	exerciseSafetyRule,
-	nameTaken,
-	normalizeName,
-	sameName
-} from '#lib/exercises/exercises.js';
+import { nameTaken, normalizeName, sameName } from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
-import type { RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type { RecordType, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 
 export const PROGRAM: RecordType = {
@@ -69,10 +64,6 @@ const notArchivedProblem = (name: string) => `${name} is not Archived.`;
 
 const saved = { ok: true } as const;
 const refused = (problem: string) => ({ ok: false, problem }) as const;
-
-export function programSafetyRule(hasLoggedData: (id: string) => boolean): SafetyRule {
-	return exerciseSafetyRule(hasLoggedData);
-}
 
 export function daysLine(program: Program): string {
 	const days = program.workoutDays;

@@ -17,7 +17,7 @@ import { isProgramWorld, programCommand, programOffers } from '../testing/progra
 import {
 	EXERCISE,
 	exerciseLibrary,
-	exerciseSafetyRule,
+	librarySafetyRule,
 	isReferredTo,
 	nameTaken,
 	type Exercise
@@ -239,7 +239,7 @@ Given("the app's library, where nothing uses an Exercise yet", async (world: Wor
 	await openLibrary(world);
 	world.store.close();
 	world.store = await openOneStore(world.indexedDB, {
-		exercise: exerciseSafetyRule(isReferredTo)
+		exercise: librarySafetyRule(isReferredTo)
 	});
 	world.exercises = exerciseLibrary(world.store);
 });

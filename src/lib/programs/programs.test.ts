@@ -1,6 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import { librarySafetyRule } from '#lib/exercises/exercises.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PROGRAM,
@@ -9,7 +10,6 @@ import {
 	factsLine,
 	programCount,
 	programLibrary,
-	programSafetyRule,
 	type Program
 } from './programs.js';
 
@@ -23,7 +23,7 @@ async function open() {
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [PROGRAM, WORKOUT_DAY],
-		safetyRules: { [PROGRAM.name]: programSafetyRule((id) => logged.has(id)) }
+		safetyRules: { [PROGRAM.name]: librarySafetyRule((id) => logged.has(id)) }
 	});
 	const programs = programLibrary(store, {
 		hasLoggedData: (id) => logged.has(id),

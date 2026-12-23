@@ -1,6 +1,6 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
@@ -95,7 +95,7 @@ Given(
 
 Given('no Programs', async (world: World) => {
 	await openPrograms(world);
-	await expect.element(main(world).getByText('No Programs yet')).toBeVisible();
+	await vi.waitFor(() => main(world).getByText('No Programs yet').element());
 });
 
 Given('the Program {string} with nothing logged', async (world: World, name: string) => {
@@ -126,10 +126,12 @@ When(
 
 When('the Owner swipes {string}', async (world: World, name: string) => {
 	const row = main(world).getByRole('link', { name: new RegExp(`^${name}`) });
-	await expect.element(row).toBeVisible();
-	await expect
-		.element(main(world).getByRole('button', { name: `More actions for ${name}` }))
-		.toBeVisible();
+	await vi.waitFor(() => {
+		row.element();
+		main(world)
+			.getByRole('button', { name: `More actions for ${name}` })
+			.element();
+	});
 	await commands.dragBy(row.selector, -240, 0);
 });
 

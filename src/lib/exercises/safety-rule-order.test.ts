@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { formatClock } from '#lib/sync/clock.js';
 import type { LoggedChange, SyncResponse } from '#lib/sync/protocol.js';
 import { openStore } from '#lib/sync/store.js';
-import { EXERCISE, exerciseLibrary, exerciseSafetyRule } from './exercises.js';
+import { EXERCISE, exerciseLibrary, librarySafetyRule } from './exercises.js';
 
 const PHONE = '0193b3a0-0000-7000-8000-000000000001';
 const LAPTOP = '0193b3a0-0000-7000-8000-000000000002';
@@ -73,7 +73,7 @@ async function shownAfter(batches: LoggedChange[][], referred: readonly string[]
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: [] }],
 		fetch,
-		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(isReferredTo) }
+		safetyRules: { [EXERCISE.name]: librarySafetyRule(isReferredTo) }
 	});
 	try {
 		await store.sync();

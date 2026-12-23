@@ -4,9 +4,17 @@ import { resolve } from 'node:path';
 export type MutationJson = {
 	files: Record<
 		string,
-		{ mutants: { status: string; mutatorName: string; location: { start: { line: number } } }[] }
+		{
+			mutants: {
+				status: string;
+				mutatorName: string;
+				location: { start: { line: number }; end?: { line: number } };
+			}[];
+		}
 	>;
 };
+
+type Mutant = MutationJson['files'][string]['mutants'][number];
 
 export type Report = { fail: boolean; summary: string; annotations: string[] };
 
@@ -14,18 +22,35 @@ const minimum = 10;
 
 export type Shard = { files: string[]; json: MutationJson };
 
+function parse(entry: string) {
+	const match = /^(.*):(\d+)-(\d+)$/.exec(entry);
+	if (!match) return { path: entry, inside: () => true };
+	const [, path = entry, start, end] = match;
+	const first = Number(start);
+	const last = Number(end);
+	return {
+		path,
+		inside: ({ location }: Mutant) =>
+			location.start.line >= first && (location.end ?? location.start).line <= last
+	};
+}
+
 export function merge(shards: Shard[]): MutationJson {
 	const files: MutationJson['files'] = {};
 	for (const shard of shards) {
-		for (const file of shard.files) {
-			const result = shard.json.files[file];
-			if (result) files[file] = result;
+		for (const entry of shard.files) {
+			const { path, inside } = parse(entry);
+			const result = shard.json.files[path];
+			if (!result) continue;
+			const tested = result.mutants.filter(inside);
+			files[path] = { mutants: [...(files[path]?.mutants ?? []), ...tested] };
 		}
 	}
 	return { files };
 }
 
-export function report(json: MutationJson, breakAt: number, mutated?: string[]): Report {
+export function report(json: MutationJson, breakAt: number, entries?: string[]): Report {
+	const mutated = entries && [...new Set(entries.map((entry) => parse(entry).path))];
 	let detected = 0;
 	let missed = 0;
 	const rows: string[] = [];
@@ -58,7 +83,7 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 	} else if (fail) {
 		lines.push(`The score is below the break value of ${breakAt}%.`, '');
 	}
-	const empty = (mutated ?? []).filter((file) => !(file in json.files));
+	const empty = (mutated ?? []).filter((file) => !json.files[file]?.mutants.length);
 	if (empty.length > 0) {
 		lines.push(`No mutants in: ${empty.map((file) => `\`${file}\``).join(', ')}`, '');
 	}

@@ -71,4 +71,22 @@ describe('ci-mutation-shards.sh', () => {
 			{ shard: 2, weight: 0, files: '' }
 		]);
 	});
+
+	it('weighs a line range by the code inside the range only', async () => {
+		await writeFile(
+			join(dir, 'a.ts'),
+			'a && b\n'.repeat(2) + 'a\n'.repeat(3) + 'a && b\n'.repeat(10)
+		);
+
+		expect(await shards(1, 'a.ts:1-5')).toEqual([{ shard: 1, weight: 2, files: 'a.ts:1-5' }]);
+	});
+
+	it('splits the ranges of one file across shards', async () => {
+		await write('a.ts', 30);
+
+		expect(await shards(2, 'a.ts:1-10,a.ts:11-30')).toEqual([
+			{ shard: 1, weight: 20, files: 'a.ts:11-30' },
+			{ shard: 2, weight: 10, files: 'a.ts:1-10' }
+		]);
+	});
 });

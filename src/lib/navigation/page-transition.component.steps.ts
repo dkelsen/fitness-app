@@ -330,7 +330,7 @@ When("the page changes to the saved Exercise's page", async (world: World) => {
 	world.page.textContent = 'Stage Squat';
 	done();
 	await expect
-		.poll(screenMotions, { interval: 5 })
+		.poll(() => screenMotions(world.page), { interval: 5 })
 		.toContainEqual(expect.stringMatching(/^::view-transition-old/));
 	world.ended = screenMotions(world.page);
 });

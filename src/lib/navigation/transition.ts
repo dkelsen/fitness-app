@@ -47,8 +47,9 @@ function newPageMotionsEnd(): Promise<unknown> {
 
 export function transitionPage(navigation: OnNavigate): Promise<void> | undefined {
 	if (!document.startViewTransition || !navigation.from || !navigation.to) return;
-	const kind = pageTransition(navigation.from.url.pathname, navigation.to.url.pathname);
-	if (!kind) return;
+	const page = pageTransition(navigation.from.url.pathname, navigation.to.url.pathname);
+	if (!page) return;
+	const kind = document.querySelector('[data-full-screen]') ? 'dialog' : page;
 	const root = document.documentElement;
 	const run = ++runs;
 	return new Promise((resolve) => {

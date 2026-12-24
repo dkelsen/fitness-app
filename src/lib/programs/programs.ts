@@ -129,22 +129,36 @@ export const NO_NAME = 'Enter a name.';
 
 const NOT_HERE = 'This Program is not on this Device.';
 const DAY_NOT_HERE = 'This Workout Day is not on this Device.';
-const noFurther = (what: 'Workout Day' | 'Exercise', way: Way | Updown) =>
-	`This ${what} can't move further ${way}.`;
+function noFurther(what: 'Workout Day' | 'Exercise', way: Way | Updown) {
+	return `This ${what} can't move further ${way}.`;
+}
 const NOTHING_LOGGED = 'Nothing is logged against this Program. Delete it instead.';
 
-const archivedProblem = (name: string) => `${name} is archived. Restore it to make changes.`;
-const loggedProblem = (name: string) => `${name} has logged Sets. Archive it instead.`;
-const notArchivedProblem = (name: string) => `${name} is not Archived.`;
-const alreadyInProblem = (exercise: string, day: string) => `${exercise} is already in ${day}.`;
-const deletedElsewhereProblem = (day: string) =>
-	`${day} was deleted on another Device. Nothing was added.`;
-const archivedExerciseProblem = (name: string) => `${name} is archived. Restore it to add it.`;
+function archivedProblem(name: string) {
+	return `${name} is archived. Restore it to make changes.`;
+}
+function loggedProblem(name: string) {
+	return `${name} has logged Sets. Archive it instead.`;
+}
+function notArchivedProblem(name: string) {
+	return `${name} is not Archived.`;
+}
+function alreadyInProblem(exercise: string, day: string) {
+	return `${exercise} is already in ${day}.`;
+}
+function deletedElsewhereProblem(day: string) {
+	return `${day} was deleted on another Device. Nothing was added.`;
+}
+function archivedExerciseProblem(name: string) {
+	return `${name} is archived. Restore it to add it.`;
+}
 const EXERCISE_NOT_HERE = 'This Exercise is not on this Device.';
 const PRESCRIPTION_NOT_HERE = 'This Prescription is not on this Device.';
 
 const saved = { ok: true } as const;
-const refused = (problem: string) => ({ ok: false, problem }) as const;
+function refused(problem: string) {
+	return { ok: false, problem } as const;
+}
 
 async function stored(write: () => Promise<unknown>): Promise<CommandResult> {
 	try {
@@ -183,8 +197,9 @@ export function planOf(prescription: Prescription): string {
 	return note ? `${plan} · ${note}` : plan;
 }
 
-const within = (value: number | undefined, top: number) =>
-	value !== undefined && Number.isInteger(value) && value >= 1 && value <= top;
+function within(value: number | undefined, top: number) {
+	return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= top;
+}
 
 export function prescriptionProblems(
 	draft: PrescriptionDraft,
@@ -239,14 +254,7 @@ export function draftProblems(
 	if (!normalizeName(draft.name)) problems.name = NO_NAME;
 	else if (clash) problems.name = nameTaken(clash.name);
 	const { perWeek } = draft;
-	if (
-		perWeek === undefined ||
-		!Number.isInteger(perWeek) ||
-		perWeek < 1 ||
-		perWeek > MAX_PER_WEEK
-	) {
-		problems.perWeek = `Enter 1 to ${MAX_PER_WEEK} Workout Days.`;
-	}
+	if (!within(perWeek, MAX_PER_WEEK)) problems.perWeek = `Enter 1 to ${MAX_PER_WEEK} Workout Days.`;
 	return problems;
 }
 
@@ -255,7 +263,9 @@ function draftProblem(draft: ProgramDraft, programs: readonly Program[], editing
 	return problems.name ?? problems.perWeek;
 }
 
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
+function text(value: unknown) {
+	return typeof value === 'string' ? value : '';
+}
 
 function byPlace(a: Shown, b: Shown): number {
 	const [keyA, keyB] = [text(a.sortKey), text(b.sortKey)];
@@ -266,7 +276,9 @@ function byPlace(a: Shown, b: Shown): number {
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const number = (value: unknown) => (typeof value === 'number' ? value : 0);
+function number(value: unknown) {
+	return typeof value === 'number' ? value : 0;
+}
 
 function heldIn(records: Shown[], workoutDayId: string): Shown[] {
 	return records.filter((record) => record.workoutDayId === workoutDayId).sort(byPlace);
@@ -350,7 +362,7 @@ function daysOf(days: Shown[], programId: string): WorkoutDay[] {
 
 function keyBefore(keys: readonly string[], at: number): string {
 	const after = keys[at];
-	const lower = keys.slice(0, at).filter((key) => after === undefined || key < after);
+	const lower = keys.filter((key) => after === undefined || key < after);
 	return keyBetween(lower.at(-1) || undefined, after);
 }
 
@@ -592,7 +604,6 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			let last =
 				heldIn(records, day.id)
 					.map((record) => text(record.sortKey))
-					.sort()
 					.at(-1) || undefined;
 			const writes = [...new Set(exerciseIds)].map((exerciseId) => {
 				const sortKey = keyBetween(last, undefined);
@@ -701,7 +712,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				store.read(PRESCRIPTION.name),
 				store.read(EXERCISE.name)
 			]);
-			const day = { id: prescription.workoutDayId, name: text(found.days[found.at]?.name) };
+			const day = { id: prescription.workoutDayId, name: text(found.days[found.at].name) };
 			const clash = clashIn(
 				{ records, exercises },
 				day,

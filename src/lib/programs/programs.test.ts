@@ -15,6 +15,7 @@ import {
 	draftProblems,
 	nextWorkoutDayName,
 	planOf,
+	prescriptionMenu,
 	factsLine,
 	programCount,
 	programLibrary,
@@ -220,6 +221,42 @@ describe('the Program library', () => {
 		expect(await programs.find(id)).toMatchObject({ workoutDays: 3 });
 	});
 
+	it('works with no logged Sets or Cycles to ask about', async () => {
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
+			safetyRules: deviceSafetyRules({})
+		});
+		const programs = programLibrary(store);
+		const created = await programs.create({ name: 'Full Body', perWeek: 3 });
+		if (!created.ok) throw new Error(created.problem);
+		expect(await programs.find(created.id)).toMatchObject({ cycleRunning: false });
+		expect(await programs.remove(created.id)).toEqual({ ok: true });
+		expect(await programs.list()).toEqual([]);
+	});
+
+	it('deletes nothing and says so when the Program is already gone', async () => {
+		const { programs, create } = await open();
+		const id = await create('Full Body');
+		expect(await programs.remove('0193b3a0-0000-7000-8000-00000000000c')).toEqual({ ok: true });
+		expect((await programs.list()).map((shown) => shown.id)).toEqual([id]);
+	});
+
+	it('puts a new Program after all others, also after a duplicate', async () => {
+		const { programs, create } = await open();
+		const first = await create('Full Body');
+		await create('Upper Lower');
+		await programs.duplicate(first);
+		await create('Push Pull Legs');
+		expect((await programs.list()).map((shown) => shown.name)).toEqual([
+			'Full Body',
+			'Full Body (copy)',
+			'Upper Lower',
+			'Push Pull Legs'
+		]);
+	});
+
 	it('orders Programs with the same sort key by id', async () => {
 		const { store, programs } = await open();
 		const [first, second] = [
@@ -267,6 +304,11 @@ describe('the Workout Days of a Program', () => {
 		expect(actions('push')).toEqual(['rename', 'move right', 'delete']);
 		expect(actions('legs')).toEqual(['rename', 'move left', 'delete']);
 		expect(actions('push', program({}), [day('push')])).toEqual(['rename', 'delete (disabled)']);
+		expect(actions('push', program({}), [day('push'), day('pull')])).toEqual([
+			'rename',
+			'move right',
+			'delete'
+		]);
 		expect(actions('pull', program({ cycleRunning: true }))).toEqual(['rename']);
 		expect(actions('pull', program({ archived: true }))).toEqual([]);
 	});
@@ -532,6 +574,181 @@ describe('the Prescriptions of a Workout Day', () => {
 		await vi.waitFor(() => expect(seen.at(-1)).toEqual(['APlank', 'BPush-Up', 'CCable Fly']));
 		stop();
 	});
+
+	it('offer Move up except on the first row, and Move down except on the last', () => {
+		const held = ['a', 'b', 'c'].map((id) => ({
+			...prescription({ sets: 3, from: 8, to: 12, timed: false }),
+			id
+		}));
+		expect(prescriptionMenu(held, 'a')).toEqual(['move down', 'delete']);
+		expect(prescriptionMenu(held, 'b')).toEqual(['move up', 'move down', 'delete']);
+		expect(prescriptionMenu(held, 'c')).toEqual(['move up', 'delete']);
+		expect(prescriptionMenu(held, 'gone')).toEqual(['delete']);
+	});
+
+	it('add new Exercises after the rows the Workout Day holds', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank'), catalogueId('Squat')]);
+		await programs.addPrescriptions(push, [catalogueId('Push-Up')]);
+		await programs.addPrescriptions(push, [catalogueId('Cable Fly'), catalogueId('Pull-Up')]);
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.exercise)).toEqual([
+			'Plank',
+			'Squat',
+			'Push-Up',
+			'Cable Fly',
+			'Pull-Up'
+		]);
+	});
+
+	it('move a row up and down, and refuse a move past either end, naming the way', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, ['Plank', 'Squat', 'Push-Up'].map(catalogueId));
+		const shown = async () =>
+			(await programs.prescriptions(push.id)).map((prescription) => prescription.exercise);
+		const [plank, squat, pushUp] = await programs.prescriptions(push.id);
+		expect(await programs.movePrescription(plank.id, 'up')).toEqual({
+			ok: false,
+			problem: "This Exercise can't move further up."
+		});
+		expect(await programs.movePrescription(pushUp.id, 'down')).toEqual({
+			ok: false,
+			problem: "This Exercise can't move further down."
+		});
+		expect(await programs.movePrescription(squat.id, 'up')).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Squat', 'Plank', 'Push-Up']);
+		expect(await programs.movePrescription(squat.id, 'down')).toEqual({ ok: true });
+		expect(await shown()).toEqual(['Plank', 'Squat', 'Push-Up']);
+	});
+
+	it('refuse a drop of a row deleted on another Device during the drag', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, ['Plank', 'Squat'].map(catalogueId));
+		const held = await programs.prescriptions(push.id);
+		const drag = programs.dragPrescription(held, held[1].id);
+		drag.moveTo(0);
+		await programs.removePrescription(held[1].id);
+		expect(await drag.drop()).toEqual({
+			ok: false,
+			problem: 'This Prescription is not on this Device.'
+		});
+	});
+
+	it('refuse a drop above a row deleted on another Device during the drag', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, ['Plank', 'Squat'].map(catalogueId));
+		const held = await programs.prescriptions(push.id);
+		const drag = programs.dragPrescription(held, held[1].id);
+		drag.moveTo(0);
+		await programs.removePrescription(held[0].id);
+		expect(await drag.drop()).toEqual({
+			ok: false,
+			problem: 'This Prescription is not on this Device.'
+		});
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.exercise)).toEqual([
+			'Squat'
+		]);
+	});
+
+	it('refuse an Undo of a delete after its Workout Day was deleted', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await programs.removePrescription(plank.id);
+		await programs.removeWorkoutDay(push.id);
+		expect(await programs.undoRemovePrescription(plank)).toEqual({
+			ok: false,
+			problem: 'This Workout Day is not on this Device.'
+		});
+	});
+
+	it('refuse an edit of a Prescription that is not on this Device', async () => {
+		const { programs } = await pushDay();
+		expect(
+			await programs.editPrescription('0193b3a0-0000-7000-8000-00000000000c', {
+				sets: 3,
+				from: 8,
+				to: 12,
+				note: ''
+			})
+		).toEqual({ ok: false, problem: 'This Prescription is not on this Device.' });
+	});
+
+	it('save an edited note without the spaces around it', async () => {
+		const { programs, push } = await pushDay();
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await programs.editPrescription(plank.id, { sets: 3, from: 30, to: 45, note: '  Brace  ' });
+		expect((await programs.prescriptions(push.id))[0].note).toBe('Brace');
+	});
+
+	it('say the Workout Day was deleted elsewhere when an add finds it gone', async () => {
+		const { programs, push } = await pushDay();
+		await programs.removeWorkoutDay(push.id);
+		expect(await programs.addPrescriptions(push, [catalogueId('Plank')])).toEqual({
+			ok: false,
+			problem: 'Push was deleted on another Device. Nothing was added.',
+			deletedElsewhere: true
+		});
+	});
+
+	it('show a row whose Exercise is not on this Device with no name, and 0 for a missing number', async () => {
+		const { programs, store, push } = await pushDay();
+		await store.write(PRESCRIPTION.name, '0193b3a0-0000-7000-8000-0000000000d1', {
+			workoutDayId: push.id,
+			exerciseId: '0193b3a0-0000-7000-8000-0000000000e1',
+			sets: 3,
+			from: 'eight',
+			to: 12,
+			note: '',
+			sortKey: 'a0',
+			supersetId: ''
+		});
+		expect(await programs.prescriptions(push.id)).toMatchObject([
+			{ exercise: '', exerciseArchived: false, timed: false, sets: 3, from: 0, to: 12 }
+		]);
+	});
+
+	it('drop a row between two rows with the same sort key above the row it lands on', async () => {
+		const { programs, store, push } = await pushDay();
+		const names = ['Plank', 'Squat', 'Push-Up'];
+		for (const [at, name] of names.entries())
+			await store.write(PRESCRIPTION.name, `0193b3a0-0000-7000-8000-0000000000a${at}`, {
+				workoutDayId: push.id,
+				exerciseId: catalogueId(name),
+				sets: 3,
+				from: 8,
+				to: 12,
+				note: '',
+				sortKey: 'V',
+				supersetId: ''
+			});
+		const held = await programs.prescriptions(push.id);
+		const drag = programs.dragPrescription(held, held[2].id);
+		drag.moveTo(1);
+		expect(await drag.drop()).toEqual({ ok: true });
+		const shown = (await programs.prescriptions(push.id)).map((row) => row.exercise);
+		expect(shown.indexOf('Push-Up')).toBeLessThan(shown.indexOf('Squat'));
+	});
+
+	it('order rows with the same sort key by when each was placed there, then by id', async () => {
+		const { programs, store, push } = await pushDay();
+		const ids = ['0193b3a0-0000-7000-8000-0000000000f3', '0193b3a0-0000-7000-8000-0000000000f1'];
+		for (const [at, id] of ids.entries())
+			await store.write(PRESCRIPTION.name, id, {
+				workoutDayId: push.id,
+				exerciseId: catalogueId(['Plank', 'Squat'][at]),
+				sets: 3,
+				from: 8,
+				to: 12,
+				note: '',
+				sortKey: 'a0',
+				supersetId: ''
+			});
+		expect((await programs.prescriptions(push.id)).map((shown) => shown.exercise)).toEqual([
+			'Plank',
+			'Squat'
+		]);
+	});
 });
 
 describe('the Supersets of a Workout Day', () => {
@@ -640,6 +857,13 @@ describe('the Supersets of a Workout Day', () => {
 		expect(await programs.splitSuperset(ids[0], ids[1])).toEqual(archived);
 		expect(await programs.joinSuperset(ids[0], ids[1])).toEqual(archived);
 		expect(await labels()).toEqual(['A1', 'A2']);
+	});
+
+	it('split nothing when the rows named are not next to each other', async () => {
+		const { programs, ids, labels } = await pushDay(3);
+		await programs.joinSuperset(ids[0], ids[1]);
+		expect(await programs.splitSuperset(ids[0], ids[2])).toEqual({ ok: true });
+		expect(await labels()).toEqual(['A1', 'A2', 'B']);
 	});
 
 	it('refuse a join or split of a Prescription that is not on this Device', async () => {

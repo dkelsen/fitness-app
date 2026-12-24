@@ -1,14 +1,8 @@
 import { motionMs } from '#lib/components/motion.js';
 
 function shift(element: HTMLElement): number {
-	let y = 0;
-	for (const node of [element, element.parentElement]) {
-		if (!node) continue;
-		const { transform, position, top } = getComputedStyle(node);
-		if (transform && transform !== 'none') y += new DOMMatrix(transform).m42;
-		if (position === 'relative') y += parseFloat(top) || 0;
-	}
-	return y;
+	const { transform, top } = getComputedStyle(element);
+	return new DOMMatrix(transform).m42 + (parseFloat(top) || 0);
 }
 
 function layoutTop(element: HTMLElement): number {
@@ -21,7 +15,7 @@ export function slideRow(
 	{ duration, easing }: { duration: number; easing: (t: number) => number }
 ) {
 	const dy = from.top - to.top;
-	if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
+	row.style.position = 'relative';
 	return { duration, easing, css: (_t: number, u: number) => `top: ${u * dy}px` };
 }
 
@@ -63,14 +57,13 @@ export function dragRow(
 	event.preventDefault();
 	event.stopPropagation();
 	const handle = event.currentTarget as HTMLElement;
-	const row = handle.closest<HTMLElement>('[data-row]');
-	if (!row) return;
+	const row = handle.closest('[data-row]') as HTMLElement;
 	const scroller = scrollerOf(list);
 	let at: number | undefined;
 	let pointerY = event.clientY;
 	const startY = event.clientY;
 	const startTop = layoutTop(row);
-	row.style.transition = 'none';
+	row.style.transition = '';
 	row.style.zIndex = '10';
 	row.style.position = 'relative';
 
@@ -113,23 +106,19 @@ export function dragRow(
 
 	const end = (cancelled: boolean) => {
 		cancelAnimationFrame(frame);
-		removeEventListener('pointermove', move);
-		removeEventListener('pointerup', drop);
-		removeEventListener('pointercancel', cancel);
-		removeEventListener('popstate', cancel);
+		listening.abort();
 		row.style.transition = 'transform var(--motion-spatial-default) var(--motion-spatial)';
 		row.style.transform = '';
-		setTimeout(() => {
-			row.style.transition = '';
-			row.style.zIndex = '';
-		}, motionMs('--motion-spatial-default'));
+		setTimeout(() => (row.style.zIndex = ''), motionMs('--motion-spatial-default'));
 		onend(cancelled);
 	};
 	const drop = () => end(false);
 	const cancel = () => end(true);
 
-	addEventListener('pointermove', move);
-	addEventListener('pointerup', drop);
-	addEventListener('pointercancel', cancel);
-	addEventListener('popstate', cancel);
+	const listening = new AbortController();
+	const options = { signal: listening.signal };
+	addEventListener('pointermove', move, options);
+	addEventListener('pointerup', drop, options);
+	addEventListener('pointercancel', cancel, options);
+	addEventListener('popstate', cancel, options);
 }

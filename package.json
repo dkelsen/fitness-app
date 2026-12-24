@@ -29,6 +29,7 @@
 		"test:e2e": "node scripts/e2e-db.ts playwright test",
 		"test:e2e:install": "playwright install chromium firefox",
 		"test:mutation": "stryker run",
+		"test:mutation:changed": "scripts/mutate-changed.sh",
 		"test:kept": "scripts/check-tests-kept.sh",
 		"test:starters": "scripts/check-starters-frozen.sh",
 		"lint:design": "node scripts/lint-design.ts DESIGN.md",

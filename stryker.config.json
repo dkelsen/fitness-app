@@ -2,13 +2,16 @@
 	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
 	"plugins": ["@stryker-mutator/vitest-runner"],
 	"testRunner": "vitest",
+	"mutate_comment": "starters.ts is left out: it is almost all data, and pnpm test:starters guards it.",
 	"mutate": [
 		"src/lib/server/**/*.ts",
 		"src/lib/sync/**/*.ts",
 		"src/lib/exercises/**/*.ts",
+		"src/lib/programs/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.steps.ts",
-		"!src/lib/server/db/auth-schema.ts"
+		"!src/lib/server/db/auth-schema.ts",
+		"!src/lib/exercises/starters.ts"
 	],
 	"ignorePatterns": [".agents", ".claude", "build", "build-e2e", "test-results", "reports"],
 	"reporters": ["clear-text", "progress", "html"],
@@ -23,5 +26,6 @@
 	"tempDirName": ".stryker-tmp",
 	"concurrency": 3,
 	"timeoutMS": 10000,
-	"timeoutFactor": 3
+	"timeoutFactor": 3,
+	"dryRunTimeoutMinutes": 15
 }

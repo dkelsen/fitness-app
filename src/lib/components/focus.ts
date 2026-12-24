@@ -177,3 +177,30 @@ export function focusAfterBack(
 	addEventListener('keydown', stop, true);
 	addEventListener('focusin', elsewhere, true);
 }
+
+export function refocusWhenLost(
+	root: HTMLElement,
+	find: () => HTMLElement | null | undefined
+): void {
+	const lost = () => {
+		const now = document.activeElement;
+		return !now || now === document.body || !now.isConnected;
+	};
+	const focus = () => {
+		if (!lost()) return;
+		const target = find() ?? root.querySelector<HTMLElement>('[data-list-stop]');
+		if (target?.isConnected) giveFocus(target);
+	};
+	const observer = new MutationObserver(focus);
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+	};
+	observer.observe(root, { childList: true, subtree: true });
+	const timer = setTimeout(stop, WAIT_FOR_LIST_MS);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	focus();
+}

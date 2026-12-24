@@ -15,6 +15,13 @@ export type Sheet =
 	| 'exercise-edit'
 	| 'exercise-muscles'
 	| 'exercise-menu'
+	| 'program-add'
+	| 'program-edit'
+	| 'workout-day-name'
+	| 'prescription-edit'
+	| 'exercise-picker'
+	| 'exercise-picker-group'
+	| 'exercise-picker-search'
 	| 'save-failed'
 	| 'problem'
 	| `row-menu:${string}`
@@ -79,24 +86,46 @@ async function pushSheets(sheets: Sheet[]): Promise<void> {
 	await goto('', { state: { sheets }, shallow: true });
 }
 
-export async function openSheet(name: Sheet): Promise<void> {
-	if (openSheetName() === name) return;
-	await pushSheets([...openSheets(), name]);
+let pending: Promise<void> = Promise.resolve();
+
+function inTurn(step: () => Promise<void>): Promise<void> {
+	const run = pending.then(step);
+	pending = run.catch(() => {});
+	return run;
 }
 
-export async function closeSheet(): Promise<void> {
-	if (openSheets().length) await go(-1);
+export function openSheet(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		if (openSheetName() === name) return;
+		await pushSheets([...openSheets(), name]);
+	});
 }
 
-export async function closeSheetsFrom(name: Sheet): Promise<void> {
-	const at = openSheets().indexOf(name);
-	if (at >= 0) await go(at - openSheets().length);
+export function closeSheet(): Promise<void> {
+	return inTurn(async () => {
+		if (openSheets().length) await go(-1);
+	});
 }
 
-export async function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
-	const below = openSheets();
-	await pushSheets([...below, name]);
-	await pushSheets([...below, name, confirm]);
+export function closeSheetIfOnTop(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		if (openSheetName() === name) await go(-1);
+	});
+}
+
+export function closeSheetsFrom(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		const at = openSheets().indexOf(name);
+		if (at >= 0) await go(at - openSheets().length);
+	});
+}
+
+export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
+	return inTurn(async () => {
+		const below = openSheets();
+		await pushSheets([...below, name]);
+		await pushSheets([...below, name, confirm]);
+	});
 }
 
 let cameByMenu: string | undefined;
@@ -124,4 +153,5 @@ export async function goToPage(name: Page): Promise<void> {
 export function resetNavigation(): void {
 	openedAt = undefined;
 	cameByMenu = undefined;
+	pending = Promise.resolve();
 }

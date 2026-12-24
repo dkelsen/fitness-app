@@ -9,6 +9,7 @@
 	import Icon from './Icon.svelte';
 	import { LONG_PRESS_MS } from './long-press.js';
 	import { motionMs } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
 
 	let {
 		label,
@@ -35,7 +36,9 @@
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
-	let start: { x: number; y: number; from: number; pointer: number; at: number } | undefined;
+	let start:
+		| { x: number; y: number; from: number; pointer: number; at: number; onAction: boolean }
+		| undefined;
 	let way: 'sideways' | 'scroll' | undefined;
 	let trail: { offset: number; at: number }[] = [];
 	const FLING_WINDOW_MS = 100;
@@ -59,28 +62,12 @@
 
 	function watchOutside() {
 		stopWatching?.();
-		let from: { x: number; y: number } | undefined;
-		const forget = () => {
-			removeEventListener('click', swallow, true);
-			removeEventListener('pointermove', moved, true);
-			removeEventListener('pointerdown', forget, true);
-		};
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			forget();
-		};
-		const moved = (event: PointerEvent) => {
-			if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) >= DECIDE_AFTER)
-				forget();
-		};
 		const press = (event: PointerEvent) => {
-			forget();
 			if (row?.contains(event.target as Node)) return;
-			from = { x: event.clientX, y: event.clientY };
-			addEventListener('click', swallow, true);
-			addEventListener('pointermove', moved, true);
-			addEventListener('pointerdown', forget, true);
+			swallowClickOfPress(window, {
+				from: { x: event.clientX, y: event.clientY },
+				slop: DECIDE_AFTER
+			});
 			close();
 		};
 		const scrolled = () => close();
@@ -129,7 +116,8 @@
 			y: event.clientY,
 			from: offset,
 			pointer: event.pointerId,
-			at: event.timeStamp
+			at: event.timeStamp,
+			onAction: !frontBox?.contains(event.target as Node)
 		};
 		way = undefined;
 		trail = [];
@@ -162,8 +150,10 @@
 		if (!start) return;
 		const wasOpen = start.from > 0;
 		const held = event.timeStamp - start.at >= LONG_PRESS_MS;
+		const onAction = start.onAction;
 		start = undefined;
 		if (!dragging) {
+			if (onAction) return;
 			if (held) swallowClick = true;
 			if (wasOpen) {
 				swallowClick = true;
@@ -187,7 +177,23 @@
 	}
 </script>
 
-<div class="swipe {className}" bind:this={row}>
+<div
+	class="swipe {className}"
+	bind:this={row}
+	onpointerdown={down}
+	onpointermove={move}
+	onpointerup={up}
+	onclickcapture={click}
+	onpointercancel={() => {
+		start = undefined;
+		if (dragging) {
+			dragging = false;
+			if (open) opened();
+			else close();
+		}
+	}}
+	role="presentation"
+>
 	<div
 		class="behind"
 		class:danger
@@ -211,18 +217,6 @@
 		class:dragging
 		bind:this={frontBox}
 		style:transform={offset ? `translateX(${-offset}px)` : undefined}
-		onpointerdown={down}
-		onpointermove={move}
-		onpointerup={up}
-		onpointercancel={() => {
-			start = undefined;
-			if (dragging) {
-				dragging = false;
-				if (open) opened();
-				else close();
-			}
-		}}
-		onclickcapture={click}
 		role="presentation"
 	>
 		{@render children()}
@@ -248,6 +242,7 @@
 		justify-content: flex-end;
 		background: color-mix(in srgb, var(--tone) 30%, var(--bg));
 		color: var(--ink);
+		touch-action: pan-y;
 		transition:
 			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
 			color var(--motion-effects-fast-duration) var(--motion-effects-fast),

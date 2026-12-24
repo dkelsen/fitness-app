@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
@@ -103,11 +103,10 @@ Then('the name wraps, with the Muscle on the line below, in line with the name',
 	expect(Math.abs(support.x - name.x)).toBeLessThanOrEqual(1);
 });
 
-Then('the row is at least 88 pixels tall, with ⋮ at its top', async () => {
+Then('the row is at least 88 pixels tall, with ⋮ centred on it', () => {
 	const row = boxOf(link().element());
 	expect(row.height).toBeGreaterThanOrEqual(88);
-	await expect.poll(() => boxOf(more().element()).y - row.y).toBeLessThanOrEqual(1);
-	expect(middleOf(boxOf(more().element()))).toBeLessThan(middleOf(row) - 10);
+	expect(Math.abs(middleOf(boxOf(more().element())) - middleOf(row))).toBeLessThanOrEqual(1);
 });
 
 Given('the Owner opened the ⋮ menu of the row', async () => {
@@ -118,9 +117,10 @@ Given('the Owner opened the ⋮ menu of the row', async () => {
 When('the Owner presses Tab in the menu', () => userEvent.keyboard('{Tab}'));
 
 When('the Owner taps outside the menu', async () => {
-	await page
-		.getByRole('button', { name: 'Close menu', exact: true })
-		.click({ position: { x: 20, y: 300 } });
+	const outside = page.getByRole('button', { name: 'Close menu', exact: true });
+	await commands.pressDown(outside.selector);
+	await expect.element(outside).not.toBeInTheDocument();
+	await commands.pressUp();
 });
 
 Then('⋮ has the focus', async () => {

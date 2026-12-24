@@ -9,9 +9,9 @@
 	import {
 		draftOf,
 		draftProblem,
-		NAME_TAKEN,
+		loggedAs,
+		nameProblem,
 		normalizeName,
-		sameName,
 		type Exercise,
 		type ExerciseDraft
 	} from './exercises.js';
@@ -20,8 +20,8 @@
 	import { closeMatchTag, closeMatches } from './search.js';
 
 	const LOGGED_AS_OPTIONS = [
-		{ value: false, label: 'Weight × reps' },
-		{ value: true, label: 'Seconds held' }
+		{ value: false, label: loggedAs(false) },
+		{ value: true, label: loggedAs(true) }
 	];
 
 	let {
@@ -62,15 +62,16 @@
 	let ticked = $state<MuscleKey[]>([]);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
+	let savedAgainst = $state.raw<readonly Exercise[]>();
+	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
-	const clash = $derived(!!sameName(name, exercises, editing));
 	const nameError = $derived(
-		clash ? NAME_TAKEN : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
+		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
-	const close = $derived(editing ? [] : closeMatches(exercises, name));
+	const close = $derived(editing ? [] : closeMatches(others, name));
 
 	function dirty(): boolean {
 		return (
@@ -156,9 +157,11 @@
 			return;
 		}
 		saved = true;
+		savedAgainst = exercises;
 		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] });
 		if (problem) {
 			saved = false;
+			savedAgainst = undefined;
 			failed = problem;
 			await openSheet('save-failed');
 		}

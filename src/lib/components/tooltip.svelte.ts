@@ -62,8 +62,18 @@ export class TooltipState {
 
 	anchor: Attachment<HTMLElement> = (element) => {
 		const stopPress = longPress(this.show, this.later)(element);
+		let pointed = false;
 		const enter = (event: PointerEvent) => {
-			if (event.pointerType === 'mouse') this.show();
+			pointed = event.pointerType === 'mouse';
+		};
+		const move = () => {
+			if (!pointed) return;
+			pointed = false;
+			this.show();
+		};
+		const leave = () => {
+			pointed = false;
+			this.later();
 		};
 		const focus = () => {
 			if (element.matches(':focus-visible')) this.show();
@@ -78,7 +88,8 @@ export class TooltipState {
 			if (event.key === 'Escape' && this.open) this.close();
 		};
 		element.addEventListener('pointerenter', enter);
-		element.addEventListener('pointerleave', this.later);
+		element.addEventListener('pointermove', move);
+		element.addEventListener('pointerleave', leave);
 		element.addEventListener('focus', focus);
 		element.addEventListener('blur', blur);
 		element.addEventListener('keydown', escape);
@@ -87,7 +98,8 @@ export class TooltipState {
 			stopPress?.();
 			this.close();
 			element.removeEventListener('pointerenter', enter);
-			element.removeEventListener('pointerleave', this.later);
+			element.removeEventListener('pointermove', move);
+			element.removeEventListener('pointerleave', leave);
 			element.removeEventListener('focus', focus);
 			element.removeEventListener('blur', blur);
 			element.removeEventListener('keydown', escape);

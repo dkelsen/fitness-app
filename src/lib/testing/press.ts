@@ -14,6 +14,10 @@ export async function releasePress(): Promise<void> {
 	await commands.pressUp();
 }
 
+export async function swipeFullyLeft(target: Locator): Promise<void> {
+	await commands.dragBy(target.selector, -Math.ceil(innerWidth * 0.75), 0);
+}
+
 const number = String.raw`(-?[\d.]+(?:e-?\d+)?)`;
 const srgb = new RegExp(String.raw`^color\(srgb ${number} ${number} ${number}(?: / ${number})?\)$`);
 const rgb = new RegExp(String.raw`^rgba?\(${number}, ${number}, ${number}(?:, ${number})?\)$`);

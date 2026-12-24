@@ -41,6 +41,10 @@ Open the PR as a draft when you push the first commit of a branch, without askin
 
 Put all work for one issue in one PR. Don't open a stack of small PRs.
 
+## App rules
+
+Record an exception to Material 3 behaviour (an App rule) in `DESIGN.md`. Never write it in `.agents/skills/material-behaviour/`.
+
 ## Agent skills
 
 ### Issue tracker

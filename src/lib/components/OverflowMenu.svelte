@@ -12,6 +12,7 @@
 	import { navHeight } from './cover.svelte.js';
 	import { giveFocus } from './focus.js';
 	import { exit } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
 	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
 	import { TooltipState } from './tooltip.svelte.js';
@@ -30,11 +31,12 @@
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
+	let menu = $state<HTMLElement>();
 
 	$effect(() => {
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
-		const height = items.length * 48 + 16;
+		const height = menu?.offsetHeight ?? items.length * 48 + 16;
 		const navTop = innerHeight - navHeight();
 		const below = rect.bottom + 4 + height <= navTop;
 		above = !below;
@@ -42,7 +44,6 @@
 		right = innerWidth - rect.right;
 	});
 
-	let menu = $state<HTMLElement>();
 	let wasOpen = false;
 	$effect(() => {
 		const now = document.activeElement;
@@ -55,20 +56,7 @@
 
 	function closeOnPress(event: PointerEvent) {
 		keepFromRow(event);
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			stop();
-		};
-		const stop = () => {
-			removeEventListener('mousedown', keepFocus, true);
-			removeEventListener('click', swallow, true);
-			removeEventListener('pointerdown', stop, true);
-		};
-		const keepFocus = (event: Event) => event.preventDefault();
-		addEventListener('mousedown', keepFocus, true);
-		addEventListener('click', swallow, true);
-		addEventListener('pointerdown', stop, true);
+		swallowClickOfPress(window, { keepFocus: true });
 		void closeSheet();
 	}
 
@@ -78,15 +66,14 @@
 	}
 
 	async function pick(item: MenuItem) {
+		if (item.disabled) return;
 		await closeSheet();
 		await item.run();
 	}
 
 	function keys(event: KeyboardEvent) {
 		const list = [
-			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-				'[role=menuitem]:not(:disabled)'
-			)
+			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=menuitem]')
 		];
 		const at = list.indexOf(document.activeElement as HTMLElement);
 		if (event.key === 'Tab') {
@@ -135,14 +122,16 @@
 		onpointerdown={keepFromRow}
 	>
 		{#each items as item, index (item.label)}
+			{#if item.danger && index > 0 && !items[index - 1].danger}
+				<div class="divider" role="separator"></div>
+			{/if}
 			<button
 				role="menuitem"
 				class:danger={item.danger}
-				disabled={item.disabled}
+				aria-disabled={item.disabled || undefined}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index !== items.findIndex((first) => !first.disabled)) return;
-					giveFocus(element);
+					if (index === 0) giveFocus(element);
 				}}
 			>
 				{item.label}
@@ -178,6 +167,10 @@
 	.menu.above {
 		animation-name: expand-up;
 	}
+	.divider {
+		margin: 8px 0;
+		border-top: 1px solid var(--line);
+	}
 	[role='menuitem'] {
 		display: block;
 		width: 100%;
@@ -189,7 +182,7 @@
 	.danger {
 		color: var(--danger);
 	}
-	[role='menuitem']:disabled {
+	[role='menuitem'][aria-disabled='true'] {
 		color: var(--dim);
 	}
 	@keyframes expand {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BACK_ICON } from './icons.js';
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import type { SearchAction } from './search-action.js';
@@ -35,8 +36,8 @@
 		const root = document.getElementById('page-scroll');
 		const row = bar.offsetHeight;
 		const observer = new IntersectionObserver(
-			([entry]) => (scrolled = !entry.isIntersecting && entry.boundingClientRect.top < row),
-			{ root, rootMargin: `-${row}px 0px 0px 0px` }
+			([entry]) => (scrolled = entry.intersectionRatio < 0.5 && entry.boundingClientRect.top < row),
+			{ root, rootMargin: `-${row}px 0px 0px 0px`, threshold: [0, 0.5, 1] }
 		);
 		observer.observe(marker);
 		return () => observer.disconnect();
@@ -51,7 +52,7 @@
 	bind:this={bar}
 >
 	{#if back}
-		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={() => void goBack()} />
+		<IconButton label="Back" icon={BACK_ICON} onclick={() => void goBack()} />
 	{/if}
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>
@@ -145,6 +146,7 @@
 	.actions {
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		flex: none;
 	}
 	.expanded {

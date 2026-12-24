@@ -87,3 +87,10 @@ Feature: A page change fades the old page out before the new page fades in
       | way     | start |
       | forward | 30    |
       | back    | -30   |
+
+  @violation @motion @component
+  Scenario: A page change under a closing full-screen dialog keeps it above the bottom navigation bar, and the new page still slides in
+    Given a page in the shell under a closing full-screen dialog
+    When the page changes going forward to the new page
+    Then the closing full-screen dialog stays above the bottom navigation bar as the page change starts
+    And the new page still slides in going forward

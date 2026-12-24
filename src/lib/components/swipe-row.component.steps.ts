@@ -204,6 +204,16 @@ Then('the row is open on {string}', async (world: World, action: string) => {
 	const button = world.row.getByRole('button', { name: `${action} ${world.name}`, exact: true });
 	await expect.element(button).toBeVisible();
 	await vi.waitFor(() => expect(getComputedStyle(front(world)).transform).toMatch(/matrix/));
+	const shift = () => -new DOMMatrix(getComputedStyle(front(world)).transform).m41;
+	const open = shift();
+	await commands.touchDown(button.selector);
+	await commands.touchMoveBy(-32, 0);
+	await nextFrame();
+	const moved = shift();
+	await new Promise((resolve) => setTimeout(resolve, 150));
+	await commands.touchUp();
+	expect(moved).toBeGreaterThan(open + 16);
+	await vi.waitFor(() => expect(shift()).toBe(open));
 });
 
 Then('the row never moved', (world: World) => {

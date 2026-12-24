@@ -41,6 +41,14 @@ When('the Owner scrolls the page down by {int} pixels', async (_world: World, pi
 
 Then('the bar shows {string} small', async (world: World, title: string) => {
 	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
+	const headline = world.screen.getByRole('heading', { name: title, level: 1 }).element();
+	scroller().scrollTo(0, 0);
+	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('0');
+	const under = bar(world).getBoundingClientRect().bottom;
+	const { top, height } = headline.getBoundingClientRect();
+	scroller().scrollTo(0, Math.ceil(top + height * 0.75 - under));
+	await expect.poll(() => headline.getBoundingClientRect().bottom - under).toBeLessThan(height / 2);
+	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
 });
 
 Then('the bar is at the top of the screen', (world: World) => {

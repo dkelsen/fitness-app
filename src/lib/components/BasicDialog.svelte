@@ -2,22 +2,31 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { takeDialogLayer } from './dialog-layers.js';
 	import { exit } from './motion.js';
 
 	let {
 		headline,
 		text,
+		field,
 		children
-	}: {
-		headline?: string;
-		text: string;
+	}: ({ headline: string; text?: string } | { headline?: string; text: string }) & {
+		field?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	onMount(() => takeFocus(box, { first: true }));
+	const { layer, release } = takeDialogLayer();
+
+	onMount(() => {
+		const giveBack = takeFocus(box, { first: true });
+		return () => {
+			release();
+			giveBack();
+		};
+	});
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
@@ -27,7 +36,13 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" out:exit onclick={() => void closeSheet()}
+<button
+	class="scrim"
+	aria-label="Close"
+	tabindex="-1"
+	style:z-index={layer}
+	out:exit={{ guard: true }}
+	onclick={() => void closeSheet()}
 ></button>
 <div
 	class="dialog"
@@ -35,14 +50,16 @@
 	aria-modal="true"
 	aria-labelledby={headline ? `${id}-headline` : undefined}
 	aria-label={headline ? undefined : text}
-	aria-describedby="{id}-text"
+	aria-describedby={text ? `${id}-text` : undefined}
 	tabindex="-1"
+	style:z-index={layer + 1}
 	bind:this={box}
 	out:exit
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	<p id="{id}-text">{text}</p>
+	{#if text}<p id="{id}-text">{text}</p>{/if}
+	{#if field}<div class="field">{@render field()}</div>{/if}
 	<div class="actions">
 		{@render children()}
 	</div>
@@ -91,6 +108,12 @@
 		min-height: 0;
 		overflow-y: auto;
 		color: var(--muted);
+	}
+	p + .field {
+		margin-top: 16px;
+	}
+	.field {
+		flex: none;
 	}
 	.actions {
 		display: flex;

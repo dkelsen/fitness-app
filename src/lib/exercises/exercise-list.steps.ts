@@ -1,6 +1,6 @@
 import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { listOf, loggedAs, namesOf, text, type ExerciseWorld } from '../testing/exercise-world.js';
+import { listOf, namesOf, timedFrom, text, type ExerciseWorld } from '../testing/exercise-world.js';
 import { EXERCISE, byFirstLetter, nameContains, type Exercise } from './exercises.js';
 import { idOf } from './library.steps.js';
 
@@ -18,7 +18,7 @@ const SYNCED_FIELDS: Record<string, [string, (cell: string) => unknown]> = {
 	'secondary Muscles': ['secondaryMuscles', listOf],
 	'Logged as': [
 		'timed',
-		(cell) => (cell === 'weight × reps' || cell === 'seconds held' ? loggedAs(cell) : cell)
+		(cell) => (cell === 'weight × reps' || cell === 'seconds held' ? timedFrom(cell) : cell)
 	],
 	Archived: ['archived', (cell) => cell === 'yes']
 };

@@ -6,6 +6,7 @@ import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
 import { resetKeptDrafts } from '#lib/exercises/kept-draft.js';
 import { closeProblem } from '#lib/problem/problem.svelte.js';
+import { DATABASE_NAME } from '#lib/sync/database.js';
 import { resetRouter } from './fake-router.svelte.js';
 import { forgetMotions } from './motion-recorder.js';
 import { releasePress } from './press.js';
@@ -33,7 +34,7 @@ const DELETE_TIMEOUT_MS = 2000;
 
 function deleteDeviceDatabase(): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const deleting = indexedDB.deleteDatabase('fitally');
+		const deleting = indexedDB.deleteDatabase(DATABASE_NAME);
 		const timer = setTimeout(
 			() =>
 				reject(

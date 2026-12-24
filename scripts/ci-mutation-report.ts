@@ -4,15 +4,53 @@ import { resolve } from 'node:path';
 export type MutationJson = {
 	files: Record<
 		string,
-		{ mutants: { status: string; mutatorName: string; location: { start: { line: number } } }[] }
+		{
+			mutants: {
+				status: string;
+				mutatorName: string;
+				location: { start: { line: number }; end?: { line: number } };
+			}[];
+		}
 	>;
 };
+
+type Mutant = MutationJson['files'][string]['mutants'][number];
 
 export type Report = { fail: boolean; summary: string; annotations: string[] };
 
 const minimum = 10;
 
-export function report(json: MutationJson, breakAt: number, mutated?: string[]): Report {
+export type Shard = { files: string[]; json: MutationJson };
+
+function parse(entry: string) {
+	const match = /^(.*):(\d+)-(\d+)$/.exec(entry);
+	if (!match) return { path: entry, inside: () => true };
+	const [, path = entry, start, end] = match;
+	const first = Number(start);
+	const last = Number(end);
+	return {
+		path,
+		inside: ({ location }: Mutant) =>
+			location.start.line >= first && (location.end ?? location.start).line <= last
+	};
+}
+
+export function merge(shards: Shard[]): MutationJson {
+	const files: MutationJson['files'] = {};
+	for (const shard of shards) {
+		for (const entry of shard.files) {
+			const { path, inside } = parse(entry);
+			const result = shard.json.files[path];
+			if (!result) continue;
+			const tested = result.mutants.filter(inside);
+			files[path] = { mutants: [...(files[path]?.mutants ?? []), ...tested] };
+		}
+	}
+	return { files };
+}
+
+export function report(json: MutationJson, breakAt: number, entries?: string[]): Report {
+	const mutated = entries && [...new Set(entries.map((entry) => parse(entry).path))];
 	let detected = 0;
 	let missed = 0;
 	const rows: string[] = [];
@@ -45,6 +83,10 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 	} else if (fail) {
 		lines.push(`The score is below the break value of ${breakAt}%.`, '');
 	}
+	const empty = (mutated ?? []).filter((file) => !json.files[file]?.mutants.length);
+	if (empty.length > 0) {
+		lines.push(`No mutants in: ${empty.map((file) => `\`${file}\``).join(', ')}`, '');
+	}
 	if (rows.length === 0) {
 		lines.push('Surviving mutants: None');
 	} else {
@@ -56,12 +98,20 @@ export function report(json: MutationJson, breakAt: number, mutated?: string[]):
 
 function main() {
 	const root = resolve(import.meta.dirname, '..');
-	const path = process.argv[2] ?? 'reports/mutation/mutation.json';
-	const json = JSON.parse(readFileSync(path, 'utf8')) as MutationJson;
+	const mutated = process.argv[2]?.split(',').filter(Boolean);
+	const pairs = process.argv.slice(3);
+	const shards: Shard[] = [];
+	for (let i = 0; i < pairs.length; i += 2) {
+		shards.push({
+			files: (pairs[i] ?? '').split(',').filter(Boolean),
+			json: JSON.parse(readFileSync(pairs[i + 1] ?? '', 'utf8')) as MutationJson
+		});
+	}
+	if (shards.length === 0) throw new Error('Give at least one pair of shard files and report.');
+	const json = merge(shards);
 	const config = JSON.parse(readFileSync(resolve(root, 'stryker.config.json'), 'utf8')) as {
 		thresholds: { break: number };
 	};
-	const mutated = process.argv[3]?.split(',').filter(Boolean);
 	const result = report(json, config.thresholds.break, mutated);
 	for (const annotation of result.annotations) console.log(annotation);
 	const summaryFile = process.env.GITHUB_STEP_SUMMARY;

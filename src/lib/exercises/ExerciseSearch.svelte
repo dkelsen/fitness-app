@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import Fab from '#lib/components/Fab.svelte';
+	import TextButton from '#lib/components/TextButton.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
@@ -195,7 +196,9 @@
 				</section>
 			{/if}
 			{#if canAdd && !exists}
-				<button class="text-btn" onclick={() => startAdding(q)}>Add “{q}”</button>
+				<div class="add">
+					<TextButton onclick={() => startAdding(q)}>Add “{q}”</TextButton>
+				</div>
 			{/if}
 		{/if}
 	</SearchView>
@@ -212,23 +215,6 @@
 		z-index: 2;
 		margin: 0 calc(-1 * var(--page-margin)) 8px;
 		padding: 0 var(--page-margin) 16px;
-		background: var(--bg);
-		transition:
-			transform var(--motion-spatial-fast) var(--motion-spatial),
-			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
-	}
-	.bar:global(.pinned) {
-		background: var(--surface-container);
-	}
-	.bar:global(.away) {
-		transform: translateY(calc(-100% - 1px));
-		transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
-		transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.bar {
-			transition: none;
-		}
 	}
 	.empty {
 		padding: 40px 0 8px;
@@ -243,13 +229,9 @@
 		font-weight: 700;
 		color: var(--ink);
 	}
-	.text-btn {
-		display: block;
-		min-height: 48px;
-		margin: 12px auto 0;
-		padding: 0 16px;
-		border-radius: var(--radius);
-		color: var(--accent);
-		font-weight: 700;
+	.add {
+		display: flex;
+		justify-content: center;
+		margin-top: 12px;
 	}
 </style>

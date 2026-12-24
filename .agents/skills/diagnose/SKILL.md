@@ -28,7 +28,7 @@ The main session orchestrates, as in `implement-spec`. One implementer subagent 
    - a **module reviewer**, with `.agents/skills/implement-spec/module-review.md` as its brief;
    - a **fidelity reviewer**, with `.agents/skills/atdd/fidelity-review.md` as its brief, only if the bug added a Scenario.
 
-   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK.
+   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK. Scope each re-review and stop after 3 rounds as `.agents/skills/implement-spec/SKILL.md` step 5 says.
 
 5. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix.
 6. Open the PR with the `pr` skill. The PR closes the Bug issue.

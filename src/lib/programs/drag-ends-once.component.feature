@@ -21,3 +21,18 @@ Feature: A drag ends once: Back or a cancelled touch puts the row back, and afte
     And the Owner has dragged "Plank" above "Barbell Bench Press"
     When the Owner moves the pointer to the bottom of the list without pressing
     Then the rows read "Plank", "Barbell Bench Press", "Cable Fly"
+
+  @limit @component
+  Scenario: A click after a drop moves no row
+    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
+    And the Owner has dragged "Plank" above "Barbell Bench Press"
+    When the Owner clicks off the rows
+    Then the rows read "Plank", "Barbell Bench Press", "Cable Fly"
+
+  @limit @component
+  Scenario: Back after a drop moves no row
+    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
+    And the Owner came to "Push" from the Programs page
+    And the Owner has dragged "Plank" above "Barbell Bench Press"
+    When the Owner goes back
+    Then "Push" keeps "Plank", "Barbell Bench Press", "Cable Fly" in that order

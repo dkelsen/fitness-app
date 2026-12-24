@@ -23,16 +23,13 @@ export const dragDown: BrowserCommand<[selector: string, pixels: number, holdMs?
 	await context.page.mouse.up();
 };
 
-export const dragBy: BrowserCommand<[selector: string, dx: number, dy: number]> = async (
-	context,
-	selector,
-	dx,
-	dy
-) => {
+export const dragBy: BrowserCommand<
+	[selector: string, dx: number, dy: number, steps?: number]
+> = async (context, selector, dx, dy, steps = 12) => {
 	const { x, y, scale } = await centreOf(context, selector, 'drag');
 	await context.page.mouse.move(x, y);
 	await context.page.mouse.down();
-	await context.page.mouse.move(x + dx * scale, y + dy * scale, { steps: 12 });
+	await context.page.mouse.move(x + dx * scale, y + dy * scale, { steps });
 	await context.page.mouse.up();
 };
 
@@ -172,19 +169,6 @@ export const touchUp: BrowserCommand<[]> = async (context) => {
 	touchesPerSession.delete(context.sessionId);
 	await touch.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await touch.cdp.detach();
-};
-
-export const flickBy: BrowserCommand<[selector: string, dx: number, dy: number]> = async (
-	context,
-	selector,
-	dx,
-	dy
-) => {
-	const { x, y, scale } = await centreOf(context, selector, 'flick');
-	await context.page.mouse.move(x, y);
-	await context.page.mouse.down();
-	await context.page.mouse.move(x + dx * scale, y + dy * scale);
-	await context.page.mouse.up();
 };
 
 export const mouseMoveTo: BrowserCommand<[x: number, y: number]> = async (context, x, y) => {

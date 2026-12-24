@@ -1,6 +1,6 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
-import { commands } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
 import { back, openEntry, replaceEntry } from '#lib/testing/fake-router.svelte.js';
 import { boxOf, middleOf, nextFrame, twoFrames } from '#lib/testing/measure.js';
@@ -19,6 +19,7 @@ type World = ProgramScreen & {
 	pointerY: number;
 	scrolled: number;
 	holding?: boolean;
+	touching?: boolean;
 };
 
 const handleOf = (world: World, name: string) =>
@@ -63,6 +64,10 @@ async function untilSaved(world: World) {
 
 After(async (world: World) => {
 	document.documentElement.style.removeProperty('--motion-spatial-default');
+	if (world.touching) {
+		world.touching = false;
+		await commands.touchCancel();
+	}
 	if (!world.holding) return;
 	world.holding = false;
 	await releasePress();
@@ -171,6 +176,7 @@ Given(
 		const handle = handleOf(world, name);
 		await expect.element(handle).toBeVisible();
 		const from = middleOf(boxOf(handle.element()));
+		world.touching = true;
 		await commands.touchDown(handle.selector);
 		await commands.touchMoveBy(0, boxOf(rowOf(world, above).element()).top + 8 - from);
 		await vi.waitFor(() => {
@@ -248,7 +254,11 @@ When(
 
 When(
 	'the Owner moves the finger down {int} pixels while {string} slides',
-	async (world: World, pixels: number) => {
+	async (world: World, pixels: number, name: string) => {
+		const row = rowOf(world, name).element();
+		await vi.waitFor(() => {
+			if (!row.getAnimations().length) throw new Error(`${name} does not slide yet`);
+		});
 		await moveFingerTo(world, world.pointerY + pixels);
 		await twoFrames();
 	}
@@ -269,7 +279,12 @@ When(
 		const handle = handleOf(world, name);
 		await expect.element(handle).toBeVisible();
 		const from = middleOf(boxOf(handle.element()));
-		await commands.flickBy(handle.selector, 0, boxOf(rowOf(world, above).element()).top + 8 - from);
+		await commands.dragBy(
+			handle.selector,
+			0,
+			boxOf(rowOf(world, above).element()).top + 8 - from,
+			1
+		);
 	}
 );
 
@@ -279,7 +294,8 @@ When('the Owner goes Back before the finger lifts', async (world: World) => {
 	await releasePress();
 });
 
-When('the browser cancels the touch', async () => {
+When('the browser cancels the touch', async (world: World) => {
+	world.touching = false;
 	await commands.touchCancel();
 });
 
@@ -291,6 +307,11 @@ When(
 		await twoFrames();
 	}
 );
+
+When('the Owner clicks off the rows', async (world: World) => {
+	await userEvent.click(main(world).getByRole('heading', { level: 1 }));
+	await twoFrames();
+});
 
 When('the Owner moves {string} down from its menu', async (world: World, name: string) => {
 	slowRowMoves();

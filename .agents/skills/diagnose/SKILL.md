@@ -69,7 +69,7 @@ Done when a probe confirms one prediction, and you can state the cause in one se
 
 1. Make the smallest change at the cause. Run the test from step 1: it goes green.
 2. Remove every `[DEBUG-` log (`git grep -n "DEBUG-"`) and all throwaway code.
-3. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation` when verify.md says so.
+3. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation:changed` when verify.md says so.
 4. Commit the fix as `fix(<scope>): <what> (#<issue>)`. State the cause in the commit message, so the next person learns it. Push it.
 
 Done when the fix is pushed. Report the SHA of the commit with the failing test (the RED commit), the failing run, the cause, each new Scenario, and any seam to add.

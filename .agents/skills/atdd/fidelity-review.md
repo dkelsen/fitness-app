@@ -13,7 +13,7 @@ Give the fresh subagent only pointers:
 
 ## Checks
 
-A UI behaviour (a swipe, a drag, a sheet that moves) is a rule, so its test in the `component` project stays a `.component.feature` Scenario (the `atdd` skill, "Write the Scenarios").
+A UI behaviour is a rule too: see the `atdd` skill, "Write the Scenarios".
 
 Read each Feature File before its test code. Done when every check has a verdict for every Scenario:
 

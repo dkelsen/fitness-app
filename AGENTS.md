@@ -26,7 +26,7 @@ These rules apply to every session: the main session and subagents. Every tool r
 - Main session: give a subagent any work that reads many files, long logs, CI output or web pages. Ask it for the result and the evidence, not the raw text.
 - Filter command output before you read it. Select fields (`--json`, `--jq`), limit lines (`head`, `grep -m`) and cut long lines (`cut -c1-200`). Never print a whole log or a whole JSON list.
 - Read only the part of a file you need (`offset` and `limit`, or `sed -n`). Don't print a whole config file to find one value.
-- Wait for a long command with `run_in_background` or Monitor, and act on its notification. Write progress notes in one batch at each milestone.
+- Wait for a long command with `run_in_background` or Monitor, and wait for its notification instead of a `sleep` loop. Write progress notes in one batch at each milestone.
 - Subagent: keep your final report short. Give the result first, then the changes, the commands with their results, and open points. Keep to the word limit if you were given one.
 - Main session: don't pass a subagent's report to the human in full. Give the result and what they need to decide.
 

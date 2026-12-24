@@ -4,7 +4,7 @@ Top-level navigation on wider screens, and why a phone uses a navigation bar. So
 
 For the navigation bar, see `tabs-and-navigation-bar.md`.
 
-FitAlly is mobile-first, so a rail is unlikely. Rule 1 is the one that applies on a phone.
+In a mobile-first app, a rail is unlikely. Rule 1 is the one that applies on a phone.
 
 ## Rules
 

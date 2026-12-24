@@ -30,6 +30,7 @@ Today `.ts`, `.js` and Svelte files have no comments, so `eslint-suppressions.js
 
 - A page reads and writes records only through the module of their record type, such as `src/lib/exercises/exercises.ts`. A page never writes the raw fields of a record itself.
 - `src/params.ts` runs in Node at build time, so it imports only `.ts` files that have no imports of their own.
+- Fix a problem in a dependency with its config or an upgrade, and open an issue upstream. Keep each package as published: `pnpm lint:repo` fails on a `patches/` file or pnpm `patchedDependencies`.
 - In a GitHub workflow, pass PR input, such as the branch name, to a `run:` step through `env`. Never write `${{ }}` into the script text: the PR author controls that text.
 
 ## Changing the shape of synced data

@@ -2,7 +2,7 @@
 
 Pick a value along a track. Source: <https://m3.material.io/components/sliders/guidelines>.
 
-Rare in FitAlly: weights, reps and sets need exact numbers, so use a number field for them (see `text-and-number-fields.md`). A slider may suit a rough scale, such as an effort rating, or a setting such as a sound volume.
+Rare where a value needs an exact number, such as a weight or a count: use a number field for it (see `text-and-number-fields.md`). A slider may suit a rough scale, such as an effort rating, or a setting such as a sound volume.
 
 ## Rules
 

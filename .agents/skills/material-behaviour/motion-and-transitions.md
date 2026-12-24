@@ -34,7 +34,7 @@ Our look's motion tokens (`sheet-enter`, `full-screen-enter`, `exit`, `fade`, `r
 8. **When you animate movement (position, size, corners), use a spatial curve. When you animate color or opacity, use an effects curve with no overshoot.** M3 confirmed (M3 Expressive springs).
    > "Effects spring tokens are used to animate properties such as color and opacity animations, where there shouldn't be any overshoot."
 
-9. **When you need a curve on the web, use M3's spring-to-curve table. Use the standard scheme (little bounce).** M3 confirmed for the values; the scheme is **Our choice** because FitAlly is a utilitarian tool.
+9. **When you need a curve on the web, use M3's spring-to-curve table. Use the standard scheme (little bounce).** M3 confirmed for the values; the scheme is **Our choice** for a utilitarian tool.
    > "Standard feels more functional with minimal bounce, and should be used for utilitarian products."
 
    | Use (M3 standard spring)                   | CSS curve                           | Duration |

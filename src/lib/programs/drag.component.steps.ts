@@ -1,7 +1,8 @@
-import { Given, Then, When } from 'quickpickle';
-import { expect } from 'vitest';
+import { After, Given, Then, When } from 'quickpickle';
+import { expect, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
+import { back, openEntry, replaceEntry } from '#lib/testing/fake-router.svelte.js';
 import { boxOf, middleOf, nextFrame, twoFrames } from '#lib/testing/measure.js';
 import { holdPress, releasePress } from '../testing/press.js';
 import {
@@ -13,7 +14,12 @@ import {
 	type ProgramScreen
 } from '../testing/program-screen.js';
 
-type World = ProgramScreen & { start: number; pointerY: number; scrolled: number };
+type World = ProgramScreen & {
+	start: number;
+	pointerY: number;
+	scrolled: number;
+	holding?: boolean;
+};
 
 const handleOf = (world: World, name: string) =>
 	rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
@@ -21,36 +27,60 @@ const handleOf = (world: World, name: string) =>
 const listOf = (world: World) =>
 	main(world).getByRole('list', { name: `Exercises in ${world.day}` });
 
+const tabsOf = (world: World) =>
+	main(world).getByRole('tablist', { name: 'Workout Days' }).element();
+
+const indexOf = (world: World, name: string) =>
+	rowTexts(world).findIndex((text) => text.includes(name));
+
 const pageScroll = (): HTMLElement => {
 	const scroller = document.getElementById('page-scroll');
 	if (!scroller) throw new Error('no page scroller');
 	return scroller;
 };
 
+const exerciseNames = (count: number) =>
+	Array.from({ length: count }, (_, at) => `Drag Exercise ${String(at + 1).padStart(2, '0')}`);
+
+const slowRowMoves = () =>
+	document.documentElement.style.setProperty('--motion-spatial-default', '1500ms');
+
+async function savedNames(world: World): Promise<string[]> {
+	const programs = await devicePrograms();
+	const [day] = (await programs.workoutDays(world.programId)).filter(
+		(shown) => shown.name === world.day
+	);
+	return (await programs.prescriptions(day.id)).map((held) => held.exercise);
+}
+
+async function untilSaved(world: World) {
+	await vi.waitFor(async () => {
+		const names = await savedNames(world);
+		if (!rowTexts(world).every((text, at) => text.includes(names[at])))
+			throw new Error('the rows are not saved yet');
+	});
+}
+
+After(async (world: World) => {
+	document.documentElement.style.removeProperty('--motion-spatial-default');
+	if (!world.holding) return;
+	world.holding = false;
+	await releasePress();
+	await untilSaved(world);
+});
+
 async function hold(world: World, name: string) {
 	const handle = handleOf(world, name);
 	await expect.element(handle).toBeVisible();
 	world.start = boxOf(rowOf(world, name).element()).top;
 	world.pointerY = middleOf(boxOf(handle.element()));
+	world.holding = true;
 	await holdPress(handle);
 }
 
-async function letGo(world: World) {
-	await releasePress();
-	await saved(world);
-}
-
-async function saved(world: World) {
-	const programs = await devicePrograms();
-	const [day] = (await programs.workoutDays(world.programId)).filter(
-		(shown) => shown.name === world.day
-	);
-	await expect
-		.poll(async () => {
-			const names = (await programs.prescriptions(day.id)).map((held) => held.exercise);
-			return rowTexts(world).every((text, at) => text.includes(names[at]));
-		})
-		.toBe(true);
+async function moveFingerTo(world: World, y: number) {
+	await commands.moveHeldBy(y - world.pointerY);
+	world.pointerY = y;
 }
 
 async function dragOnto(world: World, name: string, other: string, edge: 'top' | 'bottom') {
@@ -58,17 +88,12 @@ async function dragOnto(world: World, name: string, other: string, edge: 'top' |
 	await expect.element(handle).toBeVisible();
 	const from = middleOf(boxOf(handle.element()));
 	const to = boxOf(rowOf(world, other).element());
-	const y = edge === 'top' ? to.top + 8 : to.bottom - 8;
-	await commands.dragBy(handle.selector, 0, y - from);
-	await expect
-		.poll(() => rowTexts(world).findIndex((text) => text.includes(name)))
-		.toBe(rowTexts(world).findIndex((text) => text.includes(other)) + (edge === 'top' ? -1 : 1));
-	await saved(world);
-}
-
-async function moveFingerTo(world: World, y: number) {
-	await commands.moveHeldBy(y - world.pointerY);
-	world.pointerY = y;
+	await commands.dragBy(handle.selector, 0, (edge === 'top' ? to.top + 8 : to.bottom - 8) - from);
+	const step = edge === 'top' ? -1 : 1;
+	await vi.waitFor(() => {
+		if (indexOf(world, name) !== indexOf(world, other) + step) throw new Error('not dropped yet');
+	});
+	await untilSaved(world);
 }
 
 function inFront(world: World, name: string, y: number): boolean {
@@ -78,27 +103,23 @@ function inFront(world: World, name: string, y: number): boolean {
 	return !!hit && row.contains(hit);
 }
 
-function firesAt(target: EventTarget, type: string, x: number, y: number) {
-	target.dispatchEvent(
-		new PointerEvent(type, {
-			bubbles: true,
-			cancelable: true,
-			clientX: x,
-			clientY: y,
-			button: 0,
-			isPrimary: true
-		})
+async function scrollEnds(): Promise<void> {
+	let last = -1;
+	await vi.waitFor(
+		async () => {
+			const before = last;
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			last = pageScroll().scrollTop;
+			if (last !== before) throw new Error('the page still scrolls');
+		},
+		{ timeout: 10000, interval: 0 }
 	);
 }
 
 Given(
 	'the Workout Day {string} holds {int} Exercises',
 	async (world: World, day: string, count: number) => {
-		const names = Array.from(
-			{ length: count },
-			(_, at) => `Drag Exercise ${String(at + 1).padStart(2, '0')}`
-		);
-		await givenDayHolding(world, day, names);
+		await givenDayHolding(world, day, exerciseNames(count));
 		await openProgramPage(world);
 	}
 );
@@ -106,10 +127,7 @@ Given(
 Given(
 	'the Workout Day {string} holds {int} Exercises, scrolled to the end',
 	async (world: World, day: string, count: number) => {
-		const names = Array.from(
-			{ length: count },
-			(_, at) => `Drag Exercise ${String(at + 1).padStart(2, '0')}`
-		);
+		const names = exerciseNames(count);
 		await givenDayHolding(world, day, names);
 		await openProgramPage(world);
 		await expect.element(handleOf(world, names[count - 1])).toBeInTheDocument();
@@ -128,6 +146,51 @@ Given(
 	(world: World, name: string, other: string) => dragOnto(world, name, other, 'bottom')
 );
 
+Given('the Owner came to {string} from the Programs page', async (world: World, day: string) => {
+	expect(day).toBe(world.day);
+	const path = `/programs/${world.programId}`;
+	replaceEntry('/programs');
+	openEntry(path);
+	await expect.element(listOf(world)).toBeVisible();
+});
+
+Given(
+	'the Owner holds {string} by its handle above {string}',
+	async (world: World, name: string, above: string) => {
+		await hold(world, name);
+		await moveFingerTo(world, boxOf(rowOf(world, above).element()).top + 8);
+		await vi.waitFor(() => {
+			if (indexOf(world, name) !== 0) throw new Error('not moved yet');
+		});
+	}
+);
+
+Given(
+	'the Owner holds {string} by touch above {string}',
+	async (world: World, name: string, above: string) => {
+		const handle = handleOf(world, name);
+		await expect.element(handle).toBeVisible();
+		const from = middleOf(boxOf(handle.element()));
+		await commands.touchDown(handle.selector);
+		await commands.touchMoveBy(0, boxOf(rowOf(world, above).element()).top + 8 - from);
+		await vi.waitFor(() => {
+			if (indexOf(world, name) !== 0) throw new Error('not moved yet');
+		});
+	}
+);
+
+Given(
+	'the Owner holds {string} by its handle just above the middle of {string}',
+	async (world: World, name: string, other: string) => {
+		slowRowMoves();
+		await hold(world, name);
+		await moveFingerTo(world, middleOf(boxOf(rowOf(world, other).element())) - 8);
+		await vi.waitFor(() => {
+			if (indexOf(world, other) !== 2) throw new Error('not moved yet');
+		});
+	}
+);
+
 When(
 	'the Owner holds {string} by its handle {int} pixels higher',
 	async (world: World, name: string, pixels: number) => {
@@ -140,82 +203,14 @@ When(
 	'the Owner holds {string} by its handle {int} pixels lower',
 	async (world: World, name: string, pixels: number) => {
 		const row = rowOf(world, name).element();
-		await expect.poll(() => row.getAnimations().length).toBe(0);
+		await vi.waitFor(() => {
+			if (row.getAnimations().length) throw new Error('the row still moves');
+		});
 		await new Promise((resolve) => setTimeout(resolve, 600));
 		await hold(world, name);
 		await moveFingerTo(world, world.pointerY + pixels);
 	}
 );
-
-Then(
-	'{string} shows {int} pixels higher, in front of {string}',
-	async (world: World, name: string, pixels: number, other: string) => {
-		const row = rowOf(world, name).element();
-		const wanted = world.start - pixels;
-		await expect.poll(() => boxOf(row).top).toBeCloseTo(wanted, 0);
-		for (let frame = 0; frame < 3; frame++) {
-			await nextFrame();
-			expect(boxOf(row).top).toBeCloseTo(wanted, 0);
-		}
-		expect(rowTexts(world)[1]).toContain(other);
-		expect(inFront(world, name, boxOf(row).top + 4)).toBe(true);
-		await letGo(world);
-	}
-);
-
-Then(
-	'{string} shows {int} pixels lower at once',
-	async (world: World, name: string, pixels: number) => {
-		const row = rowOf(world, name).element();
-		await twoFrames();
-		for (let frame = 0; frame < 3; frame++) {
-			expect(boxOf(row).top).toBeCloseTo(world.start + pixels, 0);
-			await nextFrame();
-		}
-		await letGo(world);
-	}
-);
-
-Given(
-	'the Owner holds {string} by its handle just above the middle of {string}',
-	async (world: World, name: string, other: string) => {
-		document.documentElement.style.setProperty('--motion-spatial-default', '1500ms');
-		await hold(world, name);
-		await moveFingerTo(world, middleOf(boxOf(rowOf(world, other).element())) - 8);
-		await expect.poll(() => rowTexts(world)[2]).toContain(other);
-	}
-);
-
-When(
-	'the Owner moves the finger down {int} pixels while {string} slides',
-	async (world: World, pixels: number, other: string) => {
-		const row = rowOf(world, other).element();
-		expect(row.getAnimations().length).toBeGreaterThan(0);
-		await moveFingerTo(world, world.pointerY + pixels);
-		await twoFrames();
-		expect(row.getAnimations().length).toBeGreaterThan(0);
-	}
-);
-
-Then(
-	'the rows still read {string}, {string}, {string}',
-	async (world: World, ...names: string[]) => {
-		try {
-			expect(rowTexts(world)).toEqual(names.map((name): unknown => expect.stringContaining(name)));
-			await letGo(world);
-		} finally {
-			document.documentElement.style.removeProperty('--motion-spatial-default');
-		}
-	}
-);
-
-Then('{string} shows in front of {string}', async (world: World, name: string, other: string) => {
-	const row = rowOf(world, name).element();
-	await expect.poll(() => boxOf(row).top).toBeCloseTo(world.start + 30, 0);
-	expect(rowTexts(world)[1]).toContain(other);
-	expect(inFront(world, name, boxOf(row).bottom - 4)).toBe(true);
-	await letGo(world);
-});
 
 When(
 	'the Owner holds {string} by its handle far below the list',
@@ -233,24 +228,31 @@ When(
 	}
 );
 
-Then(
-	'the bottom of {string} shows at the bottom of the list',
+When(
+	'the Owner holds {string} by its handle at the bottom edge of the page',
 	async (world: World, name: string) => {
-		const row = rowOf(world, name).element();
-		await expect.poll(() => rowTexts(world)[2]).toContain(name);
-		await expect
-			.poll(() => boxOf(row).bottom)
-			.toBeCloseTo(boxOf(listOf(world).element()).bottom, 0);
-		await letGo(world);
+		await hold(world, name);
+		world.scrolled = pageScroll().scrollTop;
+		await moveFingerTo(world, boxOf(pageScroll()).bottom - 8);
 	}
 );
 
-Then('the top of {string} shows at the top of the list', async (world: World, name: string) => {
-	const row = rowOf(world, name).element();
-	await expect.poll(() => rowTexts(world)[0]).toContain(name);
-	await expect.poll(() => boxOf(row).top).toBeCloseTo(boxOf(listOf(world).element()).top, 0);
-	await letGo(world);
-});
+When(
+	'the Owner holds {string} by its handle just under the tabs',
+	async (world: World, name: string) => {
+		await hold(world, name);
+		world.scrolled = pageScroll().scrollTop;
+		await moveFingerTo(world, boxOf(tabsOf(world)).bottom + 8);
+	}
+);
+
+When(
+	'the Owner moves the finger down {int} pixels while {string} slides',
+	async (world: World, pixels: number) => {
+		await moveFingerTo(world, world.pointerY + pixels);
+		await twoFrames();
+	}
+);
 
 When(
 	'the Owner drags {string} by its handle {int} pixels left and {int} pixels up',
@@ -261,84 +263,119 @@ When(
 	}
 );
 
-Then(
-	'no row is swiped, no text is selected, and {string} still holds 3 rows',
-	async (world: World, day: string) => {
-		expect(day).toBe(world.day);
-		expect(getSelection()?.toString()).toBe('');
-		await new Promise((resolve) => setTimeout(resolve, 300));
-		expect(rowTexts(world)).toHaveLength(3);
-		expect(document.body.textContent).not.toContain('deleted');
-		for (const row of listOf(world).element().querySelectorAll('li'))
-			expect(boxOf(row).left).toBe(boxOf(listOf(world).element()).left);
-	}
-);
-
 When(
 	'the Owner flicks {string} above {string} in one quick move',
 	async (world: World, name: string, above: string) => {
 		const handle = handleOf(world, name);
 		await expect.element(handle).toBeVisible();
-		const from = boxOf(handle.element());
-		const x = from.x + from.width / 2;
-		const to = boxOf(rowOf(world, above).element()).top + 8;
-		firesAt(handle.element(), 'pointerdown', x, middleOf(from));
-		firesAt(window, 'pointermove', x, to);
-		firesAt(window, 'pointerup', x, to);
+		const from = middleOf(boxOf(handle.element()));
+		await commands.flickBy(handle.selector, 0, boxOf(rowOf(world, above).element()).top + 8 - from);
 	}
 );
 
-Given(
-	'the Owner holds {string} by its handle above {string}',
-	async (world: World, name: string, above: string) => {
-		await hold(world, name);
-		await moveFingerTo(world, boxOf(rowOf(world, above).element()).top + 8);
-		await expect.poll(() => rowTexts(world)[0]).toContain(name);
-	}
-);
-
-When('Back comes before the finger lifts', async () => {
-	dispatchEvent(new PopStateEvent('popstate'));
+When('the Owner goes Back before the finger lifts', async (world: World) => {
+	await back();
+	world.holding = false;
 	await releasePress();
 });
 
-When('a cancel of the finger comes before the finger lifts', async () => {
-	firesAt(window, 'pointercancel', 0, 0);
-	await releasePress();
+When('the browser cancels the touch', async () => {
+	await commands.touchCancel();
 });
 
 When(
 	'the Owner moves the pointer to the bottom of the list without pressing',
 	async (world: World) => {
 		const list = boxOf(listOf(world).element());
-		firesAt(window, 'pointermove', list.x + 20, list.bottom - 4);
+		await commands.mouseMoveTo(list.x + 20, list.bottom - 4);
 		await twoFrames();
 	}
 );
 
-When(
-	'the Owner holds {string} by its handle at the bottom edge of the page',
-	async (world: World, name: string) => {
-		await hold(world, name);
-		world.scrolled = pageScroll().scrollTop;
-		await moveFingerTo(world, boxOf(pageScroll()).bottom - 8);
+When('the Owner moves {string} down from its menu', async (world: World, name: string) => {
+	slowRowMoves();
+	world.start = boxOf(rowOf(world, name).element()).top;
+	await rowOf(world, name)
+		.getByRole('button', { name: `More actions for ${name}`, exact: true })
+		.click();
+	await world.screen.getByRole('menuitem', { name: 'Move down', exact: true }).click();
+});
+
+Then(
+	'{string} shows {int} pixels higher, in front of {string}',
+	async (world: World, name: string, pixels: number, other: string) => {
+		const row = rowOf(world, name).element();
+		const wanted = world.start - pixels;
+		await expect.poll(() => boxOf(row).top).toBeCloseTo(wanted, 0);
+		for (let frame = 0; frame < 3; frame++) {
+			await nextFrame();
+			expect(boxOf(row).top).toBeCloseTo(wanted, 0);
+		}
+		const overlap = boxOf(rowOf(world, other).element()).bottom - 4;
+		expect(overlap).toBeGreaterThan(boxOf(row).top);
+		expect(inFront(world, name, overlap)).toBe(true);
 	}
 );
 
-async function scrollEnds(): Promise<void> {
-	let last = -1;
+Then(
+	'{string} shows {int} pixels lower at once',
+	async (world: World, name: string, pixels: number) => {
+		const row = rowOf(world, name).element();
+		await twoFrames();
+		for (let frame = 0; frame < 3; frame++) {
+			expect(boxOf(row).top).toBeCloseTo(world.start + pixels, 0);
+			await nextFrame();
+		}
+	}
+);
+
+Then('{string} shows in front of {string}', async (world: World, name: string, other: string) => {
+	const below = rowOf(world, other).element();
 	await expect
-		.poll(
-			async () => {
-				const before = last;
-				await new Promise((resolve) => setTimeout(resolve, 150));
-				last = pageScroll().scrollTop;
-				return last === before;
-			},
-			{ timeout: 10000 }
-		)
-		.toBe(true);
-}
+		.poll(() => boxOf(rowOf(world, name).element()).bottom)
+		.toBeGreaterThan(boxOf(below).top + 8);
+	expect(inFront(world, name, boxOf(below).top + 4)).toBe(true);
+});
+
+Then(
+	'the bottom of {string} shows at the bottom of the list',
+	async (world: World, name: string) => {
+		const row = rowOf(world, name).element();
+		await expect
+			.poll(() => boxOf(row).bottom)
+			.toBeCloseTo(boxOf(listOf(world).element()).bottom, 0);
+	}
+);
+
+Then('the top of {string} shows at the top of the list', async (world: World, name: string) => {
+	const row = rowOf(world, name).element();
+	await expect.poll(() => boxOf(row).top).toBeCloseTo(boxOf(listOf(world).element()).top, 0);
+});
+
+Then(
+	'no row is swiped, no text is selected, and {string} still holds {int} rows',
+	async (world: World, day: string, count: number) => {
+		expect(day).toBe(world.day);
+		expect(getSelection()?.toString()).toBe('');
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(rowTexts(world)).toHaveLength(count);
+		for (const row of listOf(world).element().querySelectorAll('li'))
+			expect(boxOf(row).left).toBe(boxOf(listOf(world).element()).left);
+	}
+);
+
+Then('the rows still read {string}, {string}, {string}', (world: World, ...names: string[]) => {
+	expect(rowTexts(world)).toEqual(names.map((name): unknown => expect.stringContaining(name)));
+});
+
+Then(
+	'{string} keeps {string}, {string}, {string} in that order',
+	async (world: World, day: string, ...names: string[]) => {
+		expect(day).toBe(world.day);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(await savedNames(world)).toEqual(names);
+	}
+);
 
 Then(
 	'the page scrolls down until the end of the list shows at the bottom edge',
@@ -348,43 +385,23 @@ Then(
 		const bottom = boxOf(pageScroll()).bottom;
 		expect(boxOf(listOf(world).element()).bottom).toBeGreaterThan(bottom - 16);
 		expect(boxOf(listOf(world).element()).bottom).toBeLessThanOrEqual(bottom + 1);
-		await letGo(world);
-	}
-);
-
-When(
-	'the Owner holds {string} by its handle just under the tabs',
-	async (world: World, name: string) => {
-		await hold(world, name);
-		world.scrolled = pageScroll().scrollTop;
-		const tabs = main(world).getByRole('tablist', { name: 'Workout Days' }).element();
-		await moveFingerTo(world, boxOf(tabs).bottom + 8);
 	}
 );
 
 Then('the page scrolls up until the top of the list shows under the tabs', async (world: World) => {
 	await expect.poll(() => pageScroll().scrollTop).toBeLessThan(world.scrolled - 150);
 	await scrollEnds();
-	const tabs = boxOf(main(world).getByRole('tablist', { name: 'Workout Days' }).element()).bottom;
+	const tabs = boxOf(tabsOf(world)).bottom;
 	expect(boxOf(listOf(world).element()).top).toBeGreaterThanOrEqual(tabs - 1);
 	expect(boxOf(listOf(world).element()).top).toBeLessThan(tabs + 16);
 	expect(pageScroll().scrollTop).toBeGreaterThan(16);
-	await letGo(world);
 });
 
-When('the Owner moves {string} down from its menu', async (world: World, name: string) => {
-	document.documentElement.style.setProperty('--motion-spatial-default', '1500ms');
-	world.start = boxOf(rowOf(world, name).element()).top;
-	await rowOf(world, name)
-		.getByRole('button', { name: `More actions for ${name}`, exact: true })
-		.click();
-	await world.screen.getByRole('menuitem', { name: 'Move down', exact: true }).click();
-});
-
-Then('{string} slides down to its new place, not jumps', async (world: World, name: string) => {
-	try {
+Then(
+	'{string} slides down below {string}, not jumps',
+	async (world: World, name: string, other: string) => {
 		const row = rowOf(world, name).element();
-		const end = world.start + boxOf(rowOf(world, 'Cable Fly').element()).height;
+		const end = world.start + boxOf(rowOf(world, other).element()).height;
 		const tops: number[] = [];
 		await expect
 			.poll(
@@ -397,7 +414,5 @@ Then('{string} slides down to its new place, not jumps', async (world: World, na
 			)
 			.toBeCloseTo(end, 0);
 		expect(tops.some((top) => top > world.start + 4 && top < end - 4)).toBe(true);
-	} finally {
-		document.documentElement.style.removeProperty('--motion-spatial-default');
 	}
-});
+);

@@ -173,3 +173,29 @@ export const touchUp: BrowserCommand<[]> = async (context) => {
 	await touch.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await touch.cdp.detach();
 };
+
+export const flickBy: BrowserCommand<[selector: string, dx: number, dy: number]> = async (
+	context,
+	selector,
+	dx,
+	dy
+) => {
+	const { x, y, scale } = await centreOf(context, selector, 'flick');
+	await context.page.mouse.move(x, y);
+	await context.page.mouse.down();
+	await context.page.mouse.move(x + dx * scale, y + dy * scale);
+	await context.page.mouse.up();
+};
+
+export const mouseMoveTo: BrowserCommand<[x: number, y: number]> = async (context, x, y) => {
+	const origin = await frameOrigin(context);
+	await context.page.mouse.move(origin.x + x * origin.scale, origin.y + y * origin.scale);
+};
+
+export const touchCancel: BrowserCommand<[]> = async (context) => {
+	const touch = touchesPerSession.get(context.sessionId);
+	if (!touch) throw new Error('touchCancel needs a touchDown first');
+	touchesPerSession.delete(context.sessionId);
+	await touch.cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+	await touch.cdp.detach();
+};

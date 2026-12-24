@@ -1,16 +1,19 @@
 Feature: A drag ends once: Back or a cancelled touch puts the row back, and after a drop the pointer moves no row
 
   @nominal @component
-  Scenario Outline: <end> during a drag puts the row back
+  Scenario: Back during a drag keeps the old order
     Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
+    And the Owner came to "Push" from the Programs page
     And the Owner holds "Plank" by its handle above "Barbell Bench Press"
-    When <end> comes before the finger lifts
-    Then the rows read "Barbell Bench Press", "Cable Fly", "Plank"
+    When the Owner goes Back before the finger lifts
+    Then "Push" keeps "Barbell Bench Press", "Cable Fly", "Plank" in that order
 
-    Examples:
-      | end                    |
-      | Back                   |
-      | a cancel of the finger |
+  @nominal @component
+  Scenario: A cancelled touch during a drag puts the row back
+    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
+    And the Owner holds "Plank" by touch above "Barbell Bench Press"
+    When the browser cancels the touch
+    Then the rows read "Barbell Bench Press", "Cable Fly", "Plank"
 
   @limit @component
   Scenario: After a drop, the pointer moves no row

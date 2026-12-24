@@ -63,7 +63,7 @@ export function dragRow(
 	let pointerY = event.clientY;
 	const startY = event.clientY;
 	const startTop = layoutTop(row);
-	row.style.transition = 'none';
+	row.style.transition = '';
 	row.style.zIndex = '10';
 	row.style.position = 'relative';
 

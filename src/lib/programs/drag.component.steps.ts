@@ -37,16 +37,33 @@ async function hold(world: World, name: string) {
 
 async function letGo(world: World) {
 	await releasePress();
+	await saved(world);
+}
+
+async function saved(world: World) {
 	const programs = await devicePrograms();
 	const [day] = (await programs.workoutDays(world.programId)).filter(
 		(shown) => shown.name === world.day
 	);
 	await expect
 		.poll(async () => {
-			const saved = (await programs.prescriptions(day.id)).map((held) => held.exercise);
-			return rowTexts(world).every((text, at) => text.includes(saved[at]));
+			const names = (await programs.prescriptions(day.id)).map((held) => held.exercise);
+			return rowTexts(world).every((text, at) => text.includes(names[at]));
 		})
 		.toBe(true);
+}
+
+async function dragOnto(world: World, name: string, other: string, edge: 'top' | 'bottom') {
+	const handle = handleOf(world, name);
+	await expect.element(handle).toBeVisible();
+	const from = middleOf(boxOf(handle.element()));
+	const to = boxOf(rowOf(world, other).element());
+	const y = edge === 'top' ? to.top + 8 : to.bottom - 8;
+	await commands.dragBy(handle.selector, 0, y - from);
+	await expect
+		.poll(() => rowTexts(world).findIndex((text) => text.includes(name)))
+		.toBe(rowTexts(world).findIndex((text) => text.includes(other)) + (edge === 'top' ? -1 : 1));
+	await saved(world);
 }
 
 async function moveFingerTo(world: World, y: number) {
@@ -86,8 +103,33 @@ Given(
 	}
 );
 
+Given(
+	'the Workout Day {string} holds {int} Exercises, scrolled to the end',
+	async (world: World, day: string, count: number) => {
+		const names = Array.from(
+			{ length: count },
+			(_, at) => `Drag Exercise ${String(at + 1).padStart(2, '0')}`
+		);
+		await givenDayHolding(world, day, names);
+		await openProgramPage(world);
+		await expect.element(handleOf(world, names[count - 1])).toBeInTheDocument();
+		pageScroll().scrollTop = pageScroll().scrollHeight;
+		await twoFrames();
+	}
+);
+
+Given(
+	'the Owner has dragged {string} above {string}',
+	(world: World, name: string, other: string) => dragOnto(world, name, other, 'top')
+);
+
+Given(
+	'the Owner has dragged {string} below {string}',
+	(world: World, name: string, other: string) => dragOnto(world, name, other, 'bottom')
+);
+
 When(
-	'the Owner holds {string} by its handle and moves the finger up {int} pixels',
+	'the Owner holds {string} by its handle {int} pixels higher',
 	async (world: World, name: string, pixels: number) => {
 		await hold(world, name);
 		await moveFingerTo(world, world.pointerY - pixels);
@@ -95,7 +137,7 @@ When(
 );
 
 When(
-	'the Owner holds {string} by its handle and moves the finger down {int} pixels',
+	'the Owner holds {string} by its handle {int} pixels lower',
 	async (world: World, name: string, pixels: number) => {
 		const row = rowOf(world, name).element();
 		await expect.poll(() => row.getAnimations().length).toBe(0);
@@ -106,7 +148,7 @@ When(
 );
 
 Then(
-	'{string} shows {int} pixels higher for 3 frames, in front of {string}',
+	'{string} shows {int} pixels higher, in front of {string}',
 	async (world: World, name: string, pixels: number, other: string) => {
 		const row = rowOf(world, name).element();
 		const wanted = world.start - pixels;
@@ -122,7 +164,7 @@ Then(
 );
 
 Then(
-	'{string} shows {int} pixels lower at once, and for 3 frames',
+	'{string} shows {int} pixels lower at once',
 	async (world: World, name: string, pixels: number) => {
 		const row = rowOf(world, name).element();
 		await twoFrames();
@@ -134,7 +176,7 @@ Then(
 	}
 );
 
-When(
+Given(
 	'the Owner holds {string} by its handle just above the middle of {string}',
 	async (world: World, name: string, other: string) => {
 		document.documentElement.style.setProperty('--motion-spatial-default', '1500ms');
@@ -176,16 +218,20 @@ Then('{string} shows in front of {string}', async (world: World, name: string, o
 });
 
 When(
-	'the Owner holds {string} by its handle and moves the finger far below the list',
+	'the Owner holds {string} by its handle far below the list',
 	async (world: World, name: string) => {
 		await hold(world, name);
 		await moveFingerTo(world, boxOf(listOf(world).element()).bottom + 200);
 	}
 );
 
-When('the Owner moves the finger far above the list', async (world: World) => {
-	await moveFingerTo(world, Math.max(boxOf(listOf(world).element()).top - 200, 1));
-});
+When(
+	'the Owner holds {string} by its handle far above the list',
+	async (world: World, name: string) => {
+		await hold(world, name);
+		await moveFingerTo(world, Math.max(boxOf(listOf(world).element()).top - 200, 1));
+	}
+);
 
 Then(
 	'the bottom of {string} shows at the bottom of the list',
@@ -195,6 +241,7 @@ Then(
 		await expect
 			.poll(() => boxOf(row).bottom)
 			.toBeCloseTo(boxOf(listOf(world).element()).bottom, 0);
+		await letGo(world);
 	}
 );
 
@@ -228,7 +275,7 @@ Then(
 );
 
 When(
-	'the Owner flicks {string} above {string} within one frame',
+	'the Owner flicks {string} above {string} in one quick move',
 	async (world: World, name: string, above: string) => {
 		const handle = handleOf(world, name);
 		await expect.element(handle).toBeVisible();
@@ -241,7 +288,7 @@ When(
 	}
 );
 
-When(
+Given(
 	'the Owner holds {string} by its handle above {string}',
 	async (world: World, name: string, above: string) => {
 		await hold(world, name);
@@ -261,23 +308,18 @@ When('a cancel of the finger comes before the finger lifts', async () => {
 });
 
 When(
-	'then the Owner moves the pointer over the list, clicks off the rows and goes Back',
+	'the Owner moves the pointer to the bottom of the list without pressing',
 	async (world: World) => {
-		await expect.poll(() => rowTexts(world)[0]).toContain('Plank');
-		await twoFrames();
 		const list = boxOf(listOf(world).element());
 		firesAt(window, 'pointermove', list.x + 20, list.bottom - 4);
-		firesAt(window, 'pointerup', list.x + 20, list.bottom + 40);
-		firesAt(window, 'pointercancel', 0, 0);
-		dispatchEvent(new PopStateEvent('popstate'));
 		await twoFrames();
 	}
 );
 
 When(
-	'the Owner holds the first row by its handle at the bottom edge of the page and keeps the finger still',
-	async (world: World) => {
-		await hold(world, 'Drag Exercise 01');
+	'the Owner holds {string} by its handle at the bottom edge of the page',
+	async (world: World, name: string) => {
+		await hold(world, name);
 		world.scrolled = pageScroll().scrollTop;
 		await moveFingerTo(world, boxOf(pageScroll()).bottom - 8);
 	}
@@ -306,15 +348,17 @@ Then(
 		const bottom = boxOf(pageScroll()).bottom;
 		expect(boxOf(listOf(world).element()).bottom).toBeGreaterThan(bottom - 16);
 		expect(boxOf(listOf(world).element()).bottom).toBeLessThanOrEqual(bottom + 1);
+		await letGo(world);
 	}
 );
 
 When(
-	'the Owner moves the finger to just under the tabs and keeps it still',
-	async (world: World) => {
+	'the Owner holds {string} by its handle just under the tabs',
+	async (world: World, name: string) => {
+		await hold(world, name);
+		world.scrolled = pageScroll().scrollTop;
 		const tabs = main(world).getByRole('tablist', { name: 'Workout Days' }).element();
 		await moveFingerTo(world, boxOf(tabs).bottom + 8);
-		world.scrolled = pageScroll().scrollTop;
 	}
 );
 

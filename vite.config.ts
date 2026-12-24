@@ -63,6 +63,7 @@ export default defineConfig({
 				plugins: [quickpickle()],
 				test: {
 					name: 'component',
+					sequence: { groupOrder: 1 },
 					include: onlyMigrations ? [] : [componentFeatureFiles],
 					setupFiles: ['src/lib/testing/component-steps.ts'],
 					browser: {

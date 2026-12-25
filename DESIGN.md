@@ -149,18 +149,18 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 
 ## Colors
 
-| Token               | Use                                                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                          |
-| `surface`           | Cards, fields and pills on the page.                                                                                                             |
-| `surface-container` | The top app bar once the page scrolls under it.                                                                                                  |
-| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                         |
-| `scrim`             | Dims the page behind a sheet or dialog.                                                                                                          |
-| `muted`             | Secondary text, labels, lead lines, the sheet drag handle.                                                                                       |
-| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                       |
-| `accent`            | One button per screen, for the main action. Also group and section names, and a selected control.                                                |
-| `danger`            | Only for destructive actions: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Not for an app bar icon. |
-| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                       |
+| Token               | Use                                                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                                                                                                   |
+| `surface`           | Cards, fields and pills on the page.                                                                                                                                                                                      |
+| `surface-container` | The top app bar once the page scrolls under it.                                                                                                                                                                           |
+| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                                                                                                  |
+| `scrim`             | Dims the page behind a sheet or dialog.                                                                                                                                                                                   |
+| `muted`             | Secondary text, labels, lead lines, the sheet drag handle.                                                                                                                                                                |
+| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                |
+| `accent`            | One button per screen, for the main action. Also group and section names, and a selected control.                                                                                                                         |
+| `danger`            | Destructive actions: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
+| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
 - An action that keeps the data, such as Sign out, is not `danger`.

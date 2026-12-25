@@ -185,6 +185,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 
 - Every sub-page has ←, which does what system Back does. A top-level page has no leading button.
 - Only `src/lib/navigation/destinations.ts` names the top-level destinations. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
+- Open and close a sheet or dialog with `openSheet()` and `closeSheet()` (`src/lib/navigation/navigation.ts`). They put it in the browser history, so Back closes it.
 - A global action that is no destination, such as an account, is a trailing `IconButton` on the top-level pages.
 - Back from a search result's page opens search again with the same text. With no exact match, search offers "Add “…”", which opens the add form with the name filled in.
 - **App rule:** where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs (`tabs-and-navigation-bar.md` rule 12).
@@ -203,7 +204,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Buttons, icons and dialogs
 
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
-- A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class.
+- A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm has a `muted` dismiss. A `danger` confirm, for an action that destroys data, has an `accent` dismiss.
 
 ### Items and lists

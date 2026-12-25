@@ -8,6 +8,12 @@ skills-lock.json
 .agents/skills/*
 .claude/skills/*
 .claude/settings*
+docs/agents/checks.md
+docs/agents/component-tests.md
+docs/agents/git.md
+docs/agents/scenario-tests.md
+docs/agents/testing.md
+docs/agents/ui-review.md
 drizzle/*
 */drizzle/*
 stryker.config.json

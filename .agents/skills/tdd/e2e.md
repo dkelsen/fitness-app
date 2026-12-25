@@ -4,15 +4,15 @@ End-to-end tests cost the most. Each one builds and starts the app, runs a real 
 
 ## Admission rules
 
-A test goes in `e2e/` only if it needs wiring that no faster level can give. It meets at least one of these rules:
+Write an end-to-end test only if it needs wiring that no faster level can give. It meets at least one of these rules:
 
 1. **Journey**: one journey per spec that proves the pages, the server and the database work together. A journey gets one test, never a second one, and it checks nothing that a lower test already checks.
 2. **Offline**: the service worker, offline use or the PWA update.
 3. **Sign-in**: the sign-in redirects and cookies.
-4. **Back stack**: a Back journey that checks what only a real browser shows: SvelteKit's router or shallow routing on the real history, or the app opened cold at a deep URL. Each page's Back rules are component tests, through the fake router ([component.md](component.md)).
+4. **Back stack**: a Back journey that checks what only a real browser shows: SvelteKit's router or shallow routing on the real history, or the app opened cold at a deep URL. Each page's Back rules are component tests, through a fake router.
 5. **Build**: the production build starts and serves the app.
 
-UI details (text, a button's state, an error message, a style you can measure) are component tests (`@component`), never end-to-end tests. Before you add an end-to-end test, check that no lower test covers the same rule.
+UI details (text, a button's state, an error message, a style you can measure) are component tests, never end-to-end tests. Before you add an end-to-end test, check that no lower test covers the same rule.
 
 ## In the PR
 

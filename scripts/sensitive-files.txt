@@ -30,6 +30,7 @@ comments-baseline.json
 scripts/lint-design.ts
 scripts/prune-worktrees.sh
 scripts/deploy-staging.sh
+scripts/reset-staging-db.sh
 scripts/lib/*
 package.json
 pnpm-lock.yaml

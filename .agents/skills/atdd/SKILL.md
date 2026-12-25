@@ -81,7 +81,7 @@ Write the step bodies so the code reads like the step:
 - **Real system.** Drive the system under test through its public interface. Fake only the edges (the `tdd` skill).
 - **Unique names in shared sync worlds.** Give each name a unique alias (`alias(world, 'Plank')` → `Plank 3f9a1c2e`), so tests that share a world never see each other's data. The alias is the only allowed change to a Scenario's values.
 - **Every Scenario runs.** quickpickle skips or inverts Scenarios tagged `@skip`, `@todo`, `@wip`, `@fails`, `@failing` or `@should-fail`, in any letter case. `Tests kept` counts these tags as skipped tests, which only the human can allow.
-- **Keep each Scenario's name and checks.** `Tests kept` fails when a Scenario loses a Then step, or an And or But step after a Then. It also fails when a Scenario is renamed or removed. Only the human can allow this, with the `tests-reduced` label.
+- **Keep each Scenario's name and checks.** Only the human can allow a rename or a removed Then step (or an And or But step after it): ask first, because no check finds these. `Tests kept` fails when a Scenario or an Examples row is removed, and only the human can allow that, with the `tests-reduced` label.
 
 ## Show them red
 

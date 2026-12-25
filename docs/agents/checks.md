@@ -67,4 +67,4 @@ The workflow runs from `main`: a change to it takes effect only after the merge.
 
 ## Deploys
 
-A push to `main` deploys to production when app code changed and the Quick checks, the type check job and the Firefox end-to-end tests passed. A later docs-only push does not repair a failed deploy: see [deploy.md](../deploy.md), step 4. A staging deploy does not wait for the checks.
+A push to `main` deploys to production when app code changed and the Quick checks, the type check job and the Firefox end-to-end tests passed. A later docs-only push does not repair a failed deploy: re-run the newest CI run on `main` that changed app code. A staging deploy does not wait for the checks.

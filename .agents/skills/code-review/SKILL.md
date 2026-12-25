@@ -39,11 +39,11 @@ Look for the originating spec, in this order:
 
 Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
 
-When the diff adds or changes a Playwright test (`e2e/*.e2e.ts`), `.agents/skills/tdd/e2e.md` must be on the list too, with this rule for the Standards sub-agent:
+When the diff adds or changes a Playwright test, `.agents/skills/tdd/e2e.md` must be on the list too, with this rule for the Standards sub-agent:
 
 - For each end-to-end test that the diff adds or changes, check that the PR body or the commit names the admission rule in `e2e.md` that the test meets, and that no faster level can show the same behaviour.
-- If it fails, report a **blocking** finding. Name the level and the file where the test belongs, for example a `@component` Scenario in `<rule>.component.feature`.
-- Report the number of end-to-end tests before and after the change, so slow growth stays visible. Count with `pnpm exec playwright test --list --project=firefox | tail -1`, on the fixed point and on `HEAD`.
+- If it fails, report a **blocking** finding. Name the level and the file where the test belongs (`docs/agents/testing.md`, if it exists, has the project's levels).
+- Report the number of end-to-end tests before and after the change, so slow growth stays visible. Count with `pnpm exec playwright test --list --project=<one browser> | tail -1`, on the fixed point and on `HEAD`.
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
@@ -72,7 +72,7 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 **Standards sub-agent prompt** should include:
 
 - Both diff commands and the commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it), and the end-to-end rule from step 3 when the diff touches `e2e/`.
+- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it), and the end-to-end rule from step 3 when the diff touches a Playwright test.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** should include:

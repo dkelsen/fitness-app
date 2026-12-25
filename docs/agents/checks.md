@@ -64,7 +64,7 @@ Each line of `src/lib/exercises/starters.shipped.jsonl` on `main` must stay as i
 
 A PR that changes a file in `scripts/sensitive-files.txt` fails the `owner-approval` status until the Owner reviews it and adds the label `owner-approved`. The workflow then approves that one commit and removes the label. A new push needs a new approval, so push your last commit before you ask.
 
-The workflow runs from `main`: a change to it takes effect only after the merge.
+The workflow runs from `main`: a change to it takes effect only after the merge. It guards against mistakes, not against a determined agent, because agents use the Owner's GitHub token.
 
 **Way through:** tell the Owner which sensitive files changed and why. Never add the label or set the status.
 

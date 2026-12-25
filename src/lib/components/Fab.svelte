@@ -68,7 +68,7 @@
 		}
 	}
 	.fab:active {
-		filter: brightness(0.9);
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	svg {
 		fill: none;

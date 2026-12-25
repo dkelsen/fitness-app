@@ -1,11 +1,18 @@
 ---
 name: verify-work
-description: How to run the checks in this repo and report the evidence. Use before you change code or tests, before a local end-to-end or mutation run, and before you report CI.
+description: This repo's rules for writing tests, running the checks and reporting the evidence. Use before you change code or tests, before a local end-to-end or mutation run, and before you report CI.
 ---
 
 # Verify your work
 
-Before you write or change a test, call the Skill tool with `tdd`: it holds the rules for test levels and test data.
+Before you write or change a test, call the Skill tool with `tdd`: it holds the general rules and the test levels. The section below adds the rules of this app.
+
+## Write tests
+
+- Test sync through `src/lib/testing/sync-world.ts`: real Devices, the real server and PGlite in one process. Do not mock them.
+- A test that resets the log or counts its pages makes its own sync world.
+- Pass timers from `src/lib/testing/fake-timers.ts` as an option. Don't use `vi.useFakeTimers()` for timers: PGlite and fake-indexeddb need the real ones. To fake only the date, use `vi.useFakeTimers({ toFake: ['Date'] })`.
+- No test reaches the internet or a real Google account. Sign-in tests use the fake Google in `e2e/fake-google/`.
 
 ## Evidence
 

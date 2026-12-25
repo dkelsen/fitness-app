@@ -1,74 +1,60 @@
 # Good and bad tests
 
-The good examples come from this repo. The bad ones show the same rule tested the wrong way.
-
-## Test the result, through the module's interface
+## Test the result, through the public interface
 
 ```typescript
-// GOOD (src/lib/exercises/save-failed.test.ts): a real store whose storage fails, and what the caller gets back
-const failed = { ok: false, problem: 'This Device could not save it. Try again.' };
-
-it('tells that a new Exercise was not saved', async () => {
-	const { exercises, restore } = await failing();
-	try {
-		expect(await exercises.add(DRAFT)).toEqual(failed);
-	} finally {
-		restore();
-	}
+// GOOD: the result that a caller sees. It survives a refactor.
+test('user can checkout with valid cart', async () => {
+	const cart = createCart();
+	cart.add(product);
+	const result = await checkout(cart, paymentMethod);
+	expect(result.status).toBe('confirmed');
 });
 
-// BAD: mocks our own store and checks how it was called. It breaks on a refactor and misses the message.
-it('calls store.write', async () => {
-	const store = { write: vi.fn() };
-	await exerciseLibrary(store).add(DRAFT);
-	expect(store.write).toHaveBeenCalledTimes(1);
+// BAD: mocks our own module and checks how it was called
+test('checkout calls paymentService.process', async () => {
+	const process = vi.spyOn(paymentService, 'process');
+	await checkout(cart, paymentMethod);
+	expect(process).toHaveBeenCalledWith(cart.total);
+});
+```
+
+## Verify through the interface, not around it
+
+```typescript
+// GOOD
+test('createUser makes user retrievable', async () => {
+	const user = await createUser({ name: 'Alice' });
+	const retrieved = await getUser(user.id);
+	expect(retrieved.name).toBe('Alice');
+});
+
+// BAD: reads the database directly
+test('createUser saves to database', async () => {
+	await createUser({ name: 'Alice' });
+	const row = await db.query('SELECT * FROM users WHERE name = ?', ['Alice']);
+	expect(row).toBeDefined();
 });
 ```
 
 ## Write the expected value as a literal
 
 ```typescript
-// GOOD (src/lib/exercises/search.test.ts): each answer is known without the code
-it.each([
-	['bench', 'bnech', true],
-	['bench', 'benches', false]
-])('%j and %j: %j', (a, b, expected) => {
-	expect(oneEditApart(a, b)).toBe(expected);
-});
+// GOOD: the answer is known without the code
+expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 
 // BAD: works out the answer as the code does, so both can be wrong together
-expect(oneEditApart(a, b)).toBe(editDistance(a, b) <= 1);
+const expected = items.reduce((sum, item) => sum + item.price, 0);
+expect(calculateTotal(items)).toBe(expected);
 ```
 
 ## Pass the clock and the network in
 
-`autoSync` takes `timers` and `openStore` takes `fetch` as an option, so a test needs no module mock. Give new code the same kind of option.
-
 ```typescript
-// GOOD (src/lib/sync/auto-sync.test.ts): an hour passes at once
-device.close();
-page.goOnline();
-await timers.advance(60 * MINUTE);
-expect(server.requests).toHaveLength(1);
+// GOOD: the code takes them as options, so the test needs no module mock
+const session = createSession({ now: () => new Date('2030-01-01T12:00:00Z'), fetch: fakeFetch });
+expect(session.expiresAt).toEqual(new Date('2030-01-01T13:00:00Z'));
 
-// BAD: also replaces the timers that fake-indexeddb and PGlite need
-vi.useFakeTimers();
-await vi.advanceTimersByTimeAsync(60 * MINUTE);
-```
-
-## Say what the user sees in a Scenario
-
-```gherkin
-# GOOD (src/lib/exercises/same-name.feature)
-When "Plank", "plank", "Plank" and "Side Plank" are added in this order
-Then the list shows, in this order:
-  | Exercise | shown as   | stored as |
-  | first    | Plank      |           |
-  | second   | plank (2)  | plank     |
-  | third    | Plank (3)  | Plank     |
-  | fourth   | Side Plank |           |
-
-# BAD: names the code, not the result
-When sameName runs on four records
-Then the record has the suffix 2
+// BAD: replaces a whole module, and breaks when the import path changes
+vi.mock('./clock', () => ({ now: () => new Date('2030-01-01T12:00:00Z') }));
 ```

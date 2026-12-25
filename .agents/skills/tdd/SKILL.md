@@ -19,20 +19,19 @@ When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and
 
 ## What a good test is
 
-Tests verify behaviour through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "a new Exercise was not saved" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
+Tests verify behaviour through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
 
-Read [tests.md](tests.md) before you write your first test: good and bad examples from this repo.
+Read [tests.md](tests.md) before you write your first test: good and bad examples. The project's own rules for tests, such as its test helpers, are in the file or skill that `AGENTS.md` names.
 
-**Behaviour, not structure.** In this repo:
+**Behaviour, not structure:**
 
-- Test through public interfaces: the module API, the sync world (`src/lib/testing/sync-world.ts`), and components queried by role, label and text.
+- Test through public interfaces: the module API, and components queried by role, label and text.
 - Assert on what a user or caller sees. Internal state, CSS classes, test IDs and private functions stay out of assertions.
-- Mock only at the edges of the system: Google sign-in (the fake Google in `e2e/fake-google/`), the network, and the clock and timers. The sync world runs real Devices, the real server and PGlite in one process: keep them real. No test reaches the internet or a real Google account.
-- Pass timers from `src/lib/testing/fake-timers.ts` as an option. Don't use `vi.useFakeTimers()` for timers: PGlite and fake-indexeddb need the real ones. To fake only the date, use `vi.useFakeTimers({ toFake: ['Date'] })`.
+- Mock only at the edges of the system: third-party services, the network, and the clock and timers. Keep your own modules real.
 
 **Independent tests:**
 
-- Tests that share a sync world or the end-to-end database use their own ids and names, and never count every record. A test that resets the log or counts its pages makes its own world.
+- Tests that share a database or other state use their own ids and names, and never count every record.
 - Order in a test never depends on chance, such as the random order of ids made in the same millisecond.
 
 ## Test levels

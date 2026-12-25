@@ -2,7 +2,7 @@
 
 Show that work is under way. Sources: progress indicators <https://m3.material.io/components/progress-indicators/guidelines>, loading indicator <https://m3.material.io/components/loading-indicator/guidelines> (M3 Expressive).
 
-FitAlly is local-first, so most reads are instant.
+In a local-first app, most reads are instant.
 
 ## Which indicator
 

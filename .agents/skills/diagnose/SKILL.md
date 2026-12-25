@@ -28,7 +28,7 @@ The main session orchestrates, as in `implement-spec`. One implementer subagent 
    - a **module reviewer**, with `.agents/skills/implement-spec/module-review.md` as its brief;
    - a **fidelity reviewer**, with `.agents/skills/atdd/fidelity-review.md` as its brief, only if the bug added a Scenario.
 
-   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK.
+   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK. Scope each re-review and stop after 3 rounds as `.agents/skills/implement-spec/SKILL.md` step 5 says.
 
 5. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix.
 6. Open the PR with the `pr` skill. The PR closes the Bug issue.
@@ -69,7 +69,7 @@ Done when a probe confirms one prediction, and you can state the cause in one se
 
 1. Make the smallest change at the cause. Run the test from step 1: it goes green.
 2. Remove every `[DEBUG-` log (`git grep -n "DEBUG-"`) and all throwaway code.
-3. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation` when verify.md says so.
+3. Run `pnpm check` and `pnpm test:unit`. Run `pnpm test:mutation:changed` when verify.md says so.
 4. Commit the fix as `fix(<scope>): <what> (#<issue>)`. State the cause in the commit message, so the next person learns it. Push it.
 
 Done when the fix is pushed. Report the SHA of the commit with the failing test (the RED commit), the failing run, the cause, each new Scenario, and any seam to add.

@@ -39,6 +39,12 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run both reviews again, each with a fresh reviewer, until both verdicts are OK. Then merge the work to the integration branch with a **merger subagent**.
 
+   A **re-review** (a review after a fix round) gets a smaller scope:
+   - it reviews only `git diff <last reviewed SHA>..HEAD`, the fixes since the last review;
+   - it gets a short excerpt of the issue, the rules and Scenarios that the last findings name, in place of the whole issue.
+
+   After 3 review rounds with findings left, stop and ask the human.
+
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
 7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.

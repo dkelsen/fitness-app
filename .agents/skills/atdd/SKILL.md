@@ -23,6 +23,7 @@ One **Feature File** (a Gherkin `.feature` file) per business rule and level:
 
 - The file name is the rule ID, in kebab case: `same-name.feature`. Rules have no numbers.
 - `@component` Scenarios go in a second file for the same rule, `<rule>.component.feature`, because they run in a browser. `@domain` and `@sync` Scenarios stay in `<rule>.feature`. Both files have the same `Feature:` line.
+- A UI behaviour, such as a swipe, a drag or a sheet that moves, is a rule too. Every test in the browser-mode `component` project is a Scenario in a `.component.feature` file. `src/lib/components/swipe-row.component.feature` is the example.
 - The `Feature:` line states the rule as one sentence.
 - Each Scenario has exactly one branch tag and one level tag:
 

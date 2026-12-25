@@ -8,7 +8,11 @@ Read `docs/software-factory.md`, "What stops a bad change", for the checks and w
 - A test that conflicts with the spec is a question for the human. Stop and report it, and keep the test as it is.
 - Add tests and assertions freely. When a change removes or skips tests, the `Tests kept` check fails, and only the human can allow it.
 - A new or changed unit test must fail before the fix. Show the failing run.
-- Do not run `pnpm test:mutation` locally. CI runs the job "Mutation testing (changed files)" on each PR that is not a draft. When it shows surviving mutants in your files, kill the ones that matter with a test and push again. Name the ones you keep in the PR body.
+- CI runs the job "Mutation testing (changed files)" on each PR that is not a draft. Before any local Stryker run on a branch with a CI run, download CI's Stryker report and read it: `gh run download <run id> --pattern 'mutation-report-*' --dir reports/ci` gives `reports/ci/mutation-report-<shard>/mutation.json` for each shard. Kill the surviving mutants that matter with a test and push again. Name the ones you keep in the PR body.
+- Run Stryker locally with `pnpm test:mutation:changed`. It mutates only the committed lines changed against the local `origin/main`, as CI does, so run `git fetch origin` and commit first. A full `pnpm test:mutation` makes about 2,700 mutants and takes 60 to 95 minutes, so leave it to the weekly run.
+- After a push, wait for the whole CI run to end (`gh run watch <run id> --exit-status`) before you report CI. Report CI as passed only when every job passed, mutation testing too.
+- To reproduce a flaky test, run its one file a few times: `pnpm vitest --run <file> -t "<test name>"`. Prove a flake fix with at most 5 local runs or 2 CI runs.
+- Look at a screenshot yourself before you report a visual bug. In the main session, read a small copy (`sips -Z 800 <image> --out <small image>`), or ask a subagent to describe the image.
 
 ## Write tests
 

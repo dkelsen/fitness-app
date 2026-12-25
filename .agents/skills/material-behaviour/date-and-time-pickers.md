@@ -2,7 +2,7 @@
 
 Pick a date, a date range or a time of day. Sources: date pickers <https://m3.material.io/components/date-pickers/guidelines>, time pickers <https://m3.material.io/components/time-pickers/guidelines>.
 
-Rare in FitAlly: Cycles are calendar-free, so a Program never asks for dates. Possible uses: change the date of a logged session in History, or filter History by a date range. A rest time or a duration is not a time of day: use a number field (see `text-and-number-fields.md`).
+Rare in an app with little use for a calendar: `DESIGN.md` names the app's uses. A rest time or a duration is not a time of day: use a number field (see `text-and-number-fields.md`).
 
 ## Date pickers
 

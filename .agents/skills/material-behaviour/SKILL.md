@@ -1,11 +1,11 @@
 ---
 name: material-behaviour
-description: How FitAlly UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, reorder, menus, selects, app bar, navigation, tabs, FAB, forms, pickers, selection controls, sliders, loading, motion, empty states, tooltips, badges, accessibility, back.
+description: How the app's UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, reorder, menus, selects, app bar, navigation, tabs, FAB, forms, pickers, selection controls, sliders, loading, motion, empty states, tooltips, badges, accessibility, back.
 ---
 
 # Material behaviour
 
-FitAlly **behaves** like Android with Material 3 (M3), but it has its **own look**. `DESIGN.md` holds the look (colors, type, shapes, motion), the app components and the app-specific domain rules. These files hold the behaviour: general rules that stay true whatever the app has built.
+The app **behaves** like Android with Material 3 (M3), but it has its **own look**. `DESIGN.md` holds the look (colors, type, shapes, motion), the app components and the app-specific domain rules. These files hold the behaviour: general rules that stay true whatever the app has built.
 
 - Follow the latest M3 only (m3.material.io, including M3 Expressive). Where M3 conflicts with an earlier app choice, M3 wins.
 - Build our own components in `src/lib/components/`. Use no component library.

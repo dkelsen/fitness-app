@@ -46,9 +46,9 @@ Stryker makes small bugs ("mutants") in the code, one at a time, and runs the Vi
 
 ## Tests kept
 
-It compares each changed test file with `main`. A file must not lose tests or assertions, or get more skipped tests. In a `.feature` file, the Then steps, and the And and But steps after them, are the assertions of a Scenario. A renamed Scenario counts as removed.
+It compares each changed test file with `main`. No test file may be deleted or lose tests, and the change must not add skipped or `only` tests. In a `.feature` file, each Scenario and each Examples row is one test. A test that moves to another file with the same name is not lost. The check doesn't count assertions: a reviewer must see a removed `expect` or Then step.
 
-**Way through:** put the test back. If the change removes or renames it on purpose, give the reason in the PR body. Only the Owner can add the label `tests-reduced`.
+**Way through:** put the test back. If the change removes it on purpose, give the reason in the PR body. Only the Owner can add the label `tests-reduced`.
 
 ## Starters frozen
 

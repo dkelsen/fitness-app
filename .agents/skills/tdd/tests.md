@@ -1,77 +1,74 @@
-# Good and Bad Tests
+# Good and bad tests
 
-## Good Tests
+The good examples come from this repo. The bad ones show the same rule tested the wrong way.
 
-**Integration-style**: Test through real interfaces, not mocks of internal parts.
+## Test the result, through the module's interface
 
 ```typescript
-// GOOD: Tests observable behavior
-test("user can checkout with valid cart", async () => {
-  const cart = createCart();
-  cart.add(product);
-  const result = await checkout(cart, paymentMethod);
-  expect(result.status).toBe("confirmed");
+// GOOD (src/lib/exercises/save-failed.test.ts): a real store whose storage fails, and what the caller gets back
+const failed = { ok: false, problem: 'This Device could not save it. Try again.' };
+
+it('tells that a new Exercise was not saved', async () => {
+	const { exercises, restore } = await failing();
+	try {
+		expect(await exercises.add(DRAFT)).toEqual(failed);
+	} finally {
+		restore();
+	}
+});
+
+// BAD: mocks our own store and checks how it was called. It breaks on a refactor and misses the message.
+it('calls store.write', async () => {
+	const store = { write: vi.fn() };
+	await exerciseLibrary(store).add(DRAFT);
+	expect(store.write).toHaveBeenCalledTimes(1);
 });
 ```
 
-Characteristics:
-
-- Tests behavior users/callers care about
-- Uses public API only
-- Survives internal refactors
-- Describes WHAT, not HOW
-- One logical assertion per test
-
-## Bad Tests
-
-**Implementation-detail tests**: Coupled to internal structure.
+## Write the expected value as a literal
 
 ```typescript
-// BAD: Tests implementation details
-test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
-  await checkout(cart, payment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
+// GOOD (src/lib/exercises/search.test.ts): each answer is known without the code
+it.each([
+	['bench', 'bnech', true],
+	['bench', 'benches', false]
+])('%j and %j: %j', (a, b, expected) => {
+	expect(oneEditApart(a, b)).toBe(expected);
 });
+
+// BAD: works out the answer as the code does, so both can be wrong together
+expect(oneEditApart(a, b)).toBe(editDistance(a, b) <= 1);
 ```
 
-Red flags:
+## Pass the clock and the network in
 
-- Mocking internal collaborators
-- Testing private methods
-- Asserting on call counts/order
-- Test breaks when refactoring without behavior change
-- Test name describes HOW not WHAT
-- Verifying through external means instead of interface
+`autoSync` and `openStore` take `timers` and `fetch` as options, so a test needs no module mock. Give new code the same kind of option.
 
 ```typescript
-// BAD: Bypasses interface to verify
-test("createUser saves to database", async () => {
-  await createUser({ name: "Alice" });
-  const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
-  expect(row).toBeDefined();
-});
+// GOOD (src/lib/sync/auto-sync.test.ts): an hour passes at once
+device.close();
+page.goOnline();
+await timers.advance(60 * MINUTE);
+expect(server.requests).toHaveLength(1);
 
-// GOOD: Verifies through interface
-test("createUser makes user retrievable", async () => {
-  const user = await createUser({ name: "Alice" });
-  const retrieved = await getUser(user.id);
-  expect(retrieved.name).toBe("Alice");
-});
+// BAD: also replaces the timers that fake-indexeddb and PGlite need
+vi.useFakeTimers();
+await vi.advanceTimersByTimeAsync(60 * MINUTE);
 ```
 
-**Tautological tests**: Expected value restates the implementation, so the test passes by construction.
+## Say what the user sees in a Scenario
 
-```typescript
-// BAD: Expected value is recomputed the way the code computes it
-test("calculateTotal sums line items", () => {
-  const items = [{ price: 10 }, { price: 5 }];
-  const expected = items.reduce((sum, i) => sum + i.price, 0);
-  expect(calculateTotal(items)).toBe(expected);
-});
+```gherkin
+# GOOD (src/lib/exercises/same-name.feature)
+When "Plank", "plank", "Plank" and "Side Plank" are added in this order
+Then the list shows, in this order:
+  | Exercise | shown as   | stored as |
+  | first    | Plank      |           |
+  | second   | plank (2)  | plank     |
+  | third    | Plank (3)  | Plank     |
+  | fourth   | Side Plank |           |
 
-// GOOD: Expected value is an independent, known literal
-test("calculateTotal sums line items", () => {
-  expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+# BAD: names the code, not the result
+When sameName runs on four records
+Then the record has the suffix 2
 ```

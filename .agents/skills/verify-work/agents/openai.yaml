@@ -1,0 +1,3 @@
+interface:
+  display_name: "Verify Work"
+  short_description: "Run tests and report the evidence"

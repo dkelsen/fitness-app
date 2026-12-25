@@ -14,7 +14,7 @@ while read -r sha; do
 done < <(git rev-list "$merge_base..HEAD")
 
 if ((${#problems[@]})); then
-	echo "These commits credit an AI agent (see the conventional-git skill):" >&2
+	echo "These commits credit an AI agent (see the git-workflow skill):" >&2
 	printf '  %s\n' "${problems[@]}" >&2
 	echo "Remove the trailer with an interactive rebase (reword), then force-push the branch." >&2
 	exit 1

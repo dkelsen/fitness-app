@@ -1,6 +1,12 @@
 ---
 name: tdd
 description: Test-driven development. Use when the user wants to build features test-first, mentions "red-green-refactor", or wants integration tests.
+metadata:
+  credits:
+    - skill: tdd
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd/SKILL.md
 ---
 
 # Test-Driven Development

@@ -30,7 +30,7 @@ The main session orchestrates, as in `implement-spec`. One implementer subagent 
 
    Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run the reviews again, each with a fresh reviewer, until each verdict is OK. Scope each re-review and stop after 3 rounds as `.agents/skills/implement-spec/SKILL.md` step 5 says.
 
-5. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix. It then runs the full checks once: `pnpm check`, `pnpm lint` and `pnpm test:unit`.
+5. Call the Skill tool with `code-review` since `origin/main`. Give its findings to a fresh implementer subagent to fix. It then runs the full checks once: `pnpm check`, `pnpm lint` and `pnpm test:unit`. If the UI changed, call the Skill tool with `design-review` in the branch's worktree before you go on.
 6. Rewrite the PR body with the `pr` skill and mark the PR ready for review.
 
 Done when the PR is ready and its CI run passed. Report the PR, the failing run, the cause, and each new Scenario.

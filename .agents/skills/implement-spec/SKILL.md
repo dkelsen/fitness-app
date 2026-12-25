@@ -2,6 +2,12 @@
 name: implement-spec
 description: "Implement the result of /to-spec and /to-tickets in code."
 disable-model-invocation: true
+metadata:
+  credits:
+    - skill: implement-spec
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/implement-spec/SKILL.md
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
@@ -47,7 +53,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**. It then runs the full checks once: `pnpm check`, `pnpm lint` and `pnpm test:unit`. If the UI changed, call the Skill tool with `design-review` in the branch's worktree before you go on.
 
 8. Rewrite the body of the draft PR (keep the closing references), comment the code review's reports on it and mark it ready for review.
 

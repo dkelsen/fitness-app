@@ -37,17 +37,18 @@ Yellow is you, green is agents and grey is GitHub.
 
 ## What only you do
 
-| When                | What you do                                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start               | Type the command for each stage: `/wayfinder` (a big or unclear idea), `/to-spec`, `/to-tickets`, `/implement-spec`. For a bug, just describe it.                                        |
-| Plan                | Answer the agent's questions.                                                                                                                                                            |
-| Specify             | Approve the Scenarios, also a new Scenario for a bug. Then approve the ticket breakdown. This is where your time is worth the most.                                                      |
-| Review the PR       | Read the names of the new tests: together they must describe what you asked for. Read the sensitive files, and any change to sync, the database schema, sign-in or backup, line by line. |
-| Try it              | Use the feature on your phone. The label `deploy-staging` puts the PR on staging ([deploy.md](deploy.md)).                                                                               |
-| Allow an exception  | Add `owner-approved` when a PR changes a sensitive file, and add it again after each new push. Add `tests-reduced` when a PR removes tests on purpose.                                   |
-| Change the database | Approve the schema, then make the migration as the last commit of the PR ([drizzle/README.md](../drizzle/README.md)).                                                                    |
-| Merge               | Merge when every check is green. A merge that changes app code deploys to production.                                                                                                    |
-| Afterwards          | Type `/retro` to improve the agents' instructions. Type `/wait-what` at any time when an answer is not clear.                                                                            |
+| When                | What you do                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start               | Type the command for each stage: `/wayfinder` (a big or unclear idea), `/to-spec`, `/to-tickets`, `/implement-spec`. For a bug, just describe it.      |
+| Plan                | Answer the agent's questions.                                                                                                                          |
+| Specify             | Approve the Scenarios, also a new Scenario for a bug. Then approve the ticket breakdown. This is where your time is worth the most.                    |
+| Read the tests      | Read the names of the new tests: together they must describe what you asked for.                                                                       |
+| Read risky files    | Read the sensitive files, and any change to sync, the database schema, sign-in or backup, line by line.                                                |
+| Try it              | Use the feature on your phone. The label `deploy-staging` puts the PR on staging ([deploy.md](deploy.md)).                                             |
+| Allow an exception  | Add `owner-approved` when a PR changes a sensitive file, and add it again after each new push. Add `tests-reduced` when a PR removes tests on purpose. |
+| Change the database | Approve the schema, then make the migration as the last commit of the PR ([drizzle/README.md](../drizzle/README.md)).                                  |
+| Merge               | Merge when every check is green. A merge that changes app code deploys to production.                                                                  |
+| Afterwards          | Type `/retro` to improve the agents' instructions. Type `/wait-what` at any time when an answer is not clear.                                          |
 
 ## What agents do
 

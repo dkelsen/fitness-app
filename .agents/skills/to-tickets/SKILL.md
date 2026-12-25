@@ -2,6 +2,12 @@
 name: to-tickets
 description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published as GitHub issues with native blocking links.
 disable-model-invocation: true
+metadata:
+  credits:
+    - skill: to-tickets
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-tickets/SKILL.md
 ---
 
 # To Tickets

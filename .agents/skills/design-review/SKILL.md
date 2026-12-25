@@ -71,4 +71,4 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 
 ### Native feel
 
-> **Read** the lines that `grep 'App rule' DESIGN.md` prints: these are the Owner's choices, not Fails. Find each thing that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.
+> **Read** "Interaction rules" and "Do's and Don'ts" in `DESIGN.md`: these are the Owner's choices, not Fails. Find each thing that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.

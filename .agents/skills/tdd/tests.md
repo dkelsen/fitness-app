@@ -42,7 +42,7 @@ expect(oneEditApart(a, b)).toBe(editDistance(a, b) <= 1);
 
 ## Pass the clock and the network in
 
-`autoSync` and `openStore` take `timers` and `fetch` as options, so a test needs no module mock. Give new code the same kind of option.
+`autoSync` takes `timers` and `openStore` takes `fetch` as an option, so a test needs no module mock. Give new code the same kind of option.
 
 ```typescript
 // GOOD (src/lib/sync/auto-sync.test.ts): an hour passes at once

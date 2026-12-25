@@ -10,7 +10,7 @@ Pick between a switch, a checkbox, a radio button and a connected button group. 
 
 3. **When the user picks exactly one of five or fewer options in a list, use radio buttons in a vertical list. When space is short or there are more options, use a select menu** (see `menus-and-selects.md`). [radio button]
 
-4. **When the user picks between two to five opposing options or views in a row (such as kg or lb, list or map), use a connected button group. Do not build a segmented button.** Opposing means that only one can be selected at a time. The connected group replaces the segmented button. [button groups]
+4. **When the user picks between two to five opposing options or views in a row (such as kg or lb, list or map), use a connected button group. Do not build a segmented button.** Opposing means that only one can be selected at a time. The connected group replaces the segmented button. [button groups] [switch]
 
 5. **When there are more than five choices, or the choice filters a list, use chips.** See `chips-and-search.md`. [segmented buttons]
 

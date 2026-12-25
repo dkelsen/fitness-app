@@ -22,7 +22,7 @@ Move items in a list by drag, and select many items at once. The source page fol
 
 7. **When long press and drag already reorder items, do not use long press and drag to select many items at once.** [selection]
 
-8. **When items are selected, show it with a check mark, a checkbox, a change of surface color, or a combination.** [selection]
+8. **When items are selected, show it with a check mark, a checkbox, a change of surface color, or a combination.** [selection] Never use the color change alone (see `touch-targets-and-accessibility.md` rule 13).
 
 9. **When selection mode ends, it ends because the user unselected every item or used an action on the toolbar.** [selection] Back also ends it (see `back-navigation.md`: Back closes the topmost temporary state). Unconfirmed in M3 for Back.
 
@@ -30,7 +30,7 @@ Move items in a list by drag, and select many items at once. The source page fol
 
 11. **When a list is in selection mode, use one mode only. A list is single-action or multi-select, never both at once.** [lists]
 
-12. **When a delete removes many selected items, delete at once and show Undo.** See `delete-and-undo.md`.
+12. **When a delete removes many selected items, delete at once and show Undo.** Follows from `delete-and-undo.md` rule 1. **Our choice.**
 
 [gestures]: https://m3.material.io/foundations/interaction/gestures
 [selection]: https://m3.material.io/foundations/interaction/selection

@@ -31,9 +31,9 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/agents/checks.md`). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
 
-**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
+**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the PR merged more than 24 hours ago with every commit in it, no file would be lost (build output doesn't count) and no running process works there. It keeps every other worktree and prints the reason. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
 
-**Work again in a finished worktree**: the script checks a running process only by its current directory. It does not see a session that edits files by absolute path. So before you work again in a worktree whose PR is merged or closed, run `git worktree lock <path>`. The script keeps a locked worktree. When you finish, run `git worktree unlock <path>`.
+**Work again in a finished worktree**: the script doesn't see a session that edits files by absolute path. Before you work again in a worktree whose PR is merged, run `git worktree lock <path>`, and `git worktree unlock <path>` when you finish.
 
 ## Names and commit messages
 
@@ -42,7 +42,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 - **Commit**: Conventional Commits, `<type>(<scope>): <description>`. The scope is optional. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Use the imperative, no capital, no full stop, and at most 72 characters. The body says why.
 - **Issues**: put `Closes #<n>` in the footer when the commit finishes the issue, and `Refs #<n>` when it doesn't.
 - **PR title**: the same format. A squash merge makes it the commit message on `main`.
-- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits. CI fails on them (`scripts/check-commit-trailers.sh`).
+- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits.
 
 ```
 fix(sync): wait for the Auth Session refresh before a sync

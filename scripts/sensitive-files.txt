@@ -17,7 +17,6 @@ playwright.config.ts
 .github/actions/*
 scripts/check-tests-kept.sh
 scripts/agent-stop-check.sh
-scripts/check-commit-trailers.sh
 scripts/design-review-check.sh
 scripts/sensitive-files.txt
 scripts/check-sensitive-files.sh
@@ -29,7 +28,6 @@ scripts/check-starters-frozen.sh
 scripts/check-comments.ts
 comments-baseline.json
 scripts/lint-design.ts
-scripts/design-md-hook.sh
 scripts/prune-worktrees.sh
 scripts/deploy-staging.sh
 scripts/reset-staging-db.sh

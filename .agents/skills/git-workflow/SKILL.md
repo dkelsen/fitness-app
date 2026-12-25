@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: This repo's trunk-based branching rules, and its names for branches, worktrees and commits. Use before committing, branching, creating a worktree, pushing, or opening a PR.
+description: Trunk-based branching rules, and names for branches, worktrees and commits. Use before committing, branching, creating a worktree, pushing, or opening a PR.
 metadata:
   credits:
     - skill: conventional-git
@@ -11,7 +11,9 @@ metadata:
 
 # Git workflow
 
-**Trunk-based**: `main` is the trunk, the only long-lived branch, and what production deploys from. Changes reach it only through a PR from a short-lived branch; GitHub blocks direct pushes.
+**Trunk-based**: `main` is the trunk, the only long-lived branch. Changes reach it only through a PR from a short-lived branch.
+
+Before you create a worktree, work again in an old one, or open a PR, read `docs/agents/git.md`, if it exists, for this project's scripts and approvals.
 
 Where a change lands depends on what it is and whether it has already been **reviewed**:
 
@@ -29,11 +31,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` (`docs/agents/checks.md`). Agents never add that label or set the `owner-approval` status. The check runs from `main`, so a change to it takes effect only after merge. It guards against mistakes, not against a determined agent, because agents use the human's GitHub token.
-
-**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the PR merged more than 24 hours ago with every commit in it, no file would be lost (build output doesn't count) and no running process works there. It keeps every other worktree and prints the reason. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
-
-**Work again in a finished worktree**: the script doesn't see a session that edits files by absolute path. Before you work again in a worktree whose PR is merged, run `git worktree lock <path>`, and `git worktree unlock <path>` when you finish.
+**Worktrees**: create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
 
 ## Names and commit messages
 
@@ -45,10 +43,10 @@ Where a change lands depends on what it is and whether it has already been **rev
 - **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits.
 
 ```
-fix(sync): wait for the Auth Session refresh before a sync
+fix(checkout): keep the coupon after a failed payment
 
-On launch the device store could send a sync with a cached email
-whose session had ended. The server then answered 401.
+A failed payment cleared the cart's coupon, so the second try
+charged the full price.
 
 Closes #108
 ```

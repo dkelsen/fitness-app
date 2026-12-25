@@ -24,9 +24,9 @@ Done when every check has a verdict for every module the diff adds or changes:
 
 1. **Depth**: the interface is small for the behaviour behind it. Apply the deletion test: a new module whose deletion would make no complexity reappear in its callers is a pass-through.
 2. **Seams**: each new seam has two adapters (typically production and test). A seam with one adapter is only indirection. The interface does not expose an internal seam only for its tests.
-3. **Leakage**: a caller needs no fact about the implementation that the interface does not state: storage shape, internal types, call order, error modes. A caller that reaches past the interface (for example, into the Device store's tables or the sync log) is a finding.
+3. **Leakage**: a caller needs no fact about the implementation that the interface does not state: storage shape, internal types, call order, error modes. A caller that reaches past the interface (for example, into a store's tables or its change log) is a finding.
 4. **Locality**: each rule and each piece of knowledge lives in one module. The diff does not copy a rule into several callers.
-5. **Test surface**: the tests cross the module's interface, as callers do. A test that reaches past the interface is a finding. Removing a test is a question for the human (`Tests kept`).
+5. **Test surface**: the tests cross the module's interface, as callers do. A test that reaches past the interface is a finding. Removing a test is a question for the human.
 
 A finding that needs a new seam, or a change to an interface the ticket or the Scenarios agreed, is a question for the human. Mark it so.
 

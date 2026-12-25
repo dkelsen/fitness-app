@@ -26,7 +26,7 @@ Check with the user that these seams match their expectations.
 
 4. Write the spec using the template below, then publish it to the project issue tracker.
 
-5. Ask the Owner to approve the acceptance Scenarios in the issue. This is the first human gate: tickets wait for it. After the Owner approves, apply the `ready-for-agent` triage label - no need for additional triage.
+5. Ask the user to approve the acceptance Scenarios in the issue. This is the first human gate: tickets wait for it. After the user approves, apply the `ready-for-agent` triage label - no need for additional triage.
 
 <spec-template>
 
@@ -54,17 +54,17 @@ One Gherkin block per business rule, written with the `atdd` skill. Head each bl
 
 <scenario-example>
 
-### same-name
+### coupon-once
 
 ```gherkin
-Feature: The same name shows "Name (2)" on the later Exercise
+Feature: A customer uses a coupon only once
 
-  @nominal @sync
-  Scenario: Both Devices add "Plank" offline
-    Given the phone adds "Plank" offline at 10:00:00
-    And the laptop adds "Plank" offline at 10:00:05
-    When both Devices sync
-    Then both Devices show "Plank" and "Plank (2)"
+  @violation @domain
+  Scenario: Ana uses "SPRING10" a second time
+    Given Ana paid for an order with the coupon "SPRING10"
+    When Ana adds "SPRING10" to a new order
+    Then the new order shows "You already used this coupon"
+    And the total of the new order stays 40.00
 ```
 </scenario-example>
 

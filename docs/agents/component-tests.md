@@ -22,10 +22,10 @@ Scenarios run with reduced motion, so animations end at once. Tag a Scenario `@m
 
 Reuse these before you write a new one:
 
-| File                                        | Gives                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------- |
-| `src/lib/testing/measure.ts`                | Boxes, heights, colours and frame waits, for style rules you can measure  |
-| `src/lib/testing/contrast.ts`               | WCAG contrast of text and boundaries, and the least ratios (4.5:1, 3:1)   |
-| `src/lib/testing/exercise-screens.ts`       | Add an Exercise to the Device and find it, with aliased names             |
-| `src/lib/testing/common.component.steps.ts` | Steps that many Feature Files share, such as "the menu is closed"    |
-| `vite.config.ts`, `browser.commands`        | Browser commands that run in Node: the fake auth server, drag, motion     |
+| File                                        | Gives                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `src/lib/testing/measure.ts`                | Boxes, heights, colours and frame waits, for style rules you can measure |
+| `src/lib/testing/contrast.ts`               | WCAG contrast of text and boundaries, and the least ratios (4.5:1, 3:1)  |
+| `src/lib/testing/exercise-screens.ts`       | Add an Exercise to the Device and find it, with aliased names            |
+| `src/lib/testing/common.component.steps.ts` | Steps that many Feature Files share, such as "the menu is closed"        |
+| `vite.config.ts`, `browser.commands`        | Browser commands that run in Node: the fake auth server, drag, motion    |

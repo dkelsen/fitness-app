@@ -38,7 +38,7 @@ Break the work into **tracer bullet** tickets.
 - A completed slice is demoable or verifiable on its own
 - Each slice is sized to fit in a single fresh context window
 - Any prefactoring should be done first
-- Each slice lists the acceptance Scenarios it must make pass, by Feature File (rule ID) and Scenario title. Every Scenario the Owner approved in the spec is in exactly one ticket
+- Each slice lists the acceptance Scenarios it must make pass, by Feature File (rule ID) and Scenario title. Every Scenario the user approved in the spec is in exactly one ticket
 
 </vertical-slice-rules>
 
@@ -85,7 +85,7 @@ The end-to-end behaviour this ticket makes work, from the user's perspective, no
 
 The Feature Files (rule IDs) and Scenario titles from the spec that this ticket must make pass.
 
-- `same-name.feature`: Both Devices add "Plank" offline
+- `coupon-once.feature`: Ana uses "SPRING10" a second time
 
 ## Acceptance criteria
 

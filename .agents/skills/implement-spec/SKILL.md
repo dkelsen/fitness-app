@@ -53,7 +53,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**. It then runs the full checks once: `pnpm check`, `pnpm lint` and `pnpm test:unit`. If the UI changed, call the Skill tool with `design-review` in the branch's worktree before you go on.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**. It then runs the full checks once (the `verify-work` skill). If the UI changed, call the Skill tool with `design-review` in the branch's worktree before you go on.
 
 8. Rewrite the body of the draft PR (keep the closing references), comment the code review's reports on it and mark it ready for review.
 

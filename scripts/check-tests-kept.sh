@@ -88,6 +88,8 @@ for ((n = 1; n <= i; n++)); do
 	a=$(($(wc -l <"$tmp/$n.after")))
 	moved=$(($(comm -23 "$tmp/$n.before" "$tmp/$n.after" | comm -12 - "$tmp/added" | wc -l)))
 	((b - a <= moved)) || problems+=("$(cat "$tmp/$n.path"): tests went from $b to $a")
+	comm -23 "$tmp/$n.before" "$tmp/$n.after" | comm -13 - "$tmp/added" >"$tmp/rest"
+	mv "$tmp/rest" "$tmp/added"
 done
 ((new_skips <= 0)) || problems+=("${skip_problems[@]}")
 

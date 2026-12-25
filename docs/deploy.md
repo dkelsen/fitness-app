@@ -135,9 +135,9 @@ Never set these variables on production. If one is there by mistake, delete it i
 
 Do this by hand in Dokploy. It deletes all the data on staging.
 
-1. Open the environment `staging` and its database `fitally-staging-db`. Check the name and the environment twice: production has a database `fitally-db`, and a rebuild deletes all its data too.
+1. Open the environment `staging` and its database `fitally-staging-db`.
 2. Check that no staging deploy is running, and note the version that `https://staging.<your domain>/api/health` shows.
-3. Rebuild the database. Dokploy stops and removes the database service, deletes its data volume, and starts the service again from the same settings. The database keeps its ID, address, user and password, so the staging app does not need new settings. Do not delete the database and make a new one.
+3. **Right before you click Rebuild, check that the page shows the database `fitally-staging-db` in the environment `staging`.** Dokploy's confirm dialog doesn't name the database. Production has a database `fitally-db`, and a rebuild deletes all its data too. Then rebuild. Dokploy stops and removes the database service, deletes its data volume, and starts the service again from the same settings. The database keeps its ID, address, user and password, so the staging app does not need new settings. Do not delete the database and make a new one.
 4. Deploy the app `fitally-staging` again. When it starts, it applies all the migrations to the empty database, so it makes the tables again. Until then, staging has no tables.
 5. Wait until Dokploy shows the deploy as done and `/api/health` shows the version from step 2. If it does not, read the deploy log of the staging app in Dokploy.
 

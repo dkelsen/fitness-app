@@ -143,6 +143,25 @@ describe('check-tests-kept.sh', () => {
 		expect(await check()).toMatchObject({ code: 0 });
 	});
 
+	it('lets one new test excuse only one lost test of the same name', async () => {
+		const renders = "it('renders', () => {});\n";
+		for (const name of ['a', 'b', 'c']) await writeFile(join(dir, `${name}.test.ts`), renders);
+		await git('add', '.');
+		await git('commit', '--quiet', '-m', 'renders');
+		await git('branch', '--quiet', '-f', 'main', 'HEAD');
+		for (const name of ['a', 'b', 'c']) await writeFile(join(dir, `${name}.test.ts`), '');
+		await writeFile(join(dir, 'new.test.ts'), renders.repeat(2));
+		await git('add', '.');
+
+		const { code, output } = await check();
+
+		expect(code).toBe(1);
+		expect(output.match(/tests went from 1 to 0/g)).toHaveLength(1);
+
+		await writeFile(join(dir, 'new.test.ts'), renders.repeat(3));
+		expect((await check()).code).toBe(0);
+	});
+
 	it('compares a renamed test file with its old content', async () => {
 		await git('mv', 'math.test.ts', 'arithmetic.test.ts');
 		expect((await check()).code).toBe(0);

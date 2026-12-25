@@ -32,7 +32,7 @@ These rules apply to every session: the main session and subagents. Every tool r
 
 ## Verify your work
 
-Before you change code or tests, read `docs/agents/verify.md`.
+Before you change code or tests, call the Skill tool with `verify-work`. Subagents do this too.
 
 ## Push
 

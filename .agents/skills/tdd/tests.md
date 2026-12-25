@@ -1,77 +1,60 @@
-# Good and Bad Tests
+# Good and bad tests
 
-## Good Tests
-
-**Integration-style**: Test through real interfaces, not mocks of internal parts.
+## Test the result, through the public interface
 
 ```typescript
-// GOOD: Tests observable behavior
-test("user can checkout with valid cart", async () => {
-  const cart = createCart();
-  cart.add(product);
-  const result = await checkout(cart, paymentMethod);
-  expect(result.status).toBe("confirmed");
+// GOOD: the result that a caller sees. It survives a refactor.
+test('user can checkout with valid cart', async () => {
+	const cart = createCart();
+	cart.add(product);
+	const result = await checkout(cart, paymentMethod);
+	expect(result.status).toBe('confirmed');
+});
+
+// BAD: mocks our own module and checks how it was called
+test('checkout calls paymentService.process', async () => {
+	const process = vi.spyOn(paymentService, 'process');
+	await checkout(cart, paymentMethod);
+	expect(process).toHaveBeenCalledWith(cart.total);
 });
 ```
 
-Characteristics:
-
-- Tests behavior users/callers care about
-- Uses public API only
-- Survives internal refactors
-- Describes WHAT, not HOW
-- One logical assertion per test
-
-## Bad Tests
-
-**Implementation-detail tests**: Coupled to internal structure.
+## Verify through the interface, not around it
 
 ```typescript
-// BAD: Tests implementation details
-test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
-  await checkout(cart, payment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
+// GOOD
+test('createUser makes user retrievable', async () => {
+	const user = await createUser({ name: 'Alice' });
+	const retrieved = await getUser(user.id);
+	expect(retrieved.name).toBe('Alice');
+});
+
+// BAD: reads the database directly
+test('createUser saves to database', async () => {
+	await createUser({ name: 'Alice' });
+	const row = await db.query('SELECT * FROM users WHERE name = ?', ['Alice']);
+	expect(row).toBeDefined();
 });
 ```
 
-Red flags:
-
-- Mocking internal collaborators
-- Testing private methods
-- Asserting on call counts/order
-- Test breaks when refactoring without behavior change
-- Test name describes HOW not WHAT
-- Verifying through external means instead of interface
+## Write the expected value as a literal
 
 ```typescript
-// BAD: Bypasses interface to verify
-test("createUser saves to database", async () => {
-  await createUser({ name: "Alice" });
-  const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
-  expect(row).toBeDefined();
-});
+// GOOD: the answer is known without the code
+expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 
-// GOOD: Verifies through interface
-test("createUser makes user retrievable", async () => {
-  const user = await createUser({ name: "Alice" });
-  const retrieved = await getUser(user.id);
-  expect(retrieved.name).toBe("Alice");
-});
+// BAD: works out the answer as the code does, so both can be wrong together
+const expected = items.reduce((sum, item) => sum + item.price, 0);
+expect(calculateTotal(items)).toBe(expected);
 ```
 
-**Tautological tests**: Expected value restates the implementation, so the test passes by construction.
+## Pass the clock and the network in
 
 ```typescript
-// BAD: Expected value is recomputed the way the code computes it
-test("calculateTotal sums line items", () => {
-  const items = [{ price: 10 }, { price: 5 }];
-  const expected = items.reduce((sum, i) => sum + i.price, 0);
-  expect(calculateTotal(items)).toBe(expected);
-});
+// GOOD: the code takes them as options, so the test needs no module mock
+const session = createSession({ now: () => new Date('2030-01-01T12:00:00Z'), fetch: fakeFetch });
+expect(session.expiresAt).toEqual(new Date('2030-01-01T13:00:00Z'));
 
-// GOOD: Expected value is an independent, known literal
-test("calculateTotal sums line items", () => {
-  expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+// BAD: replaces a whole module, and breaks when the import path changes
+vi.mock('./clock', () => ({ now: () => new Date('2030-01-01T12:00:00Z') }));
 ```

@@ -2,7 +2,7 @@
 
 What a page shows when it has nothing to list. M3 has no empty-state guideline page. The only M3 text found is in the style guide <https://m3.material.io/foundations/content-design/style-guide> and canonical layouts <https://m3.material.io/foundations/layout/canonical-examples>. Most rules here are **Our choice**.
 
-`EmptyCard` is the app component for an empty list: a dashed card with a title and an optional text.
+`EmptyCard` is the app component for an empty list: a dashed card with a title. `DESIGN.md` decides whether it also has text.
 
 ## Rules
 

@@ -54,7 +54,7 @@ These rules apply to every component in `src/lib/components/`.
     > "Some non-text elements, such as button containers, should meet a contrast ratio of 3:1"
     > "Disabled states do not need to meet contrast requirements."
 
-    Our tokens, measured on `bg` / `surface` / `raised`: `muted` 5.9 / 5.4 / 4.9 (passes for text); `dim` 2.3 / 2.1 / 1.9 (use only for disabled or decorative items); `line` is decorative only. The sheet grab handle uses `dim`: when it becomes a focusable control (see `bottom-sheet.md`), give it 3:1.
+    Our tokens, measured on `bg` / `surface` / `raised`: `muted` 5.9 / 5.4 / 4.9 (passes for text); `dim` 2.3 / 2.1 / 1.9 (use only for disabled or decorative items); `line` is decorative only. The sheet grab handle is a focusable control (see `bottom-sheet.md`), so it needs 3:1 and uses `muted`.
 
 13. **When color shows meaning (danger, on/off), add a second cue: text, an icon or a shape.** M3 confirmed.
     > "multiple visual and textual cues like color, shape, text, and motion add clarity."

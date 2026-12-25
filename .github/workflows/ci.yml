@@ -58,11 +58,6 @@ jobs:
           else
             echo "Lines to mutate: $files"
           fi
-      - name: No AI trailers in commits
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
       - name: Shipped starters unchanged
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:

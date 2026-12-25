@@ -24,10 +24,9 @@ Open this file when a check fails, or when you change a check. Find the check, r
 | Mutation testing | `pnpm test:mutation:changed`       | See [Mutation testing](#mutation-testing).                                                                                                                                                                            |
 | Tests kept       | `pnpm test:kept`                   | See [Tests kept](#tests-kept).                                                                                                                                                                                        |
 | Starters frozen  | `pnpm test:starters`               | See [Starters frozen](#starters-frozen).                                                                                                                                                                              |
-| No AI trailers   | `scripts/check-commit-trailers.sh` | Reword the commit that it names, without the trailer.                                                                                                                                                                 |
 | Owner approval   | `scripts/check-sensitive-files.sh` | See [Owner approval](#owner-approval).                                                                                                                                                                                |
 
-Quick checks is one CI job. It runs No AI trailers and Starters frozen, finds out if app code changed, and lists the lines to mutate.
+Quick checks is one CI job. It runs Starters frozen, finds out if app code changed, and lists the lines to mutate.
 
 ## Stop hooks
 

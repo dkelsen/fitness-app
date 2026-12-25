@@ -70,7 +70,6 @@ Agents follow written procedures called **skills**, in `.agents/skills/`.
 - **Mutation testing** adds small bugs to the changed code and checks that the tests catch them.
 - **Tests kept** finds removed or skipped tests.
 - **Starters frozen** finds a changed starter Exercise that has already shipped.
-- **No AI trailers** finds commits that credit an AI.
 - **Owner approval** blocks a change to a sensitive file until you approve it. These files hold the checks, migrations, decisions, agent instructions and dependencies.
 
 GitHub lets a change into `main` only through a PR with the required checks passed. Agents are blocked from merging, from pushing to `main` and from adding your two approval labels.

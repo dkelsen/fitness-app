@@ -115,13 +115,13 @@ A run can also wait while you add the label to another PR. When it starts, it as
 
 Dokploy's deploy call only puts the build in a queue, so the workflow waits until `https://staging.<your domain>/api/health` shows the new short SHA. The deploy fails when it does not show it after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
 
-The staging deploy and the reset below run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits. So a waiting reset can be cancelled by a new deploy. If a reset shows as "cancelled", run it again.
+Staging deploys run one at a time. One more run can wait. When a third run starts, GitHub cancels the run that waits.
 
 ### What a branch can reach
 
-The staging workflows run the scripts and the workflow file of the branch that they deploy. They use the one Dokploy API key, the same key as the production deploy, and that key can do everything in Dokploy. Anyone who can push a branch to this repository can change those files, so anyone who can push a branch can reach production. This was already true with the production deploy job alone. PRs from forks never run the staging workflows: GitHub gives them no secrets.
+The staging workflow runs the scripts and the workflow file of the branch that it deploys. It uses the one Dokploy API key, the same key as the production deploy, and that key can do everything in Dokploy. Anyone who can push a branch to this repository can change those files, so anyone who can push a branch can reach production. This was already true with the production deploy job alone. PRs from forks never run the staging workflow: GitHub gives them no secrets.
 
-The scripts check that they act only on staging. These checks guard against mistakes. They do not guard against a branch that changes them. So give push access only to people that you trust with production.
+So give push access only to people that you trust with production.
 
 ### Settings that only staging has
 
@@ -133,13 +133,13 @@ Never set these variables on production. If one is there by mistake, delete it i
 
 ## Reset the staging database
 
-On GitHub, open "Actions", then "Reset staging database", then "Run workflow". The run takes a few minutes. It does this:
+Do this by hand in Dokploy. It deletes all the data on staging.
 
-1. It empties the database `fitally-staging-db` with Dokploy's "rebuild". Dokploy stops and removes the database service, deletes its data volume (all the data), and starts the service again from the same settings. It does not make a new database: the database keeps its ID, address, user and password, so the staging app does not need new settings.
-2. It deploys `fitally-staging` again, on the same branch as before. When the app starts, it applies all the migrations to the empty database, so it makes the tables again.
-3. It waits until Dokploy shows the new deploy as done and `https://staging.<your domain>/api/health` shows the same version as before the reset. The run fails if the deploy fails, or if staging does not answer with that version after 20 minutes. Then open the staging app in Dokploy and read its deploy log.
-
-It acts only on staging. It gets the ID of the staging app. Before it changes anything, it checks that the app and its database are in the Dokploy environment `staging`, and that the app uses that database. If a check fails, it stops and changes nothing. These checks guard against mistakes, not against a branch that changes them (see [What a branch can reach](#what-a-branch-can-reach)).
+1. Open the environment `staging` and its database `fitally-staging-db`. Check the name and the environment twice: production has a database `fitally-db`, and a rebuild deletes all its data too.
+2. Check that no staging deploy is running, and note the version that `https://staging.<your domain>/api/health` shows.
+3. Rebuild the database. Dokploy stops and removes the database service, deletes its data volume, and starts the service again from the same settings. The database keeps its ID, address, user and password, so the staging app does not need new settings. Do not delete the database and make a new one.
+4. Deploy the app `fitally-staging` again. When it starts, it applies all the migrations to the empty database, so it makes the tables again. Until then, staging has no tables.
+5. Wait until Dokploy shows the deploy as done and `/api/health` shows the version from step 2. If it does not, read the deploy log of the staging app in Dokploy.
 
 Do a reset in these cases:
 

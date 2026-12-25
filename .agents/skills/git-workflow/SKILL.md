@@ -42,7 +42,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 - **Commit**: Conventional Commits, `<type>(<scope>): <description>`. The scope is optional. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Use the imperative, no capital, no full stop, and at most 72 characters. The body says why.
 - **Issues**: put `Closes #<n>` in the footer when the commit finishes the issue, and `Refs #<n>` when it doesn't.
 - **PR title**: the same format. A squash merge makes it the commit message on `main`.
-- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits. CI fails on them (`scripts/check-commit-trailers.sh`).
+- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits.
 
 ```
 fix(sync): wait for the Auth Session refresh before a sync

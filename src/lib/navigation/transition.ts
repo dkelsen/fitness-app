@@ -1,6 +1,6 @@
 import type { onNavigate } from '$app/navigation';
 import { muscleGroupOfSlug } from '#lib/exercises/muscles.js';
-import { destinationOf } from './destinations.js';
+import { destinationOf, segmentsOf } from './destinations.js';
 
 type OnNavigate = Parameters<Parameters<typeof onNavigate>[0]>[0];
 
@@ -20,9 +20,14 @@ function isExercisePage(segments: string[]): boolean {
 	);
 }
 
+function isProgramPage(segments: string[]): boolean {
+	const [top, page] = segments;
+	return segments.length === 2 && top === 'programs' && page !== 'archived';
+}
+
 function levelOf(pathname: string): number {
-	const segments = pathname.split('/').filter(Boolean);
-	const belowItsList = isExercisePage(segments) ? 1 : 0;
+	const segments = segmentsOf(pathname);
+	const belowItsList = isExercisePage(segments) || isProgramPage(segments) ? 1 : 0;
 	return segments.length + belowItsList;
 }
 
@@ -35,6 +40,11 @@ export function pageTransition(from: string, to: string): PageTransition | undef
 	return 'fade';
 }
 
+function newPageMotionsEnd(): Promise<unknown> {
+	const motions = document.getElementById('page-scroll')?.getAnimations() ?? [];
+	return Promise.allSettled(motions.map((motion) => motion.finished));
+}
+
 export function transitionPage(navigation: OnNavigate): Promise<void> | undefined {
 	if (!document.startViewTransition || !navigation.from || !navigation.to) return;
 	const kind = pageTransition(navigation.from.url.pathname, navigation.to.url.pathname);
@@ -43,13 +53,18 @@ export function transitionPage(navigation: OnNavigate): Promise<void> | undefine
 	const run = ++runs;
 	return new Promise((resolve) => {
 		root.dataset.transition = kind;
+		delete root.dataset.pageIn;
 		const transition = document.startViewTransition(async () => {
 			resolve();
 			await navigation.complete.catch(() => {});
+			if (run === runs) root.dataset.pageIn = kind;
 		});
 		transition.ready.catch(() => {});
-		void transition.finished.finally(() => {
-			if (run === runs) delete root.dataset.transition;
+		void transition.finished.finally(async () => {
+			await newPageMotionsEnd();
+			if (run !== runs) return;
+			delete root.dataset.transition;
+			delete root.dataset.pageIn;
 		});
 	});
 }

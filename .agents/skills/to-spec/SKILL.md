@@ -2,11 +2,17 @@
 name: to-spec
 description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
+metadata:
+  credits:
+    - skill: to-spec
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/to-spec/SKILL.md
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker is GitHub: see `docs/agents/issue-tracker.md`.
 
 ## Process
 
@@ -20,7 +26,7 @@ Check with the user that these seams match their expectations.
 
 4. Write the spec using the template below, then publish it to the project issue tracker.
 
-5. Ask the Owner to approve the acceptance Scenarios in the issue. This is the first human gate: tickets wait for it. After the Owner approves, apply the `ready-for-agent` triage label - no need for additional triage.
+5. Ask the user to approve the acceptance Scenarios in the issue. This is the first human gate: tickets wait for it. After the user approves, apply the `ready-for-agent` triage label - no need for additional triage.
 
 <spec-template>
 
@@ -34,7 +40,7 @@ The solution to the problem, from the user's perspective.
 
 ## User Stories
 
-A LONG, numbered list of user stories. Each user story should be in the format of:
+A numbered list of user stories: one for each result that the acceptance Scenarios below need. Each user story should be in the format of:
 
 1. As an <actor>, I want a <feature>, so that <benefit>
 
@@ -42,25 +48,23 @@ A LONG, numbered list of user stories. Each user story should be in the format o
 1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
 </user-story-example>
 
-This list of user stories should be extremely extensive and cover all aspects of the Feature.
-
 ## Acceptance Scenarios
 
 One Gherkin block per business rule, written with the `atdd` skill. Head each block with a `###` heading: the rule ID (the Feature File's name). Each Scenario has one branch tag and one level tag, and uses concrete data.
 
 <scenario-example>
 
-### same-name
+### coupon-once
 
 ```gherkin
-Feature: The same name shows "Name (2)" on the later Exercise
+Feature: A customer uses a coupon only once
 
-  @nominal @sync
-  Scenario: Both Devices add "Plank" offline
-    Given the phone adds "Plank" offline at 10:00:00
-    And the laptop adds "Plank" offline at 10:00:05
-    When both Devices sync
-    Then both Devices show "Plank" and "Plank (2)"
+  @violation @domain
+  Scenario: Ana uses "SPRING10" a second time
+    Given Ana paid for an order with the coupon "SPRING10"
+    When Ana adds "SPRING10" to a new order
+    Then the new order shows "You already used this coupon"
+    And the total of the new order stays 40.00
 ```
 </scenario-example>
 

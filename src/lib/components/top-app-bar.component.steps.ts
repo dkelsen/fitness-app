@@ -41,6 +41,14 @@ When('the Owner scrolls the page down by {int} pixels', async (_world: World, pi
 
 Then('the bar shows {string} small', async (world: World, title: string) => {
 	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
+	const headline = world.screen.getByRole('heading', { name: title, level: 1 }).element();
+	scroller().scrollTo(0, 0);
+	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('0');
+	const under = bar(world).getBoundingClientRect().bottom;
+	const { top, height } = headline.getBoundingClientRect();
+	scroller().scrollTo(0, Math.ceil(top + height * 0.75 - under));
+	await expect.poll(() => headline.getBoundingClientRect().bottom - under).toBeLessThan(height / 2);
+	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
 });
 
 Then('the bar is at the top of the screen', (world: World) => {
@@ -50,3 +58,54 @@ Then('the bar is at the top of the screen', (world: World) => {
 Then('Back is on the screen', async (world: World) => {
 	await expect.element(world.screen.getByRole('button', { name: 'Back' })).toBeInViewport();
 });
+
+const headline = (world: World, title: string) =>
+	world.screen.getByRole('heading', { level: 1, name: title, exact: true });
+
+const linesOf = (element: HTMLElement) => {
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
+
+const shownInFull = (element: HTMLElement) => {
+	const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+	return element.getBoundingClientRect().height >= linesOf(element) * lineHeight - 1;
+};
+
+Then(
+	'the headline shows {string} in full, on {int} lines at most',
+	async (world: World, title: string, lines: number) => {
+		const heading = headline(world, title);
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		expect(shownInFull(element)).toBe(true);
+		expect(linesOf(element)).toBeLessThanOrEqual(lines);
+	}
+);
+
+Then(
+	'the headline shows {string} in full, at {int} px',
+	async (world: World, title: string, size: number) => {
+		const heading = headline(world, title);
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		expect(shownInFull(element)).toBe(true);
+		expect(getComputedStyle(element).fontSize).toBe(`${size}px`);
+	}
+);
+
+Then(
+	'the headline shows {int} lines at {int} px, cut off with "…"',
+	async (world: World, lines: number, size: number) => {
+		const heading = world.screen.getByRole('heading', { level: 1 }).last();
+		await expect.element(heading).toBeVisible();
+		const element = heading.element() as HTMLElement;
+		const style = getComputedStyle(element);
+		expect(style.fontSize).toBe(`${size}px`);
+		expect(linesOf(element), 'laid out').toBeGreaterThan(lines);
+		const height = element.getBoundingClientRect().height;
+		expect(Math.abs(height - lines * parseFloat(style.lineHeight))).toBeLessThanOrEqual(1);
+		expect(style.webkitLineClamp, 'ends with …').toBe(String(lines));
+	}
+);

@@ -4,8 +4,14 @@ Feature: Settings shows the account, and signing out is not a destructive action
   Scenario: Signed out, Settings shows the local account and the way to sign in
     Given the Owner is signed out
     When the Owner opens Settings
-    Then "Account & sync" shows "Not signed in", "Your data stays on this device" and "LOCAL"
+    Then "Account & sync" shows "Not signed in", "Your data stays on this Device" and "LOCAL"
     And "Account & sync" offers "Sign in with Google to sync"
+
+  @nominal @component
+  Scenario: The group titles on Settings look like the section headers of a list
+    Given the Owner is signed out
+    When the Owner opens Settings
+    Then the group titles "Account & sync" and "About" have the accent colour and the font of a list section header
 
   @nominal @component
   Scenario: Sign out is not red, on Settings or in its dialog

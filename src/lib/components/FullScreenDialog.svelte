@@ -1,8 +1,17 @@
+<script lang="ts" module>
+	import type { Sheet as SheetName } from '#lib/navigation/navigation.js';
+
+	const returning: { to?: SheetName; field?: number } = {};
+</script>
+
 <script lang="ts">
+	import { BACK_ICON, CLOSE_ICON } from './icons.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import BasicDialog from './BasicDialog.svelte';
-	import { keepTabInside, takeFocus } from './focus.js';
-	import { motionMs } from './motion.js';
+	import IconButton from './IconButton.svelte';
+	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
+	import { exit, motionMs } from './motion.js';
+	import { watchHeight } from './watch-height.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
@@ -17,6 +26,8 @@
 	let {
 		name,
 		title,
+		subtitle,
+		back: step,
 		save = 'Save',
 		dirty,
 		keep,
@@ -26,6 +37,8 @@
 	}: {
 		name: Sheet;
 		title: string;
+		subtitle?: string;
+		back?: { label: string; go: () => void };
 		save?: string;
 		dirty: () => boolean;
 		keep: () => void;
@@ -35,27 +48,51 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const grows = !!from;
+	const back = returning.to === name;
+	const field = back ? returning.field : undefined;
+	returning.to = undefined;
+	returning.field = undefined;
+	// svelte-ignore state_referenced_locally
+	const grows = !!from && !back;
 
 	let discarded = false;
+	let lastField = -1;
 
 	let box = $state<HTMLDivElement>();
-	let leaving = $state(false);
+	let heading = $state<HTMLHeadingElement>();
+	let cut = $state(false);
+	let scrolled = $state(false);
+
+	$effect(() => {
+		if (!heading) return;
+		const element = heading;
+		void title;
+		return watchHeight(element, () => (cut = element.scrollHeight > element.clientHeight + 1));
+	});
 
 	onMount(() => {
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
-		if (from && box) grow(box, from);
+		const kept = field === undefined ? undefined : fieldsIn(box)[field];
+		if (kept) giveFocus(kept);
+		if (grows && from && box) grow(box, from);
 		return () => {
+			const focused = lastField;
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
 				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
+				returning.to = name;
+				returning.field = focused >= 0 ? focused : undefined;
 				return reopenWithConfirm(name, 'discard');
 			});
 		};
 	});
+
+	function fieldsIn(element: HTMLElement | undefined): HTMLElement[] {
+		return [...(element?.querySelectorAll<HTMLElement>('input, textarea') ?? [])];
+	}
 
 	function grow(element: HTMLElement, origin: DOMRect) {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,16 +101,23 @@
 		const left = origin.left - size.left;
 		const bottom = size.bottom - origin.bottom;
 		const right = size.right - origin.right;
+		const duration = motionMs('--motion-full-screen-enter-duration');
 		element.animate(
 			[
 				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
 				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
 			],
 			{
-				duration: motionMs('--motion-spatial-slow'),
-				easing: getComputedStyle(element).getPropertyValue('--motion-spatial')
+				duration,
+				easing: getComputedStyle(element).getPropertyValue('--motion-full-screen-enter')
 			}
 		);
+		for (const part of element.children) {
+			part.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], {
+				duration,
+				easing: 'linear'
+			});
+		}
 	}
 
 	async function close() {
@@ -81,16 +125,14 @@
 			void openSheet('discard');
 			return;
 		}
-		if (leaving) return;
-		leaving = true;
-		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
 		await closeSheetsFrom(name);
 	}
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			void close();
+			if (step) step.go();
+			else void close();
 		} else if (box) keepTabInside(event, box);
 	}
 
@@ -103,20 +145,34 @@
 <div
 	class="dialog"
 	class:grows
-	class:leaving
+	class:back
+	out:exit={{
+		style: (shown: number) => `transform: translateY(${(1 - shown) * 100}%)`,
+		skip: () => !discarded && dirty(),
+		guard: true
+	}}
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{name}-title"
 	tabindex="-1"
 	bind:this={box}
 	onkeydown={keydown}
+	onfocusin={(event) => (lastField = fieldsIn(box).indexOf(event.target as HTMLElement))}
 >
-	<header>
-		<button class="icon" aria-label="Close" onclick={() => void close()}>✕</button>
-		<h2 id="{name}-title">{title}</h2>
+	<header class:scrolled>
+		{#if step}
+			<IconButton label={step.label} icon={BACK_ICON} onclick={step.go} />
+		{:else}
+			<IconButton label="Close" icon={CLOSE_ICON} onclick={() => void close()} />
+		{/if}
+		<div class="title">
+			<h2 id="{name}-title" bind:this={heading}>{title}</h2>
+			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+		</div>
 		<button class="save" onclick={onsave}>{save}</button>
 	</header>
-	<div class="body">
+	<div class="body" onscroll={(event) => (scrolled = event.currentTarget.scrollTop > 0)}>
+		{#if cut}<p class="full-title" aria-hidden="true">{title}</p>{/if}
 		{@render children()}
 	</div>
 </div>
@@ -136,13 +192,11 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--bg);
-		animation: up var(--motion-spatial-slow) var(--motion-spatial);
+		animation: up var(--motion-full-screen-enter-duration) var(--motion-full-screen-enter);
 	}
-	.grows {
+	.grows,
+	.back {
 		animation: none;
-	}
-	.dialog.leaving {
-		animation: down var(--motion-exit-duration) var(--motion-exit) both;
 	}
 	header {
 		flex: none;
@@ -152,19 +206,46 @@
 		min-height: 64px;
 		padding: calc(8px + var(--safe-top)) 8px 8px 4px;
 		border-bottom: 1px solid var(--line);
+		transition:
+			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
+			border-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	header.scrolled {
+		border-bottom-color: var(--surface-container);
+		background: var(--surface-container);
+	}
+	.title {
+		flex: 1;
+		min-width: 0;
 	}
 	h2 {
-		flex: 1;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		margin: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 		font-size: 20px;
 		font-weight: 700;
+		line-height: 26px;
+	}
+	.full-title {
+		margin: 0 0 20px;
+		overflow-wrap: anywhere;
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 26px;
+	}
+	.subtitle {
+		margin: 2px 0 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	button {
 		min-width: 48px;
 		min-height: 48px;
-	}
-	.icon {
-		font-size: 20px;
 	}
 	.save {
 		padding: 0 16px;
@@ -175,15 +256,10 @@
 	.body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 20px var(--page-margin) calc(32px + var(--safe-bottom));
+		padding: var(--dialog-body-top) var(--page-margin) calc(32px + var(--safe-bottom));
 	}
 	@keyframes up {
 		from {
-			transform: translateY(100%);
-		}
-	}
-	@keyframes down {
-		to {
 			transform: translateY(100%);
 		}
 	}
@@ -192,17 +268,15 @@
 			opacity: 0;
 		}
 	}
-	@keyframes fade-out {
-		to {
-			opacity: 0;
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
+		header {
+			transition: none;
+		}
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
-		.dialog.leaving {
-			animation: fade-out var(--motion-reduced-duration) linear both;
+		.dialog.back {
+			animation: none;
 		}
 	}
 </style>

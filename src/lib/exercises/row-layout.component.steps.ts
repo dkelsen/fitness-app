@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
@@ -12,6 +12,7 @@ import { boxOf, middleOf } from '#lib/testing/measure.js';
 interface World {
 	margins?: HTMLElement;
 	rows: Element[];
+	opened?: number;
 }
 
 After(async (world: World) => {
@@ -102,11 +103,10 @@ Then('the name wraps, with the Muscle on the line below, in line with the name',
 	expect(Math.abs(support.x - name.x)).toBeLessThanOrEqual(1);
 });
 
-Then('the row is at least 88 pixels tall, with ⋮ at its top', async () => {
+Then('the row is at least 88 pixels tall, with ⋮ centred on it', () => {
 	const row = boxOf(link().element());
 	expect(row.height).toBeGreaterThanOrEqual(88);
-	await expect.poll(() => boxOf(more().element()).y - row.y).toBeLessThanOrEqual(1);
-	expect(middleOf(boxOf(more().element()))).toBeLessThan(middleOf(row) - 10);
+	expect(Math.abs(middleOf(boxOf(more().element())) - middleOf(row))).toBeLessThanOrEqual(1);
 });
 
 Given('the Owner opened the ⋮ menu of the row', async () => {
@@ -117,11 +117,88 @@ Given('the Owner opened the ⋮ menu of the row', async () => {
 When('the Owner presses Tab in the menu', () => userEvent.keyboard('{Tab}'));
 
 When('the Owner taps outside the menu', async () => {
-	await page
-		.getByRole('button', { name: 'Close menu', exact: true })
-		.click({ position: { x: 20, y: 300 } });
+	const outside = page.getByRole('button', { name: 'Close menu', exact: true });
+	await commands.pressDown(outside.selector);
+	await expect.element(outside).not.toBeInTheDocument();
+	await commands.pressUp();
 });
 
 Then('⋮ has the focus', async () => {
 	await expect.element(more()).toHaveFocus();
+});
+
+const rowOf = () => link().element().closest('.exrow')!;
+const PAGE_MARGIN = 24;
+const BG = 'rgb(14, 15, 17)';
+
+Given(
+	'an Exercise row for {string} with no Muscle line, with the page margins',
+	async (world: World, name: string) => {
+		world.margins?.remove();
+		await render(
+			ExerciseRow,
+			{ exercise: exercise(name), muscle: false },
+			{ baseElement: pageMargins(world) }
+		);
+		await expect.element(page.getByRole('link', { name })).toBeVisible();
+	}
+);
+
+Then('the row spans the full width of the page, past the page margins', (world: World) => {
+	const row = boxOf(rowOf());
+	const pageBox = boxOf(world.margins!);
+	expect(row.left).toBe(pageBox.left);
+	expect(row.right).toBe(pageBox.right);
+});
+
+Then('the name starts at the page margin', (world: World) => {
+	const name = boxOf(link().element().children[0]);
+	expect(name.left - boxOf(world.margins!).left).toBe(PAGE_MARGIN);
+});
+
+Then('the row is filled with the page background', () => {
+	const front = link().element().closest('[role="presentation"]')!;
+	expect(getComputedStyle(front).backgroundColor).toBe(BG);
+});
+
+Then('the row is {int} px tall', async (_world: World, height: number) => {
+	await expect.poll(() => boxOf(link().element().closest('.exrow')!).height).toBe(height);
+});
+
+const rowLink = (name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
+
+Given('the Owner focused the row {string}', async (world: World, name: string) => {
+	await expect
+		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
+		.toBeVisible();
+	world.opened = 0;
+	rowLink(name)
+		.element()
+		.addEventListener('click', (event) => {
+			event.preventDefault();
+			world.opened!++;
+		});
+	rowLink(name).element().focus();
+	await expect.element(rowLink(name)).toHaveFocus();
+});
+
+When('the Owner presses ArrowDown twice', () => userEvent.keyboard('{ArrowDown}{ArrowDown}'));
+
+When(/^the Owner presses (ArrowUp|ArrowRight|ArrowLeft)$/, (_world: World, key: string) =>
+	userEvent.keyboard(`{${key}}`)
+);
+
+Then('the focus is on the row {string}', async (_world: World, name: string) => {
+	await expect.element(rowLink(name)).toHaveFocus();
+});
+
+Then('the focus is on ⋮ of {string}', async (_world: World, name: string) => {
+	await expect
+		.element(page.getByRole('button', { name: `More actions for ${name}`, exact: true }))
+		.toHaveFocus();
+});
+
+Then('the row {string} opened once', async (world: World, name: string) => {
+	await expect.element(rowLink(name)).toHaveFocus();
+	expect(world.opened).toBe(1);
 });

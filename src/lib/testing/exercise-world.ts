@@ -67,7 +67,7 @@ export function openOneStore(indexedDB: IDBFactory, safetyRules = {}, starters =
 export async function openLibrary(world: ExerciseWorld, { starters = false } = {}) {
 	world.referred ??= new Set();
 	world.logged ??= new Set();
-	const referred = (id: string) => world.referred.has(id);
+	const referred = () => Promise.resolve(world.referred);
 	world.indexedDB = new IDBFactory();
 	world.store = await openOneStore(
 		world.indexedDB,
@@ -75,7 +75,6 @@ export async function openLibrary(world: ExerciseWorld, { starters = false } = {
 		starters
 	);
 	world.exercises = exerciseLibrary(world.store, {
-		isReferredTo: referred,
 		loggedSets: () => Promise.resolve([...world.logged].map((exerciseId) => ({ exerciseId })))
 	});
 }
@@ -99,7 +98,7 @@ export const muscles = (cell = '') =>
 
 const LOGGED_AS: Record<string, boolean> = { 'weight × reps': false, 'seconds held': true };
 
-export function loggedAs(cell: string): boolean {
+export function timedFrom(cell: string): boolean {
 	if (!(cell in LOGGED_AS)) throw new Error(`Logged as is "weight × reps" or "seconds held"`);
 	return LOGGED_AS[cell];
 }
@@ -112,7 +111,7 @@ export function draftFrom(fields: Record<string, string>): ExerciseDraft {
 		name: text(fields.name),
 		primaryMuscle: (fields['primary Muscle'] || undefined) as MuscleKey | undefined,
 		secondaryMuscles: muscles(fields['secondary Muscles']),
-		timed: loggedAs(fields['Logged as'])
+		timed: timedFrom(fields['Logged as'])
 	};
 }
 
@@ -133,7 +132,7 @@ export const at = (time: string) => Date.parse(`2030-03-17T${time}Z`);
 
 export function alias(world: ExerciseWorld, name: string): string {
 	world.aliases ??= new Map();
-	const numbered = /^(.*) \((\d+)\)$/.exec(name);
+	const numbered = /^(.*) \((\d+|copy(?: \d+)?)\)$/.exec(name);
 	if (numbered) return `${alias(world, numbered[1])} (${numbered[2]})`;
 	if (!world.aliases.has(name)) {
 		world.aliases.set(name, `${name} ${crypto.randomUUID().slice(0, 8)}`);
@@ -143,17 +142,16 @@ export function alias(world: ExerciseWorld, name: string): string {
 
 export async function device(world: ExerciseWorld, name: string, time: string) {
 	const referred = new Set<string>();
-	const isReferredTo = (id: string) => referred.has(id);
 	const store = await (
 		await sharedSyncWorld()
 	).device({
 		now: () => at(time),
-		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(isReferredTo) }
+		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(() => Promise.resolve(referred)) }
 	});
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store, { isReferredTo }),
+		exercises: exerciseLibrary(store),
 		referred,
 		added: ''
 	};

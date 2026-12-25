@@ -3,9 +3,13 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
+	import { onDestroy, tick, type Snippet } from 'svelte';
+	import { DECIDE_AFTER, direction, fullSwipeAt, settle } from '#lib/swipe/swipe.js';
+	import type { Icon as IconPath } from '#lib/navigation/destinations.js';
+	import Icon from './Icon.svelte';
+	import { LONG_PRESS_MS } from './long-press.js';
 	import { motionMs } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
 
 	let {
 		label,
@@ -18,7 +22,7 @@
 	}: {
 		label: string;
 		name: string;
-		icon: string;
+		icon: IconPath;
 		danger?: boolean;
 		run: () => Promise<boolean>;
 		class?: string;
@@ -28,11 +32,16 @@
 	const OPEN = 88;
 
 	let row = $state<HTMLElement>();
+	let frontBox = $state<HTMLElement>();
 	let offset = $state(0);
 	let dragging = $state(false);
 	let open = $state(false);
-	let start: { x: number; y: number; from: number; pointer: number } | undefined;
+	let start:
+		| { x: number; y: number; from: number; pointer: number; at: number; onAction: boolean }
+		| undefined;
 	let way: 'sideways' | 'scroll' | undefined;
+	let trail: { offset: number; at: number }[] = [];
+	const FLING_WINDOW_MS = 100;
 	let swallowClick = false;
 
 	const width = () => row?.clientWidth ?? 0;
@@ -42,10 +51,33 @@
 		if (armed) navigator.vibrate?.(10);
 	});
 
+	let stopWatching: (() => void) | undefined;
+
 	function close() {
 		offset = 0;
 		open = false;
+		stopWatching?.();
 		if (closeOpen === close) closeOpen = undefined;
+	}
+
+	function watchOutside() {
+		stopWatching?.();
+		const press = (event: PointerEvent) => {
+			if (row?.contains(event.target as Node)) return;
+			swallowClickOfPress(window, {
+				from: { x: event.clientX, y: event.clientY },
+				slop: DECIDE_AFTER
+			});
+			close();
+		};
+		const scrolled = () => close();
+		addEventListener('pointerdown', press, true);
+		addEventListener('scroll', scrolled, { capture: true, passive: true });
+		stopWatching = () => {
+			removeEventListener('pointerdown', press, true);
+			removeEventListener('scroll', scrolled, true);
+			stopWatching = undefined;
+		};
 	}
 
 	function opened() {
@@ -53,11 +85,25 @@
 		closeOpen = close;
 		offset = OPEN;
 		open = true;
+		watchOutside();
+	}
+
+	onDestroy(() => {
+		stopWatching?.();
+		if (closeOpen === close) closeOpen = undefined;
+		else closeOpen?.();
+	});
+
+	async function slidOff() {
+		await tick();
+		const animations = frontBox?.getAnimations() ?? [];
+		await Promise.all(animations.map((slide) => slide.finished.catch(() => {})));
 	}
 
 	async function act() {
 		offset = width();
 		open = false;
+		await slidOff();
 		if (!(await run())) close();
 		else setTimeout(() => row?.isConnected && close(), motionMs('--motion-spatial-fast'));
 	}
@@ -65,8 +111,16 @@
 	function down(event: PointerEvent) {
 		if (event.button !== 0) return;
 		swallowClick = false;
-		start = { x: event.clientX, y: event.clientY, from: offset, pointer: event.pointerId };
+		start = {
+			x: event.clientX,
+			y: event.clientY,
+			from: offset,
+			pointer: event.pointerId,
+			at: event.timeStamp,
+			onAction: !frontBox?.contains(event.target as Node)
+		};
 		way = undefined;
+		trail = [];
 	}
 
 	function move(event: PointerEvent) {
@@ -79,13 +133,28 @@
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		}
 		offset = Math.min(width(), Math.max(0, start.from - dx));
+		trail = [
+			...trail.filter((point) => event.timeStamp - point.at <= FLING_WINDOW_MS),
+			{ offset, at: event.timeStamp }
+		];
 	}
 
-	function up() {
+	function velocity(now: number) {
+		const first = trail.find((point) => now - point.at <= FLING_WINDOW_MS);
+		trail = [];
+		if (!first || now <= first.at) return 0;
+		return (offset - first.offset) / (now - first.at);
+	}
+
+	function up(event: PointerEvent) {
 		if (!start) return;
 		const wasOpen = start.from > 0;
+		const held = event.timeStamp - start.at >= LONG_PRESS_MS;
+		const onAction = start.onAction;
 		start = undefined;
 		if (!dragging) {
+			if (onAction) return;
+			if (held) swallowClick = true;
 			if (wasOpen) {
 				swallowClick = true;
 				close();
@@ -94,7 +163,7 @@
 		}
 		dragging = false;
 		swallowClick = true;
-		const end = settle(offset, width(), OPEN);
+		const end = settle(offset, width(), OPEN, velocity(event.timeStamp));
 		if (end === 'full') void act();
 		else if (end === 'open') opened();
 		else close();
@@ -108,7 +177,23 @@
 	}
 </script>
 
-<div class="swipe {className}" bind:this={row}>
+<div
+	class="swipe {className}"
+	bind:this={row}
+	onpointerdown={down}
+	onpointermove={move}
+	onpointerup={up}
+	onclickcapture={click}
+	onpointercancel={() => {
+		start = undefined;
+		if (dragging) {
+			dragging = false;
+			if (open) opened();
+			else close();
+		}
+	}}
+	role="presentation"
+>
 	<div
 		class="behind"
 		class:danger
@@ -123,26 +208,15 @@
 			onclick={() => void act()}
 			style:width="{OPEN}px"
 		>
-			<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={icon} /></svg>
+			<Icon {icon} />
 			<span>{label}</span>
 		</button>
 	</div>
 	<div
 		class="front"
 		class:dragging
+		bind:this={frontBox}
 		style:transform={offset ? `translateX(${-offset}px)` : undefined}
-		onpointerdown={down}
-		onpointermove={move}
-		onpointerup={up}
-		onpointercancel={() => {
-			start = undefined;
-			if (dragging) {
-				dragging = false;
-				if (open) opened();
-				else close();
-			}
-		}}
-		onclickcapture={click}
 		role="presentation"
 	>
 		{@render children()}
@@ -168,6 +242,7 @@
 		justify-content: flex-end;
 		background: color-mix(in srgb, var(--tone) 30%, var(--bg));
 		color: var(--ink);
+		touch-action: pan-y;
 		transition:
 			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
 			color var(--motion-effects-fast-duration) var(--motion-effects-fast),
@@ -195,17 +270,12 @@
 		height: 100%;
 		color: inherit;
 		font-size: 12px;
-		font-weight: 600;
+		font-weight: 500;
 	}
-	.behind svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.behind :global(svg) {
 		transition: transform var(--motion-spatial-fast) var(--motion-spatial);
 	}
-	.armed svg {
+	.armed :global(svg) {
 		transform: scale(1.25);
 	}
 	.front {
@@ -222,7 +292,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.front,
-		.behind svg {
+		.behind :global(svg) {
 			transition: none;
 		}
 		.behind {

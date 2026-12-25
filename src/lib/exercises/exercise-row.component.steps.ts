@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
+import { expectNoBrowserPressLook, expectStateLayer, holdPress } from '../testing/press.js';
 import ExerciseRow from './ExerciseRow.svelte';
 import type { Exercise } from './exercises.js';
 import type { MuscleKey } from './muscles.js';
@@ -105,4 +106,27 @@ Then('the row opened in place', (world: World) => {
 Then('the row did not open in place, and the link follows as normal', (world: World) => {
 	expect(world.opened).toEqual([]);
 	expect(world.defaultPrevented).toBe(false);
+});
+
+When('the Owner holds a press on the row', async (world: World & { press: Promise<void> }) => {
+	await loaded(world, world.name);
+	world.press = holdPress(link(world));
+});
+
+Then(
+	'the row shows a state layer of its text colour at 10% while it is pressed',
+	async (world: World & { press: Promise<void> }) => {
+		await expectStateLayer(link(world).element(), world.press);
+	}
+);
+
+Then('the row shows no browser tap highlight or text selection', (world: World) => {
+	expectNoBrowserPressLook(link(world).element());
+});
+
+Then("the row's swipe action icon is an outline", async (world: World) => {
+	await loaded(world, world.name);
+	const icon = world.row.container.querySelector('.behind button svg')!;
+	expect(getComputedStyle(icon).fill).toBe('none');
+	expect(getComputedStyle(icon).stroke).not.toBe('none');
 });

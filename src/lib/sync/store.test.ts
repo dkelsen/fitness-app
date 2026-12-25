@@ -50,6 +50,24 @@ describe('the store', () => {
 		store.close();
 	});
 
+	it('hides a starting record that starts deleted, even after a real change to it', async () => {
+		const [kept, retired] = [newId(), newId()];
+		const store = await open([
+			{
+				...note,
+				starting: [
+					{ id: kept, fields: { text: 'Bench' } },
+					{ id: retired, fields: { text: 'Crunch' }, deleted: true }
+				]
+			}
+		]);
+
+		await store.write('note', retired, { text: 'Heavy Crunch' });
+
+		expect(await store.read('note')).toEqual([{ id: kept, text: 'Bench' }]);
+		store.close();
+	});
+
 	it('undeletes a record with the write deleted = false, but deletes only through remove', async () => {
 		const store = await open([note]);
 		const id = newId();

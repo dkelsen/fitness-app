@@ -1,6 +1,11 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { closeSnackbar, currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+import { closeProblem, currentProblem } from '#lib/problem/problem.svelte.js';
+import {
+	closeSnackbar,
+	currentSnackbar,
+	runSnackbarAction
+} from '#lib/snackbar/snackbar.svelte.js';
 import { shownAs, type ExerciseWorld } from '../testing/exercise-world.js';
 import { itemAction, type ItemAction } from './item-action.js';
 
@@ -11,12 +16,14 @@ interface World extends ExerciseWorld {
 
 When('the Owner uses the item action of {string}', async (world: World, name: string) => {
 	closeSnackbar();
+	closeProblem();
 	world.itemAction = itemAction(world.exercises, await shownAs(world, name));
 	world.ran = await world.itemAction.run();
 });
 
 Given('the Owner opened the item action of {string}', async (world: World, name: string) => {
 	closeSnackbar();
+	closeProblem();
 	world.itemAction = itemAction(world.exercises, await shownAs(world, name));
 });
 
@@ -25,7 +32,13 @@ When('the Owner runs that item action', async (world: World) => {
 });
 
 When('the Owner presses Undo in the snackbar', async () => {
-	await currentSnackbar()?.action?.run();
+	expect(currentSnackbar()?.action?.label).toBe('Undo');
+	await runSnackbarAction();
+});
+
+Then('the Undo reported no problem', () => {
+	expect(currentSnackbar()).toBeUndefined();
+	expect(currentProblem()).toBeUndefined();
 });
 
 Then(
@@ -46,3 +59,11 @@ Then('the item action did not run', (world: World) => {
 Then('the snackbar says {string}', (_world: World, text: string) => {
 	expect(currentSnackbar()?.text).toBe(text);
 });
+
+Then(
+	'a {string} dialog says {string}, and no snackbar',
+	(_world: World, headline: string, text: string) => {
+		expect(currentProblem()).toEqual({ headline, text });
+		expect(currentSnackbar()).toBeUndefined();
+	}
+);

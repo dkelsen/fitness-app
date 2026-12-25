@@ -1,26 +1,22 @@
+import { IDBKeyRange } from 'fake-indexeddb';
 import { AfterAll, DataTable, Given, Then, When, defineParameterType } from 'quickpickle';
 import { get } from 'svelte/store';
 import { expect } from 'vitest';
 import {
 	closeSyncWorld,
 	library,
-	loggedAs,
+	timedFrom,
 	muscles,
 	openLibrary,
-	openOneStore,
 	ordinals,
 	shownAs,
 	draftFrom,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
-import {
-	EXERCISE,
-	NAME_TAKEN,
-	exerciseLibrary,
-	exerciseSafetyRule,
-	isReferredTo,
-	type Exercise
-} from './exercises.js';
+import { recordTypes, safetyRules } from '#lib/device-records.js';
+import { openStore } from '#lib/sync/store.js';
+import { isProgramWorld, programCommand, programOffers } from '../testing/program-world.js';
+import { EXERCISE, exerciseLibrary, nameTaken, type Exercise } from './exercises.js';
 
 defineParameterType({
 	name: 'ordinal',
@@ -32,7 +28,7 @@ defineParameterType({ name: 'device', regexp: /phone|laptop|tablet/ });
 
 defineParameterType({
 	name: 'action',
-	regexp: /add|save|rename|edit|delete|archive|restore/
+	regexp: /add|create|save|rename|edit|delete|archive|restore|Undo|join|split|duplicate/
 });
 
 defineParameterType({ name: 'command', regexp: /deletes|archives|restores/ });
@@ -67,7 +63,7 @@ const CELLS: Record<string, (cell: string) => unknown> = {
 	'stored as': (cell) => cell || undefined,
 	'primary Muscle': (cell) => cell || undefined,
 	'secondary Muscles': muscles,
-	'Logged as': loggedAs,
+	'Logged as': timedFrom,
 	Archived: (cell) => cell === 'yes'
 };
 
@@ -103,7 +99,7 @@ Given('the library holds:', async (world: World, table: DataTable) => {
 			name: row.name,
 			primaryMuscle: row['primary Muscle'] || undefined,
 			secondaryMuscles: muscles(row['secondary Muscles']),
-			timed: loggedAs(row['Logged as'] ?? 'weight × reps'),
+			timed: timedFrom(row['Logged as'] ?? 'weight × reps'),
 			archived: false
 		});
 		if (row.Archived === 'yes') {
@@ -143,6 +139,7 @@ When('the Owner edits {string} to:', async (world: World, name: string, table: D
 When(
 	'the Owner {command} {string}',
 	async (world: World, command: keyof typeof COMMANDS, name: string) => {
+		if (isProgramWorld(world)) return programCommand(world, command, name);
 		const id = await idOf(world, name);
 		const exercise = await world.exercises.find(id);
 		world.offered = exercise && {
@@ -202,17 +199,20 @@ Then('the {action} is saved', (world: World, action: string) => {
 });
 
 Then('the {action} is refused: {string}', (world: World, action: string, problem: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({
+	expect({ action: world.action, result: world.result }).toMatchObject({
 		action,
 		result: { ok: false, problem }
 	});
 });
 
-Then('the {action} is refused because the name is taken', (world: World, action: string) => {
-	expect({ action: world.action, result: world.result }).toEqual({
-		action,
-		result: { ok: false, problem: NAME_TAKEN }
-	});
+Then('the {action} is refused because the name is taken', async (world: World, action: string) => {
+	const shown = (await world.exercises.list()).map((exercise) => exercise.name);
+	expect(world.action).toBe(action);
+	expect(world.result).toEqual({ ok: false, problem: expect.any(String) as string });
+	const { problem } = world.result as { problem: string };
+	expect(shown.map(nameTaken), 'the problem names an Exercise the library shows').toContain(
+		problem
+	);
 });
 
 Then('the list shows, in this order:', async (world: World, table: DataTable) => {
@@ -224,14 +224,21 @@ Then('the list is empty', async (world: World) => {
 });
 
 Then('{string} offers {item action}', async (world: World, name: string, action: string) => {
-	expect(world.exercises.actionFor(await shownAs(world, name))).toBe(action.toLowerCase());
+	const offered = isProgramWorld(world)
+		? await programOffers(world, name)
+		: world.exercises.actionFor(await shownAs(world, name));
+	expect(offered).toBe(action.toLowerCase());
 });
 
 Given("the app's library, where nothing uses an Exercise yet", async (world: World) => {
 	await openLibrary(world);
 	world.store.close();
-	world.store = await openOneStore(world.indexedDB, {
-		exercise: exerciseSafetyRule(isReferredTo)
+	world.store = await openStore({
+		indexedDB: world.indexedDB,
+		IDBKeyRange,
+		recordTypes: recordTypes.map((type) => ({ ...type, starting: [] })),
+		fetch: () => Promise.reject(new Error('offline')),
+		safetyRules
 	});
 	world.exercises = exerciseLibrary(world.store);
 });
@@ -245,5 +252,5 @@ Then('{string} counts as having no logged Sets', async (world: World, name: stri
 });
 
 Then('nothing uses {string}', async (world: World, name: string) => {
-	expect(isReferredTo(await idOf(world, name))).toBe(false);
+	expect(await world.exercises.find(await idOf(world, name))).toMatchObject({ referred: false });
 });

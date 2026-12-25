@@ -5,8 +5,10 @@ import {
 	WCAG_MIN_BOUNDARY_CONTRAST,
 	WCAG_MIN_TEXT_CONTRAST,
 	wcagBoundaryContrastOnBackground,
+	wcagContrast,
 	wcagTextContrastOnBackground
 } from '../testing/contrast.js';
+import { colorOf } from '../testing/measure.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { MuscleKey } from './muscles.js';
 
@@ -20,20 +22,10 @@ const loggedAs = (world: World, option: string) =>
 		.getByRole('button', { name: option, exact: true });
 
 const secondaryMuscles = (world: World) =>
-	world.screen.getByRole('button', { name: /^Secondary muscle/ });
+	world.screen.getByRole('button', { name: /^Secondary Muscle/ });
 
 const secondaryValue = (world: World, text: string | RegExp = /\S ›$/) =>
 	secondaryMuscles(world).getByText(text, { exact: true });
-
-const shapeOf = (element: Element) => {
-	const style = getComputedStyle(element);
-	return [
-		style.borderTopLeftRadius,
-		style.borderTopRightRadius,
-		style.borderBottomRightRadius,
-		style.borderBottomLeftRadius
-	].join(' ');
-};
 
 Given(
 	'the Owner edits {string} with the secondary Muscles {string} and {string}',
@@ -123,13 +115,12 @@ When('the Owner taps {string} in Logged as', async (world: World, option: string
 });
 
 Then(
-	'{string} is pressed, with a different shape from {string}',
+	'{string} is pressed, with a check mark that {string} has not',
 	async (world: World, pressed: string, other: string) => {
 		await expect.element(loggedAs(world, pressed)).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(loggedAs(world, other)).toHaveAttribute('aria-pressed', 'false');
-		expect(shapeOf(loggedAs(world, pressed).element())).not.toBe(
-			shapeOf(loggedAs(world, other).element())
-		);
+		expect(loggedAs(world, pressed).element().querySelector('svg')).not.toBeNull();
+		expect(loggedAs(world, other).element().querySelector('svg')).toBeNull();
 	}
 );
 
@@ -143,5 +134,112 @@ Then(
 				option
 			).toBeGreaterThanOrEqual(WCAG_MIN_BOUNDARY_CONTRAST);
 		}
+	}
+);
+
+Given('the Owner opens the form to add an Exercise', async (world: World) => {
+	world.screen = await render(ExerciseDialog, {
+		exercises: [],
+		onsave: () => Promise.resolve(undefined)
+	});
+});
+
+Then(
+	'the Name placeholder {string} has a contrast of at least 4.5:1',
+	async (world: World, placeholder: string) => {
+		const field = world.screen.getByRole('textbox', { name: 'Name' });
+		await expect.element(field).toHaveAttribute('placeholder', placeholder);
+		const color = getComputedStyle(field.element(), '::placeholder').color;
+		const background = getComputedStyle(field.element()).backgroundColor;
+		expect(wcagContrast(color, background)).toBeGreaterThanOrEqual(WCAG_MIN_TEXT_CONTRAST);
+	}
+);
+
+const nameField = (world: World) => world.screen.getByRole('textbox', { name: 'Name' });
+
+Then('the Name field has a boundary with a contrast of at least 3:1', async (world: World) => {
+	await expect.element(nameField(world)).toBeVisible();
+	expect(wcagBoundaryContrastOnBackground(nameField(world).element())).toBeGreaterThanOrEqual(
+		WCAG_MIN_BOUNDARY_CONTRAST
+	);
+});
+
+When('the Owner saves with no name', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect.element(nameField(world)).toHaveAttribute('aria-invalid', 'true');
+});
+
+When('the focus leaves the Name field', (world: World) => {
+	(nameField(world).element() as HTMLElement).blur();
+});
+
+const expectBorder = (element: Element, width: number, colour: string) => {
+	const style = getComputedStyle(element);
+	expect([style.borderTopWidth, style.borderTopColor]).toEqual([`${width}px`, colour]);
+};
+
+Then(
+	'the Name field has the focus, with a {int} px {string} border',
+	async (world: World, width: number, colour: string) => {
+		await expect.element(nameField(world)).toHaveFocus();
+		expectBorder(nameField(world).element(), width, colour);
+	}
+);
+
+Then(
+	'the Name field has a {int} px {string} border',
+	(world: World, width: number, colour: string) => {
+		expectBorder(nameField(world).element(), width, colour);
+	}
+);
+
+Then(
+	'the primary Muscle shows {string} in the same colour as {string} for the secondary Muscles',
+	async (world: World, placeholder: string, none: string) => {
+		const primary = world.screen
+			.getByRole('button', { name: /^Primary Muscle/ })
+			.getByText(placeholder, { exact: true });
+		await expect.element(primary).toBeVisible();
+		const secondary = secondaryValue(world, none);
+		await expect.element(secondary).toBeVisible();
+		expect(colorOf(primary.element())).toBe(colorOf(secondary.element()));
+	}
+);
+
+const textBoxWithoutPadding = (element: HTMLElement) => {
+	const box = element.getBoundingClientRect();
+	const style = getComputedStyle(element);
+	return {
+		top: box.top + parseFloat(style.paddingTop),
+		bottom: box.bottom - parseFloat(style.paddingBottom)
+	};
+};
+
+const primaryRow = (world: World) =>
+	world.screen.getByRole('button', { name: /^Primary Muscle/ }).element() as HTMLElement;
+
+const errorBox = async (world: World, text: string) => {
+	const error = world.screen.getByRole('alert').filter({ hasText: text });
+	await expect.element(error).toBeVisible();
+	return textBoxWithoutPadding(error.element() as HTMLElement);
+};
+
+Then(
+	'the error {string} is at most {int} px under the primary Muscle row',
+	async (world: World, text: string, most: number) => {
+		const gap = (await errorBox(world, text)).top - textBoxWithoutPadding(primaryRow(world)).bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(most);
+	}
+);
+
+Then(
+	'the space from that error to the next divider is the normal bottom padding of a row',
+	async (world: World) => {
+		const secondary = secondaryMuscles(world).element() as HTMLElement;
+		expect(getComputedStyle(secondary).borderTopWidth).toBe('1px');
+		const error = await errorBox(world, 'Pick a primary Muscle.');
+		const normal = parseFloat(getComputedStyle(secondary).paddingBottom);
+		expect(secondary.getBoundingClientRect().top - error.bottom).toBeCloseTo(normal, 0);
 	}
 );

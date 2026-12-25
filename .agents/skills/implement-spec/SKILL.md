@@ -2,11 +2,17 @@
 name: implement-spec
 description: "Implement the result of /to-spec and /to-tickets in code."
 disable-model-invocation: true
+metadata:
+  credits:
+    - skill: implement-spec
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/implement-spec/SKILL.md
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker is GitHub: see `docs/agents/issue-tracker.md`.
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
 
@@ -24,7 +30,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. Create the integration branch. Open a draft PR when you push its first commit (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
@@ -33,12 +39,22 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - reports the RED commit's SHA;
    - merges the integration branch tip into its own branch before reporting done
 
-5. Once an **implementer subagent** completes, start a fresh **fidelity reviewer subagent** with `.agents/skills/atdd/fidelity-review.md` as its brief. Send its findings to the implementer to fix, and review again with a fresh reviewer until the verdict is OK. Then merge the work to the integration branch with a **merger subagent**.
+5. Once an **implementer subagent** completes, start two fresh reviewer subagents in parallel:
+   - a **fidelity reviewer subagent**, with `.agents/skills/atdd/fidelity-review.md` as its brief;
+   - a **module reviewer subagent**, with [module-review.md](module-review.md) as its brief.
+
+   Send their findings to the implementer to fix. Pass a finding marked as a question for the human to the human. After any fix, run both reviews again, each with a fresh reviewer, until both verdicts are OK. Then merge the work to the integration branch with a **merger subagent**.
+
+   A **re-review** (a review after a fix round) gets a smaller scope:
+   - it reviews only `git diff <last reviewed SHA>..HEAD`, the fixes since the last review;
+   - it gets a short excerpt of the issue, the rules and Scenarios that the last findings name, in place of the whole issue.
+
+   After 3 review rounds with findings left, stop and ask the human.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**. It then runs the full checks once (the `verify-work` skill). If the UI changed, call the Skill tool with `design-review` in the branch's worktree before you go on.
 
-8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+8. Rewrite the body of the draft PR (keep the closing references), comment the code review's reports on it and mark it ready for review.
 
 9. Clean up all **implementer subagent** worktrees.

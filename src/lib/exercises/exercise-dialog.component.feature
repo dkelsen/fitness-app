@@ -23,3 +23,27 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     Given the Owner adds a new Exercise named "Hack" next to "Hack Squat", whose primary Muscle is "Quads"
     Then "Weight × reps" and "Seconds held" are at least 48 pixels tall
     And the "Already have it?" match "Hack Squat" says "Quads" and is at least 48 pixels tall
+
+  @nominal @component
+  Scenario: The Edit dialog writes Muscle with a capital letter, as GLOSSARY.md does
+    Given the Owner is on the page of "Barbell Bench Press"
+    When the Owner presses Edit
+    Then the "Edit Exercise" dialog shows the labels "Primary Muscle" and "Secondary Muscles"
+    When the Owner opens the primary Muscle list
+    Then the sheet is named "Primary Muscle" and shows the label "Primary Muscle"
+
+  @nominal @component
+  Scenario: Enter in the Name field closes the keyboard and does not run Save
+    Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
+    And the Owner writes "Zercher Squat" as the Name
+    When the Owner presses Enter in the Name field
+    Then the Exercise is not saved
+    And the Name field no longer has the focus
+
+  @nominal @component
+  Scenario: While a saved new Exercise's dialog closes, it shows no name error and no "Already have it?" match
+    Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
+    And the Owner writes "Zercher Squat" as the Name
+    When the Owner presses Save in the dialog
+    And "Zercher Squat" joins the Exercise list while the dialog is still on screen
+    Then the dialog shows no name error and no "Already have it?" match

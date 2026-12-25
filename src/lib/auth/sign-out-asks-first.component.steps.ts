@@ -4,6 +4,8 @@ import { expect, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import SettingsPage from '../../routes/settings/+page.svelte';
+import { WCAG_MIN_TEXT_CONTRAST, wcagTextContrastOnBackground } from '#lib/testing/contrast.js';
+import { colorOf } from '#lib/testing/measure.js';
 import { authSession, refreshAuthSession } from './auth-session.svelte.js';
 
 interface World {
@@ -46,7 +48,8 @@ Given('the Owner is signed in as {string} on Settings', async (world: World, ema
 	vi.stubGlobal('localStorage', memoryStorage());
 	await commands.startFakeAuthServer(email);
 	await refreshAuthSession();
-	expect(authSession.email).toBe(email);
+	const got = authSession.email;
+	if (got !== email) expect(got, await commands.apiRequestsSeen()).toBe(email);
 	await openSettings(world);
 });
 
@@ -112,10 +115,45 @@ Then('Settings shows {string}, also when opened again', async (world: World, ema
 
 Then('no sign-out request went to the server', async () => {
 	const paths = await commands.fakeAuthServerRequests();
-	expect(paths).toContain('/api/auth/get-session');
+	if (!paths.includes('/api/auth/get-session'))
+		expect(paths, await commands.apiRequestsSeen()).toContain('/api/auth/get-session');
 	expect(paths).not.toContain('/api/auth/sign-out');
 });
 
 Then('Sign out has the focus', async () => {
 	await expect.element(account().getByRole('button', { name: 'Sign out' })).toHaveFocus();
 });
+
+const tokenColour = (token: string) => {
+	const probe = document.createElement('span');
+	probe.style.color = `var(${token})`;
+	document.body.append(probe);
+	const colour = colorOf(probe);
+	probe.remove();
+	return colour;
+};
+
+const dialogButton = (name: string, label: string) =>
+	page.getByRole('alertdialog', { name }).getByRole('button', { name: label, exact: true });
+
+Then(
+	'Cancel in the {string} dialog is muted and Sign out is accent',
+	async (_world: World, name: string) => {
+		await expect.element(dialogButton(name, 'Cancel')).toBeVisible();
+		expect(colorOf(dialogButton(name, 'Cancel').element())).toBe(tokenColour('--muted'));
+		expect(colorOf(dialogButton(name, 'Sign out').element())).toBe(tokenColour('--accent'));
+	}
+);
+
+Then(
+	'Cancel and Sign out in the {string} dialog each have a text contrast of at least 4.5:1',
+	async (_world: World, name: string) => {
+		for (const label of ['Cancel', 'Sign out']) {
+			await expect.element(dialogButton(name, label)).toBeVisible();
+			expect(
+				wcagTextContrastOnBackground(dialogButton(name, label).element()),
+				label
+			).toBeGreaterThanOrEqual(WCAG_MIN_TEXT_CONTRAST);
+		}
+	}
+);

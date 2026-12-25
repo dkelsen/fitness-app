@@ -16,3 +16,10 @@ Feature: The snackbar sits above the FAB and the navigation bar, and never cover
     And a snackbar says "Row One deleted" with Undo
     When the add dialog opens and closes again
     Then the snackbar never moved
+
+  @nominal @component
+  Scenario: The snackbar takes its side margins from the shell's snackbar gap, not a fixed number
+    Given a page with a FAB
+    And the shell's snackbar gap is 12 px
+    When a snackbar says "Row One deleted" with Undo
+    Then the snackbar sits 12 px from each side of the screen

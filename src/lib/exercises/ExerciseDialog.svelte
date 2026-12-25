@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
@@ -8,9 +9,9 @@
 	import {
 		draftOf,
 		draftProblem,
-		NAME_TAKEN,
+		loggedAs,
+		nameProblem,
 		normalizeName,
-		sameName,
 		type Exercise,
 		type ExerciseDraft
 	} from './exercises.js';
@@ -19,8 +20,8 @@
 	import { closeMatchTag, closeMatches } from './search.js';
 
 	const LOGGED_AS_OPTIONS = [
-		{ value: false, label: 'Weight × reps' },
-		{ value: true, label: 'Seconds held' }
+		{ value: false, label: loggedAs(false) },
+		{ value: true, label: loggedAs(true) }
 	];
 
 	let {
@@ -55,19 +56,22 @@
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
-	const title = editing ? 'Edit Exercise' : 'New Exercise';
+	const title = editing ? 'Edit Exercise' : 'Add Exercise';
 	let picking = $state<'primary' | 'secondary' | undefined>(undefined);
+	let marked = $state<MuscleKey | undefined>();
+	let ticked = $state<MuscleKey[]>([]);
 	let tried = $state(back?.tried ?? false);
 	let saved = false;
+	let savedAgainst = $state.raw<readonly Exercise[]>();
+	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
 	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
-	const clash = $derived(!!sameName(name, exercises, editing));
 	const nameError = $derived(
-		clash ? NAME_TAKEN : tried && !normalizeName(name) ? 'Name the Exercise.' : undefined
+		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
 	const muscleError = $derived(tried && !primaryMuscle ? 'Pick a primary Muscle.' : undefined);
-	const close = $derived(editing ? [] : closeMatches(exercises, name));
+	const close = $derived(editing ? [] : closeMatches(others, name));
 
 	function dirty(): boolean {
 		return (
@@ -90,6 +94,8 @@
 
 	function pick(which: 'primary' | 'secondary') {
 		picking = which;
+		marked = primaryMuscle;
+		ticked = [...secondaryMuscles];
 		void openSheet('exercise-muscles');
 	}
 
@@ -98,21 +104,45 @@
 		secondaryMuscles = secondaryMuscles.filter((other) => other !== muscle);
 	}
 
-	function confirmPrimary(event: MouseEvent) {
-		if (event.detail > 0) void closeSheet();
-	}
-
-	function radioKey(event: KeyboardEvent, muscle: MuscleKey) {
-		if (event.key !== ' ' && event.key !== 'Enter') return;
-		event.preventDefault();
-		choosePrimary(muscle);
+	function confirm() {
+		if (picking === 'secondary') secondaryMuscles = [...ticked];
+		else if (marked) choosePrimary(marked);
 		void closeSheet();
 	}
 
+	function radioKey(event: KeyboardEvent) {
+		if (event.key !== 'Enter') return;
+		event.preventDefault();
+		confirm();
+	}
+
+	const TOUCHES = ['pointerdown', 'wheel', 'keydown'] as const;
+
+	const centrePickedUntilTouched: Attachment<HTMLElement> = (list) => {
+		const scroller = list.parentElement!;
+		const centre = () => {
+			const row = list.querySelector('input:checked')?.closest('label');
+			if (!row) return;
+			const top = list.previousElementSibling!.getBoundingClientRect().bottom;
+			const bottom = scroller.getBoundingClientRect().bottom;
+			const box = row.getBoundingClientRect();
+			scroller.scrollTop += box.top + box.height / 2 - (top + bottom) / 2;
+		};
+		const observer = new ResizeObserver(centre);
+		observer.observe(scroller);
+		const sheet = list.closest('[role="dialog"]')!;
+		const stop = () => {
+			observer.disconnect();
+			for (const type of TOUCHES) sheet.removeEventListener(type, stop, true);
+		};
+		for (const type of TOUCHES) sheet.addEventListener(type, stop, true);
+		return stop;
+	};
+
 	function toggleSecondary(muscle: MuscleKey) {
-		secondaryMuscles = secondaryMuscles.includes(muscle)
-			? secondaryMuscles.filter((other) => other !== muscle)
-			: [...secondaryMuscles, muscle];
+		ticked = ticked.includes(muscle)
+			? ticked.filter((other) => other !== muscle)
+			: [...ticked, muscle];
 	}
 
 	let form = $state<HTMLFormElement>();
@@ -127,9 +157,11 @@
 			return;
 		}
 		saved = true;
+		savedAgainst = exercises;
 		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] });
 		if (problem) {
 			saved = false;
+			savedAgainst = undefined;
 			failed = problem;
 			await openSheet('save-failed');
 		}
@@ -149,15 +181,7 @@
 	from={growFrom}
 	onsave={() => void submit()}
 >
-	<form
-		class="body"
-		bind:this={form}
-		novalidate
-		onsubmit={(event) => {
-			event.preventDefault();
-			void submit();
-		}}
-	>
+	<form class="body" bind:this={form} novalidate onsubmit={(event) => event.preventDefault()}>
 		<div class="field">
 			<label class="label" for="exercise-name">Name <span aria-hidden="true">*</span></label>
 			<input
@@ -166,6 +190,10 @@
 				bind:value={name}
 				placeholder="e.g. Belt Squat"
 				autocomplete="off"
+				enterkeyhint="done"
+				onkeydown={(event) => {
+					if (event.key === 'Enter') event.currentTarget.blur();
+				}}
 				required
 				aria-invalid={!!nameError}
 				aria-describedby={nameError ? 'exercise-name-error' : undefined}
@@ -198,27 +226,29 @@
 		{/if}
 
 		<div class="rows">
-			<button
-				type="button"
-				class="pick"
-				data-invalid={muscleError ? true : undefined}
-				aria-describedby={muscleError ? 'exercise-muscle-error' : undefined}
-				onclick={() => pick('primary')}
-			>
-				<span class="label">Primary muscle <span aria-hidden="true">*</span></span>
-				<span class="value" class:need={!primaryMuscle}>
-					<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
-					<span>›</span>
-				</span>
-			</button>
-			{#if muscleError}
-				<p class="warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
-			{/if}
+			<div>
+				<button
+					type="button"
+					class="pick"
+					data-invalid={muscleError ? true : undefined}
+					aria-describedby={muscleError ? 'exercise-muscle-error' : undefined}
+					onclick={() => pick('primary')}
+				>
+					<span class="label">Primary Muscle <span aria-hidden="true">*</span></span>
+					<span class="value" class:none={!primaryMuscle}>
+						<span>{primaryMuscle ? muscleName(primaryMuscle) : 'Pick one'}</span>
+						<span aria-hidden="true">›</span>
+					</span>
+				</button>
+				{#if muscleError}
+					<p class="warn row-warn" id="exercise-muscle-error" role="alert">{muscleError}</p>
+				{/if}
+			</div>
 			<button type="button" class="pick" onclick={() => pick('secondary')}>
-				<span class="label">Secondary muscle(s)</span>
+				<span class="label">Secondary Muscles</span>
 				<span class="value" class:none={!secondaryMuscles.length}>
 					<span>{secondaryMuscles.map(muscleName).join(' · ') || 'None'}</span>
-					<span>›</span>
+					<span aria-hidden="true">›</span>
 				</span>
 			</button>
 		</div>
@@ -236,14 +266,18 @@
 {/if}
 
 {#if openSheetName() === 'exercise-muscles' && picking}
-	<Sheet label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}>
-		<div class="label">
-			{picking === 'primary' ? 'Primary muscle' : 'Secondary muscle(s)'}
+	<Sheet label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}>
+		<div class="head">
+			<div class="label">
+				{picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
+			</div>
+			<button type="button" class="done state-layer" onclick={confirm}>Done</button>
 		</div>
 		<div
 			class="list"
 			role={picking === 'primary' ? 'radiogroup' : 'group'}
-			aria-label={picking === 'primary' ? 'Primary muscle' : 'Secondary muscles'}
+			{@attach centrePickedUntilTouched}
+			aria-label={picking === 'primary' ? 'Primary Muscle' : 'Secondary Muscles'}
 		>
 			{#each MUSCLE_GROUPS as group (group.name)}
 				<div class="label grp" aria-hidden="true">{group.name}</div>
@@ -255,15 +289,14 @@
 								type="radio"
 								name="primary-muscle"
 								value={muscle}
-								checked={primaryMuscle === muscle}
-								onchange={() => choosePrimary(muscle)}
-								onclick={confirmPrimary}
-								onkeydown={(event) => radioKey(event, muscle)}
+								checked={marked === muscle}
+								onchange={() => (marked = muscle)}
+								onkeydown={radioKey}
 							/>
 						</label>
 					{:else}
 						{@const off = primaryMuscle === muscle}
-						{@const on = secondaryMuscles.includes(muscle)}
+						{@const on = ticked.includes(muscle)}
 						<label class="m" class:off>
 							<span class="text">
 								<span>{muscleName(muscle)}</span>
@@ -285,6 +318,7 @@
 
 <style>
 	.body {
+		--support-gap: 4px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -293,13 +327,17 @@
 		font: 500 22px var(--font-ui);
 		color: var(--ink);
 		background: var(--surface);
-		border: 1px solid var(--line);
+		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		padding: 12px;
 	}
+	input.name::placeholder {
+		color: var(--muted);
+	}
 	input.name:focus {
 		outline: none;
-		border-color: var(--accent);
+		border: 2px solid var(--accent);
+		padding: 11px;
 	}
 	.warn {
 		margin: 0;
@@ -331,11 +369,19 @@
 		align-items: baseline;
 		gap: 12px;
 		width: 100%;
-		padding: 14px 0;
+		padding: var(--row-pad) 0;
 		text-align: right;
 	}
-	.pick ~ .pick {
+	.rows {
+		--row-pad: 14px;
+	}
+	.rows > * + * {
 		border-top: 1px solid var(--line);
+	}
+	.row-warn {
+		margin-top: calc(var(--support-gap) - var(--row-pad));
+		padding-bottom: var(--row-pad);
+		pointer-events: none;
 	}
 	.pick .label {
 		flex: none;
@@ -348,8 +394,26 @@
 	.none {
 		color: var(--muted);
 	}
-	.need {
+	.head {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 48px;
+		background: var(--raised);
+	}
+	.done {
+		min-width: 48px;
+		min-height: 48px;
+		padding: 0 12px;
+		border-radius: var(--radius);
 		color: var(--accent);
+		font: 500 14px var(--font-ui);
+	}
+	.done:focus-visible {
+		outline-offset: -2px;
 	}
 	.grp {
 		margin: 20px 0 2px;
@@ -365,6 +429,16 @@
 	}
 	.m + .m {
 		border-top: 1px solid var(--line);
+	}
+	.m:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+	.m input:focus-visible {
+		outline: none;
+	}
+	.m:has(input[type='radio']) {
+		scroll-margin-top: 48px;
 	}
 	.m > span:first-child {
 		flex: 1;
@@ -429,8 +503,14 @@
 		flex-direction: column;
 		gap: 6px;
 	}
+	.field .warn {
+		margin-top: calc(var(--support-gap) - 6px);
+	}
 	input.name[aria-invalid='true'] {
 		border-color: var(--danger);
+	}
+	input.name[aria-invalid='true']:focus {
+		border-width: 2px;
 	}
 	.hint {
 		margin: 0;

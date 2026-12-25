@@ -67,17 +67,18 @@ async function shownAfter(batches: LoggedChange[][], referred: readonly string[]
 		};
 		return Promise.resolve(Response.json(answer));
 	};
-	const isReferredTo = (id: string) => referred.includes(id);
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: [] }],
 		fetch,
-		safetyRules: { [EXERCISE.name]: exerciseSafetyRule(isReferredTo) }
+		safetyRules: {
+			[EXERCISE.name]: exerciseSafetyRule(() => Promise.resolve(new Set(referred)))
+		}
 	});
 	try {
 		await store.sync();
-		return await exerciseLibrary(store, { isReferredTo }).list();
+		return await exerciseLibrary(store).list();
 	} finally {
 		store.close();
 	}

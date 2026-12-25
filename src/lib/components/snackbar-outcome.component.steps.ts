@@ -5,8 +5,13 @@ import { render } from 'vitest-browser-svelte';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import Snackbar from './Snackbar.svelte';
 
+const LIVE = '[aria-live], [role="status"], [role="alert"], [role="log"]';
+
+const snackbarBox = () =>
+	page.getByRole('button', { name: 'Close message' }).element().parentElement!;
+
 function shownRange(text: string): Range {
-	const box = page.getByRole('status').element();
+	const box = snackbarBox();
 	const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
 	let node: Node | null;
 	while ((node = walker.nextNode())) {
@@ -38,7 +43,7 @@ Given(
 
 Then('the word {string} shows inside the snackbar', (_world: unknown, word: string) => {
 	const shown = shownRange(word).getBoundingClientRect();
-	const box = page.getByRole('status').element().getBoundingClientRect();
+	const box = snackbarBox().getBoundingClientRect();
 	expect(shown.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
 	expect(shown.right).toBeLessThanOrEqual(box.right + 0.5);
 	expect(shown.width).toBeGreaterThan(0);
@@ -54,3 +59,20 @@ Then(
 		expect(outcome.left - ellipsis.right).toBeLessThanOrEqual(6);
 	}
 );
+
+let region: Element | undefined;
+
+Then('the snackbar text is inside exactly one live region', () => {
+	const box = snackbarBox();
+	const regions = [...document.querySelectorAll(LIVE)].filter(
+		(live) => live.contains(box) || box.contains(live)
+	);
+	expect(regions).toHaveLength(1);
+	region = regions[0];
+});
+
+Then('that live region stays after the snackbar closes', async () => {
+	closeSnackbar();
+	await expect.element(page.getByRole('button', { name: 'Close message' })).not.toBeInTheDocument();
+	expect(region?.isConnected).toBe(true);
+});

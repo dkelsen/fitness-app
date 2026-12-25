@@ -34,7 +34,7 @@ Feature: Search opens full screen from the search bar at the top of a list page
   Scenario: "Add “…”" opens the add sheet with the searched name filled in
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
     When the Owner taps "Add “Zottman Twist”" in the search
-    Then the "New Exercise" sheet opens with the name "Zottman Twist"
+    Then the "Add Exercise" sheet opens with the name "Zottman Twist"
 
   @nominal @component
   Scenario: Back closes the search and gives the focus back to the search bar
@@ -56,5 +56,11 @@ Feature: Search opens full screen from the search bar at the top of a list page
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
     And the Owner taps "Add “Zottman Twist”" in the search
     When the Owner goes Back
-    Then the "New Exercise" sheet is closed
+    Then the "Add Exercise" sheet is closed
     And the search is open with "Zottman Twist"
+
+  @nominal @component
+  Scenario: Touching the results to scroll them hides the keyboard
+    Given the Owner is on the Exercises list page, searching for "bench"
+    When the Owner touches the results to scroll them
+    Then the search field no longer has the focus

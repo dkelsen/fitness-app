@@ -10,6 +10,12 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
+	import { giveFocus } from './focus.js';
+	import { exit } from './motion.js';
+	import { swallowClickOfPress } from './outside-press.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
+	import Tooltip from './Tooltip.svelte';
+	import { TooltipState } from './tooltip.svelte.js';
 
 	let {
 		name,
@@ -19,16 +25,18 @@
 	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
+	const tooltip = new TooltipState();
 	const sheet = $derived(`${name}:${id}` as Sheet);
 	const open = $derived(openSheetName() === sheet);
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
+	let menu = $state<HTMLElement>();
 
 	$effect(() => {
 		if (!open || !button) return;
 		const rect = button.getBoundingClientRect();
-		const height = items.length * 48 + 16;
+		const height = menu?.offsetHeight ?? items.length * 48 + 16;
 		const navTop = innerHeight - navHeight();
 		const below = rect.bottom + 4 + height <= navTop;
 		above = !below;
@@ -38,23 +46,17 @@
 
 	let wasOpen = false;
 	$effect(() => {
-		const lost = !document.activeElement || document.activeElement === document.body;
-		if (wasOpen && !open && lost && button?.isConnected) button.focus();
+		const now = document.activeElement;
+		const lost = !now || now === document.body || !!menu?.contains(now);
+		if (wasOpen && !open && lost && button?.isConnected) giveFocus(button);
 		wasOpen = open;
 	});
 
-	function closeOnPress() {
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			stop();
-		};
-		const stop = () => {
-			removeEventListener('click', swallow, true);
-			removeEventListener('pointerdown', stop, true);
-		};
-		addEventListener('click', swallow, true);
-		addEventListener('pointerdown', stop, true);
+	const keepFromRow = (event: PointerEvent) => event.stopPropagation();
+
+	function closeOnPress(event: PointerEvent) {
+		keepFromRow(event);
+		swallowClickOfPress(window, { keepFocus: true });
 		void closeSheet();
 	}
 
@@ -64,15 +66,14 @@
 	}
 
 	async function pick(item: MenuItem) {
+		if (item.disabled) return;
 		await closeSheet();
 		await item.run();
 	}
 
 	function keys(event: KeyboardEvent) {
 		const list = [
-			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-				'[role=menuitem]:not(:disabled)'
-			)
+			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=menuitem]')
 		];
 		const at = list.indexOf(document.activeElement as HTMLElement);
 		if (event.key === 'Tab') {
@@ -97,8 +98,11 @@
 	aria-expanded={open}
 	bind:this={button}
 	onclick={toggle}
+	{@attach tooltip.anchor}
+	{@attach actOnlyOnOwnPress}
 >
 	⋮
+	<Tooltip tip={tooltip} text="More actions" align="end" />
 </button>
 
 {#if open}
@@ -110,18 +114,24 @@
 		role="menu"
 		aria-labelledby="{id}-more"
 		tabindex="-1"
+		bind:this={menu}
+		out:exit
 		style:top="{top}px"
 		style:right="{right}px"
 		onkeydown={keys}
+		onpointerdown={keepFromRow}
 	>
 		{#each items as item, index (item.label)}
+			{#if item.danger && index > 0 && !items[index - 1].danger}
+				<div class="divider" role="separator"></div>
+			{/if}
 			<button
 				role="menuitem"
 				class:danger={item.danger}
-				disabled={item.disabled}
+				aria-disabled={item.disabled || undefined}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index === items.findIndex((first) => !first.disabled)) element.focus();
+					if (index === 0) giveFocus(element);
 				}}
 			>
 				{item.label}
@@ -132,6 +142,7 @@
 
 <style>
 	.more {
+		position: relative;
 		width: 48px;
 		height: 48px;
 		border-radius: 24px;
@@ -156,6 +167,10 @@
 	.menu.above {
 		animation-name: expand-up;
 	}
+	.divider {
+		margin: 8px 0;
+		border-top: 1px solid var(--line);
+	}
 	[role='menuitem'] {
 		display: block;
 		width: 100%;
@@ -167,7 +182,7 @@
 	.danger {
 		color: var(--danger);
 	}
-	[role='menuitem']:disabled {
+	[role='menuitem'][aria-disabled='true'] {
 		color: var(--dim);
 	}
 	@keyframes expand {

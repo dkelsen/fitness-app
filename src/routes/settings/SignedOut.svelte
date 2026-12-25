@@ -14,7 +14,7 @@
 	}: { status: SyncStatus; onsignin?: () => void; children?: Snippet } = $props();
 </script>
 
-<Row label="Not signed in" note="Your data stays on this device">
+<Row label="Not signed in" note="Your data stays on this Device">
 	<Pill text="LOCAL" />
 </Row>
 {#if status.waiting > 0}

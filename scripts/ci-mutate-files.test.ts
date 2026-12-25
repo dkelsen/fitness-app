@@ -44,6 +44,22 @@ beforeEach(async () => {
 	await git('switch', '--quiet', '-c', 'change');
 });
 
+function lines(count: number, changed: number[] = []) {
+	return Array.from({ length: count }, (_, i) =>
+		changed.includes(i + 1) ? `changed ${i + 1}\n` : `line ${i + 1}\n`
+	).join('');
+}
+
+async function edit(path: string, before: string, after: string) {
+	await write(path, before);
+	await git('add', '--all');
+	await git('commit', '--quiet', '-m', 'before');
+	await write(path, after);
+	await git('add', '--all');
+	await git('commit', '--quiet', '-m', 'after');
+	return files('HEAD~1...HEAD');
+}
+
 afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
@@ -54,11 +70,11 @@ describe('ci-mutate-files.sh', () => {
 			'src/lib/server/auth.ts',
 			'src/lib/server/db/schema.ts',
 			'src/lib/sync/merge.ts',
-			'src/lib/exercises/starters.ts'
+			'src/lib/exercises/equipment.ts'
 		);
 
 		expect(await files()).toBe(
-			'src/lib/exercises/starters.ts,src/lib/server/auth.ts,src/lib/server/db/schema.ts,src/lib/sync/merge.ts\n'
+			'src/lib/exercises/equipment.ts,src/lib/server/auth.ts,src/lib/server/db/schema.ts,src/lib/sync/merge.ts\n'
 		);
 	});
 
@@ -67,6 +83,7 @@ describe('ci-mutate-files.sh', () => {
 			'src/lib/sync/merge.ts',
 			'src/lib/sync/merge.test.ts',
 			'src/lib/server/db/auth-schema.ts',
+			'src/lib/exercises/starters.ts',
 			'src/lib/sync/Status.svelte',
 			'src/lib/sync/README.md',
 			'src/lib/ui/button.ts',
@@ -108,5 +125,37 @@ describe('ci-mutate-files.sh', () => {
 
 	it('fails when git cannot compare the commits', async () => {
 		await expect(files(`${'1'.repeat(40)}...HEAD`)).rejects.toThrow();
+	});
+
+	it('lists only the changed lines of a changed file, as a Stryker line range', async () => {
+		expect(await edit('src/lib/sync/store.ts', lines(20), lines(20, [4, 5]))).toBe(
+			'src/lib/sync/store.ts:4-5\n'
+		);
+	});
+
+	it('joins changes at most 3 lines apart into one range', async () => {
+		expect(await edit('src/lib/sync/store.ts', lines(30), lines(30, [2, 6, 11, 20]))).toBe(
+			'src/lib/sync/store.ts:2-6,src/lib/sync/store.ts:11-11,src/lib/sync/store.ts:20-20\n'
+		);
+	});
+
+	it('lists lines added to a changed file', async () => {
+		const before = lines(10);
+		const after = before.replace('line 5\n', 'line 5\nnew a\nnew b\n');
+
+		expect(await edit('src/lib/sync/store.ts', before, after)).toBe('src/lib/sync/store.ts:6-7\n');
+	});
+
+	it('leaves out a change that only deletes lines', async () => {
+		const before = lines(10);
+		const after = before.replace('line 5\n', '');
+
+		expect(await edit('src/lib/sync/store.ts', before, after)).toBe('\n');
+	});
+
+	it('lists a new file whole, by its path', async () => {
+		await commit('src/lib/sync/store.ts');
+
+		expect(await files('HEAD~1...HEAD')).toBe('src/lib/sync/store.ts\n');
 	});
 });

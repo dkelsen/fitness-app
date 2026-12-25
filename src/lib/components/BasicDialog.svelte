@@ -2,21 +2,31 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
+	import { takeDialogLayer } from './dialog-layers.js';
+	import { exit } from './motion.js';
 
 	let {
 		headline,
 		text,
+		field,
 		children
-	}: {
-		headline?: string;
-		text: string;
+	}: ({ headline: string; text?: string } | { headline?: string; text: string }) & {
+		field?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	const id = `dialog-${Math.random().toString(36).slice(2)}`;
 	let box = $state<HTMLDivElement>();
 
-	onMount(() => takeFocus(box, { first: true }));
+	const { layer, release } = takeDialogLayer();
+
+	onMount(() => {
+		const giveBack = takeFocus(box, { first: true });
+		return () => {
+			release();
+			giveBack();
+		};
+	});
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
@@ -26,20 +36,30 @@
 	}
 </script>
 
-<button class="scrim" aria-label="Close" tabindex="-1" onclick={() => void closeSheet()}></button>
+<button
+	class="scrim"
+	aria-label="Close"
+	tabindex="-1"
+	style:z-index={layer}
+	out:exit={{ guard: true }}
+	onclick={() => void closeSheet()}
+></button>
 <div
 	class="dialog"
 	role="alertdialog"
 	aria-modal="true"
 	aria-labelledby={headline ? `${id}-headline` : undefined}
 	aria-label={headline ? undefined : text}
-	aria-describedby="{id}-text"
+	aria-describedby={text ? `${id}-text` : undefined}
 	tabindex="-1"
+	style:z-index={layer + 1}
 	bind:this={box}
+	out:exit
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	<p id="{id}-text">{text}</p>
+	{#if text}<p id="{id}-text">{text}</p>{/if}
+	{#if field}<div class="field">{@render field()}</div>{/if}
 	<div class="actions">
 		{@render children()}
 	</div>
@@ -49,8 +69,8 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: #000a;
-		animation: fade var(--motion-reduced-duration) linear;
+		background: var(--scrim);
+		animation: fade var(--motion-effects-duration) var(--motion-effects);
 		z-index: 12;
 	}
 	.dialog {
@@ -63,12 +83,13 @@
 		min-width: 280px;
 		max-width: 560px;
 		max-height: calc(100dvh - 96px);
-		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
 		background: var(--raised);
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		padding: 24px 24px 16px;
-		animation: expand var(--motion-effects-duration) var(--motion-effects);
+		animation: expand var(--motion-spatial-default) var(--motion-spatial);
 	}
 	.dialog:focus {
 		outline: none;
@@ -78,9 +99,21 @@
 		font-size: 22px;
 		font-weight: 700;
 	}
+	h2,
+	.actions {
+		flex: none;
+	}
 	p {
 		margin: 0;
+		min-height: 0;
+		overflow-y: auto;
 		color: var(--muted);
+	}
+	p + .field {
+		margin-top: 16px;
+	}
+	.field {
+		flex: none;
 	}
 	.actions {
 		display: flex;
@@ -102,6 +135,9 @@
 		color: var(--accent);
 		white-space: nowrap;
 	}
+	.actions:not(:has(:global(.danger))) :global(.btn:not(:last-child)) {
+		color: var(--muted);
+	}
 	.actions :global(.danger) {
 		color: var(--danger);
 	}
@@ -114,6 +150,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.scrim,
 		.dialog {
 			animation: fade var(--motion-reduced-duration) linear;
 		}

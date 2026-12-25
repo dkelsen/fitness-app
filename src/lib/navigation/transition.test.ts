@@ -43,6 +43,13 @@ describe('the transition between two pages', () => {
 		expect(pageTransition('/exercises/abc', '/exercises/def')).toBe('fade');
 	});
 
+	it('slides forward from the Archived Programs to a Program page, and back again', () => {
+		expect(pageTransition('/programs/archived', '/programs/abc')).toBe('forward');
+		expect(pageTransition('/programs/abc', '/programs/archived')).toBe('back');
+		expect(pageTransition('/programs', '/programs/abc')).toBe('forward');
+		expect(pageTransition('/programs/abc', '/programs')).toBe('back');
+	});
+
 	it('does nothing when the page stays the same', () => {
 		expect(pageTransition('/exercises', '/exercises')).toBeUndefined();
 	});

@@ -5,5 +5,5 @@
 </script>
 
 {#if kept === false}
-	<Row label="This browser may clear your data" />
+	<Row label="This Device may clear your data" />
 {/if}

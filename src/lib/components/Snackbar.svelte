@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CLOSE_ICON } from './icons.js';
 	import {
 		closeSnackbar,
 		currentSnackbar,
@@ -7,6 +8,8 @@
 	import { navCovered } from './cover.svelte.js';
 	import { fabHeight } from './fab.svelte.js';
 	import { fitLines } from './fit-text.js';
+	import IconButton from './IconButton.svelte';
+	import { exit } from './motion.js';
 	import { dockSnackbar } from './snackbar-height.svelte.js';
 
 	let { fallback }: { fallback?: () => HTMLElement | undefined } = $props();
@@ -81,6 +84,7 @@
 <div
 	class="host"
 	class:animate
+	role="status"
 	aria-live="polite"
 	style:bottom="calc({floor} + var(--snackbar-gap))"
 >
@@ -98,9 +102,10 @@
 				onpointercancel={() => ((press = undefined), (offset = 0))}
 				onfocusin={focusin}
 				bind:this={box}
+				out:exit|global={{ skip: () => !!currentSnackbar() }}
 				{@attach dockSnackbar}
 			>
-				<div class="message" role="status">
+				<div class="message">
 					<span class="text">
 						<span class="visually-hidden">{message.text}</span>
 						<span class="shown" aria-hidden="true" {@attach fitLines(parts.subject, parts.outcome)}
@@ -111,9 +116,15 @@
 							{message.action.label}
 						</button>
 					{/if}
-					<button class="close" aria-label="Close message" onclick={close} onkeydown={escape}>
-						✕
-					</button>
+					<IconButton
+						label="Close message"
+						icon={CLOSE_ICON}
+						muted
+						tip="above"
+						align="end"
+						onclick={close}
+						onkeydown={escape}
+					/>
 				</div>
 			</div>
 		{/key}
@@ -123,16 +134,34 @@
 <style>
 	.host {
 		position: fixed;
-		left: 8px;
-		right: 8px;
+		left: calc(var(--snackbar-gap) + var(--safe-left));
+		right: calc(var(--snackbar-gap) + var(--safe-right));
 		z-index: 5;
 		pointer-events: none;
 	}
 	.host.animate {
 		transition: bottom var(--motion-spatial-default) var(--motion-spatial);
 	}
-	:global(:root[data-transition]) .host {
+	:global(:root[data-transition]:not([data-page-in])) .host {
 		view-transition-name: snackbar;
+	}
+	:global(:root[data-page-in='forward']) .host {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both snackbar-from-right;
+	}
+	:global(:root[data-page-in='back']) .host {
+		animation: var(--motion-spatial-default) var(--motion-spatial) both snackbar-from-left;
+	}
+	@keyframes snackbar-from-right {
+		from {
+			margin-left: var(--page-slide);
+			margin-right: calc(-1 * var(--page-slide));
+		}
+	}
+	@keyframes snackbar-from-left {
+		from {
+			margin-left: calc(-1 * var(--page-slide));
+			margin-right: var(--page-slide);
+		}
 	}
 	.snackbar {
 		pointer-events: auto;
@@ -141,6 +170,14 @@
 	}
 	.snackbar.settled {
 		animation: none;
+	}
+	:global(:root[data-page-in]) .snackbar {
+		animation:
+			expand var(--motion-spatial-fast) var(--motion-spatial),
+			no-taps-while-page-hides var(--motion-fade-out-duration) linear;
+	}
+	:global(:root[data-page-in]) .snackbar.settled {
+		animation: no-taps-while-page-hides var(--motion-fade-out-duration) linear;
 	}
 	.message {
 		display: flex;
@@ -174,15 +211,18 @@
 	.action {
 		color: var(--accent);
 	}
-	.close {
-		color: var(--muted);
-	}
 	@keyframes expand {
 		from {
 			clip-path: inset(100% 0 0 0);
 		}
 		to {
 			clip-path: inset(0 0 0 0);
+		}
+	}
+	@keyframes no-taps-while-page-hides {
+		from,
+		to {
+			pointer-events: none;
 		}
 	}
 	@keyframes fade {
@@ -194,10 +234,15 @@
 		.host.animate {
 			transition: none;
 		}
-		.snackbar {
+		:global(:root[data-page-in]) .host {
+			animation: none;
+		}
+		.snackbar,
+		:global(:root[data-page-in]) .snackbar {
 			animation: fade var(--motion-reduced-duration) linear;
 		}
-		.snackbar.settled {
+		.snackbar.settled,
+		:global(:root[data-page-in]) .snackbar.settled {
 			animation: none;
 		}
 	}

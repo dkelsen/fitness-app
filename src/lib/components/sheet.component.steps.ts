@@ -2,13 +2,12 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { heightOf } from '#lib/testing/measure.js';
+import { handle, sheet } from '#lib/testing/sheet-locators.js';
 
 interface World {
 	halfHeight: number;
 }
 
-const sheet = (name: string) => page.getByRole('dialog', { name, exact: true });
-const handle = (name: string) => sheet(name).getByRole('button', { name: /sheet$/ });
 const sheetHeight = (name: string) => heightOf(sheet(name).element());
 
 async function settled(name: string) {
@@ -35,7 +34,7 @@ When(
 When(
 	'the Owner drags the drag handle down by {int} pixels and holds it for {int} ms',
 	async (_world: World, pixels: number, holdMs: number) => {
-		await commands.dragDown(handle('Primary muscle').selector, pixels, holdMs);
+		await commands.dragDown(handle('Primary Muscle').selector, pixels, holdMs);
 	}
 );
 
@@ -52,15 +51,15 @@ Then('the Name is still {string}', async (_world: World, name: string) => {
 Given(
 	'the drag handle is drawn in rgb\\({int}, {int}, {int})',
 	(_world: World, ...rgb: number[]) => {
-		const line = handle('Primary muscle').element().querySelector('span')!;
+		const line = handle('Primary Muscle').element().querySelector('span')!;
 		expect(getComputedStyle(line).backgroundColor).toBe(`rgb(${rgb.join(', ')})`);
 	}
 );
 
 When('the Owner presses Enter on the drag handle twice', async () => {
-	handle('Primary muscle').element().focus();
+	handle('Primary Muscle').element().focus();
 	await userEvent.keyboard('{Enter}');
-	await expect.element(handle('Primary muscle')).toHaveAccessibleName('Close sheet');
+	await expect.element(handle('Primary Muscle')).toHaveAccessibleName('Close sheet');
 	await userEvent.keyboard('{Enter}');
 });
 
@@ -85,7 +84,21 @@ Then(
 	'{string} closes it, and the {string} dialog is open',
 	async (_world: World, button: string, dialog: string) => {
 		await page.getByRole('button', { name: button, exact: true }).click();
-		await expect.element(sheet('Primary muscle')).not.toBeInTheDocument();
+		await expect.element(sheet('Primary Muscle')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('dialog', { name: dialog, exact: true })).toBeVisible();
 	}
 );
+
+Then("a tap anywhere in the drag handle's 48 × 48 px target lands on the drag handle", () => {
+	const grab = handle('Primary Muscle').element();
+	const box = grab.getBoundingClientRect();
+	expect([box.width, box.height]).toEqual([48, 48]);
+	const missed: string[] = [];
+	for (let y = 1; y < 48; y += 2) {
+		for (let x = 1; x < 48; x += 2) {
+			const hit = document.elementFromPoint(box.left + x, box.top + y);
+			if (!hit || !grab.contains(hit)) missed.push(`${x},${y}`);
+		}
+	}
+	expect(missed).toEqual([]);
+});

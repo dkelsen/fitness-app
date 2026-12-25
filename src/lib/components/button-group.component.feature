@@ -1,12 +1,13 @@
-Feature: A connected button group shows one choice at a time by its shape and fill, and each button can be seen
+Feature: A segmented button shows one choice by a check mark and its fill, and each button can be seen
 
   @nominal @component
-  Scenario: A tap presses a button, which becomes fully round
+  Scenario: A tap presses a button, which shows a check mark and keeps its shape
     Given a "Logged as" button group of "Weight × reps" and "Seconds held", with "Weight × reps" pressed
     When the Owner taps "Seconds held" in the button group
     Then "Seconds held" is the only pressed button in the group
-    And "Seconds held" is fully round
-    And "Weight × reps" has the shared radius on its inner corners
+    And "Seconds held" shows a check mark before its label, and "Weight × reps" none
+    And "Weight × reps" has the shared radius on its outer corners and square inner corners
+    And "Seconds held" has the shared radius on its outer corners and square inner corners
 
   @nominal @component
   Scenario: The pressed button fills in accent with accent-ink text

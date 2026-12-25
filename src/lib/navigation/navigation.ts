@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
 import { entryUrl, go, isNewEntry, leaveFor, replaceEntry } from './browser-history.js';
-import { destination, destinationOf, type Page } from './destinations.js';
+import { destination, destinationOf, segmentsOf, type Page } from './destinations.js';
 
 export type { Page };
 
@@ -15,12 +15,20 @@ export type Sheet =
 	| 'exercise-edit'
 	| 'exercise-muscles'
 	| 'exercise-menu'
+	| 'program-add'
+	| 'program-edit'
+	| 'workout-day-name'
+	| 'prescription-edit'
+	| 'exercise-picker'
+	| 'exercise-picker-group'
+	| 'exercise-picker-search'
 	| 'save-failed'
+	| 'problem'
 	| `row-menu:${string}`
 	| 'discard';
 
 function levelOf(pathname: string): number {
-	return pathname.split('/').filter(Boolean).length;
+	return segmentsOf(pathname).length;
 }
 
 let openedAt: URL | undefined;
@@ -36,7 +44,7 @@ export async function climbToOpenedPage(): Promise<void> {
 	if (!openedAt) return;
 	const target = openedAt;
 	openedAt = undefined;
-	const segments = target.pathname.split('/').filter(Boolean);
+	const segments = segmentsOf(target.pathname);
 	for (let level = 1; level < segments.length; level++) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- a prefix of the app's own URL
 		await goto(`/${segments.slice(0, level).join('/')}`);
@@ -78,24 +86,46 @@ async function pushSheets(sheets: Sheet[]): Promise<void> {
 	await goto('', { state: { sheets }, shallow: true });
 }
 
-export async function openSheet(name: Sheet): Promise<void> {
-	if (openSheetName() === name) return;
-	await pushSheets([...openSheets(), name]);
+let pending: Promise<void> = Promise.resolve();
+
+function inTurn(step: () => Promise<void>): Promise<void> {
+	const run = pending.then(step);
+	pending = run.catch(() => {});
+	return run;
 }
 
-export async function closeSheet(): Promise<void> {
-	if (openSheets().length) await go(-1);
+export function openSheet(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		if (openSheetName() === name) return;
+		await pushSheets([...openSheets(), name]);
+	});
 }
 
-export async function closeSheetsFrom(name: Sheet): Promise<void> {
-	const at = openSheets().indexOf(name);
-	if (at >= 0) await go(at - openSheets().length);
+export function closeSheet(): Promise<void> {
+	return inTurn(async () => {
+		if (openSheets().length) await go(-1);
+	});
 }
 
-export async function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
-	const below = openSheets();
-	await pushSheets([...below, name]);
-	await pushSheets([...below, name, confirm]);
+export function closeSheetIfOnTop(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		if (openSheetName() === name) await go(-1);
+	});
+}
+
+export function closeSheetsFrom(name: Sheet): Promise<void> {
+	return inTurn(async () => {
+		const at = openSheets().indexOf(name);
+		if (at >= 0) await go(at - openSheets().length);
+	});
+}
+
+export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
+	return inTurn(async () => {
+		const below = openSheets();
+		await pushSheets([...below, name]);
+		await pushSheets([...below, name, confirm]);
+	});
 }
 
 let cameByMenu: string | undefined;
@@ -123,4 +153,5 @@ export async function goToPage(name: Page): Promise<void> {
 export function resetNavigation(): void {
 	openedAt = undefined;
 	cameByMenu = undefined;
+	pending = Promise.resolve();
 }

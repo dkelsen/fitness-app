@@ -1,9 +1,14 @@
-import { Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import type { RenderResult } from 'vitest-browser-svelte';
 import type AppShell from '#lib/components/AppShell.svelte';
-import { boxOf, middleOf } from '#lib/testing/measure.js';
+import { deviceExercises, deviceStore } from '#lib/device-store.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
+import { addToDevice } from '#lib/testing/exercise-screens.js';
+import { boxOf, colorOf, middleOf } from '#lib/testing/measure.js';
+import { motionsStarted } from '#lib/testing/motion-recorder.js';
+import { expectNoBrowserPressLook, expectStateLayer, holdPress } from '#lib/testing/press.js';
 
 interface World {
 	screen: RenderResult<Component, typeof AppShell>;
@@ -88,7 +93,100 @@ Then('the top app bar has no search bar', async (world: World) => {
 	expect(topAppBar(world).contains(searchBar(world).element())).toBe(false);
 });
 
+Given('the Device holds no Exercises', async () => {
+	const library = await deviceExercises();
+	const store = await deviceStore();
+	for (const exercise of await library.list()) await store.remove(EXERCISE.name, exercise.id);
+	expect(await library.list()).toEqual([]);
+});
+
+Given('the Device holds the Archived Exercise {string}', async (_world: World, name: string) => {
+	const id = await addToDevice(name, 'quads');
+	await (await deviceStore()).write(EXERCISE.name, id, { archived: true });
+});
+
+Then('the page offers no search bar', async (world: World) => {
+	await expect.element(main(world)).toBeVisible();
+	expect(searchBar(world).elements()).toHaveLength(0);
+});
+
 Then('the page offers no {string}', async (world: World, name: string) => {
 	await expect.element(main(world)).toBeVisible();
 	expect(world.screen.getByRole('button', { name, exact: true }).elements()).toHaveLength(0);
 });
+
+const hubLink = (world: World, name: string) =>
+	main(world).getByRole('link', { name: new RegExp(`^${name}`) });
+
+When(
+	'the Owner holds a press on the {string} link',
+	async (world: World & { press: Promise<void> }, name: string) => {
+		await expect.element(hubLink(world, name)).toBeVisible();
+		world.press = holdPress(hubLink(world, name));
+	}
+);
+
+Then(
+	'the {string} link shows a state layer of its text colour at 10% while it is pressed',
+	async (world: World & { press: Promise<void> }, name: string) => {
+		await expectStateLayer(hubLink(world, name).element(), world.press);
+	}
+);
+
+Then(
+	'the {string} link shows no browser tap highlight or text selection',
+	(world: World, name: string) => {
+		expectNoBrowserPressLook(hubLink(world, name).element());
+	}
+);
+
+Then(
+	'search grows on the spatial curve and changes colour on the effects curve, apart',
+	async () => {
+		const motions = () =>
+			motionsStarted(({ target }) =>
+				target.matches('[role=dialog][aria-label="Search Exercises"]')
+			).map(({ props, easing, ms }) => ({ props, easing, ms }));
+		await expect.poll(motions).toContainEqual({
+			props: ['clipPath'],
+			easing: 'cubic-bezier(0.27, 1.06, 0.18, 1)',
+			ms: 350
+		});
+		await expect.poll(motions).toContainEqual({
+			props: ['backgroundColor'],
+			easing: 'cubic-bezier(0.34, 0.8, 0.34, 1)',
+			ms: 200
+		});
+	}
+);
+
+const tokenColour = (token: string) => {
+	const probe = document.createElement('span');
+	probe.style.color = `var(${token})`;
+	document.body.append(probe);
+	const colour = colorOf(probe);
+	probe.remove();
+	return colour;
+};
+
+Then(
+	'the page shows its count as a muted lead line that reads "n Exercises"',
+	async (world: World) => {
+		const count = main(world).getByText(/^\d+ Exercises?$/);
+		await expect.element(count).toBeVisible();
+		const line = count.element() as HTMLElement;
+		expect(line.innerText).toMatch(/^\d+ Exercises?$/);
+		expect(colorOf(line)).toBe(tokenColour('--muted'));
+		expect(getComputedStyle(line).fontFamily).toBe(
+			getComputedStyle(main(world).element()).fontFamily
+		);
+	}
+);
+
+Then(
+	'the {string} link has the text colour of the {string} link',
+	async (world: World, name: string, other: string) => {
+		await expect.element(hubLink(world, name)).toBeVisible();
+		expect(colorOf(hubLink(world, name).element())).toBe(colorOf(hubLink(world, other).element()));
+	}
+);

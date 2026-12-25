@@ -6,37 +6,10 @@ dry_run=""
 
 current="$(git rev-parse --show-toplevel)" || exit 1
 current="$(cd "$current" && pwd -P)" || exit 1
-lock="$(git rev-parse --git-common-dir)/prune-worktrees.lock" || exit 1
-stale="$lock.stale.$$"
-if [[ -n "$(find "$lock" -maxdepth 0 -mmin +60 2>/dev/null)" ]] && mv "$lock" "$stale" 2>/dev/null; then
-	if [[ -z "$(find "$stale" -maxdepth 0 -mmin +60 2>/dev/null)" ]] && mkdir "$lock" 2>/dev/null; then
-		mv "$stale/pid" "$lock/pid" 2>/dev/null
-	fi
-	rm -rf "$stale"
-fi
-if ! mkdir "$lock" 2>/dev/null; then
-	echo "another prune run is going; skipped"
-	exit 0
-fi
-echo $$ >"$lock/pid"
-trap '[[ "$(cat "$lock/pid" 2>/dev/null)" == $$ ]] && rm -rf "$lock"' EXIT
-owner="$(gh repo view --json owner --jq .owner.login 2>/dev/null)" || owner=""
 cwds="$(lsof -d cwd -Fn 2>/dev/null)" || cwds="unknown"
-now="$(date -u +%s)"
-cutoff="$(date -u -d "@$((now - 86400))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null ||
-	date -u -r "$((now - 86400))" +%Y-%m-%dT%H:%M:%SZ)"
-
-report() {
-	local verb="$1" path="$2" branch="$3" reason="$4"
-	if [[ $verb == removed && -n $dry_run ]]; then
-		verb="would remove"
-	fi
-	if [[ -n $branch ]]; then
-		echo "$verb $path ($branch): $reason"
-	else
-		echo "$verb $path: $reason"
-	fi
-}
+old_merges='map(select(.isCrossRepository | not))
+	| if any(.state == "OPEN") then "open"
+	else .[] | select(.state == "MERGED" and (.closedAt | fromdate) < now - 86400) | .headRefOid end'
 
 rebuildable() {
 	local name="${1%/}"
@@ -48,128 +21,63 @@ rebuildable() {
 	return 1
 }
 
-in_use() {
-	local path="$1" line
-	while IFS= read -r line; do
-		[[ $line == n* ]] || continue
-		line="${line#n}"
-		[[ $line == "$path" || $line == "$path"/* ]] && return 0
-	done <<<"$cwds"
-	return 1
-}
-
-decide() {
-	local path="$1" branch="$2" tip="$3" changes ignored entry states state oid from closed_at unpushed
-	local merged="" closed="" recent="" found=""
-	changes="$(git -C "$path" status --porcelain)" || { echo "kept|git failed"; return; }
-	if [[ -n $changes ]]; then
-		echo "kept|uncommitted or untracked changes"
-		return
-	fi
-	ignored="$(git -C "$path" ls-files --others --ignored --exclude-standard --directory)" || {
-		echo "kept|git failed"
-		return
-	}
-	while IFS= read -r entry; do
-		if [[ -n $entry ]] && ! rebuildable "$entry"; then
-			echo "kept|ignored file that is not build output: $entry"
+reason_to_keep() {
+	local path="$1" tip="$2" branch="$3" real files file heads head
+	real="$(cd "$path" 2>/dev/null && pwd -P)" || { echo "cannot open its folder"; return; }
+	[[ $real != "$current" ]] || { echo "current worktree"; return; }
+	[[ -n $branch ]] || { echo "no branch"; return; }
+	[[ $cwds != unknown ]] || { echo "could not list running processes"; return; }
+	case $'\n'"$cwds"$'\n' in
+	*$'\n'n"$real"$'\n'* | *$'\n'n"$real"/*) echo "a running process works in it"; return ;;
+	esac
+	files="$(git -C "$path" status --porcelain --untracked-files=normal --ignored)" || { echo "git failed"; return; }
+	while IFS= read -r file; do
+		[[ -z $file ]] && continue
+		if [[ $file != '!! '* ]] || ! rebuildable "${file#'!! '}"; then
+			echo "has files that would be lost: $file"
 			return
 		fi
-	done <<<"$ignored"
-	if [[ -z $owner ]] || ! states="$(gh pr list --head "$branch" --state all \
-		--json state,headRefOid,headRepositoryOwner,closedAt \
-		--jq '.[] | "\(.state) \(.headRefOid) \(.headRepositoryOwner.login) \(.closedAt)"')"; then
-		echo "kept|could not read the PR from GitHub"
-		return
-	fi
-	while read -r state oid from closed_at; do
-		[[ -n $state && $from == "$owner" ]] || continue
-		found=1
-		if [[ $state == OPEN ]]; then
-			echo "kept|PR is open"
-			return
-		fi
-		git merge-base --is-ancestor "$tip" "$oid" 2>/dev/null || continue
-		if [[ ! $closed_at < $cutoff ]]; then
-			recent=1
-			continue
-		fi
-		[[ $state == MERGED ]] && merged=1
-		[[ $state == CLOSED ]] && closed=1
-	done <<<"$states"
-	if [[ -z $found ]]; then
-		echo "kept|no PR"
-	elif [[ -n $merged ]]; then
-		echo "removed|PR merged"
-	elif [[ -n $recent ]]; then
-		echo "kept|PR closed less than 24 hours ago"
-	elif [[ -z $closed ]]; then
-		echo "kept|the branch has commits that are not in its PR"
-	elif ! unpushed="$(git rev-list "$tip" --not --remotes)"; then
-		echo "kept|git failed"
-	elif [[ -n $unpushed ]]; then
-		echo "kept|PR closed, but the branch has commits that are not on the remote"
-	else
-		echo "removed|PR closed"
-	fi
+	done <<<"$files"
+	heads="$(gh pr list --head "$branch" --state all \
+		--json state,headRefOid,isCrossRepository,closedAt --jq "$old_merges" 2>/dev/null)" ||
+		{ echo "could not read the PR from GitHub"; return; }
+	[[ $heads != open ]] || { echo "PR is open"; return; }
+	while IFS= read -r head; do
+		[[ -n $head ]] && git merge-base --is-ancestor "$tip" "$head" 2>/dev/null && return
+	done <<<"$heads"
+	echo "no PR with all its commits merged more than 24 hours ago"
 }
 
 handle() {
-	local path="$1" tip="$2" branch="$3" locked="$4" prunable="$5" first="$6" verdict real
-	if [[ -n $first ]]; then
-		report kept "$path" "$branch" "main checkout"
-		return
-	fi
-	if [[ -n $prunable ]]; then
-		report removed "$path" "$branch" "directory is gone"
-		return
-	fi
-	if ! real="$(cd "$path" && pwd -P)"; then
-		report kept "$path" "$branch" "could not resolve its path"
-		return
-	fi
-	if [[ $real == "$current" ]]; then
-		report kept "$path" "$branch" "current worktree"
-		return
-	fi
-	if [[ -z $branch ]]; then
-		report kept "$path" "" "no branch"
-		return
-	fi
-	if [[ -n $locked ]]; then
-		report kept "$path" "$branch" "locked"
-		return
-	fi
-	if [[ $cwds == unknown ]]; then
-		report kept "$path" "$branch" "could not list running processes"
-		return
-	fi
-	if in_use "$real"; then
-		report kept "$path" "$branch" "a running process works in it"
-		return
-	fi
-	verdict="$(decide "$path" "$branch" "$tip")"
-	if [[ ${verdict%%|*} == removed && -z $dry_run ]]; then
+	local path="$1" tip="$2" branch="$3" locked="$4" reason verb="removed" note=""
+	[[ -n $locked ]] && reason="locked" || reason="$(reason_to_keep "$path" "$tip" "$branch")"
+	if [[ -z $reason && -n $dry_run ]]; then
+		verb="would remove"
+	elif [[ -z $reason ]]; then
 		if ! git worktree remove "$path" 2>/dev/null; then
-			verdict="kept|git could not remove it"
-		elif ! git branch --quiet -D "$branch" 2>/dev/null; then
-			verdict="removed|${verdict#*|}, but git could not delete the local branch"
+			reason="git could not remove it"
+		elif [[ "$(git rev-parse "refs/heads/$branch" 2>/dev/null)" != "$tip" ]] ||
+			! git branch --quiet -D "$branch" 2>/dev/null; then
+			note=", but the local branch is still there"
 		fi
 	fi
-	report "${verdict%%|*}" "$path" "$branch" "${verdict#*|}"
+	if [[ -n $reason ]]; then
+		echo "kept $path ($branch): $reason"
+	else
+		echo "$verb $path ($branch): PR merged$note"
+	fi
 }
 
-path="" tip="" branch="" locked="" prunable="" first=1
+path="" tip="" branch="" locked="" main=1
 while IFS= read -r -d '' entry; do
 	case "$entry" in
 	"worktree "*) path="${entry#worktree }" ;;
 	"HEAD "*) tip="${entry#HEAD }" ;;
 	"branch refs/heads/"*) branch="${entry#branch refs/heads/}" ;;
 	locked*) locked=1 ;;
-	prunable*) prunable=1 ;;
 	"")
-		[[ -n $path ]] && handle "$path" "$tip" "$branch" "$locked" "$prunable" "$first"
-		path="" tip="" branch="" locked="" prunable="" first=""
+		[[ -n $main ]] || handle "$path" "$tip" "$branch" "$locked"
+		path="" tip="" branch="" locked="" main=""
 		;;
 	esac
 done < <(git worktree list --porcelain -z)

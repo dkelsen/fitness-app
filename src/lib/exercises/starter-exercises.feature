@@ -4,7 +4,7 @@ Feature: A new Device starts with the starter Exercises, which are not Added by 
   Scenario: A new Device lists the starter Exercises
     Given a new Device with the starter Exercises
     When the Owner opens the All page
-    Then the page holds 215 Exercises, among them:
+    Then the page holds 214 Exercises, among them:
       | name                | primary Muscle | secondary Muscles     | Logged as     | Archived |
       | Barbell Bench Press | chest          | front-delts, triceps  | weight × reps | no       |
       | Plank               | abs            |                       | seconds held  | no       |

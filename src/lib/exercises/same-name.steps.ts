@@ -14,13 +14,19 @@ import {
 	shownAs,
 	type ExerciseWorld as World
 } from '../testing/exercise-world.js';
+import {
+	isProgramWorld,
+	renameProgram,
+	renameWorkoutDay,
+	shownOnDevice
+} from '../testing/program-world.js';
 import type { IDBFactory } from 'fake-indexeddb';
 import {
 	EXERCISE,
-	NAME_TAKEN,
 	draftOf,
 	draftProblem,
-	exerciseSafetyRule,
+	nameTaken,
+	librarySafetyRule,
 	sameName,
 	type ExerciseDraft
 } from './exercises.js';
@@ -52,7 +58,7 @@ async function storedNames(indexedDB: IDBFactory, safetyRules = {}) {
 	return names;
 }
 
-const sameNameRule = { exercise: exerciseSafetyRule(() => false) };
+const sameNameRule = { exercise: librarySafetyRule(() => false) };
 
 const draftNamed = (name: string): ExerciseDraft => ({
 	name,
@@ -166,7 +172,9 @@ When(
 );
 
 When('the Owner renames {string} to {string}', (world: World, shown: string, name: string) =>
-	save(world, 'rename', shown, { name })
+	isProgramWorld(world)
+		? renameWorkoutDay(world, shown, name)
+		: save(world, 'rename', shown, { name })
 );
 
 When(
@@ -184,6 +192,7 @@ When('both Devices sync', (world: World) => bothSync(world));
 When(
 	'the {device} renames {string} to {string}',
 	async (world: World, device: string, shown: string, name: string) => {
+		if (isProgramWorld(world)) return renameProgram(world, device, shown, name);
 		const { exercises } = world.devices[device];
 		const { id } = (await exercises.list()).find(
 			(exercise) => exercise.name === alias(world, shown)
@@ -233,7 +242,7 @@ Then(
 );
 
 Then('the name {string} is taken', (world: World, name: string) => {
-	expect(draftProblem({ ...world.draft, name }, world.others)).toBe(NAME_TAKEN);
+	expect(draftProblem({ ...world.draft, name }, world.others)).toBe(nameTaken(name));
 });
 
 Then('the name {string} is free', (world: World, name: string) => {
@@ -244,7 +253,9 @@ Then(
 	'the name {string} is taken by {string} itself',
 	(world: World, name: string, shown: string) => {
 		expect(world.shown.name).toBe(shown);
-		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toBe(NAME_TAKEN);
+		expect(draftProblem({ ...world.draft, name }, world.others, world.shown)).toBe(
+			nameTaken(shown)
+		);
 		expect(sameName(name, world.others, world.shown)).toBe(world.shown);
 	}
 );
@@ -280,13 +291,14 @@ Then(
 			...plank,
 			id: SECOND,
 			name,
-			secondaryMuscles: [muscle]
+			secondaryMuscles: [muscle],
+			referred: false
 		});
 	}
 );
 
 Then('the first is {string} with no stored name', async (world: World, name: string) => {
-	expect(await world.exercises.find(FIRST)).toEqual({ ...plank, id: FIRST, name });
+	expect(await world.exercises.find(FIRST)).toEqual({ ...plank, id: FIRST, name, referred: false });
 	expect(await world.exercises.find(FIRST)).not.toHaveProperty('storedName');
 });
 
@@ -296,8 +308,8 @@ Then(
 		const { phone, laptop } = world.devices;
 		const ids = [phone.added, laptop.added];
 		const names = await Promise.all(
-			[phone, laptop].map(async ({ exercises }) => {
-				const list = await exercises.list();
+			[phone, laptop].map(async (shownOn) => {
+				const list = await shownOnDevice(shownOn);
 				return ids.map((id) => list.find((exercise) => exercise.id === id)?.name);
 			})
 		);

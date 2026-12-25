@@ -1,5 +1,6 @@
 import type * as Navigation from '$app/navigation';
 import type * as State from '$app/state';
+import { flushSync, onDestroy } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
 
 interface Entry {
@@ -47,13 +48,37 @@ function replace(entry: Entry) {
 	show(entry);
 }
 
+type AfterNavigate = Parameters<typeof Navigation.afterNavigate>[0];
+type AfterNavigation = Parameters<AfterNavigate>[0];
+
+let afterNavigations: AfterNavigate[] = [];
+
+export const afterNavigate: typeof Navigation.afterNavigate = (callback) => {
+	afterNavigations.push(callback);
+	onDestroy(() => (afterNavigations = afterNavigations.filter((other) => other !== callback)));
+};
+
+const targetOf = (url: string) => ({ url: new URL(url), params: {}, route: { id: null } });
+
 function traverse(delta: number) {
 	const target = at + delta;
 	if (target < 0 || target >= entries.length) return;
 	setTimeout(() => {
+		const from = entries[at].url;
 		at = target;
 		show(entries[at]);
 		dispatchEvent(new PopStateEvent('popstate', { state: null }));
+		if (from === entries[at].url) return;
+		flushSync();
+		const navigation = {
+			type: 'popstate',
+			delta,
+			from: targetOf(from),
+			to: targetOf(entries[at].url),
+			willUnload: false,
+			complete: Promise.resolve()
+		} as AfterNavigation;
+		for (const callback of afterNavigations) callback(navigation);
 	});
 }
 

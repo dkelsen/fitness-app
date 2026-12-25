@@ -1,11 +1,19 @@
 ---
 name: git-workflow
-description: This repo's trunk-based branching rules. Use before committing, branching, creating a worktree, pushing, or opening a PR.
+description: Trunk-based branching rules, and names for branches, worktrees and commits. Use before committing, branching, creating a worktree, pushing, or opening a PR.
+metadata:
+  credits:
+    - skill: conventional-git
+      author: samber
+      license: MIT
+      source: https://github.com/samber/cc-skills/blob/50a33836b20f690c668af557bd9ef9d07a8c7ef2/skills/conventional-git/SKILL.md
 ---
 
 # Git workflow
 
-**Trunk-based**: `main` is the trunk, the only long-lived branch, and what production deploys from. Changes reach it only through a PR from a short-lived branch; GitHub blocks direct pushes.
+**Trunk-based**: `main` is the trunk, the only long-lived branch. Changes reach it only through a PR from a short-lived branch.
+
+Before you create a worktree, work again in an old one, or open a PR, read `docs/agents/git.md`, if it exists, for this project's scripts and approvals.
 
 Where a change lands depends on what it is and whether it has already been **reviewed**:
 
@@ -19,16 +27,28 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **Approval**: when the human asks to see text before a commit, their approval covers the exact text they saw. A request to move, apply or commit a change is not approval of wording they haven't seen; show the current diff first.
 
-**PR path**: short-lived branch → PR → the human's review **and** green CI → the human merges → delete the branch. CI runs the automated checks; the review is separate. A PR that touches a sensitive file also needs the human's approving review (Owner approval, below).
+**PR path**: short-lived branch → PR → approved review **and** green CI → merge → delete the branch. CI runs the automated checks; the review is a separate approval. A PR merges only when both pass.
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Owner approval**: agents edit any file without asking, and act on GitHub with their own account, never as the human. A PR that changes a file that `.github/CODEOWNERS` lists merges only after the human's approving review, and only the human merges (`docs/software-factory.md`, "The rules on `main`").
+**Worktrees**: create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
 
-**Worktrees**: before you create a worktree, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the worktree is **clean** (no uncommitted, untracked or ignored files except build output such as `node_modules/`), no running process works in it, and its PR closed more than 24 hours ago: merged, or closed with every commit pushed. It keeps every other worktree, and anything it cannot check, so that no work is lost, and prints the reason for each. It never deletes a remote branch. Create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree.
+## Names and commit messages
 
-**Work again in a finished worktree**: the script checks a running process only by its current directory. It does not see a session that edits files by absolute path. So before you work again in a worktree whose PR is merged or closed, run `git worktree lock <path>`. The script keeps a locked worktree. When you finish, run `git worktree unlock <path>`.
+- **Branch**: `<type>/<issue>-<description>`, in lowercase with hyphens, for example `feat/138-creating-programs`. Leave out the number when there is no issue.
+- **Worktree**: the branch name with `-` for `/`, for example `.claude/worktrees/feat-138-creating-programs`.
+- **Commit**: Conventional Commits, `<type>(<scope>): <description>`. The scope is optional. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Use the imperative, no capital, no full stop, and at most 72 characters. The body says why.
+- **Issues**: put `Closes #<n>` in the footer when the commit finishes the issue, and `Refs #<n>` when it doesn't.
+- **PR title**: the same format. A squash merge makes it the commit message on `main`.
+- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits.
 
-Branch names and commit messages follow the `conventional-git` skill.
+```
+fix(checkout): keep the coupon after a failed payment
+
+A failed payment cleared the cart's coupon, so the second try
+charged the full price.
+
+Closes #108
+```
 
 The change is done when it is in an open PR or on its spec branch, and no other branch holds a decision.

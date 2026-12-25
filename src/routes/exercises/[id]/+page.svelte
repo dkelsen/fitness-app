@@ -6,11 +6,16 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
-	import type { Exercise, ExerciseDraft, ExerciseLibrary } from '#lib/exercises/exercises.js';
+	import {
+		loggedAs,
+		type Exercise,
+		type ExerciseDraft,
+		type ExerciseLibrary
+	} from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { back } from '#lib/navigation/browser-history.js';
-	import { ACTION_ICONS, itemAction } from '#lib/exercises/item-action.js';
+	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
@@ -21,12 +26,25 @@
 		all = library.live();
 	});
 
-	const exercise = $derived($all?.find((candidate) => candidate.id === page.params.id));
+	let leaving = $state<Exercise>();
+	const live = $derived($all?.find((candidate) => candidate.id === page.params.id));
+	const exercise = $derived(leaving ?? live);
 	const action = $derived(exercise && library && itemAction(library, exercise));
 
+	let lastEdited = $state<Exercise>();
+	$effect(() => {
+		if (!isSheetOpen('exercise-edit')) lastEdited = undefined;
+		else if (exercise) lastEdited = exercise;
+	});
+	const editing = $derived(exercise ?? lastEdited);
+
 	async function act() {
-		if (!action) return;
-		if ((await action.run()) && action.kind === 'delete') await back();
+		if (!action || leaving) return;
+		const deleting = action.kind === 'delete';
+		if (deleting) leaving = live;
+		const done = await action.run();
+		if (done && deleting) await back();
+		else leaving = undefined;
 	}
 
 	async function startEditing(id: string) {
@@ -52,19 +70,20 @@
 			: exercise.primaryMuscle
 				? muscleGroupOf(exercise.primaryMuscle)
 				: 'Exercise')}
+	accentSubtitle={!!exercise && !exercise.archived && !!exercise.primaryMuscle}
 	back
 	actions={action ? actions : undefined}
 >
 	{#if exercise}
 		<dl>
 			<dt class="label">Logged as</dt>
-			<dd>{exercise.timed ? 'Seconds held' : 'Weight × reps'}</dd>
+			<dd>{loggedAs(exercise.timed)}</dd>
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
-			{#if exercise.secondaryMuscles.length}
-				<dt class="label">Secondary Muscle(s)</dt>
-				<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ')}</dd>
-			{/if}
+			<dt class="label">Secondary Muscles</dt>
+			<dd class:none={!exercise.secondaryMuscles.length}>
+				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
+			</dd>
 		</dl>
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
@@ -76,22 +95,25 @@
 		{#if action.kind !== 'restore'}
 			<IconButton
 				label="Edit"
-				icon={{ d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' }}
+				icon={EDIT_ICON}
 				onclick={() => exercise && startEditing(exercise.id)}
 			/>
 		{/if}
-		<span class="action" class:danger={action.kind === 'delete'}>
-			<IconButton label={action.label} icon={{ d: ACTION_ICONS[action.kind] }} onclick={act} />
-		</span>
+		<IconButton
+			label={action.label}
+			icon={ACTION_ICONS[action.kind]}
+			danger={action.danger}
+			onclick={act}
+		/>
 	{/if}
 {/snippet}
 
-{#if exercise && isSheetOpen('exercise-edit')}
+{#if editing && isSheetOpen('exercise-edit')}
 	<ExerciseDialog
-		editing={exercise}
+		{editing}
 		{loggedAsFixed}
 		exercises={$all ?? []}
-		onsave={(draft: ExerciseDraft) => save(exercise.id, draft)}
+		onsave={(draft: ExerciseDraft) => save(editing.id, draft)}
 	/>
 {/if}
 
@@ -106,10 +128,7 @@
 		margin: 4px 0 0;
 		font-size: 17px;
 	}
-	.action {
-		display: contents;
-	}
-	.danger :global(.icon-button) {
-		color: var(--danger);
+	.none {
+		color: var(--muted);
 	}
 </style>

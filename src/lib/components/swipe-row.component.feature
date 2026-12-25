@@ -21,6 +21,27 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     And the row's link did not open
     And the action has not run
 
+  @nominal @component
+  Scenario: A scroll closes an open row
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    When the list scrolls
+    Then the row is closed
+
+  @nominal @component
+  Scenario: A tap on another row closes the open row and opens nothing
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the Owner taps the second row
+    Then the row is closed
+    And the second row did not open
+
+  @nominal @component
+  Scenario: The removal of another row closes the open row
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the second row is removed
+    Then the row is closed
+
   @limit @component
   Scenario: Past the full-swipe point the action area fills with the danger colour, and a drag back runs nothing
     Given a row "Arm Squat" with the dangerous action "Delete"
@@ -34,3 +55,31 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner drags the row 40 px to the left and 60 px down
     Then the row never moved
     And the action has not run
+
+  @nominal @component
+  Scenario: A full swipe slides the row off before its action removes it
+    Given a row "Slide Squat" with the dangerous action "Delete", with motion on
+    When the Owner swipes the row 70% of its width to the left
+    Then the action ran once
+    And the row had slid fully off when the action ran
+
+  @violation @component
+  Scenario: A long press on a row is not a tap, so it opens nothing
+    Given a row "Hold Squat" with the dangerous action "Delete"
+    When the Owner presses the row for 600 ms and lets go
+    Then the row's link did not open
+    And the action has not run
+
+  @nominal @component
+  Scenario: A swipe that opens another row leaves the next tap working
+    Given a row "Open Squat" with the dangerous action "Delete", swiped open
+    And a second row "Next Squat"
+    When the Owner swipes the second row 70 px to the left by touch
+    And the Owner taps the second row's action
+    Then the second row's action ran once
+
+  @nominal @component
+  Scenario: A fast fling past the open action runs it
+    Given a row "Fling Squat" with the dangerous action "Delete"
+    When the Owner flings the row 120 px to the left
+    Then the action ran once

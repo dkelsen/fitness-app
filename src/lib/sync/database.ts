@@ -26,6 +26,8 @@ export interface Meta {
 }
 
 export const DELETED = 'deleted';
+export const DATABASE_NAME = 'fitally';
+export const CHANGES_TABLE = 'changes';
 
 export interface RecordType {
 	name: string;
@@ -36,6 +38,7 @@ export interface RecordType {
 export interface StartingRecord {
 	id: string;
 	fields: Record<string, unknown>;
+	deleted?: true;
 }
 
 const STARTING_CLOCK = formatClock(0, 0, '00000000-0000-0000-0000-000000000000');
@@ -74,9 +77,9 @@ function registry(recordTypes: RecordType[]): Map<string, ReadonlySet<string>> {
 	return types;
 }
 
-function startingRow({ id, fields }: StartingRecord): StoredRecord {
+function startingRow({ id, fields, deleted }: StartingRecord): StoredRecord {
 	const row: StoredRecord = { id, fields: {} };
-	for (const [field, value] of Object.entries(fields)) {
+	for (const [field, value] of Object.entries(deleted ? { ...fields, [DELETED]: true } : fields)) {
 		put(row.fields, field, { value, clock: STARTING_CLOCK });
 	}
 	return row;
@@ -92,7 +95,10 @@ export class DeviceDb extends Dexie {
 		super(name, indexedDB ? { indexedDB, IDBKeyRange } : undefined);
 		this.types = registry(recordTypes);
 		this.recordTypes = recordTypes;
-		const tables: Record<string, string> = { changes: 'changeId, seq, outbox', meta: 'key' };
+		const tables: Record<string, string> = {
+			[CHANGES_TABLE]: 'changeId, seq, outbox',
+			meta: 'key'
+		};
 		for (const type of recordTypes) tables[recordTableName(type.name)] = 'id';
 		this.version(schemaVersion).stores(tables);
 	}
@@ -172,6 +178,12 @@ export class DeviceDb extends Dexie {
 	}
 }
 
+const RECORD_TABLE = 'record_';
+
 function recordTableName(recordType: string): string {
-	return `record_${recordType}`;
+	return `${RECORD_TABLE}${recordType}`;
+}
+
+export function isRecordTable(table: string): boolean {
+	return table.startsWith(RECORD_TABLE);
 }

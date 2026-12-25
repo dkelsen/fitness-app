@@ -11,6 +11,7 @@ import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<Component>;
+	muscle?: string;
 }
 
 const dialog = (world: World, name: string) =>
@@ -109,3 +110,89 @@ Then(
 		expect(heightOf(match.element())).toBeGreaterThanOrEqual(48);
 	}
 );
+
+const labelTexts = (scope: Element) =>
+	[...scope.querySelectorAll('.label')].map((label) => label.firstChild?.textContent?.trim());
+
+Then(
+	'the {string} dialog shows the labels {string} and {string}',
+	(world: World, name: string, ...labels: string[]) => {
+		expect(labelTexts(dialog(world, name).element())).toEqual(expect.arrayContaining(labels));
+	}
+);
+
+Then(
+	'the sheet is named {string} and shows the label {string}',
+	async (world: World, name: string, label: string) => {
+		const sheet = dialog(world, name);
+		await expect.element(sheet).toBeVisible();
+		expect(labelTexts(sheet.element())).toContain(label);
+	}
+);
+
+const saves = vi.fn(() => Promise.resolve(undefined));
+
+Given(
+	'the Owner adds a new Exercise and picks {string} as its primary Muscle',
+	async (world: World, muscle: string) => {
+		saves.mockClear();
+		world.muscle = muscle;
+		world.screen = await render(ExerciseDialog, { exercises: [], onsave: saves });
+		await world.screen.getByRole('button', { name: /^Primary Muscle/ }).click();
+		await world.screen.getByRole('radio', { name: muscle, exact: true }).click();
+		await world.screen.getByRole('button', { name: 'Done', exact: true }).click();
+		await expect
+			.element(world.screen.getByRole('button', { name: new RegExp(`^Primary Muscle.*${muscle}`) }))
+			.toBeVisible();
+	}
+);
+
+Given('the Owner writes {string} as the Name', async (world: World, name: string) => {
+	await world.screen.getByRole('textbox', { name: 'Name' }).click();
+	await userEvent.keyboard(name);
+});
+
+When('the Owner presses Enter in the Name field', async () => {
+	await userEvent.keyboard('{Enter}');
+});
+
+Then('the Exercise is not saved', async () => {
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(saves).not.toHaveBeenCalled();
+});
+
+Then('the Name field no longer has the focus', (world: World) => {
+	expect(document.activeElement).not.toBe(
+		world.screen.getByRole('textbox', { name: 'Name' }).element()
+	);
+});
+
+When('the Owner presses Save in the dialog', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
+});
+
+When(
+	'{string} joins the Exercise list while the dialog is still on screen',
+	async (world: World, name: string) => {
+		await world.screen.rerender({
+			exercises: [
+				{
+					id: 'saved',
+					name,
+					primaryMuscle: world.muscle?.toLowerCase() as 'quads',
+					secondaryMuscles: [],
+					timed: false,
+					archived: false
+				}
+			]
+		});
+		await expect.element(world.screen.getByRole('dialog', { name: 'Add Exercise' })).toBeVisible();
+	}
+);
+
+Then('the dialog shows no name error and no "Already have it?" match', async (world: World) => {
+	await expect.element(world.screen.getByRole('alert')).not.toBeInTheDocument();
+	await expect
+		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
+		.not.toBeInTheDocument();
+});

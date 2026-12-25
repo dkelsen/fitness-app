@@ -34,26 +34,41 @@ function whenGone(item: Element, root: Element, then: () => void): void {
 	addEventListener('keydown', stop, true);
 }
 
+function hrefsNear(item: HTMLElement, rows: string): string[] {
+	const region = item.closest<HTMLElement>('main, [role=dialog]');
+	const siblings = [...(region ?? document).querySelectorAll(rows)];
+	const at = siblings.indexOf(item);
+	return [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()]
+		.map((element) => element.querySelector('a[href]')?.getAttribute('href'))
+		.filter((href) => href !== undefined && href !== null);
+}
+
+const linkIn = (root: ParentNode, hrefs: string[]) =>
+	hrefs
+		.map((href) => root.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
+		.find((element) => element) ?? undefined;
+
+const rowsNearLeft = new Map<string, string[]>();
+
+export function noteRowsNear(link: HTMLElement, rows: string): void {
+	const item = link.closest<HTMLElement>(rows);
+	const href = link.getAttribute('href');
+	if (item && href) rowsNearLeft.set(href, hrefsNear(item, rows));
+}
+
 export async function keepFocusNear(
 	item: HTMLElement,
 	rows: string,
 	remove: () => Promise<boolean>
 ): Promise<boolean> {
 	const region = item.closest<HTMLElement>('main, [role=dialog]');
-	const siblings = [...(region ?? document).querySelectorAll(rows)];
-	const at = siblings.indexOf(item);
-	const near = [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()]
-		.map((element) => element.querySelector('a[href]')?.getAttribute('href'))
-		.filter((href) => href !== undefined && href !== null);
+	const near = hrefsNear(item, rows);
 	const removed = await remove();
 	if (!removed) return removed;
 	const moveFocus = () => {
 		const now = document.activeElement;
 		if (now && now !== document.body && now.isConnected) return;
-		const link = near
-			.map((href) => region?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`))
-			.find((element) => element);
-		const target = link ?? region;
+		const target = (region && linkIn(region, near)) ?? region;
 		if (target) giveFocus(target);
 	};
 	if (item.isConnected) whenGone(item, region ?? document.body, moveFocus);
@@ -70,6 +85,28 @@ function focusables(box: HTMLElement): HTMLElement[] {
 	);
 }
 
+const radio = (element: Element | null): element is HTMLInputElement =>
+	element instanceof HTMLInputElement && element.type === 'radio' && element.name !== '';
+
+function oneStop(at: Element | null, stop: HTMLElement): boolean {
+	if (at === stop) return true;
+	return radio(at) && radio(stop) && at.name === stop.name && at.form === stop.form;
+}
+
+export function inertBehind(box: HTMLElement, ...keep: (Element | undefined)[]): () => void {
+	const made: HTMLElement[] = [];
+	for (let node: HTMLElement = box; node.parentElement; node = node.parentElement) {
+		for (const other of node.parentElement.children) {
+			if (other === node || keep.includes(other) || !(other instanceof HTMLElement)) continue;
+			if (other.inert) continue;
+			other.inert = true;
+			made.push(other);
+		}
+		if (node.parentElement === document.body) break;
+	}
+	return () => made.forEach((element) => (element.inert = false));
+}
+
 export function keepTabInside(event: KeyboardEvent, box: HTMLElement): void {
 	if (event.key !== 'Tab') return;
 	const list = focusables(box);
@@ -80,13 +117,20 @@ export function keepTabInside(event: KeyboardEvent, box: HTMLElement): void {
 	}
 	const first = list[0];
 	const last = list[list.length - 1];
-	if (event.shiftKey && (at === first || at === box)) {
+	if (event.shiftKey && (oneStop(at, first) || at === box)) {
 		event.preventDefault();
-		last.focus();
-	} else if (!event.shiftKey && at === last) {
+		entryOf(last, list).focus();
+	} else if (!event.shiftKey && oneStop(at, last)) {
 		event.preventDefault();
-		first.focus();
+		entryOf(first, list).focus();
 	}
+}
+
+function entryOf(stop: HTMLElement, list: HTMLElement[]): HTMLElement {
+	if (!radio(stop)) return stop;
+	return (
+		list.find((element) => oneStop(element, stop) && radio(element) && element.checked) ?? stop
+	);
 }
 
 export function takeFocus(
@@ -98,4 +142,65 @@ export function takeFocus(
 	return () => {
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
 	};
+}
+
+const WAIT_FOR_LIST_MS = 1000;
+
+export function focusAfterBack(
+	left: string,
+	root = document.querySelector<HTMLElement>('main') ?? undefined
+): void {
+	if (!root) return;
+	const hrefs = [left, ...(rowsNearLeft.get(left) ?? [])];
+	let given: HTMLElement | undefined;
+	const focus = () => {
+		const now = document.activeElement;
+		if (now && now !== root && now !== document.body && now.isConnected) return;
+		given = linkIn(root, hrefs) ?? root;
+		if (given !== now) giveFocus(given);
+	};
+	const observer = new MutationObserver(focus);
+	const elsewhere = (event: FocusEvent) => {
+		if (event.target !== given) stop();
+	};
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+		removeEventListener('focusin', elsewhere, true);
+	};
+	focus();
+	observer.observe(root, { childList: true, subtree: true });
+	const timer = setTimeout(stop, WAIT_FOR_LIST_MS);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	addEventListener('focusin', elsewhere, true);
+}
+
+export function refocusWhenLost(
+	root: HTMLElement,
+	find: () => HTMLElement | null | undefined
+): void {
+	const lost = () => {
+		const now = document.activeElement;
+		return !now || now === document.body || !now.isConnected;
+	};
+	const focus = () => {
+		if (!lost()) return;
+		const target = find() ?? root.querySelector<HTMLElement>('[data-list-stop]');
+		if (target?.isConnected) giveFocus(target);
+	};
+	const observer = new MutationObserver(focus);
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+	};
+	observer.observe(root, { childList: true, subtree: true });
+	const timer = setTimeout(stop, WAIT_FOR_LIST_MS);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	focus();
 }

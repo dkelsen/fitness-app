@@ -1,13 +1,16 @@
 <script lang="ts">
+	import { BACK_ICON } from './icons.js';
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import type { SearchAction } from './search-action.js';
 	import SearchBar from './SearchBar.svelte';
+	import { fitSize } from './fit-text.js';
 	import { back as goBack } from '#lib/navigation/browser-history.js';
 
 	let {
 		title,
 		subtitle,
+		accentSubtitle = false,
 		back = false,
 		actions,
 		search,
@@ -15,6 +18,7 @@
 	}: {
 		title: string;
 		subtitle?: string;
+		accentSubtitle?: boolean;
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
@@ -32,8 +36,8 @@
 		const root = document.getElementById('page-scroll');
 		const row = bar.offsetHeight;
 		const observer = new IntersectionObserver(
-			([entry]) => (scrolled = !entry.isIntersecting && entry.boundingClientRect.top < row),
-			{ root, rootMargin: `-${row}px 0px 0px 0px` }
+			([entry]) => (scrolled = entry.intersectionRatio < 0.5 && entry.boundingClientRect.top < row),
+			{ root, rootMargin: `-${row}px 0px 0px 0px`, threshold: [0, 0.5, 1] }
 		);
 		observer.observe(marker);
 		return () => observer.disconnect();
@@ -48,12 +52,12 @@
 	bind:this={bar}
 >
 	{#if back}
-		<IconButton label="Back" icon={{ d: 'M20 12H4M10 6l-6 6 6 6' }} onclick={() => void goBack()} />
+		<IconButton label="Back" icon={BACK_ICON} onclick={() => void goBack()} />
 	{/if}
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>
 			<h1>{title}</h1>
-			{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
 		</div>
 	{:else if kind === 'medium'}
 		<span class="title collapsed-title" class:after-back={back} aria-hidden="true">{title}</span>
@@ -71,8 +75,8 @@
 </header>
 {#if kind === 'medium'}
 	<div class="expanded">
-		<h1 class="headline" bind:this={marker}>{title}</h1>
-		{#if subtitle}<p class="label subtitle">{subtitle}</p>{/if}
+		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
+		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
 	</div>
 {:else}
 	<div class="top" bind:this={marker}></div>
@@ -82,7 +86,7 @@
 	.row {
 		position: sticky;
 		top: 0;
-		z-index: 2;
+		z-index: 3;
 		display: flex;
 		align-items: center;
 		gap: 4px;
@@ -120,7 +124,7 @@
 	}
 	.collapsed-title {
 		opacity: 0;
-		transition: opacity 150ms;
+		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.scrolled .collapsed-title {
 		opacity: 1;
@@ -142,6 +146,7 @@
 	.actions {
 		display: flex;
 		align-items: center;
+		gap: 8px;
 		flex: none;
 	}
 	.expanded {
@@ -150,9 +155,11 @@
 	.headline {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
 		white-space: normal;
+		text-overflow: clip;
 		font-size: 28px;
 		letter-spacing: -0.01em;
 		line-height: 1.15;
@@ -160,6 +167,9 @@
 	}
 	.expanded .subtitle {
 		margin: 8px 0 0;
+	}
+	.subtitle.accent {
+		color: var(--accent);
 	}
 	.top {
 		height: 8px;

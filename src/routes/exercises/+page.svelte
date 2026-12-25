@@ -28,12 +28,13 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<ExerciseSearch {exercises} {onPage} title="Exercises" searchAppBar>
+<ExerciseSearch exercises={$all} {onPage} title="Exercises" searchAppBar>
 	{#if $all}
-		<div class="label">{exerciseCount(shown.length)}</div>
+		<p class="lead">{exerciseCount(shown.length)}</p>
 		<div class="big">
 			{#each MUSCLE_GROUPS as group (group.name)}
 				<a
+					class="state-layer"
 					href={resolve('/exercises/[group=muscleGroup]', {
 						group: muscleGroupSlug(group.name)
 					})}
@@ -43,14 +44,16 @@
 			{/each}
 		</div>
 		<div class="small">
-			<a href={resolve('/exercises/all')}>All Exercises<span class="n">{shown.length}</span></a>
+			<a class="state-layer" href={resolve('/exercises/all')}>
+				All Exercises<span class="n">{shown.length}</span>
+			</a>
 			{#if added.length}
-				<a href={resolve('/exercises/added')}>
+				<a class="state-layer" href={resolve('/exercises/added')}>
 					Added by you<span class="n">{added.length}</span>
 				</a>
 			{/if}
 			{#if archived.length}
-				<a href={resolve('/exercises/archived')}>
+				<a class="state-layer" href={resolve('/exercises/archived')}>
 					Archived<span class="n">{archived.length}</span>
 				</a>
 			{/if}
@@ -59,15 +62,13 @@
 </ExerciseSearch>
 
 <style>
-	.big {
-		margin-top: 8px;
-	}
 	.big a,
 	.small a {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
-		width: 100%;
+		margin-inline: calc(-1 * var(--page-margin));
+		padding-inline: var(--page-margin);
 		text-decoration: none;
 	}
 	.big a {
@@ -75,7 +76,7 @@
 		font-weight: 700;
 		letter-spacing: -0.03em;
 		line-height: 39px;
-		padding: 7px 0;
+		padding-block: 7px;
 		color: var(--ink);
 	}
 	.big .n {
@@ -92,8 +93,8 @@
 		min-height: 48px;
 		font-size: 20px;
 		font-weight: 500;
-		padding: 6px 0;
-		color: var(--muted);
+		padding-block: 6px;
+		color: var(--ink);
 	}
 	.n {
 		font: 400 14px var(--font-num);

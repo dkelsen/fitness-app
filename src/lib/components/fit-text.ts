@@ -27,3 +27,22 @@ export function fitLines(subject: string, outcome: string, lines = 2): Attachmen
 		return () => observer.disconnect();
 	};
 }
+
+function shrink(element: HTMLElement, lines: number, smallest: number) {
+	element.style.fontSize = '';
+	const style = getComputedStyle(element);
+	const ratio = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+	for (let size = parseFloat(style.fontSize); size > smallest; size--) {
+		if (element.offsetHeight <= size * ratio * lines + 1) return;
+		element.style.fontSize = `${size - 1}px`;
+	}
+}
+
+export function fitSize(text: string, lines = 2, smallest = 16): Attachment<HTMLElement> {
+	return (element) => {
+		const observer = new ResizeObserver(() => shrink(element, lines, smallest));
+		shrink(element, lines, smallest);
+		observer.observe(element.parentElement ?? element);
+		return () => observer.disconnect();
+	};
+}

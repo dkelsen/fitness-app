@@ -1,11 +1,12 @@
 import { Given, Then, When } from 'quickpickle';
 import { flushSync, type Component } from 'svelte';
 import { expect, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
 import { placeOf, twoFrames } from '#lib/testing/measure.js';
+import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
@@ -15,6 +16,8 @@ import AllPage from '../../routes/exercises/all/+page.svelte';
 import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
+import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
+import RoutedPages from '../testing/RoutedPages.svelte';
 
 interface World extends AliasWorld {
 	search: RenderResult<Component, typeof AppShell>;
@@ -27,6 +30,8 @@ interface World extends AliasWorld {
 	startUrl: string;
 	worstOverlap: Promise<number>;
 	focusOnceGone: Promise<string>;
+	rowLeft: number;
+	rowLeftMid: number;
 }
 
 const HINT = 'Search Exercises';
@@ -94,6 +99,46 @@ Given(
 );
 
 Given(
+	'the Owner added {string} and is on the Added by you page, {int} px wide',
+	async (world: World, name: string, width: number) => {
+		await page.viewport(width, 915);
+		await openAddedWith(world, name);
+	}
+);
+
+When('the Owner holds the ⋮ of {string} down by touch', async (world: World, name: string) => {
+	await expect.element(moreButton(world, name)).toBeVisible();
+	await longPressByTouch(moreButton(world, name).element() as HTMLElement);
+});
+
+Then(
+	'the tooltip {string} shows in full, on the screen and over the row',
+	async (_world: World, text: string) => {
+		const tip = () =>
+			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')].find(
+				(element) => element.textContent?.trim() === text
+			);
+		await expect.poll(() => tip()?.checkVisibility()).toBe(true);
+		await twoFrames();
+		const box = tip()!.getBoundingClientRect();
+		expect(box.left, 'left edge').toBeGreaterThanOrEqual(0);
+		expect(box.right, 'right edge').toBeLessThanOrEqual(innerWidth);
+		expect(box.top, 'top edge').toBeGreaterThanOrEqual(0);
+		expect(box.bottom, 'bottom edge').toBeLessThanOrEqual(innerHeight);
+		const corners = [
+			[box.left + 4, box.top + 4],
+			[box.right - 4, box.top + 4],
+			[box.left + 4, box.bottom - 4],
+			[box.right - 4, box.bottom - 4]
+		];
+		tip()!.style.pointerEvents = 'auto';
+		const shown = corners.map(([x, y]) => tip()!.contains(document.elementFromPoint(x, y)));
+		tip()!.style.pointerEvents = '';
+		expect(shown, 'each corner shows, not hidden by the row').toEqual([true, true, true, true]);
+	}
+);
+
+Given(
 	'the Owner added {string} and {string} and is on the Added by you page',
 	async (world: World, first: string, second: string) => {
 		world.suffix = crypto.randomUUID().slice(0, 8);
@@ -104,6 +149,79 @@ Given(
 		await expect.element(rowLink(world, second)).toBeVisible();
 	}
 );
+
+async function openFromAdded(world: World, names: string[], opened: string) {
+	world.suffix = crypto.randomUUID().slice(0, 8);
+	world.aliased = names;
+	const ids = new Map<string, string>();
+	for (const name of names) ids.set(name, await addToDevice(aliasOf(world, name), 'biceps'));
+	await resetRouter('/exercises/added');
+	world.startUrl = router.url.href;
+	router.params = { id: ids.get(opened)! };
+	const pages = { '/exercises/added': AddedPage, [`/exercises/${ids.get(opened)}`]: ExercisePage };
+	world.screen = await render(RoutedPages, { pages }, { wrapper: AppShell });
+	for (const name of names) await expect.element(rowLink(world, name)).toBeVisible();
+	await rowLink(world, opened).click();
+	await expect
+		.element(
+			world.screen.getByRole('heading', { level: 1, name: aliasOf(world, opened), exact: true })
+		)
+		.toBeVisible();
+}
+
+Given(
+	'the Owner added {string} and opened its page from the Added by you page',
+	async (world: World, name: string) => {
+		await openFromAdded(world, [name], name);
+	}
+);
+
+Given(
+	'the Owner added {string} and {string}, and opened {string} from the Added by you page',
+	async (world: World, first: string, second: string, opened: string) => {
+		await openFromAdded(world, [first, second], opened);
+	}
+);
+
+function pointer(target: Element, type: string, x: number, y: number) {
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 1,
+			pointerType: 'mouse',
+			isPrimary: true,
+			button: 0,
+			buttons: type === 'pointerup' ? 0 : 1,
+			clientX: x,
+			clientY: y
+		})
+	);
+}
+
+When(
+	'the Owner drags {int} px to the left from {string} in the menu',
+	async (world: World, px: number, item: string) => {
+		const name = world.aliased![0];
+		world.rowLeft = rowLink(world, name).element().getBoundingClientRect().left;
+		const target = world.screen.getByRole('menu').getByRole('menuitem', { name: item }).element();
+		const box = target.getBoundingClientRect();
+		const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+		pointer(target, 'pointerdown', x, y);
+		for (let step = 1; step <= 10; step++) pointer(target, 'pointermove', x - (px * step) / 10, y);
+		await twoFrames();
+		world.rowLeftMid = rowLink(world, name).element().getBoundingClientRect().left;
+		pointer(target, 'pointerup', x - px, y);
+		await twoFrames();
+	}
+);
+
+Then('the row of {string} did not move', (world: World, name: string) => {
+	expect(world.rowLeftMid, 'during the drag').toBe(world.rowLeft);
+	expect(rowLink(world, name).element().getBoundingClientRect().left, 'after it').toBe(
+		world.rowLeft
+	);
+});
 
 const rowLink = (world: World, name: string) =>
 	main(world).getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) });
@@ -223,9 +341,9 @@ Then(
 
 Then('the search says how many it found', async (world: World) => {
 	await vi.waitFor(() =>
-		expect(searchView(world).getByRole('status').element().textContent?.trim()).toMatch(
-			/^\d+ found$/
-		)
+		expect(
+			(searchView(world).getByRole('status').element() as HTMLElement).innerText.trim()
+		).toMatch(/^\d+ Exercises?$/)
 	);
 });
 
@@ -251,7 +369,7 @@ Then('the search opens again with an empty field', async (world: World) => {
 const main = (world: World) => world.screen.getByRole('main');
 const groupLink = (world: World, group: string) =>
 	world.screen.getByRole('link', { name: new RegExp(`^${group} \\d+$`) });
-const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'New Exercise' });
+const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Add Exercise' });
 const alreadyHave = (world: World) =>
 	addSheet(world).getByRole('region', { name: 'Already have it?' });
 const matchButton = (world: World, name: string) =>
@@ -260,10 +378,11 @@ const countLine = (world: World) => world.screen.getByText(/^\d+ Exercises?$/);
 
 async function pickPrimaryAndSave(world: World, muscle: string) {
 	await addSheet(world)
-		.getByRole('button', { name: /^Primary muscle/ })
+		.getByRole('button', { name: /^Primary Muscle/ })
 		.click();
-	const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+	const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 	await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+	await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscles).not.toBeInTheDocument();
 	await addSheet(world).getByRole('button', { name: 'Save' }).click();
 }
@@ -292,10 +411,11 @@ Given(
 		await world.screen.getByRole('button', { name: button, exact: true }).click();
 		await addSheet(world).getByRole('textbox', { name: 'Name' }).fill(name);
 		await addSheet(world)
-			.getByRole('button', { name: /^Primary muscle/ })
+			.getByRole('button', { name: /^Primary Muscle/ })
 			.click();
-		const muscles = world.screen.getByRole('dialog', { name: 'Primary muscle' });
+		const muscles = world.screen.getByRole('dialog', { name: 'Primary Muscle' });
 		await muscles.getByRole('radio', { name: muscle, exact: true }).click();
+		await muscles.getByRole('button', { name: 'Done', exact: true }).click();
 		await expect.element(muscles).not.toBeInTheDocument();
 	}
 );
@@ -389,6 +509,35 @@ Then(
 		}
 	}
 );
+
+const colourOfToken = (name: string) => {
+	const probe = document.createElement('div');
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).color;
+	probe.remove();
+	return colour;
+};
+
+const countColour = async (world: World, name: string) => {
+	const link = groupLink(world, name);
+	await expect.element(link).toBeVisible();
+	const count = [...link.element().querySelectorAll('span')].at(-1)!;
+	return getComputedStyle(count).color;
+};
+
+Then(
+	'the counts of {string} and {string} are in the accent colour',
+	async (world: World, ...names: string[]) => {
+		for (const name of names) {
+			expect(await countColour(world, name), name).toBe(colourOfToken('--accent'));
+		}
+	}
+);
+
+Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
+	expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+});
 
 Then('the page has no {string} link', async (world: World, name: string) => {
 	await expect.element(groupLink(world, 'Chest')).toBeVisible();
@@ -612,17 +761,23 @@ When(
 const worstOverlap = (message: () => Element | null, button: () => Element) =>
 	new Promise<number>((resolve) => {
 		let worst = -Infinity;
-		const start = performance.now();
+		const asked = performance.now();
+		let shownAt: number | undefined;
 		const sample = () => {
 			const shown = message();
 			if (shown) {
+				shownAt ??= performance.now();
 				worst = Math.max(
 					worst,
 					shown.getBoundingClientRect().bottom - button().getBoundingClientRect().top
 				);
 			}
-			if (performance.now() - start < 300) requestAnimationFrame(sample);
-			else resolve(worst);
+			const done =
+				shownAt === undefined
+					? performance.now() - asked >= 5000
+					: performance.now() - shownAt >= 300;
+			if (done) resolve(worst);
+			else requestAnimationFrame(sample);
 		};
 		requestAnimationFrame(sample);
 	});
@@ -637,7 +792,7 @@ When('the Owner deletes {string} with its item action', async (world: World) => 
 
 Then('the snackbar never covers the {string} button in the first 300 ms', async (world: World) => {
 	const worst = await world.worstOverlap;
-	expect(worst).toBeGreaterThan(-Infinity);
+	expect(worst, 'the snackbar showed within 5 s').toBeGreaterThan(-Infinity);
 	expect(worst).toBeLessThanOrEqual(0);
 });
 
@@ -660,6 +815,21 @@ When('the Owner presses Escape in the menu', async () => {
 
 When('the Owner taps Undo in the snackbar', async (world: World) => {
 	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
+});
+
+Given('the Owner tapped Undo in the snackbar', async (world: World) => {
+	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
+});
+
+Given('{string} came back on the Device another way', async (world: World) => {
+	expect(await (await deviceExercises()).restore(world.deleting)).toEqual({ ok: true });
+});
+
+When('the Owner presses OK on the {string} dialog', async (world: World, name: string) => {
+	await world.screen
+		.getByRole('alertdialog', { name })
+		.getByRole('button', { name: 'OK', exact: true })
+		.click();
 });
 
 Then('the snackbar says {string} deleted', async (world: World, name: string) => {
@@ -699,7 +869,9 @@ Then('the {string} button is not animating', (world: World, label: string) => {
 });
 
 Then('the snackbar is gone', async (world: World) => {
-	await expect.element(world.screen.getByRole('status')).not.toBeInTheDocument();
+	await expect
+		.element(world.screen.getByRole('status').getByRole('button', { name: 'Close message' }))
+		.not.toBeInTheDocument();
 });
 
 Then('{string} is on the Device again', async (world: World, name: string) => {
@@ -752,3 +924,117 @@ Then(
 			.toBeVisible();
 	}
 );
+
+const scroller = () => document.getElementById('page-scroll')!;
+const topBarBottom = (world: World) =>
+	world.screen.getByRole('main').element().querySelector('header')!.getBoundingClientRect().bottom;
+
+async function scrollBy(px: number) {
+	const steps = 8;
+	for (let step = 0; step < steps; step++) {
+		scroller().scrollTop += px / steps;
+		scroller().dispatchEvent(new Event('scroll'));
+		await twoFrames();
+	}
+}
+
+Given('the Owner is on the All Exercises list page, with its rows shown', async (world: World) => {
+	await openPage(world, AllPage);
+	await expect.element(world.screen.getByRole('link').first()).toBeVisible();
+	await expect.poll(() => scroller().scrollHeight - scroller().clientHeight).toBeGreaterThan(1000);
+});
+
+When('the Owner scrolls the page down by {int} px', async (_world: World, px: number) => {
+	await scrollBy(px);
+});
+
+When('the Owner scrolls the page up by {int} px', async (_world: World, px: number) => {
+	await scrollBy(-px);
+});
+
+Then('the search bar is out of sight under the top app bar', async (world: World) => {
+	await expect
+		.poll(() => searchBar(world).element().getBoundingClientRect().bottom)
+		.toBeLessThanOrEqual(topBarBottom(world));
+});
+
+Then('the search bar shows right under the top app bar', async (world: World) => {
+	await expect
+		.poll(() => searchBar(world).element().getBoundingClientRect().top - topBarBottom(world))
+		.toBeGreaterThanOrEqual(0);
+	const gap = searchBar(world).element().getBoundingClientRect().top - topBarBottom(world);
+	expect(gap).toBeLessThanOrEqual(16);
+});
+
+Then(
+	'the band of the search bar ends {int} px below the field',
+	async (world: World, px: number) => {
+		const field = searchBar(world).element();
+		const band = field.closest<HTMLElement>('.bar')!;
+		await expect.poll(() => band.classList.contains('pinned')).toBe(true);
+		expect(band.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom).toBe(px);
+	}
+);
+
+Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
+	await moreButton(world, name).click();
+	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
+	await expect.element(rowLink(world, name)).not.toBeInTheDocument();
+	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
+async function topsOver(element: () => Element | null, ms: number): Promise<number[]> {
+	const tops: number[] = [];
+	const end = performance.now() + ms;
+	while (performance.now() < end) {
+		const top = element()?.getBoundingClientRect().top;
+		if (top !== undefined && tops.at(-1) !== top) tops.push(top);
+		await new Promise(requestAnimationFrame);
+	}
+	return tops;
+}
+
+Then(
+	/^"([^"]*)" moves (up|down) over several frames$/,
+	async (world: World, name: string, way: string) => {
+		const tops = await topsOver(() => rowLink(world, name).query(), 800);
+		expect(tops.length, `tops ${tops.join(', ')}`).toBeGreaterThanOrEqual(3);
+		const moved = tops.at(-1)! - tops[0];
+		expect(way === 'up' ? moved < 0 : moved > 0, `tops ${tops.join(', ')}`).toBe(true);
+	}
+);
+
+When('the Owner touches the results to scroll them', async (world: World) => {
+	await expect.element(searchField(world)).toHaveFocus();
+	const results = searchView(world).getByRole('status').element();
+	const box = results.getBoundingClientRect();
+	results.dispatchEvent(
+		new PointerEvent('pointerdown', {
+			bubbles: true,
+			pointerId: 9,
+			pointerType: 'touch',
+			isPrimary: true,
+			button: 0,
+			buttons: 1,
+			clientX: box.left + 10,
+			clientY: box.top + 10
+		})
+	);
+});
+
+Then('the search field no longer has the focus', async (world: World) => {
+	await expect.element(searchField(world)).not.toHaveFocus();
+});
+
+Then('the search bar moves away with a {int} ms exit', async (world: World, ms: number) => {
+	const bar = searchBar(world).element().closest<HTMLElement>('.bar')!;
+	await expect.poll(() => bar.classList.contains('away')).toBe(true);
+	const style = getComputedStyle(bar);
+	expect(style.transitionDuration.split(', ')[0]).toBe(`${ms / 1000}s`);
+	expect(style.transitionTimingFunction).toMatch(/^cubic-bezier\(0\.3, 0, 0\.8, 0\.15\)/);
+});
+
+Given('the Owner gives the search bar the focus', async (world: World) => {
+	searchBar(world).element().focus();
+	await expect.element(searchBar(world)).toHaveFocus();
+});

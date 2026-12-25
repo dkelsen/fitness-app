@@ -58,17 +58,18 @@ Then('the edit is saved with the name {string}', async (world: World, name: stri
 	expect(world.onsave.mock.calls[0][0]).toMatchObject({ name });
 });
 
-const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /muscles?$/ });
+const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /Muscles?$/ });
 const muscleLabelColour = (control: Element) => getComputedStyle(control.parentElement!).color;
 
 async function openMuscles(world: World, which: 'Primary' | 'Secondary') {
-	await world.screen.getByRole('button', { name: new RegExp(`^${which} muscle`) }).click();
+	await world.screen.getByRole('button', { name: new RegExp(`^${which} Muscle`) }).click();
 	await expect.element(muscleList(world)).toBeVisible();
 }
 
 async function pickPrimary(world: World, muscle: string) {
 	await openMuscles(world, 'Primary');
 	await muscleList(world).getByRole('radio', { name: muscle, exact: true }).click();
+	await muscleList(world).getByRole('button', { name: 'Done', exact: true }).click();
 	await expect.element(muscleList(world)).not.toBeInTheDocument();
 }
 
@@ -125,7 +126,7 @@ Then(
 );
 
 Then('the primary Muscle shows {string}', async (world: World, text: string) => {
-	const button = world.screen.getByRole('button', { name: /^Primary muscle/ });
+	const button = world.screen.getByRole('button', { name: /^Primary Muscle/ });
 	await expect.element(button).toBeVisible();
 	expect(button.element().textContent).toContain(text);
 });

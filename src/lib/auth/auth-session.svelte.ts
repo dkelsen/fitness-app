@@ -41,8 +41,13 @@ export const authSession = {
 
 export async function refreshAuthSession(): Promise<void> {
 	const answer = await client.getSession().catch(() => null);
+	if (answer?.error?.status === 401) return forgetAuthSession();
 	if (!answer || answer.error) return;
 	setEmail(answer.data?.user.email ?? null);
+}
+
+export function forgetAuthSession(): void {
+	setEmail(null);
 }
 
 export async function signIn(): Promise<void> {

@@ -1,12 +1,12 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { commands } from 'vitest/browser';
 import {
 	WCAG_MIN_BOUNDARY_CONTRAST,
 	wcagBoundaryContrastOnBackground
 } from '#lib/testing/contrast.js';
 import { boxOf } from '#lib/testing/measure.js';
+import { holdPress, releasePress } from '#lib/testing/press.js';
 import ButtonGroup from './ButtonGroup.svelte';
 
 interface World {
@@ -70,17 +70,37 @@ Then('{string} is the only pressed button in the group', async (world: World, na
 	expect(pressed.map((each) => each.textContent?.trim())).toEqual([name]);
 });
 
-Then('{string} is fully round', (world: World, name: string) => {
-	const element = button(world, name).element();
-	const half = `${boxOf(element).height / 2}px`;
-	expect(cornersOf(element)).toEqual([half, half, half, half]);
-});
+const labelBox = (element: Element) => {
+	const text = [...element.childNodes].find(
+		(node) => node.textContent?.trim() && !(node instanceof SVGElement)
+	)!;
+	const range = document.createRange();
+	range.selectNodeContents(text);
+	return range.getBoundingClientRect();
+};
 
-Then('{string} has the shared radius on its inner corners', (world: World, name: string) => {
-	const element = button(world, name).element();
-	const [, topRight, bottomRight] = cornersOf(element);
-	expect([topRight, bottomRight]).toEqual([token('--radius'), token('--radius')]);
-});
+Then(
+	'{string} shows a check mark before its label, and {string} none',
+	async (world: World, pressed: string, other: string) => {
+		const element = button(world, pressed).element();
+		await expect.poll(() => element.querySelector('svg')).not.toBeNull();
+		const check = boxOf(element.querySelector('svg')!);
+		expect(check.width, 'check mark width').toBeGreaterThan(0);
+		expect(check.right, 'check mark before the label').toBeLessThanOrEqual(labelBox(element).left);
+		expect(button(world, other).element().querySelector('svg')).toBeNull();
+	}
+);
+
+Then(
+	'{string} has the shared radius on its outer corners and square inner corners',
+	(world: World, name: string) => {
+		const element = button(world, name).element();
+		const first = element === buttons(world)[0];
+		const radius = token('--radius');
+		const outer = first ? [radius, '0px', '0px', radius] : ['0px', radius, radius, '0px'];
+		expect(cornersOf(element)).toEqual(outer);
+	}
+);
 
 Then('{string} fills in accent with accent-ink text', (world: World, name: string) => {
 	const style = getComputedStyle(button(world, name).element());
@@ -114,10 +134,8 @@ Then('each button label in the group is 16 px at weight 500', (world: World) => 
 	}
 });
 
-const HOLD_MS = 600;
-
 When('the Owner holds a press on {string}', (world: World, name: string) => {
-	world.press = commands.dragDown(button(world, name).selector, 0, HOLD_MS);
+	world.press = holdPress(button(world, name));
 });
 
 const stateLayerOf = (element: Element) =>
@@ -129,6 +147,7 @@ Then(
 	'{string} shows a state layer at about 10% opacity in its own shape, with no motion',
 	async (world: World, name: string) => {
 		const element = button(world, name).element();
+		await world.press;
 		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0.1');
 		const layer = stateLayerOf(element)!;
 		expect(
@@ -141,7 +160,7 @@ Then(
 			'shape'
 		).toEqual(cornersOf(element));
 		expect(layer.transitionDuration, 'motion').toBe('0s');
-		await world.press;
+		await releasePress();
 		await expect.poll(() => stateLayerOf(element)?.opacity).toBe('0');
 	}
 );

@@ -9,10 +9,12 @@
 	--nav-height: calc(76px + var(--safe-bottom));
 	--top-bar-height: 64px;
 	--page-margin: 24px;
+	--dialog-body-top: 20px;
 	--fab-gap: 16px;
 	--fab-room: 96px;
 	--snackbar-gap: 8px;
 	--snackbar-room: 0px;
+	--page-slide: 30px;
 }
 
 *,
@@ -32,6 +34,7 @@ body {
 	color: var(--ink);
 	font: 16px/1.4 var(--font-ui);
 	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
 }
 
 button {
@@ -63,6 +66,51 @@ a {
 	text-transform: uppercase;
 }
 
+.label.sec {
+	margin-top: 28px;
+	color: var(--accent);
+}
+
+.text-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.text-field input,
+.text-field textarea {
+	--field-border: var(--muted);
+	font: 500 22px var(--font-ui);
+	color: var(--ink);
+	background: var(--surface);
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius);
+	padding: 12px;
+}
+
+.text-field input:focus,
+.text-field textarea:focus {
+	--field-border: var(--accent);
+	outline: none;
+	box-shadow: inset 0 0 0 1px var(--field-border);
+}
+
+.text-field input[aria-invalid='true'] {
+	--field-border: var(--danger);
+}
+
+.text-field .warn {
+	margin: 0;
+	font-size: 14px;
+	color: var(--danger);
+}
+
+.text-field .hint {
+	margin: 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+
 .lead {
 	color: var(--muted);
 	line-height: 1.5;
@@ -72,9 +120,33 @@ a {
 .state-layer {
 	transition: background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
 }
+a.state-layer {
+	-webkit-touch-callout: none;
+	user-select: none;
+}
 .state-layer:active,
 .state-layer[aria-expanded='true'] {
 	background: var(--state-pressed);
+}
+
+.scroll-back {
+	background: var(--bg);
+	transition:
+		transform var(--motion-spatial-fast) var(--motion-spatial),
+		background-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+}
+.scroll-back.pinned {
+	background: var(--surface-container);
+}
+.scroll-back.away {
+	transform: translateY(calc(-100% - 1px));
+	transition-duration: var(--motion-exit-duration), var(--motion-effects-fast-duration);
+	transition-timing-function: var(--motion-exit), var(--motion-effects-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+	.scroll-back {
+		transition: none;
+	}
 }
 
 .visually-hidden {
@@ -89,48 +161,63 @@ a {
 	border: 0;
 }
 
-:root[data-transition] #page-scroll {
+:root[data-transition] {
+	view-transition-name: none;
+}
+:root[data-transition]:not([data-page-in]) #page-scroll {
+	position: relative;
+	z-index: 1;
 	view-transition-name: page;
 }
-::view-transition-old(root),
-::view-transition-new(root),
+::view-transition {
+	pointer-events: none;
+}
 ::view-transition-group(snackbar),
 ::view-transition-old(snackbar),
 ::view-transition-new(snackbar) {
 	animation: none;
 }
+:root[data-page-in]::view-transition-old(snackbar) {
+	opacity: 0;
+}
+:root[data-page-in] #page-scroll {
+	position: relative;
+	left: 0;
+}
 :root[data-transition='fade']::view-transition-old(page) {
 	animation: var(--motion-fade-out-duration) var(--motion-effects-slow) both page-fade-out;
 }
-:root[data-transition='fade']::view-transition-new(page) {
+:root[data-page-in='fade'] #page-scroll {
 	animation: var(--motion-fade-in-duration) var(--motion-effects-slow)
 		var(--motion-fade-out-duration) both page-fade-in;
 }
 :root[data-transition='forward']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
-:root[data-transition='forward']::view-transition-new(page) {
+:root[data-page-in='forward'] #page-scroll {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 :root[data-transition='back']::view-transition-old(page) {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-to-right,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-out;
+		var(--motion-fade-out-duration) var(--motion-effects) both page-fade-out;
 }
-:root[data-transition='back']::view-transition-new(page) {
+:root[data-page-in='back'] #page-scroll {
 	animation:
 		var(--motion-spatial-default) var(--motion-spatial) both page-from-left,
-		var(--motion-effects-duration) var(--motion-effects) both page-fade-in;
+		var(--motion-fade-in-duration) var(--motion-effects) var(--motion-fade-out-duration) both
+			page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
 	:root[data-transition]::view-transition-old(page) {
 		animation: var(--motion-reduced-duration) linear both page-fade-out;
 	}
-	:root[data-transition]::view-transition-new(page) {
+	:root[data-page-in] #page-scroll {
 		animation: var(--motion-reduced-duration) linear both page-fade-in;
 	}
 }
@@ -146,21 +233,21 @@ a {
 }
 @keyframes page-to-left {
 	to {
-		transform: translateX(-96px);
+		transform: translateX(calc(-1 * var(--page-slide)));
 	}
 }
 @keyframes page-from-right {
 	from {
-		transform: translateX(96px);
+		left: var(--page-slide);
 	}
 }
 @keyframes page-to-right {
 	to {
-		transform: translateX(96px);
+		transform: translateX(var(--page-slide));
 	}
 }
 @keyframes page-from-left {
 	from {
-		transform: translateX(-96px);
+		left: calc(-1 * var(--page-slide));
 	}
 }

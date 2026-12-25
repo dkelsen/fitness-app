@@ -1,5 +1,8 @@
+import type { Icon } from '#lib/navigation/destinations.js';
+import { showProblem } from '#lib/problem/problem.svelte.js';
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-import type { CommandResult, Exercise, ExerciseAction, ExerciseLibrary } from './exercises.js';
+import { markReturning } from './row-motion.js';
+import type { CommandResult, ExerciseAction } from './exercises.js';
 
 export interface ItemAction {
 	kind: ExerciseAction;
@@ -8,10 +11,12 @@ export interface ItemAction {
 	run: () => Promise<boolean>;
 }
 
-export const ACTION_ICONS: Record<ExerciseAction, string> = {
-	delete: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-	archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
-	restore: 'M3 4h18v4H3zM5 8v12h14V8M12 18v-6M9 14l3-3 3 3'
+export const EDIT_ICON: Icon = { d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' };
+
+export const ACTION_ICONS: Record<ExerciseAction, Icon> = {
+	delete: { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' },
+	archive: { d: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4' },
+	restore: { d: 'M3 4h18v4H3zM5 8v12h14V8M12 18v-6M9 14l3-3 3 3' }
 };
 
 const LABEL: Record<ExerciseAction, string> = {
@@ -21,13 +26,25 @@ const LABEL: Record<ExerciseAction, string> = {
 };
 const DONE: Record<ExerciseAction, string> = {
 	delete: 'deleted',
-	archive: 'archived',
+	archive: 'Archived',
 	restore: 'restored'
 };
 
-export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAction {
-	const kind = library.actionFor(exercise);
-	const { id, name } = exercise;
+export interface ItemLibrary<T> {
+	actionFor(item: T): ExerciseAction;
+	remove(id: string): Promise<CommandResult>;
+	archive(id: string): Promise<CommandResult>;
+	restore(id: string): Promise<CommandResult>;
+	undoRestore(id: string): Promise<CommandResult>;
+}
+
+export function itemAction<T extends { id: string; name: string }>(
+	library: ItemLibrary<T>,
+	item: T,
+	done: Record<ExerciseAction, string> = DONE
+): ItemAction {
+	const kind = library.actionFor(item);
+	const { id, name } = item;
 	const act: Record<ExerciseAction, () => Promise<CommandResult>> = {
 		delete: () => library.remove(id),
 		archive: () => library.archive(id),
@@ -40,14 +57,21 @@ export function itemAction(library: ExerciseLibrary, exercise: Exercise): ItemAc
 		async run() {
 			const result = await act[kind]();
 			if (!result.ok) {
-				showSnackbar({ text: result.problem });
+				showProblem({ headline: `Couldn't ${LABEL[kind].toLowerCase()}`, text: result.problem });
 				return false;
 			}
-			const undo = kind === 'restore' ? act.archive : act.restore;
+			const undo = kind === 'restore' ? () => library.undoRestore(id) : act.restore;
 			showSnackbar({
-				text: `${name} ${DONE[kind]}`,
+				text: `${name} ${done[kind]}`,
 				subject: name,
-				action: { label: 'Undo', run: undo }
+				action: {
+					label: 'Undo',
+					async run() {
+						markReturning(id);
+						const undone = await undo();
+						if (!undone.ok) showProblem({ headline: "Couldn't undo", text: undone.problem });
+					}
+				}
 			});
 			return true;
 		}

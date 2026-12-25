@@ -1,8 +1,14 @@
-import { authSession, refreshAuthSession } from '#lib/auth/auth-session.svelte.js';
+import {
+	authSession,
+	forgetAuthSession,
+	refreshAuthSession
+} from '#lib/auth/auth-session.svelte.js';
 import { autoSync, type SyncingStore, type SyncStatus } from '#lib/sync/auto-sync.js';
 import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
+import { programLibrary, type ProgramLibrary } from '#lib/programs/programs.js';
+import { programSources } from '#lib/programs/sources.js';
 import { openStore } from '#lib/sync/store.js';
 import { readable, type Readable } from 'svelte/store';
 
@@ -23,6 +29,7 @@ export function deviceStore(): Promise<SyncingStore> {
 		.then((store) =>
 			autoSync(store, {
 				signedIn: () => authSession.signedIn,
+				signedOut: forgetAuthSession,
 				ready: refreshAuthSessionOnce,
 				window,
 				document
@@ -39,6 +46,18 @@ export async function deviceExercises(): Promise<ExerciseLibrary> {
 	if (!library) {
 		library = exerciseLibrary(store);
 		libraries.set(store, library);
+	}
+	return library;
+}
+
+const programLibraries = new WeakMap<SyncingStore, ProgramLibrary>();
+
+export async function devicePrograms(): Promise<ProgramLibrary> {
+	const store = await deviceStore();
+	let library = programLibraries.get(store);
+	if (!library) {
+		library = programLibrary(store, programSources);
+		programLibraries.set(store, library);
 	}
 	return library;
 }

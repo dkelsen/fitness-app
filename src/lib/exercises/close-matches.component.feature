@@ -9,7 +9,7 @@ Feature: "Already have it?" shows at most five close matches, as search finds th
   Scenario: Tapping a match under "Already have it?" opens that Exercise
     Given the Owner added "Zeller Press" and is adding "Zeller Pr" from search
     When the Owner taps "Zeller Press" under "Already have it?"
-    Then the "New Exercise" sheet is closed
+    Then the "Add Exercise" sheet is closed
     And the app went to the page of "Zeller Press"
 
   @limit @component

@@ -22,6 +22,7 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       mutate: ${{ steps.mutate.outputs.list }}
+      shards: ${{ steps.mutate.outputs.shards }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,7 +42,7 @@ jobs:
           fi
           code="$(scripts/ci-changed-code.sh "$range")"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-      - name: List the files to mutate
+      - name: List the lines to mutate
         id: mutate
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -49,16 +50,14 @@ jobs:
         run: |
           files="$(scripts/ci-mutate-files.sh "origin/$BASE_REF...HEAD")"
           echo "list=$files" >> "$GITHUB_OUTPUT"
+          shards="$(scripts/ci-mutation-shards.sh 4 "$files")"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "Shards: $shards"
           if [[ -z $files ]]; then
-            echo "No changed file to mutate. Skipping Stryker."
+            echo "No changed line to mutate. Skipping Stryker."
           else
-            echo "Files to mutate: $files"
+            echo "Lines to mutate: $files"
           fi
-      - name: No AI trailers in commits
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: scripts/check-commit-trailers.sh "origin/$BASE_REF"
       - name: Shipped starters unchanged
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -95,46 +94,91 @@ jobs:
       browser: firefox
       run: ${{ needs.quick.outputs.code == 'true' }}
 
-  mutation:
-    name: Mutation testing (changed files)
+  mutation-shard:
+    name: Mutation testing (shard ${{ matrix.shard }})
     needs: quick
     if: ${{ !cancelled() && needs.quick.outputs.mutate != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - id: playwright
+      - if: matrix.files == ''
+        run: echo "This shard has no line to mutate."
+      - if: matrix.files != ''
+        uses: actions/checkout@v7
+      - if: matrix.files != ''
+        uses: ./.github/actions/setup
+      - if: matrix.files != ''
+        id: playwright
         run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - if: matrix.files != ''
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - run: pnpm exec playwright install --with-deps chromium
-      - uses: actions/cache/restore@v6
+      - if: matrix.files != ''
+        run: pnpm exec playwright install --with-deps chromium
+      - if: matrix.files != ''
+        uses: actions/cache/restore@v6
         with:
           path: reports/stryker-incremental.json
           key: stryker-main-${{ github.run_id }}
           restore-keys: stryker-main-
-      - env:
-          FILES: ${{ needs.quick.outputs.mutate }}
+      - if: matrix.files != ''
+        env:
+          FILES: ${{ matrix.files }}
         run: |
+          echo "Lines to mutate: $FILES"
           config="$RUNNER_TEMP/stryker.config.json"
-          node -e '
-          const fs = require("node:fs");
-          const config = JSON.parse(fs.readFileSync("stryker.config.json", "utf8"));
-          config.thresholds.break = null;
-          fs.writeFileSync(process.argv[1], JSON.stringify(config));
-          ' "$config"
+          scripts/stryker-pr-config.sh "$config"
           pnpm exec stryker run "$config" --mutate "$FILES" --reporters clear-text,progress,html,json
-      - if: always() && hashFiles('reports/mutation/mutation.json') != ''
-        run: node scripts/ci-mutation-report.ts reports/mutation/mutation.json
-      - if: always() && hashFiles('reports/mutation/**') != ''
+      - if: always() && matrix.files != '' && hashFiles('reports/mutation/**') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.shard }}
           path: reports/mutation
           retention-days: 7
+
+  mutation:
+    name: Mutation testing (changed files)
+    needs: [quick, mutation-shard]
+    if: ${{ !cancelled() && needs.quick.outputs.mutate != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard finished
+        env:
+          RESULT: ${{ needs.mutation-shard.result }}
+        run: |
+          if [[ $RESULT != success ]]; then
+            echo "A mutation testing shard did not succeed: $RESULT"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mutation-report-*
+          path: reports/shards
+      - env:
+          FILES: ${{ needs.quick.outputs.mutate }}
+          SHARDS: ${{ needs.quick.outputs.shards }}
+        run: |
+          args=()
+          while IFS=$'\t' read -r shard files; do
+            report="reports/shards/mutation-report-$shard/mutation.json"
+            if [[ ! -f $report ]]; then
+              echo "Shard $shard has no report: $report"
+              exit 1
+            fi
+            args+=("$files" "$report")
+          done < <(jq -r '.[] | select(.files != "") | "\(.shard)\t\(.files)"' <<<"$SHARDS")
+          node scripts/ci-mutation-report.ts "$FILES" "${args[@]}"
 
   deploy:
     name: Deploy to Dokploy

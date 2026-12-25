@@ -17,7 +17,7 @@
 	const onPage = (exercise: Exercise) => !exercise.archived;
 </script>
 
-<ExerciseSearch exercises={$all ?? []} {onPage} title="All Exercises" back>
+<ExerciseSearch exercises={$all} {onPage} title="All Exercises" back>
 	{#if $all}
 		<p class="lead">{exerciseCount(shown.length)}</p>
 		<LetteredList exercises={shown} />

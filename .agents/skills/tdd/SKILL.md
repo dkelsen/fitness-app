@@ -1,11 +1,19 @@
 ---
 name: tdd
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: Test-driven development. Use when the user wants to build features test-first, mentions "red-green-refactor", or wants integration tests.
+metadata:
+  credits:
+    - skill: tdd
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd/SKILL.md
 ---
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
+TDD is the red → green loop. Every section below applies on every cycle: consult them before and during the loop, not after.
+
+For a bug, call the Skill tool with `diagnose` first, unless `diagnose` sent you here: it proves the bug with a failing test, then finds the cause. As a subagent, if `diagnose` did not send you, report the bug to the main session instead.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
@@ -13,33 +21,31 @@ When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and
 
 Tests verify behaviour through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
 
-See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
+Before you write your first test, read [tests.md](tests.md) (good and bad examples) and `docs/agents/testing.md`, if it exists (this project's test levels, helpers, fakes and commands).
 
-**Behaviour, not structure.** In this repo:
+**Behaviour, not structure:**
 
-- Test through public interfaces: the module API, the sync world (`src/lib/testing/sync-world.ts`), and components queried by role, label and text.
+- Test through public interfaces: the module API, and components queried by role, label and text.
 - Assert on what a user or caller sees. Internal state, CSS classes, test IDs and private functions stay out of assertions.
-- Mock only at the edges of the system: Google sign-in (the fake Google in `e2e/fake-google/`), the network, and the clock and timers (`src/lib/testing/fake-timers.ts`).
+- Mock only at the edges of the system: third-party services, the network, and the clock and timers. Keep your own modules real.
+
+**Independent tests:**
+
+- Tests that share a database or other state use their own ids and names, and never count every record.
+- Order in a test never depends on chance, such as the random order of ids made in the same millisecond.
 
 ## Test levels
 
 Write each test at the **lowest level that sees the result**. Each level tests one thing. Level and seam are two axes: pick the level first; within that level, test at the highest seam.
 
-This is the test pyramid: many fast tests and very few end-to-end tests ([Vocke, "The Practical Test Pyramid"](https://martinfowler.com/articles/practical-test-pyramid.html); [Wacker, "Just Say No to More End-to-End Tests"](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)). The suite must stay fast as the codebase grows to millions of lines.
-
-| Tag          | Runs in                                                  | Use it for                                                                            |
-| ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `@domain`    | Vitest, one Device store on fake-indexeddb, no server    | Rules inside one module: validation, numbering, search, counts                        |
-| `@sync`      | Vitest, `src/lib/testing/sync-world.ts`                  | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore |
-| `@component` | Vitest browser mode: see [component.md](component.md)    | Logic in a Svelte component or page: sheet states, error text, each page's Back rules |
-| `@browser`   | Playwright on the production build: see [e2e.md](e2e.md) | Only behaviour that exists in a real browser or build, and one E2E test per spec      |
+This is the test pyramid: many fast tests and very few end-to-end tests.
 
 Choose the level:
 
-1. Can one module's API show the result? → `@domain`.
-2. Does it need two Devices, the server or sign-in? → `@sync`.
-3. Is the result in a component or page (text, focus, a button's effect, Back)? → `@component`. Read [component.md](component.md) first.
-4. Does it exist only in a real browser or build? → `@browser`. Read [e2e.md](e2e.md) first.
+1. Can one module's API show the result? → a **module** test.
+2. Does it need several real parts together, such as two clients or the server? → an **integration** test, with the parts in one process.
+3. Is the result in a component or page (text, focus, a button's effect, Back)? → a **component** test.
+4. Does it exist only in a real browser or build? → an **end-to-end** test. Read [e2e.md](e2e.md) first.
 
 The first test of a ticket is its acceptance Scenario (the `atdd` skill). The loop below then adds tests at lower levels until the Scenario passes.
 
@@ -47,11 +53,11 @@ The first test of a ticket is its acceptance Scenario (the `atdd` skill). The lo
 
 A **seam** is the public boundary you test at: the interface where you observe behaviour without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** The approved Scenarios and the ticket are the agreed seams. Ask the human only for a new seam; a subagent reports it to the main session instead. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at pre-agreed seams.** The approved Scenarios and the ticket are the agreed seams. Ask the human only for a new seam; a subagent reports it to the main session instead. No test is written at an unconfirmed seam.
 
 For a new seam, ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary.
 
 ## Anti-patterns
 

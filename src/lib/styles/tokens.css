@@ -12,6 +12,8 @@
 	--accent: #c6f432;
 	--accent-ink: #0e0f11;
 	--danger: #ff5d5d;
+	--danger-soft: #d65c5c;
+	--scrim: #000000aa;
 
 	--radius: 6px;
 
@@ -34,4 +36,10 @@
 	--motion-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 	--motion-exit-duration: 200ms;
 	--motion-reduced-duration: 150ms;
+	--motion-sheet-enter: var(--motion-spatial);
+	--motion-sheet-enter-duration: var(--motion-spatial-default);
+	--motion-full-screen-enter: var(--motion-spatial);
+	--motion-full-screen-enter-duration: var(--motion-spatial-slow);
+	--motion-search-enter: var(--motion-spatial);
+	--motion-search-enter-duration: var(--motion-spatial-fast);
 }

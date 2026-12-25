@@ -2,12 +2,12 @@ import { derived, type Readable } from 'svelte/store';
 import type { ClockOf, RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
-import { STARTER_EXERCISES } from './starters.js';
+import { STARTERS_WITH_RETIRED_DELETED } from './starters.js';
 
 export const EXERCISE: RecordType = {
 	name: 'exercise',
 	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
-	starting: STARTER_EXERCISES
+	starting: STARTERS_WITH_RETIRED_DELETED
 };
 
 export interface Exercise {
@@ -17,6 +17,7 @@ export interface Exercise {
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
 	archived: boolean;
+	referred?: boolean;
 	storedName?: string;
 }
 
@@ -32,12 +33,18 @@ export type CommandResult = { ok: true } | { ok: false; problem: string };
 
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
 
-export function isReferredTo(id: string): boolean {
-	void id;
-	return false;
+export type ReadRecords = (recordType: string) => Promise<Shown[]>;
+export type ReferredIds = (read: ReadRecords) => Promise<ReadonlySet<string>>;
+
+export function exerciseSafetyRule(referredIds: ReferredIds): SafetyRule {
+	return async (records, clockOf, read) => {
+		const referred = await referredIds(read);
+		const marked = records.map((record) => ({ ...record, referred: referred.has(record.id) }));
+		return librarySafetyRule((id) => referred.has(id))(marked, clockOf, read);
+	};
 }
 
-export function exerciseSafetyRule(referred: (id: string) => boolean): SafetyRule {
+export function librarySafetyRule(referred: (id: string) => boolean): SafetyRule {
 	return (records, clockOf) =>
 		numberSameNames(
 			records.flatMap((record) => {
@@ -75,8 +82,8 @@ export type ExerciseAction = 'delete' | 'archive' | 'restore';
 
 const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
-const ARCHIVED = 'This Exercise is archived. Restore it first.';
-const NOT_ARCHIVED = 'This Exercise is not archived.';
+const ARCHIVED = 'This Exercise is Archived. Restore it first.';
+const NOT_ARCHIVED = 'This Exercise is not Archived.';
 
 function toExercise(record: Shown): Exercise {
 	const secondary = Array.isArray(record.secondaryMuscles) ? record.secondaryMuscles : [];
@@ -86,13 +93,20 @@ function toExercise(record: Shown): Exercise {
 		primaryMuscle: isMuscle(record.primaryMuscle) ? record.primaryMuscle : undefined,
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
-		archived: record.archived === true
+		archived: record.archived === true,
+		referred: record.referred === true
 	};
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
 	return exercise;
 }
 
-function storedNameOf(exercise: Exercise): string {
+export interface Named {
+	id: string;
+	name: string;
+	storedName?: string;
+}
+
+function storedNameOf(exercise: Named): string {
 	return exercise.storedName ?? exercise.name;
 }
 
@@ -109,21 +123,23 @@ export function normalizeName(name: string): string {
 	return name.trim().replace(/\s+/g, ' ');
 }
 
-export const NAME_TAKEN = 'Another Exercise already has this name. Names must be unique.';
+export function nameTaken(name: string): string {
+	return `${name} already exists. Choose another name.`;
+}
 
 function nameKey(name: string): string {
 	return normalizeName(name).toLowerCase();
 }
 
-function shownAs(exercise: Exercise, key: string): boolean {
+function shownAs(exercise: Named, key: string): boolean {
 	return exercise.storedName !== undefined && nameKey(exercise.name) === key;
 }
 
-export function sameName(
+export function sameName<T extends Named>(
 	name: string,
-	exercises: readonly Exercise[],
-	editing?: Exercise
-): Exercise | undefined {
+	exercises: readonly T[],
+	editing?: T
+): T | undefined {
 	const key = nameKey(name);
 	if (editing && shownAs(editing, key)) return editing;
 	return exercises.find(
@@ -133,13 +149,23 @@ export function sameName(
 	);
 }
 
+export function nameProblem(
+	name: string,
+	exercises: readonly Exercise[],
+	editing?: Exercise
+): string | undefined {
+	if (!normalizeName(name)) return 'Name the Exercise.';
+	const clash = sameName(name, exercises, editing);
+	return clash && nameTaken(clash.name);
+}
+
 export function draftProblem(
 	draft: ExerciseDraft,
 	exercises: readonly Exercise[],
 	editing?: Exercise
 ): string | undefined {
-	if (!normalizeName(draft.name)) return 'Name the Exercise.';
-	if (sameName(draft.name, exercises, editing)) return NAME_TAKEN;
+	const problem = nameProblem(draft.name, exercises, editing);
+	if (problem) return problem;
 	if (!isMuscle(draft.primaryMuscle)) return 'Pick a primary Muscle.';
 	if (!draft.secondaryMuscles.every(isMuscle)) return 'Pick secondary Muscles from the list.';
 	if (draft.secondaryMuscles.includes(draft.primaryMuscle)) {
@@ -191,16 +217,30 @@ export interface LoggedSet {
 
 export interface ExerciseSources {
 	loggedSets?: () => Promise<readonly LoggedSet[]>;
-	isReferredTo?: (id: string) => boolean;
 }
 
 const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
+
+export function loggedAs(timed: boolean): string {
+	return timed ? 'Seconds held' : 'Weight × reps';
+}
+
+export const SAVE_FAILED = 'This Device could not save it. Try again.';
+
+async function written(write: () => Promise<unknown>): Promise<boolean> {
+	try {
+		await write();
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
 export function exerciseLibrary(
 	store: ExerciseStore,
-	{ loggedSets = noSets, isReferredTo: referred = isReferredTo }: ExerciseSources = {}
+	{ loggedSets = noSets }: ExerciseSources = {}
 ) {
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
@@ -228,8 +268,10 @@ export function exerciseLibrary(
 			const problem = draftProblem(draft, await list());
 			if (problem) return { ok: false, problem };
 			const id = newId();
-			await store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false });
-			return { ok: true, id };
+			const added = await written(() =>
+				store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false })
+			);
+			return added ? { ok: true, id } : { ok: false, problem: SAVE_FAILED };
 		},
 
 		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
@@ -243,31 +285,33 @@ export function exerciseLibrary(
 				return { ok: false, problem: LOGGED_AS_FIXED };
 			}
 			const after = fieldsOf(draft);
-			const changed: Record<string, unknown> = {};
-			if (after.name !== storedNameOf(before)) changed.name = after.name;
-			if (after.primaryMuscle !== before.primaryMuscle) changed.primaryMuscle = after.primaryMuscle;
-			if (!sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
-				changed.secondaryMuscles = after.secondaryMuscles;
+			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
+				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			if (after.timed !== before.timed) changed.timed = after.timed;
-			if (Object.keys(changed).length) await store.write(EXERCISE.name, id, changed);
-			return { ok: true };
+			const edited = await written(() => store.write(EXERCISE.name, id, after));
+			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
 		},
 
 		actionFor(exercise: Exercise): ExerciseAction {
 			if (exercise.archived) return 'restore';
-			return referred(exercise.id) ? 'archive' : 'delete';
+			return exercise.referred ? 'archive' : 'delete';
 		},
 
 		async remove(id: string): Promise<CommandResult> {
-			if ((await find(id))?.archived) return { ok: false, problem: ARCHIVED };
-			if (referred(id)) return { ok: false, problem: REFERRED };
+			const exercise = await find(id);
+			if (exercise?.archived) return { ok: false, problem: ARCHIVED };
+			if (exercise?.referred) return { ok: false, problem: REFERRED };
 			await store.remove(EXERCISE.name, id);
 			return { ok: true };
 		},
 
 		async archive(id: string): Promise<CommandResult> {
-			if (!referred(id)) return { ok: false, problem: NOT_REFERRED };
+			if (!(await find(id))?.referred) return { ok: false, problem: NOT_REFERRED };
+			await store.write(EXERCISE.name, id, { archived: true });
+			return { ok: true };
+		},
+
+		async undoRestore(id: string): Promise<CommandResult> {
 			await store.write(EXERCISE.name, id, { archived: true });
 			return { ok: true };
 		},

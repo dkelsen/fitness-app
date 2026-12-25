@@ -1,5 +1,5 @@
 # Sensitive files: a PR that changes one merges only with the owner's approving review.
-# See docs/software-factory.md, "The rules on `main`".
+# See docs/agents/checks.md, "Owner approval".
 
 /.github/CODEOWNERS @dkelsen
 
@@ -12,6 +12,12 @@
 /.agents/skills/ @dkelsen
 /.claude/skills/ @dkelsen
 /.claude/settings* @dkelsen
+/docs/agents/checks.md @dkelsen
+/docs/agents/component-tests.md @dkelsen
+/docs/agents/git.md @dkelsen
+/docs/agents/scenario-tests.md @dkelsen
+/docs/agents/testing.md @dkelsen
+/docs/agents/ui-review.md @dkelsen
 
 # Migrations
 **/drizzle/ @dkelsen
@@ -24,16 +30,15 @@
 /.github/actions/ @dkelsen
 /scripts/check-tests-kept.sh @dkelsen
 /scripts/agent-stop-check.sh @dkelsen
-/scripts/check-commit-trailers.sh @dkelsen
 /scripts/design-review-check.sh @dkelsen
 /scripts/ci-changed-code.sh @dkelsen
 /scripts/ci-mutate-files.sh @dkelsen
 /scripts/ci-mutation-report.ts @dkelsen
+/scripts/ci-mutation-shards.sh @dkelsen
 /scripts/check-starters-frozen.sh @dkelsen
 /scripts/check-comments.ts @dkelsen
 /comments-baseline.json @dkelsen
 /scripts/lint-design.ts @dkelsen
-/scripts/design-md-hook.sh @dkelsen
 /scripts/prune-worktrees.sh @dkelsen
 /scripts/deploy-staging.sh @dkelsen
 /scripts/reset-staging-db.sh @dkelsen

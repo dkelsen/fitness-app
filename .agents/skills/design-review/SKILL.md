@@ -14,12 +14,12 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 ## Steps
 
 1. **Scope.** Start the dev server (`pnpm dev`) if it is not running. Write down:
-   - the URL of each page to review, and for a prototype each `?variant=` key,
+   - the URL of each page to review, including pages that use a changed token, global style or shared component, and for a prototype each `?variant=` key,
    - what the UI is for: the design question of a prototype, or the issue of a change,
-   - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard`,
+   - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard :/`,
    - the `material-behaviour` pattern file for each element that the change adds or alters (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`). Add `touch-targets-and-accessibility.md`, and add `back-navigation.md` or `motion-and-transitions.md` when the change affects Back or motion.
 
-2. **Review.** Start three fresh general-purpose subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed file and line as its cause.
+2. **Review.** Start three fresh general-purpose subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed or deleted line, or new element, as its cause.
 
 3. **Fix.** Give the Fails to an implementer subagent. It fixes each one by following the rule it cites. List these for the Owner instead of fixing them:
    - a Fail where the rule seems wrong for this UI; leave the rule as it is,
@@ -49,11 +49,11 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 > - Scroll until the top app bar changes.
 > - Reach each data state you can: empty, one item, many items, a very long name, Archived, loading, and offline (`context.setOffline(true)`).
 >
-> **Scope.** A Fail counts only when this change causes it: it is in UI that the diff adds or modifies, or the change broke something that worked. Leave out a mistake already on `main`, even on the same screen or in a component the change touches elsewhere. When unsure, check `git show origin/main:<file>`. A new prototype is all new: judge all of it. `DESIGN.md` wins over M3: what follows `DESIGN.md` is not a Fail.
+> **Scope.** A Fail counts only when this change causes it: the diff adds the mistake, makes it worse, or breaks something that worked. Leave out a mistake already on `main`, even on the same screen or in a component the change touches elsewhere. When unsure, check `git show origin/main:<file>`. A new prototype is all new: judge all of it. `DESIGN.md` wins over M3: what follows `DESIGN.md` is not a Fail.
 >
 > **Report** only Fails, worst first, each seen in the running app or read in the code:
 >
-> | Fail | Rule, page or Android behaviour it breaks | Changed file and line that causes it | Evidence: screen, steps, screenshot path | Fix, in one line |
+> | Fail | Rule, page or Android behaviour it breaks | Changed or deleted line, or new element, that causes it | Evidence: screen, steps, screenshot path | Fix, in one line |
 > | ---- | ----------------------------------------- | ------------------------------------ | ---------------------------------------- | ---------------- |
 >
 > Then write one line, "Checked:", with the rule files or pages you checked, and one line with each state you could not reach. Change no repo file outside `test-results/`.
@@ -62,7 +62,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 
 ### Rules
 
-> **Read** `DESIGN.md`, `.agents/skills/material-behaviour/SKILL.md` and the pattern files in the scope. Check the UI that the change adds or modifies against each rule in them: look, words and behaviour.
+> **Read** `DESIGN.md`, `.agents/skills/material-behaviour/SKILL.md` and the pattern files in the scope. Check the UI that the change adds, modifies or could have broken against each rule in them: look, words and behaviour.
 
 ### Consistency
 
@@ -70,4 +70,4 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 
 ### Native feel
 
-> **Read** `DESIGN.md`. Find each thing in the new or modified UI that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.
+> **Read** `DESIGN.md`. Find each thing in the UI that the change adds, modifies or could have broken that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.

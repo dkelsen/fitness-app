@@ -162,6 +162,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `danger`            | Only for destructive actions: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Not for an app bar icon. |
 | `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                       |
 
+- Use the custom properties (`var(--accent)`). Hard-code no colour.
 - An action that keeps the data, such as Sign out, is not `danger`.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
@@ -208,7 +209,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Items and lists
 
 - **App rule:** an item that other records can refer to (such as an Exercise) has one remove action: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. Never show two remove actions or a disabled one; this replaces the skill's advice to show an unusable menu item disabled. It acts at once with Undo, the same in the swipe, every ⋮ menu and the item page (`src/lib/exercises/item-action.ts`).
-- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. The page itself has no Edit button. After a Delete the page goes back.
+- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
 - An Archived item shows "Archived" under its name and has no Edit.
 - **App rule:** in every list, a row keeps its leading and trailing elements (drag handle, letter label, ⋮) centred vertically, also when it is 88 dp or taller. This replaces the top alignment in `list-swipe-and-item-menu.md` rule 6.
 - Dividers go between list items only, never after the last item of a list or group.

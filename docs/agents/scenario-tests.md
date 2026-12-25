@@ -18,6 +18,8 @@ Run them with `pnpm vitest --run --project <project> <feature file>`.
 
 A Feature File with `@sync` Scenarios needs an entry in `src/lib/testing/feature-setups.ts`. The entry says which server the file uses and if its Scenarios are slow. A file with an entry gets 10 s per step and 15 s per Scenario, or 30 s and 60 s when it is slow. Other files get 3 s and 5 s. The run fails when an entry is missing or names no file, and when a Scenario is in the wrong file.
 
+Before you write a component Scenario test, read [component-tests.md](component-tests.md).
+
 Examples to copy:
 
 - `src/lib/exercises/same-name.feature` and `same-name.steps.ts`.

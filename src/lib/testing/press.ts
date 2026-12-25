@@ -46,6 +46,16 @@ export async function expectStateLayer(element: Element, press: Promise<void>): 
 	await releasePress();
 }
 
+export async function expectStateLayerOverFill(element: Element): Promise<void> {
+	const [r, g, b] = rgbaOf(getComputedStyle(element).color);
+	await expect.poll(() => getComputedStyle(element).backgroundImage).toMatch(/^linear-gradient\(/);
+	const layers = getComputedStyle(element).backgroundImage.match(/(?:color|rgba?)\([^)]*\)/g) ?? [];
+	expect(layers).toHaveLength(2);
+	for (const layer of layers) {
+		expect(rgbaOf(layer)).toSatisfy((actual: number[]) => near(actual, [r, g, b, 0.1]));
+	}
+}
+
 export function expectNoBrowserPressLook(element: Element): void {
 	const style = getComputedStyle(element);
 	expect(style.getPropertyValue('-webkit-tap-highlight-color'), 'tap highlight').toBe(

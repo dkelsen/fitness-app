@@ -13,7 +13,7 @@ Give the fresh subagent only pointers:
 
 ## Checks
 
-A UI behaviour is a rule too: see the `atdd` skill, "Write the Scenarios".
+A UI behaviour is a rule too: see the `atdd` skill, "Write the Scenarios". Read `docs/agents/scenario-tests.md`, if it exists, for the project's Feature File rules.
 
 Read each Feature File before its test code. Done when every check has a verdict for every Scenario:
 

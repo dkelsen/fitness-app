@@ -5,7 +5,7 @@ description: Review UI before the Owner sees it. Three fresh subagents play it o
 
 # Design review
 
-Three fresh subagents play the UI as the Owner will, on a phone-sized screen, and report only what fails. An implementer fixes it. Then the Owner's feedback can be about the design question, not about slips that the rules already cover.
+Three fresh subagents play the UI on a phone-sized screen and report only what this change gets wrong. An implementer fixes it.
 
 The Stop hook `scripts/design-review-check.sh` blocks the main agent when this session changed a `.svelte` or `.css` file and the branch's UI differs from the UI last marked on that branch. `scripts/design-review-check.sh --mark` marks the current UI.
 
@@ -16,21 +16,20 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 1. **Scope.** Start the dev server (`pnpm dev`) if it is not running. Write down:
    - the URL of each page to review, and for a prototype each `?variant=` key,
    - what the UI is for: the design question of a prototype, or the issue of a change,
-   - the files that the work changes, and the diff: `git diff origin/main...HEAD`,
+   - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard`,
    - the `material-behaviour` pattern file for each element that the change adds or alters (a sheet: `bottom-sheet.md`; a delete: `delete-and-undo.md`). Add `touch-targets-and-accessibility.md`, and add `back-navigation.md` or `motion-and-transitions.md` when the change affects Back or motion.
 
-2. **Review.** Start three fresh general-purpose subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. The step is done when each reviewer has returned its Fails and its "Checked" line. Send back a Fail that has no evidence.
+2. **Review.** Start three fresh general-purpose subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed file and line as its cause.
 
 3. **Fix.** Give the Fails to an implementer subagent. It fixes each one by following the rule it cites. List these for the Owner instead of fixing them:
    - a Fail where the rule seems wrong for this UI; leave the rule as it is,
-   - a Fail about something already on `main` that the issue does not ask to change,
    - a Native feel Fail with no clear fix.
 
 4. **Check the fixes.** This second round is the last. Start one fresh reviewer with the scope, the shared brief, the Fails that were fixed and the diff of the fixes. It checks only those Fails and what the fixes changed. Fix what it finds, or list it for the Owner. Skip this step when nothing was fixed.
 
 5. **Mark.** When every Fail is fixed or listed for the Owner, run `scripts/design-review-check.sh --mark`.
 
-6. **Hand over.** Give the Owner the URLs and the list of each Fail that is left, with the reason. Say so when none is left. Name each fix made after the last check.
+6. **Hand over.** Give the Owner the URLs and each Fail that is left, with the reason, or say that none is left. Name each fix made after the last check.
 
 7. **Learn from the Owner's feedback.** For each item of feedback, find why the review missed it:
    - A written rule covers it: add a check to the brief of that area.
@@ -40,7 +39,7 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 
 ## Shared brief
 
-> You review UI of FitAlly, a prototype or a change. FitAlly is a PWA that must look and feel like a native Android app. It follows Material 3 (M3) behaviour and has its own look. You did not build it. You own one area of the review. Find each thing in your area that the Owner would otherwise have to point out.
+> You review UI of FitAlly, a prototype or a change. FitAlly is a PWA that must feel like a native Android app. It follows Material 3 (M3) behaviour and has its own look. You own one area of the review.
 >
 > **Play** the UI. Write a Playwright script in `test-results/design-review/<your area>/` (the folder is not in git) that imports `chromium` from `@playwright/test`, and run it with `node`. Use the phone from `playwright.config.ts`: 412 × 915, touch on. Take a screenshot of each state and look at it. On each page and in each variant, for what the change touches:
 >
@@ -50,12 +49,12 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 > - Scroll until the top app bar changes.
 > - Reach each data state you can: empty, one item, many items, a very long name, Archived, loading, and offline (`context.setOffline(true)`).
 >
-> **Scope.** Judge only what this change adds or changes, and how it fits the screen it is on. `DESIGN.md` wins over M3: what follows `DESIGN.md` is not a Fail.
+> **Scope.** A Fail counts only when this change causes it: it is in UI that the diff adds or modifies, or the change broke something that worked. Leave out a mistake already on `main`, even on the same screen or in a component the change touches elsewhere. When unsure, check `git show origin/main:<file>`. A new prototype is all new: judge all of it. `DESIGN.md` wins over M3: what follows `DESIGN.md` is not a Fail.
 >
 > **Report** only Fails, worst first, each seen in the running app or read in the code:
 >
-> | Fail | Rule, page or Android behaviour it breaks | Evidence: screen, steps, screenshot path | Fix, in one line |
-> | ---- | ----------------------------------------- | ---------------------------------------- | ---------------- |
+> | Fail | Rule, page or Android behaviour it breaks | Changed file and line that causes it | Evidence: screen, steps, screenshot path | Fix, in one line |
+> | ---- | ----------------------------------------- | ------------------------------------ | ---------------------------------------- | ---------------- |
 >
 > Then write one line, "Checked:", with the rule files or pages you checked, and one line with each state you could not reach. Change no repo file outside `test-results/`.
 
@@ -63,12 +62,12 @@ The Stop hook `scripts/design-review-check.sh` blocks the main agent when this s
 
 ### Rules
 
-> **Read** `DESIGN.md`, `.agents/skills/material-behaviour/SKILL.md` and the pattern files in the scope. Check the UI against each rule in them that is about an element the change touches: look, words and behaviour.
+> **Read** `DESIGN.md`, `.agents/skills/material-behaviour/SKILL.md` and the pattern files in the scope. Check the UI that the change adds or modifies against each rule in them: look, words and behaviour.
 
 ### Consistency
 
-> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list `src/lib/components/`. Compare each action in the UI with the same action on existing pages: the component, the place, the words, the Undo and the Back. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
+> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list `src/lib/components/`. Compare each new or modified action with the same action on existing pages: the component, the place, the words, the Undo and the Back. A mistake in the existing page is not a Fail. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
 
 ### Native feel
 
-> **Read** "Interaction rules" and "Do's and Don'ts" in `DESIGN.md`: these are the Owner's choices, not Fails. Find each thing that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.
+> **Read** `DESIGN.md`. Find each thing in the new or modified UI that breaks no written rule, but that a native Android app with M3 would not do: a jump, a dead end, a control that does nothing, a delay with no feedback, a gesture that does not work, a layout that fights the thumb. Leave out what the web platform cannot do.

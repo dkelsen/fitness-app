@@ -73,4 +73,4 @@ Done when every Scenario fails for the **right reason**: a Then step fails becau
 
 Commit the Feature Files and their step definitions alone, as the **RED commit** (`test(<scope>): add failing scenarios for <rule ID>`), and push it. Keep the failing run's output for your report, with the RED commit's SHA.
 
-Then call the Skill tool with `tdd`. It adds tests at lower levels until the Scenarios pass. The Scenario tests stay as they are in the RED commit. If one must change, state the reason in that commit's message.
+Then load the skill `tdd`. It adds tests at lower levels until the Scenarios pass. The Scenario tests stay as they are in the RED commit. If one must change, state the reason in that commit's message.

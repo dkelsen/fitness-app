@@ -18,14 +18,14 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Every issue gets exactly one GitHub issue type. Set it when you create the issue: `gh issue create --type <Type> ...`. Fix it later with `gh issue edit <n> --type <Type>`.
 
-| Type        | Use it for                                                                                | Created by                     |
-| ----------- | ----------------------------------------------------------------------------------------- | ------------------------------ |
-| `Discovery` | Research or decision-making before implementation: the map, research, prototype, grilling | `/wayfinder` (map and tickets) |
-| `Spec`      | Scope and requirements for a feature, before it's broken into tickets                     | `/to-spec`                     |
-| `Ticket`    | A small piece of implementation work that can be delivered on its own                     | `/to-tickets`                  |
-| `Bug`       | A defect where something doesn't work as intended                                         | Anyone                         |
+| Type        | Use it for                                                                                | Created by                          |
+| ----------- | ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| `Discovery` | Research or decision-making before implementation: the map, research, prototype, grilling | `wayfinder` skill (map and tickets) |
+| `Spec`      | Scope and requirements for a feature, before it's broken into tickets                     | `to-spec` skill                     |
+| `Ticket`    | A small piece of implementation work that can be delivered on its own                     | `to-tickets` skill                  |
+| `Bug`       | A defect where something doesn't work as intended                                         | Anyone                              |
 
-The type says what an issue _is_. Labels carry everything else: `ready-for-agent` is a state, and `wayfinder:<kind>` tells `/wayfinder` how to resolve a Discovery issue. Use both together. A wayfinder grilling ticket is type `Discovery` with label `wayfinder:grilling`.
+The type says what an issue _is_. Labels carry everything else: `ready-for-agent` is a state, and `wayfinder:<kind>` tells the `wayfinder` skill how to resolve a Discovery issue. Use both together. A wayfinder grilling ticket is type `Discovery` with label `wayfinder:grilling`.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
@@ -45,7 +45,7 @@ Read it as in **Read an issue** above.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
+Used by the `wayfinder` skill. The **map** is a single issue with **child** issues as tickets.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --type Discovery --label wayfinder:map`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Type `Discovery`. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.

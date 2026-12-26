@@ -22,7 +22,7 @@ async function git(cwd: string, ...args: string[]) {
 }
 
 function pathOf(branch: string) {
-	return join(repo, '.claude', 'worktrees', branch);
+	return join(repo, '.worktrees', branch);
 }
 
 async function commit(path: string, file: string) {
@@ -93,7 +93,7 @@ beforeEach(async () => {
 	await run('git', ['clone', '--quiet', origin, repo]);
 	await git(repo, 'config', 'user.email', 'test@example.com');
 	await git(repo, 'config', 'user.name', 'Test');
-	await writeFile(join(repo, '.gitignore'), '.claude/\nnode_modules/\n.env\n');
+	await writeFile(join(repo, '.gitignore'), '.worktrees/\nnode_modules/\n.env\n');
 	await git(repo, 'add', '.');
 	await git(repo, 'commit', '--quiet', '-m', 'base');
 	await git(repo, 'push', '--quiet', 'origin', 'main');
@@ -129,7 +129,7 @@ afterEach(async () => {
 
 describe('prune-worktrees.sh removes', () => {
 	it('a worktree with a merged PR and its local branch, but not the remote branch', async () => {
-		const path = await merged('done', join(repo, '.claude', 'worktrees', 'with a space'));
+		const path = await merged('done', join(repo, '.worktrees', 'with a space'));
 		await mkdir(join(path, 'node_modules'));
 		await writeFile(join(path, 'node_modules', 'index.js'), '\n');
 

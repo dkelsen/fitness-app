@@ -19,7 +19,7 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 | Change                                                                                                                                           | Where it lands                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Decisions (`GLOSSARY.md`, `docs/adr/`, specs) and agent instructions (`AGENTS.md`, `CLAUDE.md`, skills, `skills-lock.json`, `.claude/settings*`) | PR path, or the spec branch (below). The human reviews the diff in the PR.   |
+| Decisions (`GLOSSARY.md`, `docs/adr/`, specs) and agent instructions (`AGENTS.md`, skills, `skills-lock.json`, `.pi/`) | PR path, or the spec branch (below). The human reviews the diff in the PR.   |
 | Implementation: code, config, migrations                                                                                                         | PR path.                                                                     |
 | Research findings and prototypes                                                                                                                 | Throwaway branch, pushed, never merged (e.g. wayfinder's `research/<name>`). |
 
@@ -31,16 +31,16 @@ Where a change lands depends on what it is and whether it has already been **rev
 
 **One PR per issue**: put all work for an issue in one PR.
 
-**Worktrees**: create worktrees under `.claude/worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
+**Worktrees**: create worktrees under `.worktrees/`. When your PR is merged, remove your own worktree. When a PR is closed without a merge, ask the human before you remove its worktree.
 
 ## Names and commit messages
 
 - **Branch**: `<type>/<issue>-<description>`, in lowercase with hyphens, for example `feat/138-creating-programs`. Leave out the number when there is no issue.
-- **Worktree**: the branch name with `-` for `/`, for example `.claude/worktrees/feat-138-creating-programs`.
+- **Worktree**: the branch name with `-` for `/`, for example `.worktrees/feat-138-creating-programs`.
 - **Commit**: Conventional Commits, `<type>(<scope>): <description>`. The scope is optional. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Use the imperative, no capital, no full stop, and at most 72 characters. The body says why.
 - **Issues**: put `Closes #<n>` in the footer when the commit finishes the issue, and `Refs #<n>` when it doesn't.
 - **PR title**: the same format. A squash merge makes it the commit message on `main`.
-- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with Claude Code" in commits.
+- **No AI credit**: leave out `Co-Authored-By` for an AI agent and "Generated with" lines in commits.
 
 ```
 fix(checkout): keep the coupon after a failed payment

@@ -16,7 +16,7 @@ For a bug (the `diagnose` skill), the integration branch is `origin/main` and th
 
 ## Checks
 
-First call the Skill tool with `codebase-design` and read its `DEEPENING.md`. Use their words (module, interface, depth, seam, adapter, leverage, locality) in every finding. Read `GLOSSARY.md` and the ADRs in the area the diff touches.
+First load the skill `codebase-design` and read its `DEEPENING.md`. Use their words (module, interface, depth, seam, adapter, leverage, locality) in every finding. Read `GLOSSARY.md` and the ADRs in the area the diff touches.
 
 The scope is the ticket's diff: `git diff <integration branch>...HEAD`. Report a problem in code the diff does not touch only when the diff makes it worse.
 

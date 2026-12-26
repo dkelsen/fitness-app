@@ -20,7 +20,7 @@ Before you write a component test, read [component-tests.md](component-tests.md)
 
 ## Local runs
 
-- The full checks are `pnpm check`, `pnpm lint` and `pnpm test:unit`. The Stop hook runs all but `pnpm lint` when tracked files have uncommitted changes, so run lint yourself.
+- The full checks are `pnpm check`, `pnpm lint` and `pnpm test:unit`. The stop check runs all but `pnpm lint` when tracked files have uncommitted changes, so run lint yourself.
 - `pnpm test:e2e` needs Docker running. It starts Postgres 18 in a container (`scripts/e2e-db.ts`) and stops it at the end.
 - Run end-to-end tests with `pnpm test:e2e`, not `playwright test`. The script gives the Postgres URL (`DATABASE_URL`) to Playwright, so the app server and the tests use the same database. Pass Playwright options after it, for example `pnpm test:e2e e2e/production-build.e2e.ts --project=firefox`.
 - After a schema change, `pnpm test:migrations` fails until the human makes the migration as the last commit of the PR. Leave it to them (`drizzle/README.md`).

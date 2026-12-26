@@ -1,6 +1,6 @@
 ---
 name: material-behaviour
-description: How the app's UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, reorder, menus, selects, app bar, navigation, tabs, FAB, forms, pickers, selection controls, sliders, loading, motion, empty states, tooltips, badges, accessibility, back.
+description: "How the app's UI behaves, per Material 3. Use when you design, prototype or change UI interaction: sheets, dialogs, deletes, undo, lists, swipe, reorder, menus, selects, app bar, navigation, tabs, FAB, forms, pickers, selection controls, sliders, loading, motion, empty states, tooltips, badges, accessibility, back."
 ---
 
 # Material behaviour

@@ -1,40 +1,33 @@
 name: Deploy to staging
 
 on:
-  pull_request:
-    types: [labeled, synchronize]
+  push:
+    branches: [staging]
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
 jobs:
   deploy:
     name: Deploy to staging
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.action == 'labeled' && github.event.label.name == 'deploy-staging') ||
-       (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-staging')))
     runs-on: ubuntu-latest
-    concurrency:
-      group: staging
-      cancel-in-progress: false
+    timeout-minutes: 30
     environment:
       name: staging
-      url: ${{ steps.deploy.outputs.url }}
+      url: ${{ vars.STAGING_URL }}
     permissions:
       contents: read
       pull-requests: write
       issues: write
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - id: deploy
+      - name: Wait until Dokploy has deployed this commit
         env:
-          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_STAGING_APPLICATION_ID: ${{ secrets.DOKPLOY_STAGING_APPLICATION_ID }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          PR: ${{ github.event.pull_request.number }}
-        run: scripts/deploy-staging.sh
+          SHA: ${{ github.sha }}
+        run: scripts/check-staging-deploy.sh

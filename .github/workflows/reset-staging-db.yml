@@ -15,6 +15,7 @@ jobs:
     name: Reset staging database
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: dokploy
     steps:
       - uses: actions/checkout@v7
       - name: Empty the staging database and deploy staging again

@@ -189,6 +189,7 @@ jobs:
       needs.checks.result == 'success' && needs.e2e.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: dokploy
     concurrency:
       group: deploy
       cancel-in-progress: false

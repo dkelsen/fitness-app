@@ -4,7 +4,7 @@ Open this file when a check fails, or when you change a check. Find the check, r
 
 ## When checks run
 
-- **Stop hooks** (`.claude/settings.json`) run when an agent stops.
+- **Stop checks** (started by `.pi/extensions/`) run when an agent stops.
 - **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs.
 - **Tests kept** (`.github/workflows/tests-kept.yml`) runs on every PR, also on a draft. A skipped job counts as passed on GitHub, so a skip on a draft could let another PR with the same commit merge. It runs the scripts from `main`, so a change to them takes effect after the merge.
 - **Weekly** (`.github/workflows/weekly.yml`) runs full mutation testing and the Chromium end-to-end tests on `main`.
@@ -29,10 +29,10 @@ The ruleset for `main` must require these checks: Quick checks; Type check, lint
 
 Quick checks is one CI job. It runs Starters frozen, finds out if app code changed, and lists the lines to mutate.
 
-## Stop hooks
+## Stop checks
 
 - `scripts/agent-stop-check.sh` runs the type check and the unit tests when tracked files have uncommitted changes. It does not run lint.
-- `scripts/design-review-check.sh` blocks when this session changed a `.svelte` or `.css` file in `src/` and the branch's UI has no finished design review. Run the `design-review` skill. The hook blocks once in a row, so you can still stop to ask the Owner a question.
+- `scripts/design-review-check.sh` blocks when this session changed a `.svelte` or `.css` file in `src/` and the branch's UI has no finished design review. Run the `design-review` skill. The check blocks once in a row, so you can still stop to ask the Owner a question.
 
 ## Mutation testing
 

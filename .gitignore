@@ -30,8 +30,8 @@ vite.config.ts.timestamp-*
 test-results
 playwright-report
 
-# Claude Code
-.claude/worktrees/
+# Agent worktrees
+/.worktrees/
 
 # Extra builds for the e2e update test
 /build-e2e

@@ -2,7 +2,7 @@
 
 FitAlly is a personal workout tracker. You plan your own lifting Programs and log each Lifting Session. It is a web app that you install on your phone (a PWA). It works fully offline, and it syncs your data between your devices when you are online. One person uses it, on their own server.
 
-AI agents (Claude Code) write most of the code. A human owns the decisions and checks the results. This file explains how the app is built. [docs/software-factory.md](docs/software-factory.md) explains how the work gets done and how we know that it works.
+AI agents (in the [Pi](https://github.com/earendil-works/pi) coding agent) write most of the code. A human owns the decisions and checks the results. This file explains how the app is built. [docs/software-factory.md](docs/software-factory.md) explains how the work gets done and how we know that it works.
 
 ## How the app works
 

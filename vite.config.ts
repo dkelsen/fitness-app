@@ -40,7 +40,11 @@ export default defineConfig({
 					environment: 'node',
 					include: onlyMigrations
 						? [migrationTests]
-						: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
+						: [
+								'src/**/*.{test,spec}.{js,ts}',
+								'scripts/**/*.{test,spec}.{js,ts}',
+								'.pi/lib/**/*.test.ts'
+							],
 					exclude: onlyMigrations ? [] : [migrationTests],
 					setupFiles: ['src/lib/testing/no-internet.ts']
 				}

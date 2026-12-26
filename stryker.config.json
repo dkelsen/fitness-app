@@ -13,7 +13,15 @@
 		"!src/lib/server/db/auth-schema.ts",
 		"!src/lib/exercises/starters.ts"
 	],
-	"ignorePatterns": [".agents", ".claude", "build", "build-e2e", "test-results", "reports"],
+	"ignorePatterns": [
+		".agents",
+		".pi",
+		".worktrees",
+		"build",
+		"build-e2e",
+		"test-results",
+		"reports"
+	],
 	"reporters": ["clear-text", "progress", "html"],
 	"thresholds": {
 		"high": 80,

@@ -12,7 +12,9 @@
 		"eslint.config.js",
 		"playwright.config.ts",
 		"e2e",
-		"scripts"
+		"scripts",
+		".pi/extensions",
+		".pi/lib"
 	],
 	"exclude": ["src/service-worker"]
 }

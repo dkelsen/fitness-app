@@ -1,0 +1,9 @@
+{
+	"defaultProvider": "openai",
+	"defaultModel": "gpt-6.2-sol",
+	"packages": ["npm:pi-subagents@0.91.0"],
+	"subagents": {
+		"projectRootResolution": "git-root",
+		"disableBuiltins": true
+	}
+}

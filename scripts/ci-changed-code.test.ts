@@ -57,7 +57,7 @@ describe('ci-changed-code.sh', () => {
 			'docs/diagram.svg',
 			'.agents/skills/pr/SKILL.md',
 			'.agents/skills/pr/run.sh',
-			'.claude/settings.json',
+			'.pi/agents/reviewer.md',
 			'skills-lock.json'
 		);
 
@@ -89,6 +89,8 @@ describe('ci-changed-code.sh', () => {
 		'playwright.config.ts',
 		'Dockerfile',
 		'e2e/sync.e2e.ts',
+		'.pi/extensions/guard.ts',
+		'.pi/settings.json',
 		'tools/skills-lock.json'
 	])('prints true when %s changes', async (path) => {
 		await commit(path);

@@ -7,11 +7,9 @@
 /GLOSSARY.md @dkelsen
 /docs/adr/ @dkelsen
 **/AGENTS.md @dkelsen
-**/CLAUDE.md @dkelsen
 /skills-lock.json @dkelsen
 /.agents/skills/ @dkelsen
-/.claude/skills/ @dkelsen
-/.claude/settings* @dkelsen
+/.pi/ @dkelsen
 /docs/agents/checks.md @dkelsen
 /docs/agents/component-tests.md @dkelsen
 /docs/agents/git.md @dkelsen

@@ -29,6 +29,8 @@
 /.github/workflows/ @dkelsen
 /.github/actions/ @dkelsen
 /scripts/check-tests-kept.sh @dkelsen
+/scripts/owner-approved.sh @dkelsen
+/scripts/rerun-tests-kept.sh @dkelsen
 /scripts/agent-stop-check.sh @dkelsen
 /scripts/design-review-check.sh @dkelsen
 /scripts/ci-changed-code.sh @dkelsen

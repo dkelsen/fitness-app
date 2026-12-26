@@ -4,7 +4,6 @@
 	},
 	"permissions": {
 		"deny": [
-			"Bash(*tests-reduced*)",
 			"Bash(gh pr merge*)",
 			"Bash(gh api*/merge*)",
 			"Bash(git push*main*)"

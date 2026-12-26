@@ -34,4 +34,4 @@ In a shared sync world, alias each name: `alias(world, 'Plank')` → `Plank 3f9a
 
 - A Scenario with no `expect` fails (`requireAssertions`).
 - quickpickle skips or inverts Scenarios tagged `@skip`, `@todo`, `@wip`, `@fails`, `@failing` or `@should-fail`, in any letter case. `Tests kept` counts them as skipped.
-- `Tests kept` fails when a Scenario or an Examples row is removed. Only the human can allow that, with the `tests-reduced` label.
+- `Tests kept` fails when a Scenario or an Examples row is removed. Only the human can allow that, with an approving review in GitHub ([checks.md](checks.md#tests-kept)).

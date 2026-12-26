@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import { focusWhenOpen } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
@@ -84,10 +85,7 @@
 				aria-describedby={errors.name ? 'program-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
 					if (start.name) return;
-					const timer = setTimeout(() => {
-						if (openSheetName() === sheet) element.focus();
-					}, 50);
-					return () => clearTimeout(timer);
+					return focusWhenOpen(element, () => openSheetName() === sheet);
 				}}
 			/>
 			{#if errors.name}

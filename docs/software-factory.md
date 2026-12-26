@@ -37,18 +37,18 @@ Yellow is you, green is agents and grey is GitHub.
 
 ## What only you do
 
-| When                | What you do                                                                                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start               | Type the command for each stage: `/wayfinder` (a big or unclear idea), `/to-spec`, `/to-tickets`, `/implement-spec`. For a bug, just describe it.                      |
-| Plan                | Answer the agent's questions.                                                                                                                                          |
-| Specify             | Approve the Scenarios, also a new Scenario for a bug. Then approve the ticket breakdown. This is where your time is worth the most.                                    |
-| Read the tests      | Read the names of the new tests: together they must describe what you asked for.                                                                                       |
-| Read risky files    | Read the sensitive files, and any change to sync, the database schema, sign-in or backup, line by line.                                                                |
-| Try it              | Use the feature on your phone. The label `deploy-staging` puts the PR on staging ([deploy.md](deploy.md)).                                                             |
-| Allow an exception  | Approve the PR in GitHub when it changes a sensitive file, and approve it again after each new push. Add the label `tests-reduced` when a PR removes tests on purpose. |
-| Change the database | Approve the schema, then make the migration as the last commit of the PR ([drizzle/README.md](../drizzle/README.md)).                                                  |
-| Merge               | Merge when every check is green. A merge that changes app code deploys to production.                                                                                  |
-| Afterwards          | Type `/retro` to improve the agents' instructions. Type `/wait-what` at any time when an answer is not clear.                                                          |
+| When                | What you do                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start               | Type the command for each stage: `/wayfinder` (a big or unclear idea), `/to-spec`, `/to-tickets`, `/implement-spec`. For a bug, just describe it.                                                      |
+| Plan                | Answer the agent's questions.                                                                                                                                                                          |
+| Specify             | Approve the Scenarios, also a new Scenario for a bug. Then approve the ticket breakdown. This is where your time is worth the most.                                                                    |
+| Read the tests      | Read the names of the new tests: together they must describe what you asked for.                                                                                                                       |
+| Read risky files    | Read the sensitive files, and any change to sync, the database schema, sign-in or backup, line by line.                                                                                                |
+| Try it              | Use the feature on your phone. The label `deploy-staging` puts the PR on staging ([deploy.md](deploy.md)).                                                                                             |
+| Allow an exception  | Approve the PR in GitHub when it changes a sensitive file or removes tests on purpose, and approve it again after each new push. The bot account must open the PR, because you can't approve your own. |
+| Change the database | Approve the schema, then make the migration as the last commit of the PR ([drizzle/README.md](../drizzle/README.md)).                                                                                  |
+| Merge               | Merge when every check is green. A merge that changes app code deploys to production.                                                                                                                  |
+| Afterwards          | Type `/retro` to improve the agents' instructions. Type `/wait-what` at any time when an answer is not clear.                                                                                          |
 
 ## What agents do
 
@@ -68,11 +68,11 @@ Agents follow written procedures called **skills**, in `.agents/skills/`.
 - **Migration check** finds a schema change without a migration.
 - **End-to-end tests** use the app in a real browser.
 - **Mutation testing** adds small bugs to the changed code and checks that the tests catch them.
-- **Tests kept** finds removed or skipped tests.
+- **Tests kept** finds removed or skipped tests. It then fails until you approve the PR.
 - **Starters frozen** finds a changed starter Exercise that has already shipped.
 - **Owner approval** asks for your review when a PR changes a sensitive file. These files hold the checks, migrations, decisions, agent instructions and dependencies. `.github/CODEOWNERS` lists them. The review blocks the merge only with the GitHub settings in [checks.md](agents/checks.md#owner-approval).
 
-GitHub lets a change into `main` only through a PR with the required checks passed. The Claude Code settings block agents from merging, from pushing to `main` and from adding the label `tests-reduced`.
+GitHub lets a change into `main` only through a PR with the required checks passed. The Claude Code settings block agents from merging and from pushing to `main`.
 
 [docs/agents/checks.md](agents/checks.md) has the details of each check and what to do when it fails.
 

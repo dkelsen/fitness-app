@@ -1,0 +1,27 @@
+name: Tests kept after a review
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: tests-kept-review-${{ github.event.pull_request.number }}-${{ github.event.review.user.login }}
+  cancel-in-progress: true
+
+jobs:
+  rerun:
+    name: Re-run Tests kept
+    if: ${{ github.event.review.user.login == github.repository_owner }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: scripts/rerun-tests-kept.sh

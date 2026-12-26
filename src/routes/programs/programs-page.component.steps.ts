@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
-import { commands } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { boxOf, middleOf } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
@@ -21,6 +21,7 @@ interface World {
 const NOT_ANSWERED = { ...programSources };
 
 After(() => {
+	vi.useRealTimers();
 	Object.assign(programSources, NOT_ANSWERED);
 	return Promise.resolve();
 });
@@ -173,6 +174,7 @@ Given('the Program {string} with nothing logged', async (world: World, name: str
 Given('the {string} dialog is open and empty', async (world: World, title: string) => {
 	expect(title).toBe('New Program');
 	await openPrograms(world);
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 	await openNewProgram(world);
 	await expect.element(nameField(world)).toHaveValue('');
 });
@@ -207,8 +209,18 @@ When('the Owner taps Duplicate in the menu of {string}', async (world: World, na
 	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Duplicate' }).click();
 });
 
+const OPENING_MS = 1000;
+
+async function typePerWeekWhileDialogOpens(world: World, perWeek: number) {
+	const field = perWeekField(world).element() as HTMLInputElement;
+	field.focus();
+	vi.advanceTimersByTime(OPENING_MS);
+	vi.useRealTimers();
+	await userEvent.keyboard(String(perWeek));
+}
+
 When('the Owner sets {int} per week and taps Save', async (world: World, perWeek: number) => {
-	await setPerWeek(world, perWeek);
+	await typePerWeekWhileDialogOpens(world, perWeek);
 	await save(world);
 });
 

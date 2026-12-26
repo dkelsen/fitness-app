@@ -19,6 +19,8 @@ const instantReducedMotion = document.createElement('style');
 instantReducedMotion.textContent = ':root:root { --motion-reduced-duration: 0ms; }';
 document.head.append(instantReducedMotion);
 
+await Promise.all([...document.fonts].map((face) => face.load()));
+
 import.meta.glob('/src/**/*.component.steps.ts', { eager: true });
 
 Before('not @motion', () => commands.emulateMotion('reduce'));

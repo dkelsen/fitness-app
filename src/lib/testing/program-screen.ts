@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, devicePrograms, deviceStore } from '#lib/device-store.js';
@@ -18,6 +18,11 @@ export const main = (world: ProgramScreen) => world.screen.getByRole('main');
 
 export const rowOf = (world: ProgramScreen, name: string) =>
 	main(world).getByRole('listitem').filter({ hasText: name });
+
+const rowsOf = (world: ProgramScreen) =>
+	main(world)
+		.getByRole('list', { name: `Exercises in ${world.day}` })
+		.getByRole('listitem');
 
 export async function exerciseId(name: string) {
 	const exercises = await deviceExercises();
@@ -70,12 +75,11 @@ export async function openProgramPage(world: ProgramScreen) {
 		{ wrapper: AppShell }
 	);
 	await vi.waitFor(() => main(world).getByRole('tablist', { name: 'Workout Days' }).element());
+	await expect.element(rowsOf(world).first()).toBeInTheDocument();
 }
 
 export function rowTexts(world: ProgramScreen): string[] {
-	return main(world)
-		.getByRole('list', { name: `Exercises in ${world.day}` })
-		.getByRole('listitem')
+	return rowsOf(world)
 		.elements()
 		.map((element) => element.textContent ?? '');
 }

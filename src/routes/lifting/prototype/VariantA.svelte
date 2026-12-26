@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { flushSync, onMount, tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
 	import { CHECK_ICON } from '#lib/components/icons.js';
 	import ExerciseInfo from './ExerciseInfo.svelte';
+	import { bringIntoView, shield } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
 		app,
@@ -12,11 +13,13 @@
 		clearSet,
 		draftOf,
 		editSet,
+		errorOf,
 		exerciseOf,
 		groups,
 		keyOf,
 		logSet,
 		missingSets,
+		needsWeight,
 		nextSet,
 		setLabel,
 		type,
@@ -34,20 +37,44 @@
 
 	const rowOf = (key: string) => list?.querySelector<HTMLElement>(`[data-set="${key}"]`);
 
-	async function log({ slot, index }: SetRef) {
+	onMount(() => {
+		void tick().then(() => nextKey && bringIntoView(rowOf(nextKey), false));
+	});
+
+	const fieldOf = (key: string, field: 'weight' | 'reps') =>
+		rowOf(key)?.querySelector<HTMLInputElement>(`[data-${field}]`);
+
+	const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+	function log({ slot, index }: SetRef, event: MouseEvent) {
+		const active = document.activeElement;
+		const typing = active instanceof HTMLInputElement && !!list?.contains(active);
 		if (!logSet(slot, index)) {
-			rowOf(keyOf(slot, index))?.querySelector<HTMLElement>('[data-reps]')?.focus();
+			fieldOf(keyOf(slot, index), app.invalid!.field)?.focus();
 			return;
 		}
-		(document.activeElement as HTMLElement | null)?.blur();
+		shield(event.currentTarget);
+		const after = nextSet();
+		const key = after && keyOf(after.slot, after.index);
+		const field = typing && key ? fieldOf(key, needsWeight(after) ? 'weight' : 'reps') : undefined;
+		if (field) field.focus({ preventScroll: true });
+		else if (typing) active.blur();
+		flushSync();
+		field?.select();
+		if (key) bringIntoView(rowOf(key));
+	}
+
+	async function clear({ slot, index }: SetRef) {
+		clearSet(slot, index);
 		await tick();
-		if (nextKey) rowOf(nextKey)?.scrollIntoView({ block: 'nearest' });
+		await tick();
+		bringIntoView(rowOf(keyOf(slot, index)));
 	}
 
 	async function edit({ slot, index }: SetRef) {
 		editSet(slot, index);
 		await tick();
-		rowOf(keyOf(slot, index))?.scrollIntoView({ block: 'nearest' });
+		bringIntoView(rowOf(keyOf(slot, index)));
 	}
 
 	const unitOf = (group: Group) => {
@@ -83,6 +110,7 @@
 					{@const timed = logged?.timed ?? exercise.timed}
 					{@const label = setLabel(group, ref)}
 					{@const editing = app.editing === key}
+					{@const error = errorOf(ref.slot, ref.index, timed)}
 					<li data-set={key} class:next={key === nextKey}>
 						{#if logged && !editing}
 							<button
@@ -103,8 +131,11 @@
 							{@const draft = draftOf(ref.slot, ref.index)}
 							<div class="set">
 								<span class="no">{label}</span>
-								<label class="box">
+								<label class="box" class:invalid={error?.field === 'weight'}>
 									<input
+										data-weight
+										placeholder="BW"
+										aria-invalid={error?.field === 'weight'}
 										inputmode="decimal"
 										enterkeyhint="next"
 										autocomplete="off"
@@ -121,14 +152,14 @@
 									/>
 									<span aria-hidden="true">kg</span>
 								</label>
-								<label class="box" class:invalid={app.invalid === key}>
+								<label class="box" class:invalid={error?.field === 'reps'}>
 									<input
 										data-reps
 										inputmode="numeric"
 										enterkeyhint="done"
 										autocomplete="off"
 										aria-label="{timed ? 'Seconds' : 'Reps'}, Set {label}, {exercise.name}"
-										aria-invalid={app.invalid === key}
+										aria-invalid={error?.field === 'reps'}
 										value={draft.reps}
 										oninput={(event) => {
 											type(ref.slot, ref.index, 'reps', event.currentTarget.value);
@@ -139,16 +170,20 @@
 									/>
 									<span aria-hidden="true">{timed ? 's' : 'reps'}</span>
 								</label>
-								<button class="log state-layer" onclick={() => void log(ref)}>
+								<button
+									class="log state-layer"
+									onmousedown={keepFocus}
+									onclick={(event) => log(ref, event)}
+								>
 									{editing ? 'Save' : 'Log'}
 								</button>
 							</div>
-							{#if app.invalid === key}
-								<p class="warn" role="alert">Enter the {timed ? 'seconds' : 'reps'}</p>
+							{#if error}
+								<p class="warn" class:left={error.field === 'weight'} role="alert">{error.text}</p>
 							{/if}
 							{#if editing}
 								<div class="edit">
-									<TextButton onclick={() => clearSet(ref.slot, ref.index)}>Clear Set</TextButton>
+									<TextButton onclick={() => void clear(ref)}>Clear Set</TextButton>
 									<TextButton onclick={cancelEdit}>Cancel</TextButton>
 								</div>
 							{/if}
@@ -193,8 +228,12 @@
 		list-style: none;
 	}
 	li {
+		position: relative;
 		padding: 4px 0;
 		scroll-margin: 80px 0 8px;
+	}
+	li:has(> .set) {
+		padding-bottom: 22px;
 	}
 	.set,
 	.logged {
@@ -280,13 +319,24 @@
 		color: var(--accent);
 	}
 	.warn {
-		margin: 4px 0 0 40px;
+		position: absolute;
+		top: 54px;
+		right: 80px;
+		margin: 0;
 		font-size: 14px;
+	}
+	.warn.left {
+		right: auto;
+		left: 40px;
+	}
+	input::placeholder {
+		color: var(--muted);
 	}
 	.edit {
 		display: flex;
 		justify-content: flex-end;
 		gap: 8px;
+		margin-top: 8px;
 	}
 	.finish {
 		padding-top: 12px;

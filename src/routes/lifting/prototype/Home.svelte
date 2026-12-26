@@ -1,12 +1,19 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
-	import { BACK_ICON } from '#lib/components/icons.js';
-	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { BACK_ICON, CHECK_ICON } from '#lib/components/icons.js';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		isSheetOpen,
+		openSheet,
+		openSheetName
+	} from '#lib/navigation/navigation.js';
+	import BusyDialog from './BusyDialog.svelte';
 	import StartCycleDialog from './StartCycleDialog.svelte';
 	import {
 		app,
@@ -27,12 +34,12 @@
 	const shownCell = $derived(running ?? nextCell());
 
 	let picked = $state({ week: 1, day: 1 });
-	let more = $state(false);
+	const more = $derived(isSheetOpen('lifting:day-more'));
 	const pickedState = $derived(app.cycle && cellState(picked.week, picked.day));
 	const pickedRunning = $derived(running?.week === picked.week && running.day === picked.day);
 
 	async function start(week: number, day: number) {
-		if (openSheetName() === 'lifting:day') await closeSheet();
+		if (isSheetOpen('lifting:day')) await closeSheetsFrom('lifting:day');
 		if (!openDay(week, day)) {
 			await openSheet('lifting:busy');
 			return;
@@ -42,16 +49,25 @@
 
 	function show(week: number, day: number) {
 		picked = { week, day };
-		more = false;
 		void openSheet('lifting:day');
 	}
 
 	async function skip() {
+		await closeSheetsFrom('lifting:day');
 		skipDay(picked.week, picked.day);
-		await closeSheet();
 	}
 
-	const WORDS = { done: '✓ Done', skipped: 'Skipped', next: 'Next', upcoming: '' };
+	const scroller = () => document.getElementById('page-scroll')!;
+
+	beforeNavigate(({ from, to }) => {
+		if (from?.url.pathname !== to?.url.pathname) app.homeScroll = scroller().scrollTop;
+	});
+	afterNavigate(({ type, from, to }) => {
+		if (from?.url.pathname === to?.url.pathname) return;
+		scroller().scrollTop = type === 'popstate' ? app.homeScroll : 0;
+	});
+
+	const WORDS = { done: 'Done', skipped: 'Skipped', next: 'Next', upcoming: '' };
 </script>
 
 {#if !app.cycle || !program}
@@ -63,7 +79,7 @@
 	{@const day = dayAt(shownCell.week, shownCell.day)}
 	<div class="card">
 		<p class="label">
-			{running ? 'In progress' : 'Next'} · Week {shownCell.week} · Day {shownCell.day}
+			{running ? 'In progress' : 'Next'} · Cycle Week {shownCell.week} · Workout Day {shownCell.day}
 		</p>
 		<h2>{day.name}</h2>
 		<p class="sub">{program.name} · {day.rx.length} Exercises</p>
@@ -82,11 +98,14 @@
 				{@const name = dayAt(w + 1, d + 1).name}
 				<button
 					class="cell state-layer {state}"
-					aria-label="Week {w + 1}, Day {d + 1}, {name}, {state}"
+					aria-label="Cycle Week {w + 1}, Workout Day {d + 1}, {name}, {state}"
 					onclick={() => show(w + 1, d + 1)}
 				>
 					<span class="name">{name}</span>
-					<span class="word">{WORDS[state]}</span>
+					<span class="word">
+						{#if state === 'done'}<Icon icon={CHECK_ICON} size={12} />{/if}
+						{WORDS[state]}
+					</span>
 				</button>
 			{/each}
 		{/each}
@@ -97,23 +116,25 @@
 	<StartCycleDialog />
 {/if}
 
-{#if openSheetName() === 'lifting:day' && program}
+{#if isSheetOpen('lifting:day') && program}
 	{@const day = dayAt(picked.week, picked.day)}
-	<Sheet label="{day.name}, Week {picked.week}, Day {picked.day}">
+	<Sheet name="lifting:day" label="{day.name}, Cycle Week {picked.week}, Workout Day {picked.day}">
 		{#if more}
 			<div class="step">
-				<TextButton icon={BACK_ICON} onclick={() => (more = false)}>Back</TextButton>
+				<TextButton icon={BACK_ICON} onclick={() => void closeSheet()}>Back</TextButton>
 			</div>
 			{#if pickedState === 'done' || pickedState === 'skipped'}
 				<button class="option state-layer" onclick={() => void start(picked.week, picked.day)}>
-					Redo this Day
+					Redo this Workout Day
 				</button>
 			{:else}
-				<button class="option state-layer" onclick={() => void skip()}>Skip this Day</button>
+				<button class="option state-layer" onclick={() => void skip()}>
+					Skip this Workout Day
+				</button>
 			{/if}
 		{:else}
 			<p class="label">
-				Week {picked.week} · Day {picked.day}{pickedState === 'done'
+				Cycle Week {picked.week} · Workout Day {picked.day}{pickedState === 'done'
 					? ' · Done'
 					: pickedState === 'skipped'
 						? ' · Skipped'
@@ -135,28 +156,14 @@
 				{/each}
 			</ul>
 			{#if !pickedRunning && (startable(picked.week, picked.day) || pickedState === 'done' || pickedState === 'skipped')}
-				<TextButton onclick={() => (more = true)}>More options</TextButton>
+				<TextButton onclick={() => void openSheet('lifting:day-more')}>More options</TextButton>
 			{/if}
 		{/if}
 	</Sheet>
 {/if}
 
 {#if openSheetName() === 'lifting:busy' && running}
-	<BasicDialog
-		headline="{running.name} is in progress"
-		text="Finish it before you start another Lifting Session."
-	>
-		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
-		<button
-			class="btn"
-			onclick={async () => {
-				await closeSheet();
-				await start(running.week, running.day);
-			}}
-		>
-			Resume {running.name}
-		</button>
-	</BasicDialog>
+	<BusyDialog name={running.name} resume={() => start(running.week, running.day)} />
 {/if}
 
 <style>
@@ -193,7 +200,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: 32px repeat(var(--columns), minmax(0, 1fr));
-		gap: 8px 6px;
+		gap: 8px;
 		align-items: center;
 		text-align: center;
 	}
@@ -211,6 +218,11 @@
 		font-size: 14px;
 	}
 	.word {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		min-height: 18px;
 		font: 12px var(--font-num);
 		color: var(--muted);
 	}

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import VariantCDock from './VariantCDock.svelte';
+	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
 		app,
@@ -15,6 +16,7 @@
 		rangeText,
 		setCount,
 		setLabel,
+		valueText,
 		type Group,
 		type SetRef,
 		type Slot
@@ -24,6 +26,7 @@
 
 	let picked = $state<string>();
 	let dockRoom = $state(0);
+	let done = $state(0);
 	let height = $state(0);
 	let overview = $state<HTMLElement>();
 	let finishButton = $state<HTMLButtonElement>();
@@ -45,17 +48,29 @@
 	const refOf = (group: Group, slot: Slot, index: number): SetRef | undefined =>
 		group.sets.find((ref) => ref.slot === slot && ref.index === index);
 
+	let shown = false;
+
+	$effect(() => {
+		app.dock = dockRoom || (current ? 0 : done);
+	});
+	onMount(() => () => (app.dock = 0));
+
 	$effect(() => {
 		const key = currentKey;
 		void [dockRoom, height];
 		void tick().then(() => {
+			const smooth = shown;
 			if (!key) {
-				finishButton?.scrollIntoView({ block: 'nearest' });
+				shown = true;
+				bringIntoView(finishButton, smooth);
 				return;
 			}
+			if (!dockRoom) return;
+			shown = true;
 			const chip = overview?.querySelector<HTMLElement>(`[data-set="${key}"]`);
-			chip?.closest('article')?.scrollIntoView({ block: 'nearest' });
-			chip?.scrollIntoView({ block: 'nearest' });
+			const article = chip?.closest('article');
+			const fits = article && article.offsetHeight < height - dockRoom - 150;
+			bringIntoView(fits ? article : chip, smooth);
 		});
 	});
 
@@ -69,10 +84,6 @@
 
 	const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-	function short(weight: number | undefined, reps: number, timed: boolean) {
-		return `${weight ?? 'BW'}×${reps}${timed ? 's' : ''}`;
-	}
-
 	function swapped(slot: Slot) {
 		const old: Record<string, number[]> = {};
 		slot.logged.forEach((set, index) => {
@@ -84,17 +95,20 @@
 
 <svelte:window bind:innerHeight={height} />
 
-<div bind:this={overview} style:--room="{dockRoom}px">
+<div bind:this={overview} style:--room="{current ? dockRoom : done}px">
 	{#each groups() as group (group.id)}
 		<section>
 			{#if group.slots.length > 1}<p class="label tag">Superset</p>{/if}
-			{#each group.slots as slot (slot.id)}
+			{#each group.slots as slot, at (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
 				{@const note = app.exerciseNotes[exercise.id]}
 				<article>
 					<div class="head">
 						<div class="info">
-							<h2>{exercise.name}</h2>
+							<h2>
+								{#if group.slots.length > 1}<span class="letter">{'AB'[at]}</span>{/if}
+								{exercise.name}
+							</h2>
 							<p class="plan">
 								{slot.rx.sets} × {rangeText(slot.rx, exercise.timed)}{slot.swapped
 									? ' · Swapped today'
@@ -103,6 +117,9 @@
 							{#if slot.rx.note}<p>{slot.rx.note}</p>{/if}
 							{#if note}<p><span class="label">Exercise Note</span> {note}</p>{/if}
 							{#if slot.note}<p><span class="label">Today</span> {slot.note}</p>{/if}
+							{#each Object.entries(slot.kept) as [id, text] (id)}
+								<p><span class="label">Today · {exerciseOf(id).name}</span> {text}</p>
+							{/each}
 						</div>
 						<OverflowMenu
 							name={`row-menu:${slot.id}`}
@@ -124,14 +141,17 @@
 									class:current={key === currentKey}
 									aria-current={key === currentKey ? 'true' : undefined}
 									aria-label="Set {label}, {exercise.name}: {logged
-										? short(logged.weight, logged.reps, logged.timed)
+										? valueText(logged, logged.timed)
 										: 'empty'}"
 									onmousedown={keepFocus}
 									onclick={() => load(ref)}
 								>
 									<span class="no">{label}</span>
 									<span class="value">
-										{logged ? short(logged.weight, logged.reps, logged.timed) : ''}
+										{#if logged}
+											{@const [weight, reps] = valueText(logged, logged.timed).split(' × ')}
+											<span>{weight}</span> <span>× {reps}</span>
+										{/if}
 									</span>
 								</button>
 							</li>
@@ -164,12 +184,17 @@
 	<VariantCDock
 		bind:room={dockRoom}
 		group={current.group}
+		letter={current.group.slots.length > 1
+			? 'AB'[current.group.slots.indexOf(current.slot)]
+			: undefined}
 		slot={current.slot}
 		index={current.index}
 		onlogged={() => (picked = undefined)}
 		onclear={() => (picked = keyOf(current.slot, current.index))}
 		oncancel={() => (picked = undefined)}
 	/>
+{:else}
+	<div class="done" bind:offsetHeight={done}>All Sets logged</div>
 {/if}
 
 <style>
@@ -252,8 +277,29 @@
 	}
 	.value {
 		min-height: 20px;
-		font: 600 15px/20px var(--font-num);
-		white-space: nowrap;
+		font: 600 13px/18px var(--font-num);
+		text-align: center;
+	}
+	.value span {
+		display: inline-block;
+	}
+	.letter {
+		margin-right: 4px;
+		color: var(--accent);
+	}
+	.done {
+		position: fixed;
+		left: var(--safe-left);
+		right: var(--safe-right);
+		bottom: 0;
+		z-index: 4;
+		display: grid;
+		place-items: center;
+		height: calc(112px + var(--safe-bottom));
+		padding-bottom: var(--safe-bottom);
+		background: var(--surface);
+		border-top: 1px solid var(--line);
+		color: var(--muted);
 	}
 	.old {
 		margin-top: 6px;

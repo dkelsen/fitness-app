@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { closeSheet } from '#lib/navigation/navigation.js';
+	import {
+		closeSheet,
+		closeSheetsFrom,
+		type Sheet as SheetName
+	} from '#lib/navigation/navigation.js';
 	import { inertBehind, keepTabInside, takeFocus } from './focus.js';
 	import { exit, motionMs } from './motion.js';
 
-	let { label, children }: { label: string; children: Snippet } = $props();
+	let { label, name, children }: { label: string; name?: SheetName; children: Snippet } = $props();
 
 	const SLOP = 8;
 	const FLING = 0.5;
@@ -54,7 +58,7 @@
 			offset = sheet?.offsetHeight ?? 0;
 		}
 		await new Promise((resolve) => setTimeout(resolve, motionMs('--motion-exit-duration')));
-		await closeSheet();
+		await (name ? closeSheetsFrom(name) : closeSheet());
 	}
 
 	function handle() {

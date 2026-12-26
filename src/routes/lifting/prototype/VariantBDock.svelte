@@ -4,6 +4,7 @@
 		app,
 		cancelEdit,
 		draftOf,
+		errorOf,
 		exerciseOf,
 		keyOf,
 		lastTime,
@@ -27,24 +28,33 @@
 		current?: SetRef;
 		after?: Group;
 		height?: number;
-		onlog: () => void;
+		onlog: (event: MouseEvent) => void;
 		onclear: () => void;
 		onnext: () => void;
 		onfinish: () => void;
 	} = $props();
 
+	let weight = $state<HTMLInputElement>();
 	let reps = $state<HTMLInputElement>();
+	let root = $state<HTMLElement>();
 
-	export function focusReps() {
-		reps?.focus();
+	export function typing() {
+		const active = document.activeElement;
+		return active instanceof HTMLInputElement && !!root?.contains(active);
 	}
 
-	function keepKeyboard(event: PointerEvent) {
+	export function focus(field: 'weight' | 'reps') {
+		const input = field === 'weight' ? weight : reps;
+		input?.focus();
+		input?.select();
+	}
+
+	function keepKeyboard(event: MouseEvent) {
 		event.preventDefault();
 	}
 </script>
 
-<div class="dock" bind:offsetHeight={height}>
+<div class="dock" bind:this={root} bind:offsetHeight={height}>
 	{#if current}
 		{@const { slot, index } = current}
 		{@const logged = slot.logged[index]}
@@ -52,7 +62,7 @@
 		{@const timed = logged?.timed ?? exercise.timed}
 		{@const editing = app.editing === keyOf(slot, index)}
 		{@const draft = draftOf(slot, index)}
-		{@const invalid = app.invalid === keyOf(slot, index)}
+		{@const error = errorOf(slot, index, timed)}
 		{@const last = lastTime(slot)}
 		<div class="which">
 			<p>
@@ -69,10 +79,12 @@
 			{#if last?.note}<p class="said">“{last.note}”</p>{/if}
 		</div>
 		<div class="fields">
-			<label class="box">
+			<label class="box" class:invalid={error?.field === 'weight'}>
 				<span class="label">Weight</span>
 				<span class="entry">
 					<input
+						bind:this={weight}
+						aria-invalid={error?.field === 'weight'}
 						inputmode="decimal"
 						enterkeyhint="next"
 						autocomplete="off"
@@ -89,14 +101,8 @@
 					<span class="unit" aria-hidden="true">kg</span>
 				</span>
 			</label>
-			<label class="box" class:invalid>
-				<span class="label">
-					{#if invalid}
-						<span role="alert">Enter the {timed ? 'seconds' : 'reps'}</span>
-					{:else}
-						{timed ? 'Seconds' : 'Reps'}
-					{/if}
-				</span>
+			<label class="box" class:invalid={error?.field === 'reps'}>
+				<span class="label">{timed ? 'Seconds' : 'Reps'}</span>
 				<span class="entry">
 					<input
 						bind:this={reps}
@@ -105,7 +111,7 @@
 						autocomplete="off"
 						placeholder="–"
 						aria-label={timed ? 'Seconds' : 'Reps'}
-						aria-invalid={invalid}
+						aria-invalid={error?.field === 'reps'}
 						value={draft.reps}
 						oninput={(event) => {
 							type(slot, index, 'reps', event.currentTarget.value);
@@ -118,12 +124,15 @@
 				</span>
 			</label>
 		</div>
+		<div class="support">
+			{#if error}<p class={error.field} role="alert">{error.text}</p>{/if}
+		</div>
 		<div class="actions">
 			{#if editing}
 				<TextButton onclick={onclear}>Clear Set</TextButton>
 				<TextButton onclick={cancelEdit}>Cancel</TextButton>
 			{/if}
-			<button class="main state-layer" onpointerdown={keepKeyboard} onclick={onlog}>
+			<button class="main state-layer" onmousedown={keepKeyboard} onclick={onlog}>
 				{editing ? 'Save' : 'Log'}
 			</button>
 		</div>
@@ -135,6 +144,7 @@
 		</button>
 	{:else}
 		<button class="main state-layer" onclick={onfinish}>Finish</button>
+		<p class="all">All Sets logged</p>
 	{/if}
 </div>
 
@@ -241,9 +251,27 @@
 	input::placeholder {
 		color: var(--muted);
 	}
+	.support {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+		min-height: 18px;
+		margin-top: -4px;
+		font-size: 13px;
+		color: var(--danger);
+	}
+	.support .reps {
+		grid-column: 2;
+	}
+	.all {
+		display: grid;
+		place-items: center;
+		height: 64px;
+		color: var(--muted);
+	}
 	.actions {
 		display: flex;
-		gap: 4px;
+		gap: 8px;
 	}
 	.main {
 		display: flex;
@@ -280,7 +308,8 @@
 			height: 44px;
 			font-size: 32px;
 		}
-		.main {
+		.main,
+		.all {
 			height: 48px;
 		}
 		.said {

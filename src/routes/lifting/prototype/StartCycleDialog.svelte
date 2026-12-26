@@ -16,7 +16,7 @@
 
 	async function save() {
 		asked = true;
-		if (!programId || !weeks) return;
+		if (!programId || !weeks || weeks > 52) return;
 		saved = true;
 		startCycle(programId, weeks);
 		await closeSheet();
@@ -35,6 +35,9 @@
 		<legend class="label">Program</legend>
 		{#each app.programs as program (program.id)}
 			<label class="state-layer">
+				<span>
+					{program.name}<small>{program.perWeek} Workout Days per Cycle Week</small>
+				</span>
 				<input
 					type="radio"
 					name="program"
@@ -42,7 +45,6 @@
 					checked={programId === program.id}
 					onchange={() => (programId = program.id)}
 				/>
-				<span>{program.name}<small>{program.perWeek} per week</small></span>
 			</label>
 		{/each}
 		{#if asked && !programId}<p role="alert">Pick a Program</p>{/if}
@@ -52,7 +54,11 @@
 		value={weeks}
 		set={(value: number | undefined) => (weeks = value)}
 		max={52}
-		error={asked && !weeks ? 'Enter the number of Cycle Weeks' : undefined}
+		error={asked && !weeks
+			? 'Enter the number of Cycle Weeks'
+			: asked && weeks! > 52
+				? 'Use 52 Cycle Weeks or fewer'
+				: undefined}
 	/>
 </FullScreenDialog>
 
@@ -68,10 +74,29 @@
 		gap: 16px;
 		min-height: 64px;
 	}
+	label > span {
+		flex: 1;
+	}
 	input {
+		appearance: none;
+		flex: none;
+		display: grid;
+		place-items: center;
 		width: 20px;
 		height: 20px;
-		accent-color: var(--accent);
+		margin: 0 2px;
+		border: 2px solid var(--muted);
+		border-radius: 50%;
+	}
+	input:checked {
+		border-color: var(--accent);
+	}
+	input:checked::after {
+		content: '';
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--accent);
 	}
 	small {
 		display: block;

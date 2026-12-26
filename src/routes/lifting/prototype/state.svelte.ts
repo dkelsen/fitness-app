@@ -4,6 +4,7 @@
 // (?variant=A List, B Focus, C Dock) with the same flows around each. See issue #14.
 // All logic lives here, so that a variant only does layout.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import {
 	exerciseNotes,
 	exercises,
@@ -37,6 +38,7 @@ export interface Slot {
 	swapped: boolean;
 	logged: (Logged | undefined)[];
 	note: string;
+	kept: Record<string, string>;
 }
 
 export interface Session {
@@ -75,7 +77,9 @@ export const app = $state({
 	cycle: undefined as Cycle | undefined,
 	session: undefined as Session | undefined,
 	editing: undefined as string | undefined,
-	invalid: undefined as string | undefined
+	invalid: undefined as { key: string; field: keyof Draft } | undefined,
+	dock: 0,
+	homeScroll: 0
 });
 
 const drafts = new SvelteMap<string, Draft>();
@@ -118,7 +122,11 @@ export function startCycle(programId: string, weeks: number): void {
 export const inProgress = () => (app.session?.started ? app.session : undefined);
 
 function newSlot(rx: Rx): Slot {
-	return { id: rx.id, rx: { ...rx }, swapped: false, logged: [], note: '' };
+	return { id: rx.id, rx: { ...rx }, swapped: false, logged: [], note: '', kept: {} };
+}
+
+function offerUndo(text: string, undo: () => void): void {
+	showSnackbar({ text, action: { label: 'Undo', run: undo } });
 }
 
 export function openDay(week: number, day: number): boolean {
@@ -140,11 +148,20 @@ export function openDay(week: number, day: number): boolean {
 
 export function leaveSession(): void {
 	app.editing = app.invalid = undefined;
-	if (app.session && !app.session.started) app.session = undefined;
+	if (app.session && !app.session.started) {
+		app.session = undefined;
+		closeSnackbar();
+	}
 }
 
 export function skipDay(week: number, day: number): void {
-	if (app.cycle) app.cycle.status[cellKey(week, day)] = 'skipped';
+	const cycle = app.cycle;
+	if (!cycle) return;
+	const key = cellKey(week, day);
+	cycle.status[key] = 'skipped';
+	offerUndo(`${dayAt(week, day).name} skipped`, () => {
+		if (cycle.status[key] === 'skipped') delete cycle.status[key];
+	});
 }
 
 export const setCount = (slot: Slot) => Math.max(slot.rx.sets, slot.logged.length);
@@ -216,29 +233,49 @@ export function type(slot: Slot, index: number, field: keyof Draft, text: string
 					.replace(/[^\d.]/g, '')
 					.slice(0, 6);
 	drafts.set(key, { ...drafts.get(key), [field]: clean });
-	if (field === 'reps' && app.invalid === key) app.invalid = undefined;
+	if (app.invalid?.key === key && app.invalid.field === field) app.invalid = undefined;
+}
+
+export function errorOf(slot: Slot, index: number, timed: boolean) {
+	const invalid = app.invalid;
+	if (invalid?.key !== keyOf(slot, index)) return;
+	const unit = timed ? 'seconds' : 'reps';
+	return {
+		field: invalid.field,
+		text: invalid.field === 'weight' ? 'Enter a number' : `Enter the ${unit}`
+	};
+}
+
+export function needsWeight({ slot, index }: SetRef): boolean {
+	const last = lastTime(slot);
+	const bodyweight = !!last && !/\d kg/.test(last.text);
+	return !draftOf(slot, index).weight && !bodyweight && !slot.logged.some(Boolean);
 }
 
 export function logSet(slot: Slot, index: number): boolean {
 	const session = app.session!;
 	const key = keyOf(slot, index);
 	const { weight, reps } = draftOf(slot, index);
+	if (weight && !Number.isFinite(Number(weight))) {
+		app.invalid = { key, field: 'weight' };
+		return false;
+	}
 	if (!Number(reps)) {
-		app.invalid = key;
+		app.invalid = { key, field: 'reps' };
 		return false;
 	}
 	const old = slot.logged[index];
-	const number = Number(weight);
 	slot.logged[index] = {
 		exerciseId: old?.exerciseId ?? slot.rx.exerciseId,
 		timed: old?.timed ?? exerciseOf(slot.rx.exerciseId).timed,
-		weight: weight && Number.isFinite(number) ? number : undefined,
+		weight: weight ? Number(weight) : undefined,
 		reps: Number(reps)
 	};
 	session.started = true;
 	if (!old) session.last = key;
 	drafts.delete(key);
 	app.editing = app.invalid = undefined;
+	closeSnackbar();
 	return true;
 }
 
@@ -259,9 +296,18 @@ export function cancelEdit(): void {
 }
 
 export function clearSet(slot: Slot, index: number): void {
+	const session = app.session;
+	const before = $state.snapshot(slot.logged);
+	const group = groups().find((other) => other.slots.includes(slot))!;
+	const label = setLabel(group, { slot, index });
 	slot.logged[index] = undefined;
 	while (slot.logged.length && !slot.logged.at(-1)) slot.logged.pop();
 	cancelEdit();
+	offerUndo(`Set ${label} cleared`, () => {
+		if (app.session !== session) return;
+		cancelEdit();
+		slot.logged = before;
+	});
 }
 
 export function valueText(value: Value, timed: boolean): string {
@@ -324,7 +370,7 @@ export function finish(): void {
 				from: slot.rx.from,
 				to: slot.rx.to,
 				sets: done.filter((set) => set.exerciseId === exerciseId),
-				note: exerciseId === slot.rx.exerciseId && slot.note ? slot.note : undefined
+				note: (exerciseId === slot.rx.exerciseId ? slot.note : slot.kept[exerciseId]) || undefined
 			});
 		}
 	}
@@ -337,12 +383,21 @@ export function finish(): void {
 
 export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'exerciseId'>): void {
 	const session = app.session!;
+	const before = $state.snapshot(slot);
+	const typed = [...drafts].filter(([key]) => key.startsWith(`${slot.id}:`));
+	const planned = update
+		? programOf(app.cycle!.programId)!
+				.days.find((day) => day.id === session.dayId)!
+				.rx.find((rx) => rx.id === slot.id)
+		: undefined;
+	const plannedBefore = planned && $state.snapshot(planned);
 	for (let index = 0; index < setCount(slot); index++)
 		if (!slot.logged[index]) drafts.delete(keyOf(slot, index));
-	if (update) {
-		const planned = programOf(app.cycle!.programId)!
-			.days.find((day) => day.id === session.dayId)!
-			.rx.find((rx) => rx.id === slot.id)!;
+	const old = slot.rx.exerciseId;
+	if (slot.note && slot.logged.some((set) => set?.exerciseId === old)) slot.kept[old] = slot.note;
+	slot.note = slot.kept[exerciseId] ?? '';
+	delete slot.kept[exerciseId];
+	if (planned) {
 		Object.assign(planned, update, { exerciseId });
 		Object.assign(slot.rx, update, { exerciseId });
 		slot.swapped = false;
@@ -351,7 +406,13 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 		slot.swapped = true;
 		slot.rx.note = '';
 	}
-	slot.note = '';
+	offerUndo(`Swapped to ${exerciseOf(exerciseId).name}`, () => {
+		if (planned) Object.assign(planned, plannedBefore);
+		if (app.session !== session) return;
+		cancelEdit();
+		Object.assign(slot, before);
+		for (const [key, draft] of typed) drafts.set(key, draft);
+	});
 }
 
 export function seed(name: Seed): void {
@@ -362,7 +423,9 @@ export function seed(name: Seed): void {
 	app.exerciseNotes = exerciseNotes();
 	app.session = undefined;
 	app.editing = app.invalid = undefined;
+	app.homeScroll = 0;
 	drafts.clear();
+	closeSnackbar();
 	if (name === 'none') {
 		app.cycle = undefined;
 		return;

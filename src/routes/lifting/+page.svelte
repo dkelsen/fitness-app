@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import { motionMs } from '#lib/components/motion.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import type { MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import { back } from '#lib/navigation/browser-history.js';
@@ -40,18 +42,23 @@
 		kind: 'exercise',
 		text: ''
 	});
+	let before = '';
+	let saved = false;
 	let start = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 
 	onMount(() => {
 		if (!app.session) void goto(resolve('/'), { replace: true });
+		document.getElementById('page-scroll')!.scrollTop = 0;
 		return leaveSession;
 	});
 
 	function editNote(slot: Slot, kind: 'exercise' | 'session') {
 		target = slot;
+		saved = false;
 		const text = kind === 'exercise' ? app.exerciseNotes[slot.rx.exerciseId] : slot.note;
-		note = { kind, text: text ?? '' };
+		before = text ?? '';
+		note = { kind, text: before };
 		void openSheet('lifting:note');
 	}
 
@@ -59,6 +66,7 @@
 		if (!target) return;
 		if (note.kind === 'exercise') app.exerciseNotes[target.rx.exerciseId] = note.text.trim();
 		else target.note = note.text.trim();
+		saved = true;
 		await closeSheet();
 	}
 
@@ -68,10 +76,13 @@
 		void openSheet('exercise-picker');
 	}
 
+	const focusGivenBack = () =>
+		new Promise((done) => setTimeout(done, motionMs('--motion-exit-duration') + 50));
+
 	async function picked(ids: string[]) {
-		if (!ids.length) return false;
 		chosen = ids[0];
 		await closeSheetsFrom('exercise-picker');
+		await focusGivenBack();
 		await openSheet('lifting:swap');
 		return true;
 	}
@@ -93,6 +104,7 @@
 		};
 		draft = { ...start };
 		await closeSheet();
+		await focusGivenBack();
 		await openSheet('prescription-edit');
 	}
 
@@ -129,15 +141,17 @@
 	}
 </script>
 
-<Scaffold
-	title={session?.name ?? ''}
-	subtitle={session && `Week ${session.week} · Day ${session.day}`}
-	back
->
-	{#if session}
-		<Variant {menu} {onfinish} />
-	{/if}
-</Scaffold>
+<div class="above-dock" style:--nav-height={app.dock ? `${app.dock}px` : undefined}>
+	<Scaffold
+		title={session?.name ?? ''}
+		subtitle={session && `Cycle Week ${session.week} · Workout Day ${session.day}`}
+		back
+	>
+		{#if session}
+			<Variant {menu} {onfinish} />
+		{/if}
+	</Scaffold>
+</div>
 
 {#if session && target && isSheetOpen('exercise-picker')}
 	<ExercisePicker
@@ -179,17 +193,20 @@
 	/>
 {/if}
 
-{#if openSheetName() === 'lifting:note' && target}
+{#if isSheetOpen('lifting:note') && target}
 	{@const heading = note.kind === 'exercise' ? 'Exercise Note' : 'Lifting Session Note'}
-	<BasicDialog headline={heading}>
-		{#snippet field()}
-			<div class="text-field">
-				<textarea aria-label={heading} rows="3" bind:value={note.text}></textarea>
-			</div>
-		{/snippet}
-		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
-		<button class="btn" onclick={() => void saveNote()}>Save</button>
-	</BasicDialog>
+	<FullScreenDialog
+		name="lifting:note"
+		title={heading}
+		subtitle={exerciseOf(target.rx.exerciseId).name}
+		dirty={() => !saved && note.text !== before}
+		keep={() => {}}
+		onsave={() => void saveNote()}
+	>
+		<div class="text-field">
+			<textarea aria-label={heading} rows="6" bind:value={note.text}></textarea>
+		</div>
+	</FullScreenDialog>
 {/if}
 
 {#if openSheetName() === 'lifting:finish'}
@@ -212,15 +229,15 @@
 {/if}
 
 {#if openSheetName() === 'lifting:nothing'}
-	<BasicDialog
-		headline="No Sets logged"
-		text="A Lifting Session starts with its first Set. There is nothing to finish."
-	>
+	<BasicDialog headline="No Sets logged">
 		<button class="btn" onclick={() => void closeSheet()}>Keep logging</button>
 	</BasicDialog>
 {/if}
 
 <style>
+	.above-dock {
+		display: contents;
+	}
 	.answers {
 		display: flex;
 		flex-direction: column;

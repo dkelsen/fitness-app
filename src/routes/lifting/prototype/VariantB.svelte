@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { flushSync, onMount, untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
-	import { CHECK_ICON } from '#lib/components/icons.js';
+	import { BACK_ICON, CHECK_ICON } from '#lib/components/icons.js';
+	import { motionMs } from '#lib/components/motion.js';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import VariantBDock from './VariantBDock.svelte';
 	import VariantBSheet from './VariantBSheet.svelte';
+	import { shield } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
 		app,
@@ -17,6 +19,7 @@
 		keyOf,
 		logSet,
 		missingSets,
+		needsWeight,
 		nextSet,
 		rangeText,
 		setLabel,
@@ -44,9 +47,12 @@
 	);
 	let picked = $state<string>();
 	let finished = $state<string>();
-	let from = $state<'left' | 'right'>('right');
+	let peer = $state<{ id: string; side: number }>();
+	let offset = $state(0);
+	let track = $state<HTMLElement>();
+	let steps = $state<HTMLElement>();
 	let dockHeight = $state(0);
-	let dock = $state<{ focusReps: () => void }>();
+	let dock = $state<{ typing: () => boolean; focus: (field: 'weight' | 'reps') => void }>();
 
 	const at = $derived(
 		Math.max(
@@ -55,6 +61,14 @@
 		)
 	);
 	const group = $derived(all[at]);
+	const pages = $derived([group, ...all.filter((o) => o.id === peer?.id && o.id !== group?.id)]);
+	const DOWN_ICON = { d: 'M6 9l6 6 6-6' };
+	const GAP = 24;
+
+	$effect(() => {
+		app.dock = dockHeight;
+	});
+	onMount(() => () => (app.dock = 0));
 	const complete = $derived(!missingSets().length);
 
 	const current = $derived.by((): SetRef | undefined => {
@@ -74,14 +88,37 @@
 	);
 	const previous = $derived(all.find((other) => other.id === finished));
 
+	function settle(from: number) {
+		if (!track) return;
+		for (const running of track.getAnimations()) running.cancel();
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			peer = undefined;
+			return;
+		}
+		const run = track.animate(
+			[{ transform: `translateX(${from}px)` }, { transform: 'translateX(0)' }],
+			{
+				duration: motionMs('--motion-spatial-default'),
+				easing: getComputedStyle(track).getPropertyValue('--motion-spatial')
+			}
+		);
+		run.onfinish = () => (peer = undefined);
+	}
+
 	function show(id: string, back = false) {
-		if (id === group?.id) return;
+		if (!group || id === group.id) return;
 		const target = all.findIndex((other) => other.id === id);
-		from = back || target < at ? 'left' : 'right';
+		const side = back || target < at ? -1 : 1;
+		const from = offset + side * ((track?.offsetWidth ?? 0) + GAP);
 		cancelEdit();
 		picked = finished = undefined;
+		peer = { id: group.id, side: -side };
+		offset = 0;
 		groupId = id;
 		document.getElementById('page-scroll')?.scrollTo({ top: 0 });
+		flushSync();
+		settle(from);
+		steps?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
 
 	function choose(ref: SetRef) {
@@ -94,20 +131,26 @@
 		}
 	}
 
-	async function log() {
+	function log(event: MouseEvent) {
 		if (!current) return;
 		const correcting = !!app.editing;
 		const here = group.id;
+		const typing = !!dock?.typing();
 		if (!logSet(current.slot, current.index)) {
-			dock?.focusReps();
+			dock?.focus(app.invalid!.field);
 			return;
 		}
-		(document.activeElement as HTMLElement | null)?.blur();
+		shield(event.currentTarget);
 		picked = finished = undefined;
-		await tick();
-		if (correcting || group.sets.some(isOpen) || !after) return;
-		show(after.id);
-		finished = here;
+		flushSync();
+		if (!correcting && !group.sets.some(isOpen) && after) {
+			show(after.id);
+			finished = here;
+		}
+		flushSync();
+		if (!typing) return;
+		if (current && !correcting) dock?.focus(needsWeight(current) ? 'weight' : 'reps');
+		else (document.activeElement as HTMLElement).blur();
 	}
 
 	function clear() {
@@ -122,29 +165,46 @@
 		show(id);
 	}
 
-	let touch: { x: number; y: number } | undefined;
+	let touch: { x: number; y: number; axis?: 'x' | 'y' } | undefined;
+
+	function swipeStart(event: TouchEvent) {
+		touch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+	}
+
+	function swipeMove(event: TouchEvent) {
+		if (!touch) return;
+		const dx = event.touches[0].clientX - touch.x;
+		const dy = event.touches[0].clientY - touch.y;
+		if (!touch.axis) {
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+			touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+			if (touch.axis === 'x') for (const running of track!.getAnimations()) running.cancel();
+		}
+		if (touch.axis !== 'x') return;
+		const other = all[at + (dx < 0 ? 1 : -1)];
+		peer = other && { id: other.id, side: dx < 0 ? 1 : -1 };
+		offset = other ? dx : dx / 3;
+	}
 
 	function swipeEnd(event: TouchEvent) {
-		if (!touch) return;
-		const dx = event.changedTouches[0].clientX - touch.x;
-		const dy = event.changedTouches[0].clientY - touch.y;
+		const swiped = touch?.axis === 'x';
 		touch = undefined;
-		if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 2) return;
-		const other = all[at + (dx < 0 ? 1 : -1)];
-		if (other) show(other.id);
+		if (!swiped) return;
+		if (event.type === 'touchend' && peer && Math.abs(offset) >= 64) {
+			show(peer.id);
+			return;
+		}
+		const from = offset;
+		offset = 0;
+		flushSync();
+		settle(from);
 	}
 </script>
 
 {#if group}
-	<div
-		class="focus"
-		role="presentation"
-		style:padding-bottom="{dockHeight}px"
-		ontouchstart={(event) => (touch = { x: event.touches[0].clientX, y: event.touches[0].clientY })}
-		ontouchend={swipeEnd}
-	>
+	<div class="focus" style:padding-bottom="{dockHeight}px">
 		<nav aria-label="Workout Day">
-			<ol>
+			<ol bind:this={steps}>
 				{#each all as other, index (other.id)}
 					<li>
 						<button
@@ -172,79 +232,103 @@
 
 		<button class="where state-layer" onclick={() => void openSheet('lifting:b-day')}>
 			<span class="label">
-				{at + 1} of {all.length}{group.slots.length > 1 ? ' · Superset' : ''} ▾
+				{at + 1} of {all.length}{group.slots.length > 1 ? ' · Superset' : ''}
 			</span>
+			<Icon icon={DOWN_ICON} size={16} />
 		</button>
 
-		{#key group.id}
-			<div class="page" class:left={from === 'left'}>
-				{#if previous}
-					<button class="previous state-layer" onclick={() => show(previous.id, true)}>
-						<span aria-hidden="true">‹</span>
-						<span class="names">{namesOf(previous)}</span>
-						<Icon icon={CHECK_ICON} size={16} />
-					</button>
-				{/if}
-				{#each group.slots as slot, letter (slot.id)}
-					{@const exercise = exerciseOf(slot.rx.exerciseId)}
-					<section class:active={current?.slot === slot}>
-						<div class="head">
-							<h2>
-								{#if group.slots.length > 1}<span class="letter">{'AB'[letter]}</span>{/if}
-								{exercise.name}
-							</h2>
-							<OverflowMenu
-								name={`row-menu:${slot.id}`}
-								label="More actions for {exercise.name}"
-								items={menu(slot)}
-							/>
-						</div>
-						<p class="plan">
-							{slot.rx.sets} × {rangeText(slot.rx, exercise.timed)}{slot.swapped
-								? ' · Swapped today'
-								: ''}
-						</p>
-						{#if slot.rx.note}<p class="note">{slot.rx.note}</p>{/if}
-						{#if app.exerciseNotes[exercise.id]}
-							<p class="note">
-								<span class="label">Exercise Note</span>
-								{app.exerciseNotes[exercise.id]}
-							</p>
+		<div
+			class="swipe"
+			role="presentation"
+			ontouchstart={swipeStart}
+			ontouchmove={swipeMove}
+			ontouchend={swipeEnd}
+			ontouchcancel={swipeEnd}
+		>
+			<div class="track" bind:this={track} style:transform="translateX({offset}px)">
+				{#each pages as g (g.id)}
+					<div
+						class="page"
+						class:peer={g.id !== group.id}
+						inert={g.id !== group.id}
+						style:left={g.id !== group.id && peer
+							? `calc(${peer.side} * (100% + ${GAP}px))`
+							: undefined}
+					>
+						{#if previous && g.id === group.id}
+							<button class="previous state-layer" onclick={() => show(previous.id, true)}>
+								<Icon icon={BACK_ICON} size={16} />
+								<span class="names">{namesOf(previous)}</span>
+								<Icon icon={CHECK_ICON} size={16} />
+							</button>
 						{/if}
-						{#if slot.note}
-							<p class="note"><span class="label">Today</span> {slot.note}</p>
-						{/if}
-						<div class="sets">
-							{#each group.sets.filter((ref) => ref.slot === slot) as ref (ref.index)}
-								{@const key = keyOf(slot, ref.index)}
-								{@const logged = slot.logged[ref.index]}
-								{@const label = setLabel(group, ref)}
-								<button
-									class="chip state-layer"
-									class:now={key === currentKey}
-									class:logged
-									aria-pressed={key === currentKey}
-									aria-label="Set {label}{logged ? `: ${valueText(logged, logged.timed)}` : ''}"
-									onclick={() => choose(ref)}
-								>
-									<span class="no">{label}</span>
-									{#if logged}
-										<span class="value">
-											{logged.weight ?? 'BW'} × {logged.reps}{logged.timed ? ' s' : ''}
-										</span>
-										{#if logged.exerciseId !== slot.rx.exerciseId}
-											<span class="old">{exerciseOf(logged.exerciseId).name}</span>
-										{/if}
-									{:else}
-										<span class="value">–</span>
-									{/if}
-								</button>
-							{/each}
-						</div>
-					</section>
+						{#each g.slots as slot, letter (slot.id)}
+							{@const exercise = exerciseOf(slot.rx.exerciseId)}
+							<section class:active={current?.slot === slot}>
+								<div class="head">
+									<h2>
+										{#if g.slots.length > 1}<span class="letter">{'AB'[letter]}</span>{/if}
+										{exercise.name}
+									</h2>
+									<OverflowMenu
+										name={`row-menu:${slot.id}`}
+										label="More actions for {exercise.name}"
+										items={menu(slot)}
+									/>
+								</div>
+								<p class="plan">
+									{slot.rx.sets} × {rangeText(slot.rx, exercise.timed)}{slot.swapped
+										? ' · Swapped today'
+										: ''}
+								</p>
+								{#if slot.rx.note}<p class="note">{slot.rx.note}</p>{/if}
+								{#if app.exerciseNotes[exercise.id]}
+									<p class="note">
+										<span class="label">Exercise Note</span>
+										{app.exerciseNotes[exercise.id]}
+									</p>
+								{/if}
+								{#if slot.note}
+									<p class="note"><span class="label">Today</span> {slot.note}</p>
+								{/if}
+								{#each Object.entries(slot.kept) as [id, text] (id)}
+									<p class="note">
+										<span class="label">Today · {exerciseOf(id).name}</span>
+										{text}
+									</p>
+								{/each}
+								<div class="sets">
+									{#each g.sets.filter((ref) => ref.slot === slot) as ref (ref.index)}
+										{@const key = keyOf(slot, ref.index)}
+										{@const logged = slot.logged[ref.index]}
+										{@const label = setLabel(g, ref)}
+										<button
+											class="chip state-layer"
+											class:now={key === currentKey}
+											class:logged
+											aria-pressed={key === currentKey}
+											aria-label="Set {label}{logged ? `: ${valueText(logged, logged.timed)}` : ''}"
+											onclick={() => choose(ref)}
+										>
+											<span class="no">{label}</span>
+											{#if logged}
+												{@const [weight, reps] = valueText(logged, logged.timed).split(' × ')}
+												<span class="value"><span>{weight}</span> <span>× {reps}</span></span>
+												{#if logged.exerciseId !== slot.rx.exerciseId}
+													<span class="old">{exerciseOf(logged.exerciseId).name}</span>
+												{/if}
+											{:else}
+												<span class="value">–</span>
+											{/if}
+										</button>
+									{/each}
+								</div>
+							</section>
+						{/each}
+					</div>
 				{/each}
 			</div>
-		{/key}
+		</div>
 	</div>
 
 	<VariantBDock
@@ -253,7 +337,7 @@
 		{group}
 		{current}
 		{after}
-		onlog={() => void log()}
+		onlog={log}
 		onclear={clear}
 		onnext={() => after && show(after.id)}
 		{onfinish}
@@ -278,6 +362,7 @@
 		flex: 1;
 		min-width: 0;
 		display: flex;
+		gap: 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -328,31 +413,24 @@
 	.where {
 		display: flex;
 		align-items: center;
+		gap: 4px;
 		min-height: 48px;
+		margin-top: 8px;
 		padding: 0 4px;
 		border-radius: var(--radius);
+		color: var(--muted);
 	}
-	.page {
-		animation: in-right var(--motion-spatial-default) var(--motion-spatial);
+	.swipe {
+		min-height: 50dvh;
+		touch-action: pan-y;
 	}
-	.page.left {
-		animation-name: in-left;
+	.track {
+		position: relative;
 	}
-	@keyframes in-right {
-		from {
-			transform: translateX(100%);
-		}
-	}
-	@keyframes in-left {
-		from {
-			transform: translateX(-100%);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.page,
-		.page.left {
-			animation: none;
-		}
+	.page.peer {
+		position: absolute;
+		top: 0;
+		width: 100%;
 	}
 	.previous {
 		display: flex;
@@ -441,6 +519,10 @@
 	}
 	.value {
 		font: 600 15px var(--font-num);
+		text-align: center;
+	}
+	.value span {
+		display: inline-block;
 	}
 	.old {
 		max-width: 100%;

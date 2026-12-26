@@ -21,6 +21,9 @@
 {#if slot.note}
 	<p class="note"><span class="label">Today</span> {slot.note}</p>
 {/if}
+{#each Object.entries(slot.kept) as [id, text] (id)}
+	<p class="note"><span class="label">Today · {exerciseOf(id).name}</span> {text}</p>
+{/each}
 {#if last}
 	<div class="last">
 		<p>

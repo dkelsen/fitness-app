@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import ProgressBar from '../../routes/lifting/prototype/ProgressBar.svelte';
 	import Switcher from '../../routes/lifting/prototype/Switcher.svelte';
-	import { inProgress } from '../../routes/lifting/prototype/state.svelte.js';
+	import { app as proto, inProgress } from '../../routes/lifting/prototype/state.svelte.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -57,6 +57,9 @@
 			: progress
 				? 'calc(124px + var(--safe-bottom))'
 				: undefined}
+		style:margin-bottom={logging && !proto.dock && snackbarHeight()
+			? `calc(${snackbarHeight()}px + 2 * var(--snackbar-gap))`
+			: undefined}
 		class="scroll"
 		id="page-scroll"
 		bind:this={scroller}

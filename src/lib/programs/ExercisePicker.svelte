@@ -41,6 +41,7 @@
 	let only = $state<Equipment>();
 	let field = $state<HTMLInputElement>();
 	let saving = false;
+	let asked = $state(false);
 	let kept = $state<ReadonlySet<string>>();
 	const there = $derived(kept ?? holds);
 
@@ -135,6 +136,8 @@
 
 	async function save() {
 		if (saving) return;
+		asked = true;
+		if (single && !picks.ids.length) return;
 		saving = true;
 		kept = holds;
 		if (await onsave([...picks.ids])) return;
@@ -163,6 +166,9 @@
 		onfocusout={() => (focused = false)}
 	>
 		<SearchBar {hint} bind:query={picks.query} bind:field />
+		{#if single && asked && !picks.ids.length}
+			<p class="warn" role="alert">Pick an Exercise</p>
+		{/if}
 	</div>
 	{#key group}
 		<div class="step" class:moved class:deeper={!!group}>
@@ -371,8 +377,28 @@
 			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
 			border-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
+	.warn {
+		margin: 8px 0 0;
+		color: var(--danger);
+		font-size: 14px;
+	}
 	.row input[type='radio'] {
 		border-radius: 50%;
+	}
+	.row input[type='radio']:checked {
+		background: none;
+	}
+	.row input[type='radio']::after {
+		width: 10px;
+		height: 10px;
+		margin: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--accent);
+		transform: scale(0);
+	}
+	.row input[type='radio']:checked::after {
+		transform: scale(1);
 	}
 	.row input::after {
 		content: '';

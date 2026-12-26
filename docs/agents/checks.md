@@ -70,8 +70,9 @@ Sensitive files are the paths in `.github/CODEOWNERS`. A PR that changes one nee
 GitHub reads CODEOWNERS from `main`, so a PR can't remove its own review. The file alone blocks nothing. The gate also needs these settings, which the Owner makes in GitHub:
 
 - The ruleset for `main` requires review from code owners and dismisses old approvals on a new push.
-- A ruleset lets only the Owner update `main`.
 - Agents use their own GitHub account, because an author can't approve their own PR.
+
+GitHub doesn't stop an agent from merging a PR that changes no sensitive file. Agents still never merge: only the Owner does ([git.md](git.md)).
 
 **Way through:** tell the Owner which sensitive files changed and why. Never approve the PR yourself.
 

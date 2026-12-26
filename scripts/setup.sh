@@ -15,12 +15,11 @@
 #      service (same, with backup.Dockerfile and no domain) and its nightly schedule.
 #   4. Dokploy, staging environment: its own Postgres database `fitally-staging-db`
 #      and its own app `fitally-staging` at staging.<domain>, with the sign-in
-#      settings of production and its own auth secret. No backup service. A new
-#      staging app gets branch main; after that it keeps the branch that was
-#      deployed to it last.
+#      settings of production and its own auth secret. No backup service. Dokploy
+#      deploys each push to branch `staging`; the script makes that branch from main.
 #      Then it deploys what it created or changed.
-#   The names are in scripts/lib/names.sh.
-#   5. GitHub: the Actions secrets of the deploy jobs, including the staging app ID.
+#   5. GitHub: the environment `dokploy`, which only branch main can use, with the
+#      deploy secrets. It deletes old repository-level copies. It sets STAGING_URL.
 #
 # The Google OAuth client has no public API. Make it by hand first (docs/deploy.md);
 # the script asks for its client ID and secret.
@@ -62,6 +61,7 @@
 #     com.cloudflare.edge.r2.bucket.<account>_<jurisdiction>_<bucket>) and
 #     https://developers.cloudflare.com/fundamentals/api/how-to/create-via-api/
 #     (POST /accounts/<account>/tokens, GET .../tokens/permission_groups).
+#   GitHub: https://docs.github.com/en/rest/deployments (environments, branch-policies)
 set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -353,12 +353,7 @@ setup_postgres() {
 }
 
 setup_app() {
-	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 keep_branch owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
-	case "$5" in
-	main) keep_branch=false ;;
-	keep-branch) keep_branch=true ;;
-	*) die "setup_app: unknown branch policy '$5'" ;;
-	esac
+	local env_id=$1 env_name=$2 name=$3 dockerfile=$4 branch=$5 auto_deploy=$6 owner=${GITHUB_REPO%%/*} repo=${GITHUB_REPO#*/}
 	step "Dokploy application $name ($env_name)"
 	APP_CHANGED=0
 	APP_ID=$(service_id "$env_id" applications applicationId "$name")
@@ -374,15 +369,14 @@ setup_app() {
 		APP_CHANGED=1
 	fi
 
-	if jq -e --arg o "$owner" --arg r "$repo" --argjson keep "$keep_branch" \
-		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null
-		 and (if $keep then (.branch // "") != "" else .branch == "main" end)' \
+	if jq -e --arg o "$owner" --arg r "$repo" --arg b "$branch" \
+		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null and .branch == $b' \
 		<<<"$APP_JSON" >/dev/null; then
-		skip "the source is $GITHUB_REPO, branch $(jq -r .branch <<<"$APP_JSON")"
+		skip "the source is $GITHUB_REPO, branch $branch"
 	else
-		act "set the source to $GITHUB_REPO, branch main"
-		post_or_print application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg g "$GITHUB_PROVIDER_ID" \
-			'{applicationId: $id, owner: $o, repository: $r, branch: "main", buildPath: "/", githubId: $g,
+		act "set the source to $GITHUB_REPO, branch $branch"
+		post_or_print application.saveGithubProvider "$(jq -nc --arg id "$APP_ID" --arg o "$owner" --arg r "$repo" --arg b "$branch" --arg g "$GITHUB_PROVIDER_ID" \
+			'{applicationId: $id, owner: $o, repository: $r, branch: $b, buildPath: "/", githubId: $g,
 			  triggerType: "push", enableSubmodules: false, watchPaths: []}')" >/dev/null
 		APP_CHANGED=1
 	fi
@@ -397,11 +391,12 @@ setup_app() {
 		APP_CHANGED=1
 	fi
 
-	if jq -e '.autoDeploy == false' <<<"$APP_JSON" >/dev/null; then
-		skip "auto-deploy is off"
+	if jq -e --argjson auto "$auto_deploy" '.autoDeploy == $auto' <<<"$APP_JSON" >/dev/null; then
+		skip "auto-deploy is $auto_deploy"
 	else
-		act "turn off auto-deploy"
-		post_or_print application.update "$(jq -nc --arg id "$APP_ID" '{applicationId: $id, autoDeploy: false}')" >/dev/null
+		act "set auto-deploy to $auto_deploy"
+		post_or_print application.update "$(jq -nc --arg id "$APP_ID" --argjson auto "$auto_deploy" \
+			'{applicationId: $id, autoDeploy: $auto}')" >/dev/null
 	fi
 }
 
@@ -453,7 +448,7 @@ deploy_if_changed() {
 
 setup_main_app() {
 	local database_url=$1
-	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile main
+	setup_app "$PRODUCTION_ENV_ID" production "$APP_NAME" Dockerfile main false
 	MAIN_APP_ID=$APP_ID
 	add_domain "$FITALLY_DOMAIN"
 
@@ -473,11 +468,29 @@ setup_main_app() {
 	deploy_if_changed
 }
 
+setup_staging_branch() {
+	step "GitHub branch $STAGING_BRANCH"
+	if [ "$DRY_RUN" = 1 ]; then
+		act "create the branch $STAGING_BRANCH from the head of main, if it does not exist"
+		return
+	fi
+	local refs sha
+	refs=$(gh api "repos/$GITHUB_REPO/git/matching-refs/heads/$STAGING_BRANCH")
+	if jq -e --arg ref "refs/heads/$STAGING_BRANCH" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
+		skip "the branch exists"
+		return
+	fi
+	sha=$(gh api "repos/$GITHUB_REPO/git/ref/heads/main" | jq -r '.object.sha')
+	act "create the branch from the head of main"
+	gh api --method POST "repos/$GITHUB_REPO/git/refs" \
+		-f "ref=refs/heads/$STAGING_BRANCH" -f "sha=$sha" >/dev/null
+}
+
 STAGING_ONLY_VARS=("SYNC_FRESH_START=1")
 
 setup_staging_app() {
 	local database_url=$1 production_env=$2
-	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile keep-branch
+	setup_app "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_APP_NAME" Dockerfile "$STAGING_BRANCH" true
 	STAGING_APP_ID=$APP_ID
 	add_domain "$STAGING_DOMAIN"
 
@@ -493,7 +506,7 @@ setup_staging_app() {
 
 setup_backup_service() {
 	local database_url=$1
-	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile main
+	setup_app "$PRODUCTION_ENV_ID" production "$BACKUP_SERVICE" backup.Dockerfile main false
 	local vars=("DATABASE_URL=$database_url" "R2_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" "R2_BUCKET=$R2_BUCKET")
 	if has_env AGE_RECIPIENT; then
 		skip "the backup service has its age public key"
@@ -536,10 +549,55 @@ find_github_provider() {
 	GITHUB_PROVIDER_ID=$(jq -r '.[0].githubId' <<<"$providers")
 }
 
+setup_github_environment() {
+	step "GitHub environment $GITHUB_ENVIRONMENT of $GITHUB_REPO"
+	if [ "$DRY_RUN" = 1 ]; then
+		act "create the environment, if it does not exist"
+		act "let only the branch main use the environment"
+		return
+	fi
+	local environments="repos/$GITHUB_REPO/environments"
+	local environment="$environments/$GITHUB_ENVIRONMENT"
+	local policies="$environment/deployment-branch-policies"
+	local selected='(.deployment_branch_policy | .protected_branches == false and .custom_branch_policies == true)'
+	local is_main='(.name == "main" and .type == "branch")'
+	local found extra id
+	found=$(gh api "$environments?per_page=100")
+	if jq -e --arg n "$GITHUB_ENVIRONMENT" "any(.environments[]; .name == \$n and $selected)" <<<"$found" >/dev/null; then
+		skip "the environment exists and only selected branches can use it"
+	else
+		act "create the environment, or limit it to selected branches"
+		printf '%s' '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' |
+			gh api --method PUT "$environment" --input - >/dev/null
+	fi
+
+	found=$(gh api "$policies?per_page=100")
+	extra=$(jq -r ".branch_policies[] | select($is_main | not) | .id" <<<"$found")
+	for id in $extra; do
+		act "delete the rule $id, which lets other branches or tags use the environment"
+		gh api --method DELETE "$policies/$id" >/dev/null
+	done
+	if jq -e "any(.branch_policies[]; $is_main)" <<<"$found" >/dev/null; then
+		skip "the branch main can use the environment"
+	else
+		act "let the branch main use the environment"
+		gh api --method POST "$policies" -f name=main -f type=branch >/dev/null
+	fi
+
+	found=$(gh api "$environment")
+	jq -e "$selected" <<<"$found" >/dev/null ||
+		die "the GitHub environment $GITHUB_ENVIRONMENT is open to all branches. This run set no secret there."
+	found=$(gh api "$policies?per_page=100")
+	jq -e ".branch_policies | length == 1 and all(.[]; $is_main)" <<<"$found" >/dev/null ||
+		die "the GitHub environment $GITHUB_ENVIRONMENT is not limited to the branch main. This run set no secret there."
+}
+
+DEPLOY_SECRETS=(DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID)
+
 setup_github_secrets() {
-	step "GitHub Actions secrets of $GITHUB_REPO"
+	step "GitHub secrets of the environment $GITHUB_ENVIRONMENT"
 	local name
-	for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_APPLICATION_ID DOKPLOY_STAGING_APPLICATION_ID; do
+	for name in "${DEPLOY_SECRETS[@]}"; do
 		act "set the secret $name"
 		if [ "$DRY_RUN" = 0 ]; then
 			case "$name" in
@@ -547,9 +605,41 @@ setup_github_secrets() {
 			DOKPLOY_API_KEY) printf '%s' "$DOKPLOY_API_KEY" ;;
 			DOKPLOY_APPLICATION_ID) printf '%s' "$MAIN_APP_ID" ;;
 			DOKPLOY_STAGING_APPLICATION_ID) printf '%s' "$STAGING_APP_ID" ;;
-			esac | gh secret set "$name" --repo "$GITHUB_REPO"
+			esac | gh secret set "$name" --env "$GITHUB_ENVIRONMENT" --repo "$GITHUB_REPO"
 		fi
 	done
+}
+
+delete_repository_secrets() {
+	step "Old repository-level copies of the secrets"
+	local name found deleted=0
+	if [ "$DRY_RUN" = 1 ]; then
+		for name in "${DEPLOY_SECRETS[@]}"; do
+			act "delete the repository secret $name, if it exists"
+		done
+		return
+	fi
+	found=$(gh api "repos/$GITHUB_REPO/actions/secrets?per_page=100")
+	for name in "${DEPLOY_SECRETS[@]}"; do
+		if jq -e --arg n "$name" 'any(.secrets[]; .name == $n)' <<<"$found" >/dev/null; then
+			act "delete the repository secret $name"
+			gh secret delete "$name" --repo "$GITHUB_REPO"
+			deleted=1
+		fi
+	done
+	if [ "$deleted" = 1 ]; then
+		log "  IMPORTANT: Any pushed branch could read the old secrets. If this run used the same Dokploy"
+		log "  API key, make a new one, run this script again with it, then delete the old key in Dokploy."
+	else
+		skip "there are none"
+	fi
+}
+
+setup_github_variable() {
+	step "GitHub variable STAGING_URL"
+	act "set the variable STAGING_URL to https://$STAGING_DOMAIN"
+	[ "$DRY_RUN" = 1 ] ||
+		gh variable set STAGING_URL --repo "$GITHUB_REPO" --body "https://$STAGING_DOMAIN"
 }
 
 main() {
@@ -595,8 +685,12 @@ main() {
 	setup_backup_service "$production_db"
 	setup_staging_environment
 	staging_db=$(setup_postgres "$STAGING_ENV_ID" "$STAGING_ENV" "$STAGING_DB_SERVICE")
+	setup_staging_branch
 	setup_staging_app "$staging_db" "$MAIN_APP_ENV"
+	setup_github_environment
 	setup_github_secrets
+	delete_repository_secrets
+	setup_github_variable
 
 	cat >&2 <<-EOF
 

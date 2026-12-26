@@ -32,7 +32,33 @@ const env = {
 const fake = (name: string, script: string) => box.fake(name, script);
 const respond = (name: string, body: unknown) => box.respond(name, body);
 
+const selectedBranches = { protected_branches: false, custom_branch_policies: true };
+const onlyMain = [{ id: 1, name: 'main', type: 'branch' }];
+const deploySecrets = [
+	'DOKPLOY_URL',
+	'DOKPLOY_API_KEY',
+	'DOKPLOY_APPLICATION_ID',
+	'DOKPLOY_STAGING_APPLICATION_ID'
+];
+
+type GithubState = {
+	refs: { ref: string }[];
+	environment: { name: string; deployment_branch_policy: object | null } | null;
+	policies: { id: number; name: string; type: string }[];
+	secrets: { name: string }[];
+};
+const github = (state: Partial<GithubState> = {}) =>
+	respond('gh_state', { refs: [], environment: null, policies: [], secrets: [], ...state });
+const githubIsSetUp = {
+	refs: [{ ref: 'refs/heads/staging' }],
+	environment: { name: 'dokploy', deployment_branch_policy: selectedBranches },
+	policies: onlyMain
+};
+const githubState = async () =>
+	JSON.parse(await readFile(join(responses, 'gh_state'), 'utf8')) as GithubState;
+
 async function emptyServers() {
+	await github();
 	await respond('GET_fitally-backups', '404');
 	await respond('GET_lifecycle', { success: true, result: { rules: [{ id: 'abort-multipart' }] } });
 	await respond('GET_permission_groups', {
@@ -96,7 +122,38 @@ if [ -n "$out" ]; then printf '%s' "$resp" > "$out"; else printf '%s' "$resp"; f
 	);
 	await fake(
 		'gh',
-		`[ "$1" = auth ] && exit 0; IFS= read -r -d '' in || true; echo "gh $* <- $in" >> "${dir}/calls"`
+		`[ "$1" = auth ] && exit 0
+in=""
+case "$*" in "secret set"*|*"--input -"*) in=$(cat);; esac
+echo "gh $* <- $in" >> "${dir}/calls"
+[ "$1" = api ] || exit 0
+shift; method=GET; path=""
+while [ $# -gt 0 ]; do case "$1" in
+  --method) method=$2; shift 2;;
+  --input|-f) shift 2;;
+  *) path=$1; shift;;
+esac; done
+call="$method \${path#repos/dkelsen/fitness-app/}"
+broken=$(cat "${responses}/gh_broken" 2>/dev/null)
+[ -n "$broken" ] && case "$call" in $broken) echo 'gh: HTTP 500' >&2; exit 1;; esac
+ignored=$(cat "${responses}/gh_ignored" 2>/dev/null)
+[ "$call" = "$ignored" ] && exit 0
+state="${responses}/gh_state"
+answer() { jq -c "$1" "$state"; }
+change() { jq -c "$@" "$state" > "$state.new" && mv "$state.new" "$state"; }
+case "$call" in
+  "GET git/matching-refs/heads/staging") answer .refs;;
+  "GET git/ref/heads/main") echo '{"object":{"sha":"main-head-sha"}}';;
+  "POST git/refs") ;;
+  "GET environments?per_page=100") answer '{environments: (if .environment then [.environment] else [] end)}';;
+  "GET environments/dokploy") answer .environment;;
+  "PUT environments/dokploy") change --argjson b "$in" '.environment = ({name: "dokploy"} + $b)';;
+  "GET environments/dokploy/deployment-branch-policies?per_page=100") answer '{branch_policies: .policies}';;
+  "POST environments/dokploy/deployment-branch-policies") change '.policies += [{id: 9, name: "main", type: "branch"}]';;
+  "DELETE environments/dokploy/deployment-branch-policies/"*) change --argjson id "\${call##*/}" '.policies |= map(select(.id != $id))';;
+  "GET actions/secrets?per_page=100") answer '{secrets: .secrets}';;
+  *) echo "unexpected gh api $call" >&2; exit 1;;
+esac`
 	);
 	await fake(
 		'age-keygen',
@@ -141,8 +198,15 @@ function expectNoSecrets(output: string) {
 	}
 }
 
-async function everythingExists(stagingEnv: string) {
+const completeStagingEnv =
+	'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_FRESH_START=x';
+
+async function everythingExists(
+	stagingEnv: string,
+	staging: { branch: string; autoDeploy: boolean } = { branch: 'staging', autoDeploy: true }
+) {
 	await emptyServers();
+	await github(githubIsSetUp);
 	await respond('GET_fitally-backups', { success: true, result: {} });
 	await respond('GET_lifecycle', { success: true, result: { rules: [{ id: 'expire-30d' }] } });
 	await respond('GET_project.all', [
@@ -189,7 +253,7 @@ async function everythingExists(stagingEnv: string) {
 	});
 	await respond('GET_application.one.app3', {
 		...app,
-		branch: 'my-feature',
+		...staging,
 		dockerfile: 'Dockerfile',
 		env: stagingEnv
 	});
@@ -207,7 +271,15 @@ describe('setup script', { timeout: 15_000 }, () => {
 		expect(stderr).toContain('[dry-run] POST /api/environment.create {"name":"staging"');
 		expect(stderr).toContain('"host":"staging.fit.example.com"');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
+		expect(stderr).toContain('[dry-run] would create the branch staging');
+		expect(stderr).toMatch(/saveGithubProvider \{[^\n]*"branch":"staging"/);
+		expect(stderr).toContain('"autoDeploy":true');
+		expect(stderr).toContain('[dry-run] would let only the branch main use the environment');
 		expect(stderr).toContain('[dry-run] would set the secret DOKPLOY_STAGING_APPLICATION_ID');
+		expect(stderr).toContain('[dry-run] would delete the repository secret DOKPLOY_API_KEY');
+		expect(stderr).toContain(
+			'[dry-run] would set the variable STAGING_URL to https://staging.fit.example.com'
+		);
 		expect(stderr).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).toBe('');
 		expectNoSecrets(stdout + stderr);
@@ -234,7 +306,7 @@ describe('setup script', { timeout: 15_000 }, () => {
 		);
 		expect(log).toContain('"cronExpression":"0 3 * * *"');
 		expect(log).toContain(
-			'gh secret set DOKPLOY_APPLICATION_ID --repo dkelsen/fitness-app <- app1'
+			'gh secret set DOKPLOY_APPLICATION_ID --env dokploy --repo dkelsen/fitness-app <- app1'
 		);
 		expect(stderr).toContain('Put it in your password manager');
 		expectNoSecrets(stdout + stderr);
@@ -291,10 +363,10 @@ describe('setup script', { timeout: 15_000 }, () => {
 		);
 		expect(staging).toContainEqual(expect.stringMatching(/"host":"staging\.fit\.example\.com"/));
 		expect(staging).toContainEqual(
-			expect.stringMatching(/saveGithubProvider \{"applicationId":"app3",.*"branch":"main"/)
+			expect.stringMatching(/saveGithubProvider \{"applicationId":"app3",.*"branch":"staging"/)
 		);
 		expect(staging).toContainEqual(
-			expect.stringMatching(/"applicationId":"app3","autoDeploy":false/)
+			expect.stringMatching(/"applicationId":"app3","autoDeploy":true/)
 		);
 		expect(staging).toContainEqual(
 			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
@@ -302,7 +374,7 @@ describe('setup script', { timeout: 15_000 }, () => {
 		expect(staging.filter((l) => l.includes('application.create'))).toHaveLength(1);
 		expect(staging.filter((l) => l.includes('schedule.create'))).toHaveLength(0);
 		expect(log).toContain(
-			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
+			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --env dokploy --repo dkelsen/fitness-app <- app3'
 		);
 		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(stderr).toContain('https://staging.fit.example.com/api/auth/callback/google');
@@ -337,17 +409,16 @@ describe('setup script', { timeout: 15_000 }, () => {
 	});
 
 	it('changes nothing when everything exists', async () => {
-		await everythingExists(
-			'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_FRESH_START=x'
-		);
+		await everythingExists(completeStagingEnv);
 
 		await setup([], { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ALLOWED_EMAIL: '' });
 
 		const log = await calls();
 		expect(log).not.toMatch(/^(POST|PUT) /m);
+		expect(log).not.toMatch(/^gh (api .*--method|secret delete)/m);
 		expect(log).toContain('gh secret set DOKPLOY_URL');
 		expect(log).toContain(
-			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app <- app3'
+			'gh secret set DOKPLOY_STAGING_APPLICATION_ID --env dokploy --repo dkelsen/fitness-app <- app3'
 		);
 		expect(log).not.toContain('DOKPLOY_STAGING_API_KEY');
 		expect(await calls()).not.toContain('age-keygen');
@@ -442,5 +513,128 @@ describe('setup script', { timeout: 15_000 }, () => {
 		expect(await calls()).toMatch(
 			/^POST \S+\/api\/application\.saveGithubProvider \{"applicationId":"app1",[^\n]*"branch":"main"/m
 		);
+	});
+
+	it('switches an existing staging app to the branch staging with auto-deploy, and only that app', async () => {
+		await everythingExists(completeStagingEnv, { branch: 'my-feature', autoDeploy: false });
+
+		await setup();
+
+		const posts = (await calls()).split('\n').filter((l) => l.startsWith('POST https://dokploy'));
+		expect(posts).toEqual([
+			expect.stringMatching(/saveGithubProvider \{"applicationId":"app3",.*"branch":"staging"/),
+			expect.stringMatching(/application\.update \{"applicationId":"app3","autoDeploy":true\}/),
+			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
+		]);
+	});
+
+	it('makes the branch staging from the head of main before the staging app uses it', async () => {
+		await everythingExists(completeStagingEnv, { branch: 'my-feature', autoDeploy: false });
+		await github({ ...githubIsSetUp, refs: [{ ref: 'refs/heads/staging-old' }] });
+
+		await setup();
+
+		const log = (await calls()).split('\n');
+		const created = log.findIndex((l) => l.includes('git/refs '));
+		expect(log[created]).toContain('-f ref=refs/heads/staging -f sha=main-head-sha');
+		expect(created).toBeLessThan(log.findIndex((l) => l.includes('saveGithubProvider')));
+	});
+
+	it('lets only the branch main use the GitHub environment before it sets the secrets there', async () => {
+		await emptyServers();
+
+		await setup();
+
+		const { environment, policies } = await githubState();
+		expect(environment?.deployment_branch_policy).toEqual(selectedBranches);
+		expect(policies).toEqual([{ id: 9, name: 'main', type: 'branch' }]);
+		const log = (await calls()).split('\n');
+		const set = log.filter((l) => l.startsWith('gh secret set'));
+		expect(set.map((l) => l.split(' ')[3])).toEqual(deploySecrets);
+		for (const call of set) expect(call).toContain(' --env dokploy ');
+		expect(log.findLastIndex((l) => l.includes('deployment-branch-policies'))).toBeLessThan(
+			log.indexOf(set[0])
+		);
+		expect(log).toContain(
+			'gh variable set STAGING_URL --repo dkelsen/fitness-app --body https://staging.fit.example.com <- '
+		);
+	});
+
+	it('closes an environment that is open to other branches', async () => {
+		await everythingExists(completeStagingEnv);
+		await github({
+			...githubIsSetUp,
+			environment: { name: 'dokploy', deployment_branch_policy: null },
+			policies: [
+				{ id: 2, name: '*', type: 'branch' },
+				{ id: 3, name: 'main', type: 'tag' }
+			]
+		});
+
+		await setup();
+
+		const { environment, policies } = await githubState();
+		expect(environment?.deployment_branch_policy).toEqual(selectedBranches);
+		expect(policies).toEqual([{ id: 9, name: 'main', type: 'branch' }]);
+	});
+
+	it.each([
+		'GET environments[?]*',
+		'PUT environments/dokploy',
+		'GET */deployment-branch-policies*',
+		'POST */deployment-branch-policies',
+		'DELETE */deployment-branch-policies/2',
+		'GET environments/dokploy'
+	])('sets and deletes no secret when the GitHub call %s fails', async (call) => {
+		await everythingExists(completeStagingEnv);
+		await github({
+			...githubIsSetUp,
+			environment: null,
+			policies: [{ id: 2, name: '*', type: 'branch' }],
+			secrets: [{ name: 'DOKPLOY_API_KEY' }]
+		});
+		await respond('gh_broken', call);
+
+		await expect(setup()).rejects.toThrow('HTTP 500');
+
+		expect(await calls()).not.toContain('gh secret');
+	});
+
+	it.each([
+		['PUT environments/dokploy', 'is open to all branches'],
+		[
+			'DELETE environments/dokploy/deployment-branch-policies/2',
+			'is not limited to the branch main'
+		],
+		['POST environments/dokploy/deployment-branch-policies', 'is not limited to the branch main']
+	])('sets no secret when the GitHub call %s has no effect', async (call, message) => {
+		await everythingExists(completeStagingEnv);
+		await github({
+			...githubIsSetUp,
+			environment: null,
+			policies: [{ id: 2, name: '*', type: 'branch' }]
+		});
+		await respond('gh_ignored', call);
+
+		await expect(setup()).rejects.toThrow(message);
+
+		expect(await calls()).not.toContain('gh secret');
+	});
+
+	it('deletes only the old repository secrets of the deploy jobs, after it sets the new ones', async () => {
+		await everythingExists(completeStagingEnv);
+		await github({
+			...githubIsSetUp,
+			secrets: [{ name: 'DOKPLOY_API_KEY' }, { name: 'DOKPLOY_URL' }, { name: 'OTHER' }]
+		});
+
+		const { stderr } = await setup();
+
+		const secretCalls = (await calls()).split('\n').filter((l) => l.startsWith('gh secret'));
+		expect(secretCalls.slice(4)).toEqual([
+			'gh secret delete DOKPLOY_URL --repo dkelsen/fitness-app <- ',
+			'gh secret delete DOKPLOY_API_KEY --repo dkelsen/fitness-app <- '
+		]);
+		expect(stderr).toContain('Any pushed branch could read the old secrets');
 	});
 });

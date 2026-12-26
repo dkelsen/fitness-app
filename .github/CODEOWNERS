@@ -42,7 +42,7 @@
 /comments-baseline.json @dkelsen
 /scripts/lint-design.ts @dkelsen
 /scripts/prune-worktrees.sh @dkelsen
-/scripts/deploy-staging.sh @dkelsen
+/scripts/check-staging-deploy.sh @dkelsen
 /scripts/reset-staging-db.sh @dkelsen
 /scripts/lib/ @dkelsen
 

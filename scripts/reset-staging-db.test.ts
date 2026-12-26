@@ -67,7 +67,7 @@ async function servers() {
 		applicationId: 'app3',
 		environmentId: 'env2',
 		environment: { environmentId: 'env2', name: 'staging', isDefault: false },
-		branch: 'my-feature',
+		branch: 'staging',
 		env: 'ORIGIN=https://staging.fit.example.com\nDATABASE_URL=postgresql://fitally:staging-db-password@fitally-staging-db-stg456:5432/fitally'
 	});
 	await box.respond('GET_postgres.one.pg1', {

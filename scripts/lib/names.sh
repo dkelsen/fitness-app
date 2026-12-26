@@ -8,3 +8,5 @@ STAGING_ENV=staging
 STAGING_APP_NAME=fitally-staging
 STAGING_DB_SERVICE=fitally-staging-db
 STAGING_SUBDOMAIN=staging
+STAGING_BRANCH=staging
+GITHUB_ENVIRONMENT=dokploy

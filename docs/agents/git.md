@@ -2,7 +2,7 @@
 
 Production deploys from `main`, and GitHub blocks direct pushes to it.
 
-**Owner approval**: agents edit any file without asking. A PR that changes a file in `scripts/sensitive-files.txt` merges only after the human approves its newest commit with the label `owner-approved` ([checks.md](checks.md)). Agents never add that label or set the `owner-approval` status.
+**Owner approval**: agents edit any file without asking. A PR that changes a file that `.github/CODEOWNERS` lists needs the human's approving review of its newest commit before it merges ([checks.md](checks.md#owner-approval)). Only the human approves and merges. Agents never approve a PR or act on GitHub as the human to get past this rule.
 
 **Before you create a worktree**, run `scripts/prune-worktrees.sh`. It removes a worktree and its local branch only when the PR merged more than 24 hours ago with every commit in it, no file would be lost (build output doesn't count) and no running process works there. It keeps every other worktree and prints the reason.
 

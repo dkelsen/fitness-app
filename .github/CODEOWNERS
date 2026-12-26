@@ -1,0 +1,49 @@
+# Sensitive files: a PR that changes one merges only with the owner's approving review.
+# See docs/agents/checks.md, "Owner approval".
+
+/.github/CODEOWNERS @dkelsen
+
+# Decisions and agent instructions
+/GLOSSARY.md @dkelsen
+/docs/adr/ @dkelsen
+**/AGENTS.md @dkelsen
+**/CLAUDE.md @dkelsen
+/skills-lock.json @dkelsen
+/.agents/skills/ @dkelsen
+/.claude/skills/ @dkelsen
+/.claude/settings* @dkelsen
+/docs/agents/checks.md @dkelsen
+/docs/agents/component-tests.md @dkelsen
+/docs/agents/git.md @dkelsen
+/docs/agents/scenario-tests.md @dkelsen
+/docs/agents/testing.md @dkelsen
+/docs/agents/ui-review.md @dkelsen
+
+# Migrations
+**/drizzle/ @dkelsen
+
+# The checks and their config
+/stryker.config.json @dkelsen
+/vite.config.ts @dkelsen
+/playwright.config.ts @dkelsen
+/.github/workflows/ @dkelsen
+/.github/actions/ @dkelsen
+/scripts/check-tests-kept.sh @dkelsen
+/scripts/agent-stop-check.sh @dkelsen
+/scripts/design-review-check.sh @dkelsen
+/scripts/ci-changed-code.sh @dkelsen
+/scripts/ci-mutate-files.sh @dkelsen
+/scripts/ci-mutation-report.ts @dkelsen
+/scripts/ci-mutation-shards.sh @dkelsen
+/scripts/check-starters-frozen.sh @dkelsen
+/scripts/check-comments.ts @dkelsen
+/comments-baseline.json @dkelsen
+/scripts/lint-design.ts @dkelsen
+/scripts/prune-worktrees.sh @dkelsen
+/scripts/deploy-staging.sh @dkelsen
+/scripts/reset-staging-db.sh @dkelsen
+/scripts/lib/ @dkelsen
+
+# Dependencies
+/package.json @dkelsen
+/pnpm-lock.yaml @dkelsen

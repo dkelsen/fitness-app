@@ -5,26 +5,26 @@ Open this file when a check fails, or when you change a check. Find the check, r
 ## When checks run
 
 - **Stop hooks** (`.claude/settings.json`) run when an agent stops.
-- **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs. Owner approval is the exception: it runs on drafts too.
+- **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs.
 - **Weekly** (`.github/workflows/weekly.yml`) runs full mutation testing and the Chromium end-to-end tests on `main`.
 - When only docs or agent files changed, CI skips the end-to-end tests, and a merge does not deploy (`scripts/ci-changed-code.sh`).
 
-`main` requires these checks: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; Mutation testing (changed files); No tests lost; `owner-approval`.
+The ruleset for `main` must require these checks: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; Mutation testing (changed files); No tests lost.
 
 ## When a check fails
 
-| Check            | Run it locally                     | What to do                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type check       | `pnpm check`                       | Fix the type error.                                                                                                                                                                                                   |
-| Lint             | `pnpm lint`                        | Run `pnpm format` for format errors. For a comment, see `CODING_STANDARDS.md`, "Comments". For app words in `material-behaviour`, move them to `DESIGN.md`. For a dependency patch, use config or an upgrade instead. |
-| DESIGN.md lint   | `pnpm lint:design`                 | Fix the design token or component that it names.                                                                                                                                                                      |
-| Unit tests       | `pnpm test:unit`                   | Fix the code. Component Scenarios need Chromium: `pnpm test:e2e:install`.                                                                                                                                             |
-| Migrations       | `pnpm test:migrations`             | If the schema changed, this fails until the Owner makes the migration (`drizzle/README.md`). Leave it failing and tell the Owner.                                                                                     |
-| End-to-end tests | `pnpm test:e2e --project=firefox`  | Read the `playwright-report-<browser>` artifact of the run.                                                                                                                                                           |
-| Mutation testing | `pnpm test:mutation:changed`       | See [Mutation testing](#mutation-testing).                                                                                                                                                                            |
-| Tests kept       | `pnpm test:kept`                   | See [Tests kept](#tests-kept).                                                                                                                                                                                        |
-| Starters frozen  | `pnpm test:starters`               | See [Starters frozen](#starters-frozen).                                                                                                                                                                              |
-| Owner approval   | `scripts/check-sensitive-files.sh` | See [Owner approval](#owner-approval).                                                                                                                                                                                |
+| Check            | Run it locally                    | What to do                                                                                                                                                                                                            |
+| ---------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type check       | `pnpm check`                      | Fix the type error.                                                                                                                                                                                                   |
+| Lint             | `pnpm lint`                       | Run `pnpm format` for format errors. For a comment, see `CODING_STANDARDS.md`, "Comments". For app words in `material-behaviour`, move them to `DESIGN.md`. For a dependency patch, use config or an upgrade instead. |
+| DESIGN.md lint   | `pnpm lint:design`                | Fix the design token or component that it names.                                                                                                                                                                      |
+| Unit tests       | `pnpm test:unit`                  | Fix the code. Component Scenarios need Chromium: `pnpm test:e2e:install`.                                                                                                                                             |
+| Migrations       | `pnpm test:migrations`            | If the schema changed, this fails until the Owner makes the migration (`drizzle/README.md`). Leave it failing and tell the Owner.                                                                                     |
+| End-to-end tests | `pnpm test:e2e --project=firefox` | Read the `playwright-report-<browser>` artifact of the run.                                                                                                                                                           |
+| Mutation testing | `pnpm test:mutation:changed`      | See [Mutation testing](#mutation-testing).                                                                                                                                                                            |
+| Tests kept       | `pnpm test:kept`                  | See [Tests kept](#tests-kept).                                                                                                                                                                                        |
+| Starters frozen  | `pnpm test:starters`              | See [Starters frozen](#starters-frozen).                                                                                                                                                                              |
+| Owner approval   | None: it is a GitHub review       | See [Owner approval](#owner-approval).                                                                                                                                                                                |
 
 Quick checks is one CI job. It runs Starters frozen, finds out if app code changed, and lists the lines to mutate.
 
@@ -62,11 +62,15 @@ Each line of `src/lib/exercises/starters.shipped.jsonl` on `main` must stay as i
 
 ## Owner approval
 
-A PR that changes a file in `scripts/sensitive-files.txt` fails the `owner-approval` status until the Owner reviews it and adds the label `owner-approved`. The workflow then approves that one commit and removes the label. A new push needs a new approval, so push your last commit before you ask.
+Sensitive files are the paths in `.github/CODEOWNERS`. A PR that changes one needs the Owner's approving review in GitHub (a code-owner review). A new push needs a new approval, so push your last commit before you ask.
 
-The workflow runs from `main`: a change to it takes effect only after the merge. It guards against mistakes, not against a determined agent, because agents use the Owner's GitHub token.
+GitHub reads CODEOWNERS from `main`, so a PR can't remove its own review. The file alone blocks nothing. The gate also needs these settings, which the Owner makes in GitHub:
 
-**Way through:** tell the Owner which sensitive files changed and why. Never add the label or set the status.
+- The ruleset for `main` requires review from code owners and dismisses old approvals on a new push.
+- A ruleset lets only the Owner update `main`.
+- Agents use their own GitHub account, because an author can't approve their own PR.
+
+**Way through:** tell the Owner which sensitive files changed and why. Never approve the PR yourself.
 
 ## Deploys
 

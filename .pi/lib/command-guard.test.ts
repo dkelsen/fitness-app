@@ -117,11 +117,36 @@ describe('blockReason', () => {
 		'git commit -m "fix: x\n\nThe guard stops git push to main."',
 		"git commit -m 'fix: x\n\nThe guard stops git push to main.'",
 		'git commit -m "fix: x\n\nThe guard stops\ngh pr merge 12\n" && git push origin feat/1-x',
-		'git commit -m "fix: x (y)\n\nDon\'t run git push origin main."',
+		'git commit -m "fix: x (y)\n\nDon\'t run git push origin main."'
+	])('blocks the line in the commit message in %j and names the way around it', (command) => {
+		expect(blockReason(command)).toContain('git commit -F <file>');
+	});
+
+	it.each([
+		"ssh host '\ngit push origin main\n'",
+		"$SHELL -c '\ngit push origin main\n'",
+		"source <(echo '\ngit push origin main\n')",
+		"trap '\ngit push origin main\n' EXIT",
+		"su me -c '\ngit push origin main\n'",
+		"fish -c '\ngit push origin main\n'",
+		"printf '%s' '\ngit push origin main\n' > x.sh; ./x.sh",
+		'a="${x//\'"\'/}"\ngit push origin main\nb="${y//\'"\'/}"',
+		'$(case a in a) git push origin main;; esac)',
+		'echo "$(case a in a) git push origin main;; esac)"'
+	])('blocks the push that can run from %j', (command) => {
+		expect(blockReason(command)).toContain('Never push to main');
+	});
+
+	it('throws on nesting that is too deep, so that Pi blocks the call', () => {
+		const command = `${'$('.repeat(100_000)}git push origin main${')'.repeat(100_000)}`;
+		expect(() => blockReason(command)).toThrow(RangeError);
+	});
+
+	it.each([
 		'git push origin feat/$((1+1)) && git log main',
 		'echo "$( (echo a; echo b) )"; git log main',
 		"git commit -F - <<'EOF'\ndocs: x\n\n1) Don't change main.\nEOF\ngit push origin feat/1-x"
-	])('allows the quoted text or nested brackets in %j', (command) => {
+	])('allows the nested brackets in %j', (command) => {
 		expect(blockReason(command)).toBeUndefined();
 	});
 

@@ -2,7 +2,7 @@
 name: reviewer
 description: Reviews a change with a fresh context and reports the problems it can prove
 tools: read, bash, grep, find, ls
-model: openai/gpt-6.2-sol
+model: anthropic/claude-opus-5-6
 systemPromptMode: append
 inheritProjectContext: true
 inheritSkills: true

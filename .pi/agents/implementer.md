@@ -2,7 +2,7 @@
 name: implementer
 description: Implements one small piece of work test-first, then commits and pushes it
 tools: read, bash, edit, write, grep, find, ls
-model: openai/gpt-6.2-sol
+model: anthropic/claude-sonnet-5-6
 systemPromptMode: append
 inheritProjectContext: true
 inheritSkills: true

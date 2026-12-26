@@ -2,7 +2,7 @@
 name: search
 description: Finds code, files and facts in this repo and answers with paths and lines
 tools: read, grep, find, ls
-model: openai/gpt-6.1-terra
+model: anthropic/claude-haiku-5-5
 systemPromptMode: append
 inheritProjectContext: true
 inheritSkills: true

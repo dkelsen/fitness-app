@@ -26,4 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: scripts/check-tests-kept.sh origin/main
+        run: |
+          dir="$(mktemp -d)"
+          git archive origin/main scripts | tar -x -C "$dir"
+          "$dir/scripts/check-tests-kept.sh" origin/main

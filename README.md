@@ -51,3 +51,4 @@ AI agents build FitAlly in a fixed process: the "software factory". The Owner ap
 - The starter Exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (`dist/exercises.json`), in the public domain under the Unlicense. We take only facts from it: the movements and the Muscles they train. The names and Muscles are our own choice, and we added a few Exercises by hand.
 - The Settings icon is Material Symbols ["settings"](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:settings), Outlined, weight 400, 24px, under the Apache License 2.0.
 
+Test line from the bot.

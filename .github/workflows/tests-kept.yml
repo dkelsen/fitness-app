@@ -1,4 +1,5 @@
 name: Tests kept
+run-name: 'Tests kept: PR ${{ github.event.pull_request.number }}'
 
 on:
   pull_request:
@@ -9,21 +10,20 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: tests-kept-${{ github.event.pull_request.number }}
+  group: tests-kept-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 jobs:
   tests-kept:
     name: No tests lost
-    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - env:
-          BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: scripts/check-tests-kept.sh "origin/$BASE_REF"
+        run: scripts/check-tests-kept.sh origin/main

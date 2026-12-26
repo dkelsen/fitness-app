@@ -10,7 +10,12 @@ const run = promisify(execFile);
 const head = '0123456789abcdef0123456789abcdef01234567';
 let box: Sandbox;
 
-const found = (id: number, status: string) => ({ id, status, run_number: id });
+const found = (id: number, status: string, display_title = 'Tests kept: PR 7') => ({
+	id,
+	status,
+	run_number: id,
+	display_title
+});
 
 async function answers(...lists: ReturnType<typeof found>[][]) {
 	const lines = lists.map((workflow_runs) => JSON.stringify({ workflow_runs }));
@@ -22,6 +27,7 @@ async function rerun() {
 		PATH: `${box.bin}:${process.env.PATH}`,
 		GITHUB_REPOSITORY: 'the-owner/repo',
 		HEAD_SHA: head,
+		PR_NUMBER: '7',
 		POLL_INTERVAL: '0',
 		POLL_ATTEMPTS: '3'
 	};
@@ -76,6 +82,29 @@ describe('rerun-tests-kept.sh', () => {
 		expect(list).toContain('actions/workflows/tests-kept.yml/runs');
 		expect(list).toContain('event=pull_request');
 		expect(list).toContain(`head_sha=${head}`);
+	});
+
+	it('leaves the runs of other PRs with the same commit alone', async () => {
+		await answers([
+			found(12, 'completed'),
+			found(13, 'completed', 'Tests kept: PR 77'),
+			found(14, 'in_progress', 'Tests kept: PR 8')
+		]);
+
+		expect((await rerun()).code).toBe(0);
+		expect(await reruns()).toEqual([
+			'api --method POST repos/the-owner/repo/actions/runs/12/rerun'
+		]);
+	});
+
+	it('fails with a clear message when no run belongs to the PR', async () => {
+		await answers([found(13, 'completed', 'Tests kept: PR 8')]);
+
+		const { code, output } = await rerun();
+
+		expect(code).toBe(1);
+		expect(output).toContain('No run of "Tests kept" for PR 7');
+		expect(await reruns()).toEqual([]);
 	});
 
 	it('waits for a run that is still in progress', async () => {

@@ -6,6 +6,7 @@ Open this file when a check fails, or when you change a check. Find the check, r
 
 - **Stop hooks** (`.claude/settings.json`) run when an agent stops.
 - **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs.
+- **Tests kept** (`.github/workflows/tests-kept.yml`) runs on every PR, also on a draft. A skipped job counts as passed on GitHub, so a skip on a draft could let another PR with the same commit merge.
 - **Weekly** (`.github/workflows/weekly.yml`) runs full mutation testing and the Chromium end-to-end tests on `main`.
 - When only docs or agent files changed, CI skips the end-to-end tests, and a merge does not deploy (`scripts/ci-changed-code.sh`).
 
@@ -46,7 +47,7 @@ Stryker makes small bugs ("mutants") in the code, one at a time, and runs the Vi
 
 ## Tests kept
 
-It compares each changed test file with `main`. No test file may be deleted or lose tests, and the change must not add skipped or `only` tests. In a `.feature` file, each Scenario and each Examples row is one test. A test that moves to another file with the same name is not lost. A reviewer must look for what the check doesn't find:
+It compares each changed test file with `main`, also when the PR merges into another branch. No test file may be deleted or lose tests, and the change must not add skipped or `only` tests. In a `.feature` file, each Scenario and each Examples row is one test. A test that moves to another file with the same name is not lost. A reviewer must look for what the check doesn't find:
 
 - a removed `expect` or Then step,
 - a test replaced by a different new test in the same file,

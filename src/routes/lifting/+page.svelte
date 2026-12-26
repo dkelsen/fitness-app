@@ -26,6 +26,7 @@
 		app,
 		exerciseOf,
 		finish,
+		inProgress,
 		leaveSession,
 		missingSets,
 		swap,
@@ -135,7 +136,7 @@
 	}
 
 	function onfinish() {
-		if (!session!.started) void openSheet('lifting:nothing');
+		if (!inProgress()) void openSheet('lifting:nothing');
 		else if (missingSets().length) void openSheet('lifting:finish');
 		else void done();
 	}

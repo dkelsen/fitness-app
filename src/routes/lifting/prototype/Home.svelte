@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
+	import { giveFocus } from '#lib/components/focus.js';
 	import { BACK_ICON, CHECK_ICON } from '#lib/components/icons.js';
 	import {
 		closeSheet,
@@ -38,6 +39,17 @@
 	const pickedState = $derived(app.cycle && cellState(picked.week, picked.day));
 	const pickedRunning = $derived(running?.week === picked.week && running.day === picked.day);
 
+	let backButton = $state<HTMLButtonElement>();
+	let moreButton = $state<HTMLButtonElement>();
+	let wasMore = false;
+
+	$effect(() => {
+		const target = more ? backButton : wasMore ? moreButton : undefined;
+		if (!target) return;
+		wasMore = more;
+		giveFocus(target);
+	});
+
 	async function start(week: number, day: number) {
 		if (isSheetOpen('lifting:day')) await closeSheetsFrom('lifting:day');
 		if (!openDay(week, day)) {
@@ -49,6 +61,7 @@
 
 	function show(week: number, day: number) {
 		picked = { week, day };
+		wasMore = false;
 		void openSheet('lifting:day');
 	}
 
@@ -121,7 +134,9 @@
 	<Sheet name="lifting:day" label="{day.name}, Cycle Week {picked.week}, Workout Day {picked.day}">
 		{#if more}
 			<div class="step">
-				<TextButton icon={BACK_ICON} onclick={() => void closeSheet()}>Back</TextButton>
+				<TextButton bind:element={backButton} icon={BACK_ICON} onclick={() => void closeSheet()}>
+					Back
+				</TextButton>
 			</div>
 			{#if pickedState === 'done' || pickedState === 'skipped'}
 				<button class="option state-layer" onclick={() => void start(picked.week, picked.day)}>
@@ -156,7 +171,9 @@
 				{/each}
 			</ul>
 			{#if !pickedRunning && (startable(picked.week, picked.day) || pickedState === 'done' || pickedState === 'skipped')}
-				<TextButton onclick={() => void openSheet('lifting:day-more')}>More options</TextButton>
+				<TextButton bind:element={moreButton} onclick={() => void openSheet('lifting:day-more')}>
+					More options
+				</TextButton>
 			{/if}
 		{/if}
 	</Sheet>

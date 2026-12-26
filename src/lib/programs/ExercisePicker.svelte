@@ -227,7 +227,7 @@
 													name={single ? 'pick' : undefined}
 													aria-labelledby="pick-name-{row.id}"
 													aria-describedby="pick-{row.id}"
-													checked={row.there || picks.ids.includes(row.id)}
+													checked={(!single && row.there) || picks.ids.includes(row.id)}
 													disabled={row.there}
 													onchange={() => toggle(row.id)}
 												/>

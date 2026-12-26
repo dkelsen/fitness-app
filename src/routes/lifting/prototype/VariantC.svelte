@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
+	import { snackbarHeight } from '#lib/components/snackbar-height.svelte.js';
 	import VariantCDock from './VariantCDock.svelte';
 	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
@@ -57,7 +58,7 @@
 
 	$effect(() => {
 		const key = currentKey;
-		void [dockRoom, height];
+		void [dockRoom, height, snackbarHeight()];
 		void tick().then(() => {
 			const smooth = shown;
 			if (!key) {
@@ -69,7 +70,7 @@
 			shown = true;
 			const chip = overview?.querySelector<HTMLElement>(`[data-set="${key}"]`);
 			const article = chip?.closest('article');
-			const fits = article && article.offsetHeight < height - dockRoom - 150;
+			const fits = article && article.offsetHeight < height - dockRoom - snackbarHeight() - 150;
 			bringIntoView(fits ? article : chip, smooth);
 		});
 	});

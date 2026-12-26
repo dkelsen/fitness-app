@@ -46,7 +46,6 @@ export interface Session {
 	day: number;
 	dayId: string;
 	name: string;
-	started: boolean;
 	slots: Slot[];
 	last?: string;
 }
@@ -119,7 +118,8 @@ export function startCycle(programId: string, weeks: number): void {
 	app.session = undefined;
 }
 
-export const inProgress = () => (app.session?.started ? app.session : undefined);
+export const inProgress = () =>
+	app.session?.slots.some((slot) => slot.logged.some(Boolean)) ? app.session : undefined;
 
 function newSlot(rx: Rx): Slot {
 	return { id: rx.id, rx: { ...rx }, swapped: false, logged: [], note: '', kept: {} };
@@ -140,7 +140,6 @@ export function openDay(week: number, day: number): boolean {
 		day,
 		dayId: planned.id,
 		name: planned.name,
-		started: false,
 		slots: planned.rx.map(newSlot)
 	};
 	return true;
@@ -148,18 +147,19 @@ export function openDay(week: number, day: number): boolean {
 
 export function leaveSession(): void {
 	app.editing = app.invalid = undefined;
-	if (app.session && !app.session.started) {
-		app.session = undefined;
-		closeSnackbar();
-	}
+	if (!inProgress()) app.session = undefined;
 }
 
 export function skipDay(week: number, day: number): void {
 	const cycle = app.cycle;
 	if (!cycle) return;
 	const key = cellKey(week, day);
+	const { name } = dayAt(week, day);
 	cycle.status[key] = 'skipped';
-	offerUndo(`${dayAt(week, day).name} skipped`, () => {
+	const ended = !nextCell();
+	if (ended) app.cycle = undefined;
+	offerUndo(`${name} skipped`, () => {
+		if (ended) app.cycle ??= cycle;
 		if (cycle.status[key] === 'skipped') delete cycle.status[key];
 	});
 }
@@ -196,7 +196,7 @@ export function nextSet(): SetRef | undefined {
 	const open = (ref: SetRef) => !ref.slot.logged[ref.index];
 	if (at >= 0) {
 		const { sets } = all[at];
-		const from = sets.findIndex(has) + 1;
+		const from = sets.findIndex(has);
 		const inGroup = [...sets.slice(from), ...sets.slice(0, from)].find(open);
 		if (inGroup) return inGroup;
 	}
@@ -271,11 +271,9 @@ export function logSet(slot: Slot, index: number): boolean {
 		weight: weight ? Number(weight) : undefined,
 		reps: Number(reps)
 	};
-	session.started = true;
 	if (!old) session.last = key;
 	drafts.delete(key);
 	app.editing = app.invalid = undefined;
-	closeSnackbar();
 	return true;
 }
 
@@ -296,17 +294,29 @@ export function cancelEdit(): void {
 }
 
 export function clearSet(slot: Slot, index: number): void {
-	const session = app.session;
-	const before = $state.snapshot(slot.logged);
+	const session = app.session!;
+	const cycle = app.cycle!;
+	const cell = cellKey(session.week, session.day);
+	const key = keyOf(slot, index);
+	const last = session.last;
+	const cleared = $state.snapshot(slot.logged[index]);
 	const group = groups().find((other) => other.slots.includes(slot))!;
 	const label = setLabel(group, { slot, index });
 	slot.logged[index] = undefined;
 	while (slot.logged.length && !slot.logged.at(-1)) slot.logged.pop();
+	session.last = key;
 	cancelEdit();
 	offerUndo(`Set ${label} cleared`, () => {
-		if (app.session !== session) return;
-		cancelEdit();
-		slot.logged = before;
+		if (app.cycle !== cycle || cycle.status[cell]) return;
+		if (app.session?.week !== session.week || app.session.day !== session.day) {
+			if (inProgress()) return;
+			app.session = session;
+		}
+		const shown = app.session.slots.find((other) => other.id === slot.id)!;
+		if (shown.logged[index]) return;
+		if (app.editing === key) cancelEdit();
+		shown.logged[index] = cleared;
+		if (app.session.last === key) app.session.last = last;
 	});
 }
 
@@ -408,10 +418,20 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 	}
 	offerUndo(`Swapped to ${exerciseOf(exerciseId).name}`, () => {
 		if (planned) Object.assign(planned, plannedBefore);
-		if (app.session !== session) return;
-		cancelEdit();
-		Object.assign(slot, before);
-		for (const [key, draft] of typed) drafts.set(key, draft);
+		if (app.session !== session) {
+			const shown =
+				app.session?.dayId === session.dayId &&
+				app.session.slots.find((other) => other.id === slot.id);
+			if (planned && shown) shown.rx = { ...plannedBefore! };
+			return;
+		}
+		const added = slot.logged.some((set) => set?.exerciseId === exerciseId) ? slot.note : '';
+		slot.rx = { ...before.rx };
+		slot.swapped = before.swapped;
+		slot.note = before.note;
+		slot.kept = added ? { ...before.kept, [exerciseId]: added } : { ...before.kept };
+		for (const [key, draft] of typed)
+			if (!slot.logged[Number(key.split(':')[1])]) drafts.set(key, draft);
 	});
 }
 

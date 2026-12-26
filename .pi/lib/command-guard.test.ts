@@ -69,6 +69,63 @@ describe('blockReason', () => {
 	});
 
 	it.each([
+		'git push origin $((1+1)) main',
+		'git push origin "$((1+1))" main',
+		'git push origin "$(echo "$( (echo a; echo b) )"; echo c)" main',
+		'git push origin <(cat | (head -1; cat)) main',
+		'git push origin `echo $((1+1))` main',
+		'git push origin $(echo x # :)\n) main',
+		'git push origin $(echo ${x:-)}) main',
+		'git push origin ${x:-;} main',
+		'git push origin $(case a in a) echo x;; esac) main',
+		'git push origin "$(case a in a) echo "x; y";; esac)" main'
+	])('blocks the push after nested brackets in %j', (command) => {
+		expect(blockReason(command)).toContain('Never push to main');
+	});
+
+	it.each([
+		'gh api -X PUT repos/dkelsen/fitness-app/pulls/$((N+1))/merge',
+		'gh api -X PUT "repos/dkelsen/fitness-app/pulls/$((N+1))/merge"',
+		'gh api -X PUT repos/dkelsen/fitness-app/pulls/$(gh pr list | (head -1; cat))/merge',
+		'gh api -X PUT "repos/dkelsen/fitness-app/pulls/$(gh pr list | (head -1; cat))/merge"',
+		'gh pr -R "$(echo a | (head -1; cat))" merge 12',
+		'echo $((1+1)) $(true; (gh pr merge 12))'
+	])('blocks the merge after nested brackets in %j', (command) => {
+		expect(blockReason(command)).toContain('Only the owner merges');
+	});
+
+	it.each([
+		'bash -c "\ngit push origin main\n"',
+		"zsh -c '\ngit push origin main\n'",
+		'eval "true\ngit push origin main"',
+		'git commit -m "x\n$(git push origin main)\ny"',
+		'git commit -m "x\n`git push origin main`\ny"',
+		'bash <<EOF\ngit push origin main\nEOF',
+		"cat <<'EOF'\ndon't\nEOF\ngit push origin main\necho 'x'",
+		"# don't\ngit push origin main\n# won't",
+		"echo $'it\\'s'\ngit push origin main\necho 'x'",
+		'echo "x\ngit push origin main',
+		'echo "\ngit push origin main\n" | bash',
+		'x="\ngit push origin main\n"; eval "$x"',
+		"git commit -m 'x\ny'\ngit push origin main",
+		'git push origin feat/1-x # main'
+	])('blocks the push on its own line in %j', (command) => {
+		expect(blockReason(command)).toContain('Never push to main');
+	});
+
+	it.each([
+		'git commit -m "fix: x\n\nThe guard stops git push to main."',
+		"git commit -m 'fix: x\n\nThe guard stops git push to main.'",
+		'git commit -m "fix: x\n\nThe guard stops\ngh pr merge 12\n" && git push origin feat/1-x',
+		'git commit -m "fix: x (y)\n\nDon\'t run git push origin main."',
+		'git push origin feat/$((1+1)) && git log main',
+		'echo "$( (echo a; echo b) )"; git log main',
+		"git commit -F - <<'EOF'\ndocs: x\n\n1) Don't change main.\nEOF\ngit push origin feat/1-x"
+	])('allows the quoted text or nested brackets in %j', (command) => {
+		expect(blockReason(command)).toBeUndefined();
+	});
+
+	it.each([
 		'gh pr view 12 --json mergeStateStatus',
 		'gh pr list --search "gh pr merge"',
 		'gh pr create --draft --title "docs: say who can merge"',

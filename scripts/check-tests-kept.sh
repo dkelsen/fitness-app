@@ -96,7 +96,11 @@ done
 if ((${#problems[@]})); then
 	echo "This change weakens the tests:" >&2
 	printf '  %s\n' "${problems[@]}" >&2
-	echo "If that is intended, the owner adds the label \"tests-reduced\" to the PR." >&2
+	if [[ -n ${PR_NUMBER:-} ]] && "$(dirname "${BASH_SOURCE[0]}")/owner-approved.sh"; then
+		echo "The Owner approved this commit, so the check passes."
+		exit 0
+	fi
+	echo "If that is intended, the PR needs the Owner's approving review in GitHub, on its newest commit." >&2
 	exit 1
 fi
 echo "Tests kept: no tests were lost or skipped."

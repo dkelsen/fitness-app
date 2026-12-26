@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sandbox, type Sandbox } from './test-sandbox';
 
 const script = resolve(import.meta.dirname, 'check-tests-kept.sh');
 const run = promisify(execFile);
@@ -57,9 +58,12 @@ async function change(file: string, from: string | RegExp, to: string) {
 	await writeFile(path, (await readFile(path, 'utf8')).replace(from, to));
 }
 
-async function check() {
+async function check(env: Record<string, string> = {}) {
 	try {
-		const { stdout } = await run('bash', [script, 'main'], { cwd: dir });
+		const { stdout } = await run('bash', [script, 'main'], {
+			cwd: dir,
+			env: { ...process.env, PR_NUMBER: '', ...env }
+		});
 		return { code: 0, output: stdout };
 	} catch (error) {
 		const { code, stderr } = error as { code: number; stderr: string };
@@ -103,7 +107,7 @@ describe('check-tests-kept.sh', () => {
 
 		expect(code).toBe(1);
 		expect(output).toContain(`${file}: deleted`);
-		expect(output).toContain('tests-reduced');
+		expect(output).toContain("needs the Owner's approving review in GitHub");
 	});
 
 	it('fails when a test is removed, also when another file gets a new one', async () => {
@@ -211,5 +215,74 @@ describe('check-tests-kept.sh', () => {
 
 		expect(code).toBe(1);
 		expect(output).toContain('adding.feature: skipped or only tests went from 0 to 1');
+	});
+});
+
+describe('check-tests-kept.sh on a PR', () => {
+	const head = '0123456789abcdef0123456789abcdef01234567';
+	let box: Sandbox;
+
+	const checkPr = () =>
+		check({
+			PATH: `${box.bin}:${process.env.PATH}`,
+			GITHUB_REPOSITORY: 'the-owner/repo',
+			GITHUB_REPOSITORY_OWNER: 'the-owner',
+			PR_NUMBER: '7',
+			HEAD_SHA: head
+		});
+
+	const approval = (commit_id: string) => [
+		{
+			user: { login: 'the-owner' },
+			state: 'APPROVED',
+			commit_id,
+			submitted_at: '2026-01-01T10:00:00Z'
+		}
+	];
+
+	beforeEach(async () => {
+		box = await sandbox('fitally-tests-kept-pr-');
+		await box.fake('gh', `echo "$*" >>"${box.dir}/calls"\ncat "${box.responses}/reviews"`);
+	});
+
+	afterEach(async () => {
+		await box.remove();
+	});
+
+	it('passes without a review when no tests are lost', async () => {
+		expect((await checkPr()).code).toBe(0);
+		expect(await box.calls()).toEqual([]);
+	});
+
+	it('passes when the owner approved the newest commit', async () => {
+		await git('rm', '--quiet', 'math.test.ts');
+		await box.respond('reviews', approval(head));
+
+		const { code, output } = await checkPr();
+
+		expect(code).toBe(0);
+		expect(output).toContain('The Owner approved this commit');
+	});
+
+	it('lists the problems when the owner approved only an older commit', async () => {
+		await git('rm', '--quiet', 'math.test.ts');
+		await box.respond('reviews', approval('fedcba9876543210fedcba9876543210fedcba98'));
+
+		const { code, output } = await checkPr();
+
+		expect(code).toBe(1);
+		expect(output).toContain('math.test.ts: deleted');
+		expect(output).toContain("needs the Owner's approving review in GitHub");
+	});
+
+	it('fails with a clear error when the reviews cannot be read', async () => {
+		await git('rm', '--quiet', 'math.test.ts');
+		await box.fake('gh', 'echo "HTTP 502" >&2\nexit 1');
+
+		const { code, output } = await checkPr();
+
+		expect(code).toBe(1);
+		expect(output).toContain('math.test.ts: deleted');
+		expect(output).toContain('Cannot read the reviews of PR 7');
 	});
 });

@@ -52,7 +52,9 @@ It compares each changed test file with `main`. No test file may be deleted or l
 - a test replaced by a different new test in the same file,
 - a skip that moves to another file.
 
-**Way through:** put the test back. If the change removes it on purpose, give the reason in the PR body. Only the Owner can add the label `tests-reduced`.
+**Way through:** put the test back. If the change removes it on purpose, give the reason in the PR body. The check then passes only when the Owner approves the newest commit of the PR in GitHub. A new push needs a new approval. The bot account must open such a PR, because an author can't approve their own PR.
+
+When the Owner's review changes, `.github/workflows/tests-kept-review.yml` runs the check again. If the check still shows an old result, re-run "Tests kept" by hand.
 
 ## Starters frozen
 

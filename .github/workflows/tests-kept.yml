@@ -2,10 +2,11 @@ name: Tests kept
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: tests-kept-${{ github.event.pull_request.number }}
@@ -20,9 +21,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - if: ${{ !contains(github.event.pull_request.labels.*.name, 'tests-reduced') }}
-        env:
+      - env:
           BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: scripts/check-tests-kept.sh "origin/$BASE_REF"
-      - if: ${{ contains(github.event.pull_request.labels.*.name, 'tests-reduced') }}
-        run: echo "Skipped. The owner allowed fewer tests with the label tests-reduced."

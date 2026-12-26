@@ -144,6 +144,16 @@ export function takeFocus(
 	};
 }
 
+const DIALOG_OPENS_MS = 50;
+
+export function focusWhenOpen(field: HTMLElement, open: () => boolean = () => true): () => void {
+	const timer = setTimeout(() => {
+		const inAnotherField = document.activeElement?.matches('input, textarea');
+		if (!inAnotherField && open()) field.focus();
+	}, DIALOG_OPENS_MS);
+	return () => clearTimeout(timer);
+}
+
 const WAIT_FOR_LIST_MS = 1000;
 
 export function focusAfterBack(

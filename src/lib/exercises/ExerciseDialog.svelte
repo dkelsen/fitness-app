@@ -3,6 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
+	import { focusWhenOpen } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
@@ -199,8 +200,7 @@
 				aria-describedby={nameError ? 'exercise-name-error' : undefined}
 				{@attach (element: HTMLInputElement) => {
 					if (editing || back) return;
-					const timer = setTimeout(() => element.focus(), 50);
-					return () => clearTimeout(timer);
+					return focusWhenOpen(element);
 				}}
 			/>
 			{#if nameError}

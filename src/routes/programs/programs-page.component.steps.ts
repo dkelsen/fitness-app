@@ -187,6 +187,7 @@ When(
 	'the Owner taps "New Program", types {string}, sets {int} per week and taps Save',
 	async (world: World, name: string, perWeek: number) => {
 		await openNewProgram(world);
+		await expect.element(nameField(world)).toHaveFocus();
 		await nameField(world).fill(name);
 		await setPerWeek(world, perWeek);
 		await saveAndTapAgain(world);

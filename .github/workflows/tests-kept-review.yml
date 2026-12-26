@@ -15,7 +15,7 @@ concurrency:
 jobs:
   rerun:
     name: Re-run Tests kept
-    if: ${{ !github.event.pull_request.draft && github.event.review.user.login == github.repository_owner }}
+    if: ${{ github.event.review.user.login == github.repository_owner }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

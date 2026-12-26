@@ -15,8 +15,7 @@ concurrency:
 
 jobs:
   tests-kept:
-    name: ${{ github.event.pull_request.draft && 'No tests lost (draft, skipped)' || 'No tests lost' }}
-    if: ${{ !github.event.pull_request.draft }}
+    name: No tests lost
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

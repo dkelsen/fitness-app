@@ -6,7 +6,7 @@ Open this file when a check fails, or when you change a check. Find the check, r
 
 - **Stop hooks** (`.claude/settings.json`) run when an agent stops.
 - **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs.
-- **Tests kept** (`.github/workflows/tests-kept.yml`) runs on a PR that is ready for review, and when a PR is marked ready. It skips draft PRs. A skipped job counts as passed on GitHub, so on a draft the job has a different name. Then it can't pass the required check for another PR with the same commit. It runs the scripts from `main`, so a change to them takes effect after the merge.
+- **Tests kept** (`.github/workflows/tests-kept.yml`) runs on every PR, also on a draft. A skipped job counts as passed on GitHub, so a skip on a draft could let another PR with the same commit merge. It runs the scripts from `main`, so a change to them takes effect after the merge.
 - **Weekly** (`.github/workflows/weekly.yml`) runs full mutation testing and the Chromium end-to-end tests on `main`.
 - When only docs or agent files changed, CI skips the end-to-end tests, and a merge does not deploy (`scripts/ci-changed-code.sh`).
 

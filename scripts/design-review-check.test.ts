@@ -15,7 +15,7 @@ async function git(...args: string[]) {
 }
 
 function env() {
-	return { ...process.env, CLAUDE_PROJECT_DIR: dir };
+	return { ...process.env, AGENT_PROJECT_DIR: dir };
 }
 
 async function stop(input: object = { hook_event_name: 'Stop', stop_hook_active: false }) {
@@ -117,12 +117,22 @@ describe('design-review-check.sh', () => {
 		expect((await stop()).code).toBe(2);
 	});
 
+	it('checks the project in AGENT_PROJECT_DIR when it runs in another folder', async () => {
+		await writeFile(join(dir, 'src/app.css'), 'body { margin: 0; }\n');
+
+		const child = execFile('bash', [script], { cwd: tmpdir(), env: env() });
+		const closed = new Promise<number>((done) => child.on('close', (code) => done(code ?? -1)));
+		child.stdin?.end('{}');
+
+		expect(await closed).toBe(2);
+	});
+
 	it('passes outside a git repository', async () => {
 		const plain = await mkdtemp(join(tmpdir(), 'fitally-design-review-plain-'));
 		try {
 			const child = execFile('bash', [script], {
 				cwd: plain,
-				env: { ...process.env, CLAUDE_PROJECT_DIR: plain }
+				env: { ...process.env, AGENT_PROJECT_DIR: plain }
 			});
 			const closed = new Promise<number>((done) => child.on('close', (code) => done(code ?? -1)));
 			child.stdin?.end('{}');

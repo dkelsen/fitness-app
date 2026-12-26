@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+cd "${AGENT_PROJECT_DIR:-.}" || exit 0
 
 if [[ -z "$(git status --porcelain --untracked-files=no)" ]]; then
 	exit 0

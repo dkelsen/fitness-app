@@ -369,8 +369,9 @@ setup_app() {
 		APP_CHANGED=1
 	fi
 
-	if jq -e --arg o "$owner" --arg r "$repo" --arg b "$branch" \
-		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null and .branch == $b' \
+	if jq -e --arg o "$owner" --arg r "$repo" --arg b "$branch" --argjson auto "$auto_deploy" \
+		'.sourceType == "github" and .owner == $o and .repository == $r and .githubId != null and .branch == $b
+		 and (($auto | not) or (.triggerType == "push" and (.watchPaths // []) == []))' \
 		<<<"$APP_JSON" >/dev/null; then
 		skip "the source is $GITHUB_REPO, branch $branch"
 	else

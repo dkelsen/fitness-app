@@ -175,7 +175,7 @@ Do the steps in this order. Don't use the label from now on, and remove it from 
      -f name=main -f type=branch
    ```
 
-3. Check the rule before you store a secret:
+3. Confirm the rule before you store a secret:
 
    ```sh
    gh api repos/dkelsen/fitness-app/environments/dokploy --jq '.deployment_branch_policy.custom_branch_policies'
@@ -183,7 +183,7 @@ Do the steps in this order. Don't use the label from now on, and remove it from 
      --jq '.branch_policies[] | "\(.type) \(.name)"'
    ```
 
-   The output must be exactly `true` and `branch main`. If it is not, stop and fix the environment on GitHub ("Settings", "Environments", "dokploy").
+   The output must be exactly `true` and `branch main`, with no other branch or tag. If it is not, set no secret. First fix the environment on GitHub ("Settings", "Environments", "dokploy").
 
 4. Set the four secrets. Run one command at a time. Each one asks for its value and hides it, so no key gets into your shell history:
 
@@ -223,19 +223,38 @@ Do the steps in this order. Don't use the label from now on, and remove it from 
 
 7. In Dokploy, open `fitally-staging`. Set its branch to `staging` and save. Then turn on "Autodeploy", and click "Deploy" once. Do this only for `fitally-staging`: `fitally` and `fitally-backup` keep the branch `main`, with "Autodeploy" off.
 
-8. Merge the PR that brings this change. In its CI run on `main`, the job "Deploy to Dokploy" must pass. Then `https://<your domain>/api/health` must show the short SHA of the merge.
-
-9. Only then delete the old secrets and the label:
+8. Before the merge, check that the environment has all four secrets:
 
    ```sh
-   gh secret delete DOKPLOY_URL --repo dkelsen/fitness-app
-   gh secret delete DOKPLOY_API_KEY --repo dkelsen/fitness-app
-   gh secret delete DOKPLOY_APPLICATION_ID --repo dkelsen/fitness-app
-   gh secret delete DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app
-   gh label delete deploy-staging --repo dkelsen/fitness-app --yes
+   gh secret list --env dokploy --repo dkelsen/fitness-app
    ```
 
-10. In Dokploy, delete the old API key.
+   It must show exactly these names: `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_APPLICATION_ID` and `DOKPLOY_STAGING_APPLICATION_ID`. If a name is missing or misspelled, GitHub silently uses the old repository secret instead, and the deploy breaks only when you delete that one. Set a missing secret again as in step 4.
+
+9. Merge the PR that brings this change. In its CI run on `main`, wait until the job "Deploy to Dokploy" passes.
+
+10. Delete the four old repository secrets:
+
+    ```sh
+    gh secret delete DOKPLOY_URL --repo dkelsen/fitness-app
+    gh secret delete DOKPLOY_API_KEY --repo dkelsen/fitness-app
+    gh secret delete DOKPLOY_APPLICATION_ID --repo dkelsen/fitness-app
+    gh secret delete DOKPLOY_STAGING_APPLICATION_ID --repo dkelsen/fitness-app
+    ```
+
+11. Prove that the environment secrets work. On GitHub, open the CI run of the merge on `main`, and re-run only the job "Deploy to Dokploy". It must pass. Then check in Dokploy that `fitally` has a new deploy, and that it finished.
+
+    If the job fails, or Dokploy shows no new deploy of `fitally`, a secret in the environment is wrong. Set it again as in step 4, and re-run the job. The old Dokploy key still exists, so you can also use its value until you find the problem. The app keeps running in the meantime.
+
+12. Optional: check the staging ID. The deploy job does not use `DOKPLOY_STAGING_APPLICATION_ID`; only "Reset staging database" does.
+
+    **Warning: this reset deletes all data on staging.** Skip this step if you want to keep that data. To do it, run [the reset](#reset-the-staging-database). It must pass. If it fails because of the ID, set `DOKPLOY_STAGING_APPLICATION_ID` again as in step 4.
+
+13. Only when step 11 has passed, delete the old API key in Dokploy. Then delete the label:
+
+    ```sh
+    gh label delete deploy-staging --repo dkelsen/fitness-app --yes
+    ```
 
 ## Build the image yourself
 

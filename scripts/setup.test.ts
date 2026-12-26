@@ -127,10 +127,11 @@ in=""
 case "$*" in "secret set"*|*"--input -"*) in=$(cat);; esac
 echo "gh $* <- $in" >> "${dir}/calls"
 [ "$1" = api ] || exit 0
-shift; method=GET; path=""
+shift; method=GET; path=""; fields='{}'
 while [ $# -gt 0 ]; do case "$1" in
   --method) method=$2; shift 2;;
-  --input|-f) shift 2;;
+  --input) shift 2;;
+  -f) fields=$(jq -nc --argjson all "$fields" --arg f "$2" '$all + {($f | split("=")[0]): ($f | split("=")[1:] | join("="))}'); shift 2;;
   *) path=$1; shift;;
 esac; done
 call="$method \${path#repos/dkelsen/fitness-app/}"
@@ -149,7 +150,7 @@ case "$call" in
   "GET environments/dokploy") answer .environment;;
   "PUT environments/dokploy") change --argjson b "$in" '.environment = ({name: "dokploy"} + $b)';;
   "GET environments/dokploy/deployment-branch-policies?per_page=100") answer '{branch_policies: .policies}';;
-  "POST environments/dokploy/deployment-branch-policies") change '.policies += [{id: 9, name: "main", type: "branch"}]';;
+  "POST environments/dokploy/deployment-branch-policies") change --argjson f "$fields" '.policies += [{id: 9} + $f]';;
   "DELETE environments/dokploy/deployment-branch-policies/"*) change --argjson id "\${call##*/}" '.policies |= map(select(.id != $id))';;
   "GET actions/secrets?per_page=100") answer '{secrets: .secrets}';;
   *) echo "unexpected gh api $call" >&2; exit 1;;
@@ -201,10 +202,7 @@ function expectNoSecrets(output: string) {
 const completeStagingEnv =
 	'ORIGIN=x\nDATABASE_URL=x\nALLOWED_EMAIL=x\nGOOGLE_CLIENT_ID=x\nGOOGLE_CLIENT_SECRET=x\nBETTER_AUTH_SECRET=x\nSYNC_FRESH_START=x';
 
-async function everythingExists(
-	stagingEnv: string,
-	staging: { branch: string; autoDeploy: boolean } = { branch: 'staging', autoDeploy: true }
-) {
+async function everythingExists(stagingEnv: string, staging: object = {}) {
 	await emptyServers();
 	await github(githubIsSetUp);
 	await respond('GET_fitally-backups', { success: true, result: {} });
@@ -253,6 +251,10 @@ async function everythingExists(
 	});
 	await respond('GET_application.one.app3', {
 		...app,
+		branch: 'staging',
+		autoDeploy: true,
+		triggerType: 'push',
+		watchPaths: null,
 		...staging,
 		dockerfile: 'Dockerfile',
 		env: stagingEnv
@@ -527,6 +529,19 @@ describe('setup script', { timeout: 15_000 }, () => {
 			expect.stringMatching(/application\.deploy \{"applicationId":"app3"\}/)
 		]);
 	});
+
+	it.each([{ triggerType: 'tag' }, { watchPaths: ['src/**'] }])(
+		'makes every push to staging deploy when the staging app has %j',
+		async (setting) => {
+			await everythingExists(completeStagingEnv, setting);
+
+			await setup();
+
+			expect(await calls()).toMatch(
+				/saveGithubProvider \{"applicationId":"app3",[^\n]*"triggerType":"push",[^\n]*"watchPaths":\[\]/
+			);
+		}
+	);
 
 	it('makes the branch staging from the head of main before the staging app uses it', async () => {
 		await everythingExists(completeStagingEnv, { branch: 'my-feature', autoDeploy: false });

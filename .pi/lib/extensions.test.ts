@@ -18,6 +18,7 @@ type Registration = {
 let dir: string;
 let notices: string[];
 let ctx: PiContext;
+let keyListeners: Set<(data: string) => unknown>;
 
 function load(extension: (pi: PiExtensionApi) => void) {
 	const handlers: Handlers = {};
@@ -44,11 +45,19 @@ beforeEach(async () => {
 	await script('design-review-check.sh', 'exit 0');
 	await script('prune-worktrees.sh', 'touch pruned; echo "removed a: merged"');
 	notices = [];
+	keyListeners = new Set();
 	ctx = {
 		cwd: dir,
-		signal: undefined,
+		mode: 'tui',
+		hasUI: true,
 		sessionManager: { getSessionId: () => 's1' },
-		ui: { notify: (message) => notices.push(message) }
+		ui: {
+			notify: (message) => notices.push(message),
+			onTerminalInput(listener) {
+				keyListeners.add(listener);
+				return () => keyListeners.delete(listener);
+			}
+		}
 	};
 });
 
@@ -118,6 +127,52 @@ describe('the project hooks extension', () => {
 			expect(await emit('agent_before_settle', { ...settle, outcome })).toBeUndefined();
 		}
 	);
+
+	it.each([
+		['a plain terminal', '\x1b'],
+		['the Kitty protocol', '\x1b[27u'],
+		['the Kitty protocol with Num Lock on', '\x1b[27;129:1u'],
+		['modifyOtherKeys', '\x1b[27;1;27~']
+	])('stops the checks when the user presses Esc in %s', async (_, escape) => {
+		await script('agent-stop-check.sh', 'touch started; sleep 30 | cat');
+		await script('design-review-check.sh', 'echo "Review." >&2; exit 2');
+		const emit = load(projectHooks);
+
+		const settling = emit('agent_before_settle', settle);
+		await vi.waitFor(() => expect(existsSync(join(dir, 'started'))).toBe(true));
+		const results = [...keyListeners].map((listener) => listener(escape));
+
+		expect(results).toEqual([undefined]);
+		expect(await settling).toBeUndefined();
+		expect(notices.join()).toContain('Stopped by the user');
+		expect(keyListeners.size).toBe(0);
+	});
+
+	it('goes on with the checks when the user presses other keys', async () => {
+		await script('agent-stop-check.sh', 'touch started; sleep 0.3; echo "Fix." >&2; exit 2');
+		const emit = load(projectHooks);
+
+		const settling = emit('agent_before_settle', settle);
+		await vi.waitFor(() => expect(existsSync(join(dir, 'started'))).toBe(true));
+		for (const key of ['a', '\x1b[A', '\x1b[27;1:3u', '\x1b[27;5u']) {
+			for (const listener of keyListeners) listener(key);
+		}
+
+		expect(await settling).toMatchObject({ continue: true });
+	});
+
+	it('writes to stderr that a check broke when there is no UI', async () => {
+		await script('agent-stop-check.sh', 'echo "oops" >&2; exit 1');
+		ctx = { ...ctx, mode: 'print', hasUI: false };
+		const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+		const emit = load(projectHooks);
+
+		await emit('agent_before_settle', settle);
+		const written = write.mock.calls.map(([text]) => text).join('');
+		write.mockRestore();
+
+		expect(written).toMatch(/agent-stop-check\.sh did not finish.*oops\n$/);
+	});
 
 	it('starts the block count again after the agent settles', async () => {
 		await script(

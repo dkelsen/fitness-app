@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { PiExtensionApi } from '../lib/pi-api.ts';
+import type { PiContext, PiExtensionApi } from '../lib/pi-api.ts';
 import { createStopChecks, pruneWorktrees, recordSessionStart } from '../lib/project-scripts.ts';
 import { registerGuardForSubagents, type Registration } from '../lib/subagent-guard.ts';
 
@@ -11,6 +11,25 @@ const LAUNCH_TOOLS = new Set([
 	'subagent_launch',
 	'subagent_schedule'
 ]);
+const ESC = '\u001b';
+const ESC_KEY_REST = /^(?:\[27(?:;(?:1|65|129|193)(?::[12])?)?u|\[27;(?:1|65|129|193);27~)?$/;
+
+function listenForEsc(ctx: PiContext) {
+	const controller = new AbortController();
+	const stopListening =
+		ctx.mode === 'tui'
+			? ctx.ui.onTerminalInput((data) => {
+					if (data.startsWith(ESC) && ESC_KEY_REST.test(data.slice(1))) controller.abort();
+					return undefined;
+				})
+			: () => undefined;
+	return { signal: controller.signal, stopListening };
+}
+
+function warn(ctx: PiContext, notice: string) {
+	if (ctx.hasUI) ctx.ui.notify(notice, 'warning');
+	else process.stderr.write(`${notice}\n`);
+}
 
 export default function projectHooks(pi: PiExtensionApi) {
 	if (process.env.PI_SUBAGENT_CHILD === '1') return;
@@ -57,13 +76,16 @@ export default function projectHooks(pi: PiExtensionApi) {
 
 	pi.on('agent_before_settle', async (event, ctx) => {
 		if (event.outcome !== 'completed') return;
-		const { feedback, notices } = await stopChecks.run({
-			projectDir: ctx.cwd,
-			sessionId: ctx.sessionManager.getSessionId(),
-			signal: ctx.signal
-		});
-		for (const notice of notices) ctx.ui.notify(notice, 'warning');
-		if (!feedback) return;
+		const esc = listenForEsc(ctx);
+		const { feedback, notices } = await stopChecks
+			.run({
+				projectDir: ctx.cwd,
+				sessionId: ctx.sessionManager.getSessionId(),
+				signal: esc.signal
+			})
+			.finally(esc.stopListening);
+		for (const notice of notices) warn(ctx, notice);
+		if (!feedback || esc.signal.aborted) return;
 		const message = {
 			type: 'custom_message',
 			customType: 'stop-check',

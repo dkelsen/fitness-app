@@ -16,9 +16,13 @@ export type PiEvents = EventMap;
 
 export type PiContext = {
 	cwd: string;
-	signal: AbortSignal | undefined;
+	mode: 'tui' | 'rpc' | 'json' | 'print';
+	hasUI: boolean;
 	sessionManager: { getSessionId(): string };
-	ui: { notify(message: string, type?: 'info' | 'warning' | 'error'): void };
+	ui: {
+		notify(message: string, type?: 'info' | 'warning' | 'error'): void;
+		onTerminalInput(listener: (data: string) => undefined): () => void;
+	};
 };
 
 export type PiExtensionApi = {

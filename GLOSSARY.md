@@ -116,3 +116,5 @@ _Avoid_: Session, login, log in
 The code that stores records on a **Device**, logs every change to a record, sends and receives those changes through the server, and resolves conflicts when two **Devices** change the same record.
 
 Test line from the bot.
+
+Second test line from the bot.

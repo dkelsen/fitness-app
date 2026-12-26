@@ -25,6 +25,7 @@ export type Sheet =
 	| 'save-failed'
 	| 'problem'
 	| `row-menu:${string}`
+	| `lifting:${string}`
 	| 'discard';
 
 function levelOf(pathname: string): number {

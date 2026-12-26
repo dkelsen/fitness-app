@@ -4,6 +4,10 @@
 	import { focusAfterBack } from './focus.js';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
+	import { page } from '$app/state';
+	import ProgressBar from '../../routes/lifting/prototype/ProgressBar.svelte';
+	import Switcher from '../../routes/lifting/prototype/Switcher.svelte';
+	import { inProgress } from '../../routes/lifting/prototype/state.svelte.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -36,11 +40,23 @@
 		if (from && to && from.url.pathname !== to.url.pathname) focusAfterBack(from.url.pathname);
 	});
 
+	const logging = $derived(page.url.pathname === '/lifting');
+	const progress = $derived(
+		!!inProgress() &&
+			['/programs', '/exercises', '/history', '/settings'].includes(page.url.pathname)
+	);
+
 	const snackbarRoom = $derived(room ? `calc(${room}px + var(--snackbar-gap))` : '0px');
 </script>
 
 <div class="app" style:--snackbar-room={snackbarRoom}>
+	<Switcher />
 	<div
+		style:--nav-height={logging
+			? 'var(--safe-bottom)'
+			: progress
+				? 'calc(124px + var(--safe-bottom))'
+				: undefined}
 		class="scroll"
 		id="page-scroll"
 		bind:this={scroller}
@@ -48,7 +64,8 @@
 	>
 		{@render children()}
 	</div>
-	<NavBar />
+	{#if progress}<ProgressBar />{/if}
+	{#if !logging}<NavBar />{/if}
 </div>
 
 <style>

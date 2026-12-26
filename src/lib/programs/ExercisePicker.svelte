@@ -22,13 +22,19 @@
 		holds,
 		exercises,
 		picks = $bindable(),
-		onsave
+		onsave,
+		title,
+		save: verb,
+		single = false
 	}: {
 		day: WorkoutDay;
 		holds: ReadonlySet<string>;
 		exercises: readonly Exercise[];
 		picks: { query: string; ids: string[] };
 		onsave: (ids: string[]) => Promise<boolean>;
+		title?: string;
+		save?: string;
+		single?: boolean;
 	} = $props();
 
 	let group = $state<MuscleGroupName>();
@@ -105,7 +111,7 @@
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const found = $derived(shown.reduce((sum, { items }) => sum + items.length, 0));
 	const subtitle = $derived(
-		[group, picks.ids.length ? `${picks.ids.length} selected` : undefined]
+		[group, picks.ids.length && !single ? `${picks.ids.length} selected` : undefined]
 			.filter(Boolean)
 			.join(' · ') || undefined
 	);
@@ -118,6 +124,10 @@
 	}
 
 	function toggle(id: string) {
+		if (single) {
+			picks.ids = [id];
+			return;
+		}
 		picks.ids = picks.ids.includes(id)
 			? picks.ids.filter((picked) => picked !== id)
 			: [...picks.ids, id];
@@ -135,7 +145,8 @@
 
 <FullScreenDialog
 	name="exercise-picker"
-	title="Add to {day.name}"
+	title={title ?? `Add to ${day.name}`}
+	save={verb}
 	{subtitle}
 	{dirty}
 	keep={() => {}}
@@ -206,7 +217,8 @@
 													<span class="support" id="pick-{row.id}">{row.support}</span>
 												</span>
 												<input
-													type="checkbox"
+													type={single ? 'radio' : 'checkbox'}
+													name={single ? 'pick' : undefined}
 													aria-labelledby="pick-name-{row.id}"
 													aria-describedby="pick-{row.id}"
 													checked={row.there || picks.ids.includes(row.id)}
@@ -358,6 +370,9 @@
 		transition:
 			background-color var(--motion-effects-fast-duration) var(--motion-effects-fast),
 			border-color var(--motion-effects-fast-duration) var(--motion-effects-fast);
+	}
+	.row input[type='radio'] {
+		border-radius: 50%;
 	}
 	.row input::after {
 		content: '';

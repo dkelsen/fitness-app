@@ -1,0 +1,171 @@
+import type { Exercise } from '#lib/exercises/exercises.js';
+import type { MuscleKey } from '#lib/exercises/muscles.js';
+
+export interface Rx {
+	id: string;
+	exerciseId: string;
+	sets: number;
+	from: number;
+	to: number;
+	note: string;
+	supersetWithNext?: boolean;
+}
+
+export interface Day {
+	id: string;
+	name: string;
+	rx: Rx[];
+}
+
+export interface Program {
+	id: string;
+	name: string;
+	perWeek: number;
+	days: Day[];
+}
+
+export interface Value {
+	weight?: number;
+	reps: number;
+}
+
+export interface Past {
+	exerciseId: string;
+	from: number;
+	to: number;
+	free?: boolean;
+	sets: Value[];
+	note?: string;
+}
+
+function exercise(id: string, name: string, primaryMuscle: MuscleKey, timed = false): Exercise {
+	return { id, name, primaryMuscle, secondaryMuscles: [], timed, archived: false };
+}
+
+export const LONG = 'long-triceps';
+
+export const exercises = (): Exercise[] => [
+	exercise('bench', 'Barbell Bench Press', 'chest'),
+	exercise('incline', 'Incline Dumbbell Press', 'upper-chest'),
+	exercise('lateral', 'Cable Lateral Raise', 'side-delts'),
+	exercise('shoulder', 'Dumbbell Shoulder Press', 'front-delts'),
+	exercise('dip', 'Dip', 'triceps'),
+	exercise('plank', 'Plank', 'abs', true),
+	exercise(
+		LONG,
+		'Single-Arm Half-Kneeling Cable Overhead Triceps Extension with Rope Attachment',
+		'triceps'
+	),
+	exercise('machine-press', 'Machine Chest Press', 'chest'),
+	exercise('db-bench', 'Dumbbell Bench Press', 'chest'),
+	exercise('pushdown', 'Cable Triceps Pushdown', 'triceps'),
+	exercise('db-lateral', 'Dumbbell Lateral Raise', 'side-delts'),
+	exercise('side-plank', 'Side Plank', 'obliques', true),
+	exercise('pullup', 'Pull-Up', 'lats'),
+	exercise('row', 'Barbell Row', 'upper-back'),
+	exercise('pulldown', 'Lat Pulldown', 'lats'),
+	exercise('curl', 'Dumbbell Curl', 'biceps'),
+	exercise('squat', 'Barbell Squat', 'quads'),
+	exercise('rdl', 'Romanian Deadlift', 'hamstrings'),
+	exercise('leg-press', 'Leg Press', 'quads'),
+	exercise('calf', 'Seated Calf Raise', 'calves')
+];
+
+function rx(
+	id: string,
+	exerciseId: string,
+	sets: number,
+	from: number,
+	to: number,
+	note = '',
+	supersetWithNext = false
+): Rx {
+	return { id, exerciseId, sets, from, to, note, supersetWithNext };
+}
+
+export const programs = (): Program[] => [
+	{
+		id: 'ppl',
+		name: 'Push/Pull/Legs',
+		perWeek: 4,
+		days: [
+			{
+				id: 'push',
+				name: 'Push',
+				rx: [
+					rx('p1', 'bench', 3, 6, 8, 'Pause at the bottom'),
+					rx('p2', 'incline', 3, 10, 12, '', true),
+					rx('p3', 'lateral', 3, 12, 15, 'Lead with the elbow'),
+					rx('p4', 'shoulder', 3, 8, 10),
+					rx('p5', 'dip', 3, 8, 12),
+					rx('p6', 'plank', 2, 30, 45),
+					rx('p7', LONG, 2, 12, 15)
+				]
+			},
+			{
+				id: 'pull',
+				name: 'Pull',
+				rx: [
+					rx('l1', 'pullup', 3, 6, 10),
+					rx('l2', 'row', 3, 8, 10),
+					rx('l3', 'pulldown', 3, 10, 12),
+					rx('l4', 'curl', 3, 10, 12)
+				]
+			},
+			{
+				id: 'legs',
+				name: 'Legs',
+				rx: [
+					rx('g1', 'squat', 3, 5, 5),
+					rx('g2', 'rdl', 3, 8, 10),
+					rx('g3', 'leg-press', 3, 10, 15),
+					rx('g4', 'calf', 4, 12, 15)
+				]
+			}
+		]
+	},
+	{
+		id: 'ul',
+		name: 'Upper/Lower',
+		perWeek: 3,
+		days: [
+			{
+				id: 'upper',
+				name: 'Upper',
+				rx: [rx('u1', 'db-bench', 4, 8, 10), rx('u2', 'row', 4, 8, 10)]
+			},
+			{
+				id: 'lower',
+				name: 'Lower',
+				rx: [rx('o1', 'squat', 4, 6, 8), rx('o2', 'calf', 3, 12, 15)]
+			}
+		]
+	}
+];
+
+const at = (weight: number | undefined, ...reps: number[]) =>
+	reps.map((r) => ({ weight, reps: r }));
+
+export const past = (): Past[] => [
+	{
+		exerciseId: 'bench',
+		from: 6,
+		to: 8,
+		sets: at(80, 8, 7, 6),
+		note: 'Last Set was a grinder. Stay at 80.'
+	},
+	{ exerciseId: 'incline', from: 8, to: 10, sets: at(28, 10, 9, 8) },
+	{ exerciseId: 'lateral', from: 12, to: 15, sets: at(7.5, 15, 13, 12) },
+	{ exerciseId: 'shoulder', from: 8, to: 10, free: true, sets: at(22.5, 10, 10, 9) },
+	{ exerciseId: 'dip', from: 8, to: 12, sets: at(undefined, 12, 10, 9) },
+	{ exerciseId: 'plank', from: 30, to: 45, sets: at(undefined, 45, 35) },
+	{ exerciseId: 'machine-press', from: 6, to: 8, free: true, sets: at(60, 8, 8, 8) },
+	{ exerciseId: 'pullup', from: 6, to: 10, sets: at(undefined, 9, 8, 7) },
+	{ exerciseId: 'row', from: 8, to: 10, sets: at(70, 10, 9, 9) },
+	{ exerciseId: 'squat', from: 5, to: 5, sets: at(110, 5, 5, 5) }
+];
+
+export const exerciseNotes = (): Record<string, string> => ({
+	bench: 'Grip: ring finger on the knurl.',
+	lateral: 'Cable at hip height.'
+});

@@ -64,6 +64,16 @@ async function merged(branch: string, path?: string) {
 	return made;
 }
 
+async function ignoring(branch: string, ...folders: string[]) {
+	const path = await worktree(branch);
+	await mkdir(join(path, '.pi'));
+	await writeFile(join(path, '.gitignore'), `${folders.join('\n')}\n`);
+	await commit(path, '.pi/settings.json');
+	await git(path, 'push', '--quiet', 'origin', branch);
+	await prs(branch, {});
+	return path;
+}
+
 async function prune({ args = [] as string[], cwd = repo } = {}) {
 	const { stdout } = await run('bash', [script, ...args], {
 		cwd,
@@ -140,6 +150,18 @@ describe('prune-worktrees.sh removes', () => {
 		expect(await git(origin, 'branch', '--list', 'done')).toContain('done');
 	});
 
+	it('a worktree where Pi installed its packages', async () => {
+		const path = await ignoring('pi', '/.pi/npm/', '/.pi/git/');
+		for (const folder of ['npm', 'git']) {
+			await mkdir(join(path, '.pi', folder));
+			await writeFile(join(path, '.pi', folder, 'index.js'), '\n');
+		}
+
+		expect(await prune()).toBe(`removed ${path} (pi): PR merged\n`);
+
+		expect(existsSync(path)).toBe(false);
+	});
+
 	it('nothing in a dry run', async () => {
 		const path = await merged('done');
 
@@ -194,6 +216,18 @@ describe('prune-worktrees.sh keeps', () => {
 
 		await expectKept('dirty', `has files that would be lost: ${shown}`);
 	});
+
+	it.each(['.pi/local/', 'npm/', 'git/', 'app/.pi/npm/'])(
+		'a worktree with files in the ignored folder %s',
+		async (folder) => {
+			const path = await ignoring('dirty', `/${folder}`);
+			await mkdir(join(path, folder), { recursive: true });
+			await writeFile(join(path, folder, 'notes.txt'), 'draft\n');
+
+			expect(await prune()).toMatch(/kept .* \(dirty\): has files that would be lost: !! /);
+			expect(existsSync(path)).toBe(true);
+		}
+	);
 
 	it.each<[string, string, Pr[]]>([
 		['an open PR next to an older merged one', 'PR is open', [{}, { state: 'OPEN' }]],

@@ -17,7 +17,7 @@ Read `docs/agents/ui-review.md`, if it exists, for this project's app, screen, r
    - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard :/`,
    - the behaviour rule file for each element that the change adds or alters.
 
-2. **Review.** Start three fresh general-purpose subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the "For reviewers" section of `docs/agents/ui-review.md`, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed or deleted line, or new element, as its cause.
+2. **Review.** Start three fresh subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the "For reviewers" section of `docs/agents/ui-review.md`, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed or deleted line, or new element, as its cause.
 
 3. **Fix.** Give the Fails to an implementer subagent. It fixes each one by following the rule it cites. List these for the user instead of fixing them:
    - a Fail where the rule seems wrong for this UI; leave the rule as it is,

@@ -5,7 +5,7 @@ description: Rules for running the checks and reporting the evidence. Use before
 
 # Verify your work
 
-Read `docs/agents/testing.md`, if it exists, for this project's test helpers, fakes, check commands and CI jobs. Before you write or change a test, call the Skill tool with `tdd`.
+Read `docs/agents/testing.md`, if it exists, for this project's test helpers, fakes, check commands and CI jobs. Before you write or change a test, load the skill `tdd`.
 
 ## Evidence
 

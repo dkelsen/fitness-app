@@ -22,7 +22,7 @@ async function git(cwd: string, ...args: string[]) {
 }
 
 function pathOf(branch: string) {
-	return join(repo, '.claude', 'worktrees', branch);
+	return join(repo, '.worktrees', branch);
 }
 
 async function commit(path: string, file: string) {
@@ -64,6 +64,16 @@ async function merged(branch: string, path?: string) {
 	return made;
 }
 
+async function ignoring(branch: string, ...folders: string[]) {
+	const path = await worktree(branch);
+	await mkdir(join(path, '.pi'));
+	await writeFile(join(path, '.gitignore'), `${folders.join('\n')}\n`);
+	await commit(path, '.pi/settings.json');
+	await git(path, 'push', '--quiet', 'origin', branch);
+	await prs(branch, {});
+	return path;
+}
+
 async function prune({ args = [] as string[], cwd = repo } = {}) {
 	const { stdout } = await run('bash', [script, ...args], {
 		cwd,
@@ -93,7 +103,7 @@ beforeEach(async () => {
 	await run('git', ['clone', '--quiet', origin, repo]);
 	await git(repo, 'config', 'user.email', 'test@example.com');
 	await git(repo, 'config', 'user.name', 'Test');
-	await writeFile(join(repo, '.gitignore'), '.claude/\nnode_modules/\n.env\n');
+	await writeFile(join(repo, '.gitignore'), '.worktrees/\nnode_modules/\n.env\n');
 	await git(repo, 'add', '.');
 	await git(repo, 'commit', '--quiet', '-m', 'base');
 	await git(repo, 'push', '--quiet', 'origin', 'main');
@@ -129,7 +139,7 @@ afterEach(async () => {
 
 describe('prune-worktrees.sh removes', () => {
 	it('a worktree with a merged PR and its local branch, but not the remote branch', async () => {
-		const path = await merged('done', join(repo, '.claude', 'worktrees', 'with a space'));
+		const path = await merged('done', join(repo, '.worktrees', 'with a space'));
 		await mkdir(join(path, 'node_modules'));
 		await writeFile(join(path, 'node_modules', 'index.js'), '\n');
 
@@ -138,6 +148,18 @@ describe('prune-worktrees.sh removes', () => {
 		expect(existsSync(path)).toBe(false);
 		expect(await git(repo, 'branch', '--list', 'done')).toBe('');
 		expect(await git(origin, 'branch', '--list', 'done')).toContain('done');
+	});
+
+	it('a worktree where Pi installed its packages', async () => {
+		const path = await ignoring('pi', '/.pi/npm/', '/.pi/git/');
+		for (const folder of ['npm', 'git']) {
+			await mkdir(join(path, '.pi', folder));
+			await writeFile(join(path, '.pi', folder, 'index.js'), '\n');
+		}
+
+		expect(await prune()).toBe(`removed ${path} (pi): PR merged\n`);
+
+		expect(existsSync(path)).toBe(false);
 	});
 
 	it('nothing in a dry run', async () => {
@@ -194,6 +216,18 @@ describe('prune-worktrees.sh keeps', () => {
 
 		await expectKept('dirty', `has files that would be lost: ${shown}`);
 	});
+
+	it.each(['.pi/local/', 'npm/', 'git/', 'app/.pi/npm/'])(
+		'a worktree with files in the ignored folder %s',
+		async (folder) => {
+			const path = await ignoring('dirty', `/${folder}`);
+			await mkdir(join(path, folder), { recursive: true });
+			await writeFile(join(path, folder, 'notes.txt'), 'draft\n');
+
+			expect(await prune()).toMatch(/kept .* \(dirty\): has files that would be lost: !! /);
+			expect(existsSync(path)).toBe(true);
+		}
+	);
 
 	it.each<[string, string, Pr[]]>([
 		['an open PR next to an older merged one', 'PR is open', [{}, { state: 'OPEN' }]],

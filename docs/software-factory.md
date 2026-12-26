@@ -39,7 +39,7 @@ Yellow is you, green is agents and grey is GitHub.
 
 | When                | What you do                                                                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Start               | Type the command for each stage: `/wayfinder` (a big or unclear idea), `/to-spec`, `/to-tickets`, `/implement-spec`. For a bug, just describe it.                                                      |
+| Start               | Type the command for each stage: `/skill:wayfinder` (a big or unclear idea), `/skill:to-spec`, `/skill:to-tickets`, `/skill:implement-spec`. For a bug, just describe it.                              |
 | Plan                | Answer the agent's questions.                                                                                                                                                                          |
 | Specify             | Approve the Scenarios, also a new Scenario for a bug. Then approve the ticket breakdown. This is where your time is worth the most.                                                                    |
 | Read the tests      | Read the names of the new tests: together they must describe what you asked for.                                                                                                                       |
@@ -48,7 +48,7 @@ Yellow is you, green is agents and grey is GitHub.
 | Allow an exception  | Approve the PR in GitHub when it changes a sensitive file or removes tests on purpose, and approve it again after each new push. The bot account must open the PR, because you can't approve your own. |
 | Change the database | Approve the schema, then make the migration as the last commit of the PR ([drizzle/README.md](../drizzle/README.md)).                                                                                  |
 | Merge               | Merge when every check is green. A merge that changes app code deploys to production.                                                                                                                  |
-| Afterwards          | Type `/retro` to improve the agents' instructions. Type `/wait-what` at any time when an answer is not clear.                                                                                          |
+| Afterwards          | Type `/skill:retro` to improve the agents' instructions. Type `/skill:wait-what` at any time when an answer is not clear.                                                                              |
 
 ## What agents do
 
@@ -58,7 +58,7 @@ Yellow is you, green is agents and grey is GitHub.
 
 One spec or bug gives one PR. It stays a draft until the work is done and checked.
 
-Agents follow written procedures called **skills**, in `.agents/skills/`.
+Agents work in Pi, a coding agent for the terminal. Its settings are in `.pi/settings.json`, its extensions in `.pi/extensions/` and its subagent roles in `.pi/agents/`. Agents follow written procedures called **skills**, in `.agents/skills/`.
 
 ## What stops a bad change
 
@@ -72,7 +72,7 @@ Agents follow written procedures called **skills**, in `.agents/skills/`.
 - **Starters frozen** finds a changed starter Exercise that has already shipped.
 - **Owner approval** asks for your review when a PR changes a sensitive file. These files hold the checks, migrations, decisions, agent instructions and dependencies. `.github/CODEOWNERS` lists them. The review blocks the merge only with the GitHub settings in [checks.md](agents/checks.md#owner-approval).
 
-GitHub lets a change into `main` only through a PR with the required checks passed. The Claude Code settings block agents from merging and from pushing to `main`.
+GitHub lets a change into `main` only through a PR with the required checks passed. The guard in `.pi/extensions/` blocks agents from merging and from pushing to `main`.
 
 [docs/agents/checks.md](agents/checks.md) has the details of each check and what to do when it fails.
 
@@ -81,4 +81,4 @@ GitHub lets a change into `main` only through a PR with the required checks pass
 - **The wrong feature.** Checks only prove that the code does what the tests say.
 - **A faked result.** An agent can write code that only satisfies the test. A review against the spec can find this.
 - **Weak tests outside the measured folders.** Mutation testing covers only the folders in `stryker.config.json`.
-- **A determined agent.** The blocks in the Claude Code settings match only known commands. They stop mistakes, not intent. An agent that uses your GitHub login can do what you can do, so agents need their own account.
+- **A determined agent.** The guard in `.pi/extensions/` matches only known commands. It stops mistakes, not intent. An agent that uses your GitHub login can do what you can do, so agents need their own account.

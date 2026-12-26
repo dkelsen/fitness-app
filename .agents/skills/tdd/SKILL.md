@@ -13,7 +13,7 @@ metadata:
 
 TDD is the red → green loop. Every section below applies on every cycle: consult them before and during the loop, not after.
 
-For a bug, call the Skill tool with `diagnose` first, unless `diagnose` sent you here: it proves the bug with a failing test, then finds the cause. As a subagent, if `diagnose` did not send you, report the bug to the main session instead.
+For a bug, load the skill `diagnose` first, unless `diagnose` sent you here: it proves the bug with a failing test, then finds the cause. As a subagent, if `diagnose` did not send you, report the bug to the main session instead.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
@@ -57,7 +57,7 @@ A **seam** is the public boundary you test at: the interface where you observe b
 
 For a new seam, ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary.
+When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), load the skill "codebase-design" for the vocabulary.
 
 ## Anti-patterns
 

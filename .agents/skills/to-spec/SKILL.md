@@ -22,7 +22,7 @@ The issue tracker is GitHub: see `docs/agents/issue-tracker.md`.
 
 Check with the user that these seams match their expectations.
 
-3. Call the Skill tool with `atdd` to write and review the acceptance Scenarios: one Feature File per business rule.
+3. Load the skill `atdd` to write and review the acceptance Scenarios: one Feature File per business rule.
 
 4. Write the spec using the template below, then publish it to the project issue tracker.
 

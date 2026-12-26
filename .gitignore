@@ -30,8 +30,8 @@ vite.config.ts.timestamp-*
 test-results
 playwright-report
 
-# Claude Code
-.claude/worktrees/
+# Agent worktrees
+/.worktrees/
 
 # Extra builds for the e2e update test
 /build-e2e
@@ -39,3 +39,7 @@ playwright-report
 # Stryker mutation testing
 /reports/
 /.stryker-tmp/
+
+# Packages that Pi installs for this project
+/.pi/npm/
+/.pi/git/

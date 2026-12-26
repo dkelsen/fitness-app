@@ -7,7 +7,7 @@ export type Difference = { file: string; baseline: number; count: number };
 
 const hashFile = /(\.sh|\.ya?ml|(^|\/|\.)Dockerfile)$/;
 const hashDirective = /^\s*#\s*(shellcheck\s|syntax=)/;
-const notChecked = /^(\.agents|\.claude|docs|drizzle|node_modules)\/|(^|\/)pnpm-[^/]*\.yaml$/;
+const notChecked = /^(\.agents|docs|drizzle|node_modules)\/|(^|\/)pnpm-[^/]*\.yaml$/;
 const blockComment = /\/\*[\s\S]*?\*\//g;
 
 export function checks(file: string): boolean {

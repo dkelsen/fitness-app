@@ -1,4 +1,0 @@
-# Gitignored files that Claude Code copies into each worktree it creates.
-# The Stryker result lets the first mutation run in a new worktree re-test only
-# the changed code, instead of every mutant (12 to 24 minutes).
-reports/stryker-incremental.json

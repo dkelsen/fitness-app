@@ -13,6 +13,9 @@ old_merges='map(select(.isCrossRepository | not))
 
 rebuildable() {
 	local name="${1%/}"
+	case "$name" in
+	.pi/npm | .pi/git) return 0 ;;
+	esac
 	case "${name##*/}" in
 	node_modules | .svelte-kit | build | build-e2e | .output | .vercel | .netlify | .wrangler | .cloudflare) return 0 ;;
 	test-results | playwright-report | .vitest | reports | .stryker-tmp | .DS_Store | Thumbs.db) return 0 ;;

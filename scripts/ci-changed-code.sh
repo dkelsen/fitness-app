@@ -22,7 +22,7 @@ fi
 app=()
 while IFS= read -r path; do
 	case "$path" in
-	*.md | docs/* | .agents/* | .claude/* | skills-lock.json) ;;
+	*.md | docs/* | .agents/* | skills-lock.json) ;;
 	*) app+=("$path") ;;
 	esac
 done <<<"$files"

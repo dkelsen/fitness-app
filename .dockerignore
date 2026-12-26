@@ -5,7 +5,8 @@ build-e2e
 .svelte-kit
 test-results
 playwright-report
-.claude
+.pi
+.worktrees
 .agents
 .vscode
 .DS_Store

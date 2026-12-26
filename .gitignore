@@ -39,3 +39,7 @@ playwright-report
 # Stryker mutation testing
 /reports/
 /.stryker-tmp/
+
+# Packages that Pi installs for this project
+/.pi/npm/
+/.pi/git/

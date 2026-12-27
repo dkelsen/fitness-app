@@ -19,9 +19,10 @@
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import type { PrescriptionDraft } from '#lib/programs/programs.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import VariantA from './prototype/VariantA.svelte';
-	import VariantB from './prototype/VariantB.svelte';
-	import VariantC from './prototype/VariantC.svelte';
+	import SetSheet from './prototype/SetSheet.svelte';
+	import VariantD from './prototype/VariantD.svelte';
+	import VariantE from './prototype/VariantE.svelte';
+	import VariantF from './prototype/VariantF.svelte';
 	import {
 		app,
 		exerciseOf,
@@ -34,7 +35,7 @@
 	} from './prototype/state.svelte.js';
 
 	const session = $derived(app.session);
-	const Variant = $derived({ A: VariantA, B: VariantB, C: VariantC }[app.variant]);
+	const Variant = $derived({ D: VariantD, E: VariantE, F: VariantF }[app.variant]);
 
 	let target = $state<Slot>();
 	let chosen = $state('');
@@ -142,17 +143,19 @@
 	}
 </script>
 
-<div class="above-dock" style:--nav-height={app.dock ? `${app.dock}px` : undefined}>
-	<Scaffold
-		title={session?.name ?? ''}
-		subtitle={session && `Cycle Week ${session.week} · Workout Day ${session.day}`}
-		back
-	>
-		{#if session}
-			<Variant {menu} {onfinish} />
-		{/if}
-	</Scaffold>
-</div>
+<Scaffold
+	title={session?.name ?? ''}
+	subtitle={session && `Cycle Week ${session.week} · Workout Day ${session.day}`}
+	back
+>
+	{#if session}
+		<Variant {menu} {onfinish} />
+	{/if}
+</Scaffold>
+
+{#if session}
+	<SetSheet />
+{/if}
 
 {#if session && target && isSheetOpen('exercise-picker')}
 	<ExercisePicker
@@ -236,9 +239,6 @@
 {/if}
 
 <style>
-	.above-dock {
-		display: contents;
-	}
 	.answers {
 		display: flex;
 		flex-direction: column;

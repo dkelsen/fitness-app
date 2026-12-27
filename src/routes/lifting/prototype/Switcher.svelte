@@ -6,9 +6,9 @@
 	import { app, seed, type Seed, type Variant } from './state.svelte.js';
 
 	const VARIANTS: [Variant, string][] = [
-		['A', 'List'],
-		['B', 'Focus'],
-		['C', 'Dock']
+		['D', 'Cards'],
+		['E', 'Checklist'],
+		['F', 'Tap the reps']
 	];
 	const SEEDS: [Seed, string][] = [
 		['none', 'No Cycle'],

@@ -1,19 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import Sheet from '#lib/components/Sheet.svelte';
-	import TextButton from '#lib/components/TextButton.svelte';
-	import { giveFocus } from '#lib/components/focus.js';
-	import { BACK_ICON, CHECK_ICON } from '#lib/components/icons.js';
-	import {
-		closeSheet,
-		closeSheetsFrom,
-		isSheetOpen,
-		openSheet,
-		openSheetName
-	} from '#lib/navigation/navigation.js';
+	import { CHECK_ICON } from '#lib/components/icons.js';
+	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from './BusyDialog.svelte';
 	import StartCycleDialog from './StartCycleDialog.svelte';
 	import {
@@ -21,37 +13,30 @@
 		cellState,
 		cycleProgram,
 		dayAt,
-		exerciseOf,
 		inProgress,
 		nextCell,
-		openDay,
-		rangeText,
-		skipDay,
-		startable
+		openDay
 	} from './state.svelte.js';
 
+	const CHEVRON = { d: 'M9 6l6 6-6 6' };
 	const program = $derived(cycleProgram());
 	const running = $derived(inProgress());
-	const shownCell = $derived(running ?? nextCell());
+	const week = $derived(app.homeWeek ?? running?.week ?? nextCell()?.week ?? 1);
+	let weeks = $state<HTMLElement>();
 
-	let picked = $state({ week: 1, day: 1 });
-	const more = $derived(isSheetOpen('lifting:day-more'));
-	const pickedState = $derived(app.cycle && cellState(picked.week, picked.day));
-	const pickedRunning = $derived(running?.week === picked.week && running.day === picked.day);
+	const showWeek = () =>
+		weeks
+			?.querySelector('[aria-pressed="true"]')
+			?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
-	let backButton = $state<HTMLButtonElement>();
-	let moreButton = $state<HTMLButtonElement>();
-	let wasMore = false;
-
+	onMount(showWeek);
 	$effect(() => {
-		const target = more ? backButton : wasMore ? moreButton : undefined;
-		if (!target) return;
-		wasMore = more;
-		giveFocus(target);
+		if (weeks) showWeek();
 	});
 
-	async function start(week: number, day: number) {
-		if (isSheetOpen('lifting:day')) await closeSheetsFrom('lifting:day');
+	const isRunning = (day: number) => running?.week === week && running.day === day;
+
+	async function start(day: number) {
 		if (!openDay(week, day)) {
 			await openSheet('lifting:busy');
 			return;
@@ -59,15 +44,9 @@
 		await goto(resolve('/lifting'));
 	}
 
-	function show(week: number, day: number) {
-		picked = { week, day };
-		wasMore = false;
-		void openSheet('lifting:day');
-	}
-
-	async function skip() {
-		await closeSheetsFrom('lifting:day');
-		skipDay(picked.week, picked.day);
+	async function show(day: number) {
+		app.viewing = { week, day };
+		await goto(resolve('/workout-day'));
 	}
 
 	const scroller = () => document.getElementById('page-scroll')!;
@@ -79,8 +58,6 @@
 		if (from?.url.pathname === to?.url.pathname) return;
 		scroller().scrollTop = type === 'popstate' ? app.homeScroll : 0;
 	});
-
-	const WORDS = { done: 'Done', skipped: 'Skipped', next: 'Next', upcoming: '' };
 </script>
 
 {#if !app.cycle || !program}
@@ -88,202 +65,153 @@
 	<button class="primary state-layer" onclick={() => void openSheet('lifting:start-cycle')}>
 		Start a Cycle
 	</button>
-{:else if shownCell}
-	{@const day = dayAt(shownCell.week, shownCell.day)}
-	<div class="card">
-		<p class="label">
-			{running ? 'In progress' : 'Next'} · Cycle Week {shownCell.week} · Workout Day {shownCell.day}
-		</p>
-		<h2>{day.name}</h2>
-		<p class="sub">{program.name} · {day.rx.length} Exercises</p>
-		<button class="primary state-layer" onclick={() => void start(shownCell.week, shownCell.day)}>
-			{running ? 'Resume' : 'Start'}
-		</button>
-	</div>
-	<p class="label cycle">Cycle · {app.cycle.weeks} Cycle Weeks</p>
-	<div class="grid" style:--columns={program.perWeek}>
-		<span></span>
-		{#each { length: program.perWeek }, d (d)}<span class="label">Day {d + 1}</span>{/each}
-		{#each { length: app.cycle.weeks }, w (w)}
-			<span class="label week">W{w + 1}</span>
-			{#each { length: program.perWeek }, d (d)}
-				{@const state = cellState(w + 1, d + 1)}
-				{@const name = dayAt(w + 1, d + 1).name}
-				<button
-					class="cell state-layer {state}"
-					aria-label="Cycle Week {w + 1}, Workout Day {d + 1}, {name}, {state}"
-					onclick={() => show(w + 1, d + 1)}
-				>
-					<span class="name">{name}</span>
-					<span class="word">
-						{#if state === 'done'}<Icon icon={CHECK_ICON} size={12} />{/if}
-						{WORDS[state]}
-					</span>
-				</button>
-			{/each}
+{:else}
+	<p class="program">{program.name}</p>
+	<p class="label" id="weeks">Cycle Week</p>
+	<div class="weeks" role="group" aria-labelledby="weeks" bind:this={weeks}>
+		{#each { length: app.cycle.weeks }, at (at)}
+			<button
+				class="week state-layer"
+				aria-label="Cycle Week {at + 1}"
+				aria-pressed={week === at + 1}
+				onclick={() => (app.homeWeek = at + 1)}
+			>
+				{at + 1}
+			</button>
 		{/each}
 	</div>
+	<ul>
+		{#each { length: program.perWeek }, at (at)}
+			{@const number = at + 1}
+			{@const day = dayAt(week, number)}
+			{@const state = cellState(week, number)}
+			{@const active = running ? isRunning(number) : state === 'next'}
+			<li class={state} class:active>
+				<button class="open state-layer" onclick={() => void show(number)}>
+					<span class="text">
+						<span class="label">
+							Workout Day {number}{active ? (running ? ' · In progress' : ' · Next') : ''}
+						</span>
+						<span class="name">{day.name}</span>
+						<span class="count">{day.rx.length} Exercises</span>
+					</span>
+					<span class="state">
+						{#if state === 'done'}
+							<Icon icon={CHECK_ICON} size={16} /> Done
+						{:else if state === 'skipped'}
+							Skipped
+						{:else}
+							<Icon icon={CHEVRON} />
+						{/if}
+					</span>
+				</button>
+				{#if active}
+					<button class="primary state-layer" onclick={() => void start(number)}>
+						{running ? 'Resume' : 'Start'}
+					</button>
+				{/if}
+			</li>
+		{/each}
+	</ul>
 {/if}
 
 {#if openSheetName() === 'lifting:start-cycle' || (openSheetName() === 'discard' && !app.cycle)}
 	<StartCycleDialog />
 {/if}
 
-{#if isSheetOpen('lifting:day') && program}
-	{@const day = dayAt(picked.week, picked.day)}
-	<Sheet name="lifting:day" label="{day.name}, Cycle Week {picked.week}, Workout Day {picked.day}">
-		{#if more}
-			<div class="step">
-				<TextButton bind:element={backButton} icon={BACK_ICON} onclick={() => void closeSheet()}>
-					Back
-				</TextButton>
-			</div>
-			{#if pickedState === 'done' || pickedState === 'skipped'}
-				<button class="option state-layer" onclick={() => void start(picked.week, picked.day)}>
-					Redo this Workout Day
-				</button>
-			{:else}
-				<button class="option state-layer" onclick={() => void skip()}>
-					Skip this Workout Day
-				</button>
-			{/if}
-		{:else}
-			<p class="label">
-				Cycle Week {picked.week} · Workout Day {picked.day}{pickedState === 'done'
-					? ' · Done'
-					: pickedState === 'skipped'
-						? ' · Skipped'
-						: ''}
-			</p>
-			<h2>{day.name}</h2>
-			{#if startable(picked.week, picked.day)}
-				<button class="primary state-layer" onclick={() => void start(picked.week, picked.day)}>
-					{pickedRunning ? 'Resume' : 'Start'}
-				</button>
-			{/if}
-			<ul>
-				{#each day.rx as rx (rx.id)}
-					{@const exercise = exerciseOf(rx.exerciseId)}
-					<li>
-						<span>{exercise.name}</span>
-						<span class="plan">{rx.sets} × {rangeText(rx, exercise.timed)}</span>
-					</li>
-				{/each}
-			</ul>
-			{#if !pickedRunning && (startable(picked.week, picked.day) || pickedState === 'done' || pickedState === 'skipped')}
-				<TextButton bind:element={moreButton} onclick={() => void openSheet('lifting:day-more')}>
-					More options
-				</TextButton>
-			{/if}
-		{/if}
-	</Sheet>
-{/if}
-
 {#if openSheetName() === 'lifting:busy' && running}
-	<BusyDialog name={running.name} resume={() => start(running.week, running.day)} />
+	<BusyDialog name={running.name} resume={() => goto(resolve('/lifting'))} />
 {/if}
 
 <style>
-	.card {
-		padding: 20px;
-		border-radius: var(--radius);
-		background: var(--surface);
-	}
-	h2 {
-		margin: 4px 0;
-		font-size: 34px;
-		font-weight: 700;
-		letter-spacing: -0.03em;
-		line-height: 1.1;
-	}
-	.card p {
-		margin: 0;
-	}
-	.sub {
+	.program {
+		margin: 0 0 24px;
 		color: var(--muted);
+	}
+	.weeks {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+		margin: 8px calc(-1 * var(--page-margin)) 24px;
+		padding: 0 var(--page-margin);
+		scrollbar-width: none;
+	}
+	.week {
+		flex: none;
+		width: 56px;
+		height: 48px;
+		border-radius: 12px;
+		background: var(--surface);
+		font: 600 16px var(--font-num);
+		color: var(--muted);
+	}
+	.week[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		border-radius: 16px;
+		background: var(--surface);
+		overflow: hidden;
+	}
+	.open {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		min-height: 112px;
+		padding: 20px;
+		text-align: left;
+	}
+	.text {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+	.name {
+		font-size: 24px;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.count {
+		color: var(--muted);
+	}
+	.state {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.done .name,
+	.skipped .name {
+		color: var(--muted);
+	}
+	.skipped {
+		background: none;
+		box-shadow: inset 0 0 0 1px var(--line);
 	}
 	.primary {
 		width: 100%;
 		min-height: 56px;
 		margin-top: 16px;
-		border-radius: var(--radius);
+		border-radius: 12px;
 		background: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;
 	}
-	.cycle {
-		margin: 28px 0 8px;
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: 32px repeat(var(--columns), minmax(0, 1fr));
-		gap: 8px;
-		align-items: center;
-		text-align: center;
-	}
-	.week {
-		text-align: left;
-	}
-	.cell {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		min-height: 56px;
-		border-radius: 4px;
-		border: 1px solid transparent;
-		background: var(--surface);
-		font-size: 14px;
-	}
-	.word {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 2px;
-		min-height: 18px;
-		font: 12px var(--font-num);
-		color: var(--muted);
-	}
-	.done .word {
-		color: var(--accent);
-	}
-	.skipped {
-		background: none;
-		border: 1px dashed var(--line);
-		color: var(--muted);
-	}
-	.skipped .name {
-		text-decoration: line-through;
-	}
-	.next {
-		border-color: var(--accent);
-	}
-	.next .word {
-		color: var(--accent);
-	}
-	ul {
-		margin: 16px 0;
-		padding: 0;
-		list-style: none;
-	}
-	li {
-		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 10px 0;
-		border-top: 1px solid var(--line);
-		overflow-wrap: anywhere;
-	}
-	.plan {
-		flex: none;
-		font: 14px var(--font-num);
-		color: var(--muted);
-	}
-	.step {
-		margin-left: -12px;
-	}
-	.option {
-		width: 100%;
-		min-height: 56px;
-		text-align: left;
+	li .primary {
+		width: calc(100% - 32px);
+		margin: 0 16px 16px;
 	}
 </style>

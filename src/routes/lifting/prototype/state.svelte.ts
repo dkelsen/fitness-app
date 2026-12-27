@@ -1,7 +1,7 @@
 /* eslint-disable local/no-comments -- the PROTOTYPE marker of a throwaway module */
 // PROTOTYPE (throwaway, never merged). In memory only: no Dexie, no sync, no server.
 // Question: how does the Owner log a Lifting Session? Three layouts of the logging page
-// (?variant=A List, B Focus, C Dock) with the same flows around each. See issue #14.
+// (?variant=D Cards, E Checklist, F Tap the reps) with the same flows around each. See issue #14.
 // All logic lives here, so that a variant only does layout.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
@@ -17,7 +17,7 @@ import {
 	type Value
 } from './data.js';
 
-export type Variant = 'A' | 'B' | 'C';
+export type Variant = 'D' | 'E' | 'F';
 export type Seed = 'none' | 'mid' | 'progress';
 export type CellState = 'done' | 'skipped' | 'next' | 'upcoming';
 
@@ -67,7 +67,7 @@ interface Draft {
 }
 
 export const app = $state({
-	variant: 'A',
+	variant: 'D',
 	seed: 'mid',
 	exercises: exercises(),
 	programs: programs(),
@@ -77,8 +77,9 @@ export const app = $state({
 	session: undefined as Session | undefined,
 	editing: undefined as string | undefined,
 	invalid: undefined as { key: string; field: keyof Draft } | undefined,
-	dock: 0,
-	homeScroll: 0
+	homeScroll: 0,
+	homeWeek: undefined as number | undefined,
+	viewing: undefined as { week: number; day: number } | undefined
 });
 
 const drafts = new SvelteMap<string, Draft>();
@@ -114,6 +115,7 @@ export const startable = (week: number, day: number) =>
 	!app.cycle?.status[cellKey(week, day)] && nextCell()?.week === week;
 
 export function startCycle(programId: string, weeks: number): void {
+	app.homeWeek = undefined;
 	app.cycle = { programId, weeks, status: {} };
 	app.session = undefined;
 }
@@ -183,9 +185,22 @@ export function groups(): Group[] {
 	});
 }
 
-export function setLabel(group: Group, { slot, index }: SetRef): string {
-	const letter = group.slots.length > 1 ? 'ABCDEF'[group.slots.indexOf(slot)] : '';
-	return `${letter}${index + 1}`;
+export function supersetLabels(list: Rx[]): string[] {
+	let letter = -1;
+	let place = 0;
+	return list.map((rx, at) => {
+		const linked = !!list[at - 1]?.supersetWithNext;
+		if (linked) place += 1;
+		else [letter, place] = [letter + 1, 1];
+		return linked || rx.supersetWithNext ? `${'ABCDEFGHIJ'[letter]}${place}` : '';
+	});
+}
+
+export function labelOf(slot: Slot): string {
+	const slots = app.session?.slots ?? [];
+	return supersetLabels(slots.map((other) => other.rx))[
+		slots.findIndex((other) => other.id === slot.id)
+	];
 }
 
 export function nextSet(): SetRef | undefined {
@@ -212,7 +227,8 @@ function defaultWeight(slot: Slot, index: number): string {
 			found = other.logged.findLast(same) ?? found;
 		}
 	}
-	return found?.weight === undefined ? '' : String(found.weight);
+	const weight = found ? found.weight : lastEntry(slot)?.entry.sets[0].weight;
+	return weight === undefined ? '' : String(weight);
 }
 
 export function draftOf(slot: Slot, index: number): { weight: string; reps: string } {
@@ -225,13 +241,10 @@ export function draftOf(slot: Slot, index: number): { weight: string; reps: stri
 
 export function type(slot: Slot, index: number, field: keyof Draft, text: string): void {
 	const key = keyOf(slot, index);
-	const clean =
-		field === 'reps'
-			? text.replace(/\D/g, '').slice(0, 3)
-			: text
-					.replace(',', '.')
-					.replace(/[^\d.]/g, '')
-					.slice(0, 6);
+	const clean = text
+		.replace(',', '.')
+		.replace(/[^\d.]/g, '')
+		.slice(0, field === 'reps' ? 5 : 6);
 	drafts.set(key, { ...drafts.get(key), [field]: clean });
 	if (app.invalid?.key === key && app.invalid.field === field) app.invalid = undefined;
 }
@@ -239,17 +252,13 @@ export function type(slot: Slot, index: number, field: keyof Draft, text: string
 export function errorOf(slot: Slot, index: number, timed: boolean) {
 	const invalid = app.invalid;
 	if (invalid?.key !== keyOf(slot, index)) return;
+	const reps = draftOf(slot, index).reps;
 	const unit = timed ? 'seconds' : 'reps';
+	const wrong = timed ? 'Enter whole seconds' : 'Use whole or half reps';
 	return {
 		field: invalid.field,
-		text: invalid.field === 'weight' ? 'Enter a number' : `Enter the ${unit}`
+		text: invalid.field === 'weight' ? 'Enter a number' : reps ? wrong : `Enter the ${unit}`
 	};
-}
-
-export function needsWeight({ slot, index }: SetRef): boolean {
-	const last = lastTime(slot);
-	const bodyweight = !!last && !/\d kg/.test(last.text);
-	return !draftOf(slot, index).weight && !bodyweight && !slot.logged.some(Boolean);
 }
 
 export function logSet(slot: Slot, index: number): boolean {
@@ -260,14 +269,16 @@ export function logSet(slot: Slot, index: number): boolean {
 		app.invalid = { key, field: 'weight' };
 		return false;
 	}
-	if (!Number(reps)) {
+	const old = slot.logged[index];
+	const timed = old?.timed ?? exerciseOf(slot.rx.exerciseId).timed;
+	const count = Number(reps);
+	if (!(count > 0) || !Number.isInteger(timed ? count : count * 2)) {
 		app.invalid = { key, field: 'reps' };
 		return false;
 	}
-	const old = slot.logged[index];
 	slot.logged[index] = {
 		exerciseId: old?.exerciseId ?? slot.rx.exerciseId,
-		timed: old?.timed ?? exerciseOf(slot.rx.exerciseId).timed,
+		timed,
 		weight: weight ? Number(weight) : undefined,
 		reps: Number(reps)
 	};
@@ -300,13 +311,11 @@ export function clearSet(slot: Slot, index: number): void {
 	const key = keyOf(slot, index);
 	const last = session.last;
 	const cleared = $state.snapshot(slot.logged[index]);
-	const group = groups().find((other) => other.slots.includes(slot))!;
-	const label = setLabel(group, { slot, index });
 	slot.logged[index] = undefined;
 	while (slot.logged.length && !slot.logged.at(-1)) slot.logged.pop();
 	session.last = key;
 	cancelEdit();
-	offerUndo(`Set ${label} cleared`, () => {
+	offerUndo(`Set ${index + 1} cleared`, () => {
 		if (app.cycle !== cycle || cycle.status[cell]) return;
 		if (app.session?.week !== session.week || app.session.day !== session.day) {
 			if (inProgress()) return;
@@ -335,12 +344,19 @@ export interface LastTime {
 	note?: string;
 }
 
-export function lastTime(slot: Slot): LastTime | undefined {
+function lastEntry(slot: Slot): { entry: Past; exact: boolean } | undefined {
 	const { exerciseId, from, to } = slot.rx;
 	const mine = app.history.filter((entry) => entry.exerciseId === exerciseId);
 	const exact = mine.findLast((entry) => !entry.free && entry.from === from && entry.to === to);
 	const entry: Past | undefined = exact ?? mine.at(-1);
-	if (!entry) return;
+	return entry && { entry, exact: !!exact };
+}
+
+export function lastTime(slot: Slot): LastTime | undefined {
+	const found = lastEntry(slot);
+	if (!found) return;
+	const { entry, exact } = found;
+	const { exerciseId } = slot.rx;
 	const timed = exerciseOf(exerciseId).timed;
 	const unit = timed ? ' s' : '';
 	const [first] = entry.sets;
@@ -359,15 +375,14 @@ export function lastTime(slot: Slot): LastTime | undefined {
 	};
 }
 
-export function missingSets(): { name: string; sets: string[] }[] {
-	return groups().flatMap((group) =>
-		group.slots.flatMap((slot) => {
-			const sets = group.sets
-				.filter((ref) => ref.slot === slot && !slot.logged[ref.index])
-				.map((ref) => setLabel(group, ref));
-			return sets.length ? [{ name: exerciseOf(slot.rx.exerciseId).name, sets }] : [];
-		})
-	);
+export function missingSets(): { name: string; sets: number[] }[] {
+	return (app.session?.slots ?? []).flatMap((slot) => {
+		const sets = Array.from({ length: setCount(slot) }, (_, index) => index)
+			.filter((index) => !slot.logged[index])
+			.map((index) => index + 1);
+		const name = [labelOf(slot), exerciseOf(slot.rx.exerciseId).name].filter(Boolean).join(' ');
+		return sets.length ? [{ name, sets }] : [];
+	});
 }
 
 export function finish(): void {
@@ -387,7 +402,7 @@ export function finish(): void {
 	const cycle = app.cycle!;
 	cycle.status[cellKey(session.week, session.day)] = 'done';
 	app.session = undefined;
-	app.editing = undefined;
+	app.editing = app.homeWeek = undefined;
 	if (!nextCell()) app.cycle = undefined;
 }
 
@@ -444,6 +459,7 @@ export function seed(name: Seed): void {
 	app.session = undefined;
 	app.editing = app.invalid = undefined;
 	app.homeScroll = 0;
+	app.homeWeek = app.viewing = undefined;
 	drafts.clear();
 	closeSnackbar();
 	if (name === 'none') {

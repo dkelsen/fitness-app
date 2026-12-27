@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import ProgressBar from '../../routes/lifting/prototype/ProgressBar.svelte';
 	import Switcher from '../../routes/lifting/prototype/Switcher.svelte';
-	import { app as proto, inProgress } from '../../routes/lifting/prototype/state.svelte.js';
+	import { inProgress } from '../../routes/lifting/prototype/state.svelte.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -40,7 +40,7 @@
 		if (from && to && from.url.pathname !== to.url.pathname) focusAfterBack(from.url.pathname);
 	});
 
-	const logging = $derived(page.url.pathname === '/lifting');
+	const logging = $derived(['/lifting', '/workout-day'].includes(page.url.pathname));
 	const progress = $derived(
 		!!inProgress() &&
 			['/programs', '/exercises', '/history', '/settings'].includes(page.url.pathname)
@@ -57,7 +57,7 @@
 			: progress
 				? 'calc(124px + var(--safe-bottom))'
 				: undefined}
-		style:margin-bottom={logging && !proto.dock && snackbarHeight()
+		style:margin-bottom={logging && snackbarHeight()
 			? `calc(${snackbarHeight()}px + 2 * var(--snackbar-gap))`
 			: undefined}
 		class="scroll"

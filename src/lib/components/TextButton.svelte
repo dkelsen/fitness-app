@@ -7,11 +7,13 @@
 		icon,
 		onclick,
 		element = $bindable(),
+		muted = false,
 		children
 	}: {
 		icon?: IconShape;
 		onclick: () => void;
 		element?: HTMLButtonElement;
+		muted?: boolean;
 		children: Snippet;
 	} = $props();
 </script>
@@ -20,6 +22,7 @@
 	type="button"
 	class="text-button state-layer"
 	class:with-icon={!!icon}
+	class:muted
 	bind:this={element}
 	{onclick}
 >
@@ -37,6 +40,10 @@
 		border-radius: var(--radius);
 		color: var(--accent);
 		font-weight: 700;
+	}
+	.muted {
+		color: var(--muted);
+		font-size: 14px;
 	}
 	.with-icon {
 		padding-left: 12px;

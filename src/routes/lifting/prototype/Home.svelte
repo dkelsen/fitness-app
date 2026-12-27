@@ -211,14 +211,14 @@
 		gap: 12px;
 		width: 100%;
 		min-height: 112px;
-		padding: 20px;
+		padding: 16px;
 		text-align: left;
 	}
 	.text {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 4px;
+		gap: 8px;
 		min-width: 0;
 	}
 	.name {
@@ -255,6 +255,6 @@
 	}
 	li .primary {
 		width: calc(100% - 32px);
-		margin: 0 16px 16px;
+		margin: -4px 16px 16px;
 	}
 </style>

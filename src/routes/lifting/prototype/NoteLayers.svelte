@@ -5,21 +5,41 @@
 	import TextButton from '#lib/components/TextButton.svelte';
 	import { ADD_ICON } from '#lib/components/icons.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
-	import { isSheetOpen } from '#lib/navigation/navigation.js';
-	import { editNote, layer, notesOf, saveNote } from './notes.svelte.js';
+	import { isSheetOpen, openSheetName } from '#lib/navigation/navigation.js';
+	import {
+		afterExit,
+		editNote,
+		focusCard,
+		layer,
+		notesOf,
+		returnToNotes,
+		saveNote
+	} from './notes.svelte.js';
 	import { exerciseOf } from './state.svelte.js';
 
 	const slot = $derived(layer.slot);
 	const name = $derived(slot ? exerciseOf(slot.rx.exerciseId).name : '');
 	const notes = $derived(slot && isSheetOpen('lifting:notes') ? notesOf(slot) : []);
 	const view = $derived(layer.view);
-	const shown = $derived(
-		notes.filter((note) => {
-			if (view.mode === 'read') return note.key === view.key;
-			if (view.mode === 'add') return !!note.kind && !note.text;
-			return true;
-		})
-	);
+	const shown = $derived(notes.filter((note) => view === 'all' || (!!note.kind && !note.text)));
+
+	$effect(() => {
+		if (!layer.returns || isSheetOpen('lifting:note') || isSheetOpen('discard')) return;
+		const timer = setTimeout(() => void returnToNotes(), 250);
+		return () => clearTimeout(timer);
+	});
+
+	let wasOpen = false;
+	$effect(() => {
+		const open = isSheetOpen('lifting:notes');
+		if (wasOpen && !open)
+			void afterExit()
+				.then(afterExit)
+				.then(() => {
+					if (!openSheetName() && document.activeElement === document.body) focusCard(slot!);
+				});
+		wasOpen = open;
+	});
 </script>
 
 {#if slot && isSheetOpen('lifting:notes')}
@@ -27,8 +47,12 @@
 		<div class="note-sheet">
 			<h2>{name}</h2>
 			{#each shown as note (note.key)}
-				{#if view.mode === 'add'}
-					<button class="choice state-layer" onclick={() => void editNote(slot, note)}>
+				{#if view === 'add'}
+					<button
+						class="choice state-layer"
+						data-edit={note.key}
+						onclick={() => void editNote(slot, note)}
+					>
 						<Icon icon={note.icon} />
 						<span>{note.name}</span>
 						<Icon icon={ADD_ICON} />
@@ -38,11 +62,13 @@
 						<div class="head">
 							<h3><Icon icon={note.icon} size={20} />{note.name}</h3>
 							{#if note.kind}
-								<TextButton onclick={() => void editNote(slot, note)}>
-									{note.text ? 'Edit' : 'Add note'}<span class="visually-hidden">
-										: {note.name}
-									</span>
-								</TextButton>
+								<span data-edit={note.key}>
+									<TextButton onclick={() => void editNote(slot, note)}>
+										{note.text ? 'Edit' : 'Add note'}<span class="visually-hidden">
+											: {note.name}
+										</span>
+									</TextButton>
+								</span>
 							{/if}
 						</div>
 						{#if note.text}<p>{note.text}</p>{/if}
@@ -56,23 +82,35 @@
 {#if slot && layer.editing && isSheetOpen('lifting:note')}
 	<FullScreenDialog
 		name="lifting:note"
-		title={layer.editing.name}
-		subtitle={name}
+		title={layer.editing.title}
+		subtitle={layer.editing.of ?? name}
 		dirty={() => !layer.saved && layer.draft !== layer.editing!.before}
 		keep={() => {}}
 		onsave={() => void saveNote()}
 	>
 		<div class="text-field">
+			<label class="label" for="lifting-note">{layer.editing.label}</label>
 			<textarea
-				aria-label={layer.editing.name}
-				rows="6"
+				id="lifting-note"
+				class="note"
+				rows="1"
 				bind:value={layer.draft}
+				autocomplete="off"
+				enterkeyhint="enter"
 				{@attach (element: HTMLElement) => focusWhenOpen(element)}></textarea>
 		</div>
 	</FullScreenDialog>
 {/if}
 
 <style>
+	.note {
+		field-sizing: content;
+		padding-block: 15px;
+		max-height: calc(4lh + 32px);
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
+	}
 	h2 {
 		margin: 0 0 8px;
 		font-size: 20px;

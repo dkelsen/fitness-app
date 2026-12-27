@@ -1,7 +1,11 @@
-import type { MenuItem } from '#lib/components/OverflowMenu.svelte';
+interface Item {
+	label: string;
+	run: () => unknown;
+}
+
 import type { Slot } from './state.svelte.js';
 
 export interface VariantProps {
-	menu: (slot: Slot) => MenuItem[];
+	menu: (slot: Slot) => Item[];
 	onfinish: () => void;
 }

@@ -4,11 +4,13 @@
 	import { motionMs } from '#lib/components/motion.js';
 	import LastTime from './LastTime.svelte';
 	import Notes from './Notes.svelte';
+	import { editNote, notesOf } from './notes.svelte.js';
 	import { openSetSheet } from './set-sheet.svelte.js';
 	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
 		allLogged,
+		app,
 		exerciseOf,
 		groups,
 		inProgress,
@@ -46,6 +48,14 @@
 		return () => clearTimeout(timer);
 	});
 
+	function itemsOf(slot: Slot) {
+		const items = allLogged(slot) ? [] : menu(slot);
+		if (app.variant !== 'D3') return items;
+		const [exercise] = notesOf(slot);
+		if (exercise.text) return items;
+		return [{ label: 'Add note', run: () => editNote(slot, exercise) }, ...items];
+	}
+
 	const columns = (sets: number) => (sets === 4 || sets < 3 ? 2 : 3);
 
 	const weightText = (set: Logged) => (set.weight === undefined ? 'BW' : `${set.weight} kg`);
@@ -71,8 +81,8 @@
 			{#each group.slots as slot (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
 				{@const label = labelOf(slot)}
-				{@const items = allLogged(slot) ? [] : menu(slot)}
-				<article>
+				{@const items = itemsOf(slot)}
+				<article data-slot={slot.id}>
 					<header>
 						<div class="title">
 							<h2>
@@ -116,9 +126,11 @@
 							</button>
 						{/each}
 					</div>
-					{#each others(slot) as text (text)}<p class="other">{text}</p>{/each}
-					<LastTime {slot} />
-					<Notes {slot} place="bottom" />
+					<div class="below">
+						{#each others(slot) as text (text)}<p class="other">{text}</p>{/each}
+						<LastTime {slot} />
+						<Notes {slot} place="bottom" />
+					</div>
 				</article>
 			{/each}
 		</section>
@@ -132,7 +144,7 @@
 	.cards {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 12px;
 	}
 	section {
 		display: flex;
@@ -140,9 +152,12 @@
 		gap: 2px;
 	}
 	.tag {
-		margin: 4px 0 6px 16px;
+		margin: 0 0 8px 16px;
 	}
 	article {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 		padding: 16px;
 		border-radius: var(--radius);
 		background: var(--surface);
@@ -156,10 +171,20 @@
 	.actions {
 		display: flex;
 		flex: none;
-		margin: -12px -12px 0 0;
+		gap: 8px;
+		margin: -12px -12px -12px 0;
 	}
 	.space {
 		width: 48px;
+		height: 48px;
+	}
+	.below {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.below:not(:has(*)) {
+		display: none;
 	}
 	.title {
 		flex: 1;
@@ -169,7 +194,7 @@
 		margin: 0;
 		font-size: 18px;
 		font-weight: 700;
-		line-height: 1.3;
+		line-height: 24px;
 		overflow-wrap: anywhere;
 	}
 	.letter {
@@ -181,7 +206,6 @@
 		display: grid;
 		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 		gap: 8px;
-		margin: 16px 0 12px;
 	}
 	.set {
 		display: flex;
@@ -208,8 +232,9 @@
 		font-weight: 700;
 	}
 	.other {
-		margin: 0 0 4px;
+		margin: 0;
 		font-size: 14px;
+		line-height: 20px;
 		color: var(--muted);
 	}
 	.finish {

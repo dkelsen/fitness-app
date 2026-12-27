@@ -115,9 +115,7 @@
 	li {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
-		gap: 6px;
-		min-height: 80px;
+		gap: 8px;
 		margin-bottom: 12px;
 		padding: 16px;
 		border-radius: var(--radius);

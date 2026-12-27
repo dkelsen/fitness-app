@@ -66,6 +66,10 @@ interface Draft {
 	reps?: string;
 }
 
+type Unlogged = Record<string, Record<string, Record<string, string>>>;
+
+const noNotes = (): Unlogged => ({});
+
 export const app = $state({
 	variant: 'D1',
 	seed: 'mid',
@@ -78,6 +82,8 @@ export const app = $state({
 	editing: undefined as string | undefined,
 	invalid: undefined as { key: string; weight: boolean; reps: boolean } | undefined,
 	homeScroll: 0,
+	// The notes of a Workout Day that was left before its first Set: day, slot, Exercise.
+	unlogged: noNotes(),
 	homeWeek: undefined as number | undefined,
 	viewing: undefined as { week: number; day: number } | undefined
 });
@@ -146,13 +152,26 @@ export function openDay(week: number, day: number): boolean {
 		slots: planned.rx.map(newSlot)
 	};
 	// Seed data: one Exercise has every kind of note.
-	if (week === 3 && day === 2) app.session.slots[0].note = 'Left shoulder feels tight.';
+	if (week === 3 && day === 2 && app.variant !== 'D3')
+		app.session.slots[0].note = 'Left shoulder feels tight.';
+	for (const slot of app.session.slots) {
+		const notes = app.unlogged[planned.id]?.[slot.id];
+		if (!notes) continue;
+		const { [slot.rx.exerciseId]: note = '', ...kept } = notes;
+		slot.note = note;
+		slot.kept = kept;
+	}
 	return true;
 }
 
 export function leaveSession(): void {
 	app.editing = app.invalid = undefined;
-	if (!inProgress()) app.session = undefined;
+	const session = app.session;
+	if (!session || inProgress()) return;
+	app.unlogged[session.dayId] = Object.fromEntries(
+		session.slots.map((slot) => [slot.id, { ...slot.kept, [slot.rx.exerciseId]: slot.note }])
+	);
+	app.session = undefined;
 }
 
 export function skipDay(week: number, day: number): void {
@@ -394,6 +413,7 @@ export function finish(): void {
 	}
 	const cycle = app.cycle!;
 	cycle.status[cellKey(session.week, session.day)] = 'done';
+	delete app.unlogged[session.dayId];
 	app.session = undefined;
 	app.editing = undefined;
 	app.homeWeek = session.week;
@@ -453,6 +473,7 @@ export function seed(name: Seed): void {
 	app.session = undefined;
 	app.editing = app.invalid = undefined;
 	app.homeScroll = 0;
+	app.unlogged = noNotes();
 	app.homeWeek = app.viewing = undefined;
 	drafts.clear();
 	closeSnackbar();

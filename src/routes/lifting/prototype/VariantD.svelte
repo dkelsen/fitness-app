@@ -2,18 +2,19 @@
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { motionMs } from '#lib/components/motion.js';
-	import ExerciseNotes from './ExerciseNotes.svelte';
 	import LastTime from './LastTime.svelte';
+	import Notes from './Notes.svelte';
 	import { openSetSheet } from './set-sheet.svelte.js';
 	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
+		allLogged,
 		exerciseOf,
 		groups,
 		inProgress,
 		keyOf,
 		labelOf,
-		missingSets,
+		missingCount,
 		nextSet,
 		rangeText,
 		setCount,
@@ -25,7 +26,7 @@
 
 	const next = $derived(nextSet());
 	const nextKey = $derived(next && keyOf(next.slot, next.index));
-	const complete = $derived(!missingSets().length);
+	const complete = $derived(!missingCount());
 	let list = $state<HTMLElement>();
 	let end = $state<HTMLElement>();
 	let shownKey: string | undefined;
@@ -49,12 +50,18 @@
 
 	const weightText = (set: Logged) => (set.weight === undefined ? 'BW' : `${set.weight} kg`);
 
-	const others = (slot: Slot) =>
-		slot.logged.flatMap((set, index) =>
-			set && set.exerciseId !== slot.rx.exerciseId
-				? [`Set ${index + 1}: ${exerciseOf(set.exerciseId).name}`]
-				: []
-		);
+	function others(slot: Slot): string[] {
+		const old: Record<string, number[]> = {};
+		slot.logged.forEach((set, index) => {
+			if (set && set.exerciseId !== slot.rx.exerciseId)
+				(old[set.exerciseId] ??= []).push(index + 1);
+		});
+		return Object.entries(old).map(([id, sets]) => {
+			const run = sets.length > 1 && sets.at(-1)! - sets[0] === sets.length - 1;
+			const numbers = run ? `${sets[0]}–${sets.at(-1)}` : sets.join(', ');
+			return `${sets.length > 1 ? 'Sets' : 'Set'} ${numbers}: ${exerciseOf(id).name}`;
+		});
+	}
 </script>
 
 <div class="cards" bind:this={list}>
@@ -64,6 +71,7 @@
 			{#each group.slots as slot (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
 				{@const label = labelOf(slot)}
+				{@const items = allLogged(slot) ? [] : menu(slot)}
 				<article>
 					<header>
 						<div class="title">
@@ -71,14 +79,21 @@
 								{#if label}<span class="letter">{label}</span>{/if}
 								{exercise.name}
 							</h2>
-							<ExerciseNotes {slot} />
 						</div>
-						<OverflowMenu
-							name={`row-menu:${slot.id}`}
-							label="More actions for {exercise.name}"
-							items={menu(slot)}
-						/>
+						<div class="actions">
+							<Notes {slot} place="action" />
+							{#if items.length}
+								<OverflowMenu
+									name={`row-menu:${slot.id}`}
+									label="More actions for {exercise.name}"
+									{items}
+								/>
+							{:else}
+								<span class="space"></span>
+							{/if}
+						</div>
 					</header>
+					<Notes {slot} place="top" />
 					<div class="sets" style:--columns={columns(setCount(slot))}>
 						{#each { length: setCount(slot) }, index (index)}
 							{@const logged = slot.logged[index]}
@@ -103,6 +118,7 @@
 					</div>
 					{#each others(slot) as text (text)}<p class="other">{text}</p>{/each}
 					<LastTime {slot} />
+					<Notes {slot} place="bottom" />
 				</article>
 			{/each}
 		</section>
@@ -128,26 +144,22 @@
 	}
 	article {
 		padding: 16px;
-		border-radius: 16px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		scroll-margin: 8px 0 16px;
-	}
-	.superset article:not(:last-child) {
-		border-bottom-left-radius: 4px;
-		border-bottom-right-radius: 4px;
-	}
-	.superset article + article {
-		border-top-left-radius: 4px;
-		border-top-right-radius: 4px;
 	}
 	header {
 		display: flex;
 		align-items: flex-start;
 		gap: 4px;
 	}
-	header :global(.more) {
+	.actions {
+		display: flex;
 		flex: none;
 		margin: -12px -12px 0 0;
+	}
+	.space {
+		width: 48px;
 	}
 	.title {
 		flex: 1;
@@ -173,14 +185,12 @@
 	}
 	.set {
 		display: flex;
-		flex-wrap: wrap;
-		align-content: center;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		column-gap: 6px;
-		min-height: 56px;
-		padding: 6px 2px;
-		border-radius: 12px;
+		min-height: 64px;
+		padding: 8px;
+		border-radius: var(--radius);
 		background: var(--raised);
 		font: 600 15px/1.3 var(--font-num);
 		letter-spacing: -0.02em;
@@ -206,7 +216,7 @@
 		width: 100%;
 		min-height: 56px;
 		margin-top: 28px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		font-weight: 700;
 	}

@@ -7,11 +7,7 @@
 </script>
 
 {#if last}
-	<p>
-		Last time <span class="num">{last.text}</span>
-		{#if last.label}<span class="from">{last.label}</span>{/if}
-	</p>
-	{#if last.note}<p>“{last.note}”</p>{/if}
+	<p>Last time <span class="num">{last.text}</span></p>
 {/if}
 
 <style>
@@ -21,14 +17,8 @@
 		color: var(--muted);
 		overflow-wrap: anywhere;
 	}
-	p + p {
-		margin-top: 2px;
-	}
 	.num {
 		font-family: var(--font-num);
 		color: var(--ink);
-	}
-	.from {
-		display: inline-block;
 	}
 </style>

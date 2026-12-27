@@ -79,7 +79,6 @@
 		{#if shown.last}
 			<p class="last">
 				Last time <span>{shown.last.text}</span>
-				{shown.last.label ?? ''}
 			</p>
 		{/if}
 		<div class="fields">
@@ -188,7 +187,7 @@
 		gap: 4px;
 		height: 72px;
 		padding: 0 16px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		border: 2px solid transparent;
 	}
@@ -230,7 +229,7 @@
 	.log,
 	.clear {
 		height: 56px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		font-weight: 700;
 	}
 	.log {

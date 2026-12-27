@@ -2,11 +2,13 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from '../lifting/prototype/BusyDialog.svelte';
+	import { DAY_ICON } from '../lifting/prototype/notes.svelte.js';
 	import { screenMoved } from '../lifting/prototype/tap.js';
 	import {
 		app,
@@ -79,8 +81,14 @@
 						{exercise.name}
 					</span>
 					<span class="plan">
-						{rx.sets} × {rangeText(rx, exercise.timed)}{rx.note ? ` · ${rx.note}` : ''}
+						{rx.sets} × {rangeText(rx, exercise.timed)}
 					</span>
+					{#if rx.note}
+						<span class="note">
+							<span role="img" aria-label="On {day.name}"><Icon icon={DAY_ICON} size={16} /></span>
+							{rx.note}
+						</span>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -112,17 +120,11 @@
 		min-height: 80px;
 		margin-bottom: 12px;
 		padding: 16px;
-		border-radius: 16px;
+		border-radius: var(--radius);
 		background: var(--surface);
 	}
 	li.joined {
 		margin-bottom: 2px;
-		border-bottom-left-radius: 4px;
-		border-bottom-right-radius: 4px;
-	}
-	li.joined + li {
-		border-top-left-radius: 4px;
-		border-top-right-radius: 4px;
 	}
 	.name {
 		font-size: 17px;
@@ -139,6 +141,18 @@
 		font-size: 14px;
 		color: var(--muted);
 	}
+	.note {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+	.note [role='img'] {
+		display: flex;
+		padding-top: 2px;
+		color: var(--muted);
+	}
 	ul:has(+ .bottom) {
 		padding-bottom: 88px;
 	}
@@ -153,7 +167,7 @@
 	.start {
 		width: 100%;
 		min-height: 64px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;

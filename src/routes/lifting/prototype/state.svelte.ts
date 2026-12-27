@@ -1,7 +1,7 @@
 /* eslint-disable local/no-comments -- the PROTOTYPE marker of a throwaway module */
 // PROTOTYPE (throwaway, never merged). In memory only: no Dexie, no sync, no server.
 // Question: how does the Owner log a Lifting Session? Three layouts of the logging page
-// (?variant=D Cards, E Checklist, F Tap the reps) with the same flows around each. See issue #14.
+// (?variant=D1 Notes button, D2 Icons, D3 Two notes): the same cards, only the notes differ. See issue #14.
 // All logic lives here, so that a variant only does layout.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
@@ -17,7 +17,7 @@ import {
 	type Value
 } from './data.js';
 
-export type Variant = 'D' | 'E' | 'F';
+export type Variant = 'D1' | 'D2' | 'D3';
 export type Seed = 'none' | 'mid' | 'progress';
 export type CellState = 'done' | 'skipped' | 'next' | 'upcoming';
 
@@ -67,7 +67,7 @@ interface Draft {
 }
 
 export const app = $state({
-	variant: 'D',
+	variant: 'D1',
 	seed: 'mid',
 	exercises: exercises(),
 	programs: programs(),
@@ -145,6 +145,8 @@ export function openDay(week: number, day: number): boolean {
 		name: planned.name,
 		slots: planned.rx.map(newSlot)
 	};
+	// Seed data: one Exercise has every kind of note.
+	if (week === 3 && day === 2) app.session.slots[0].note = 'Left shoulder feels tight.';
 	return true;
 }
 
@@ -229,7 +231,7 @@ function defaultWeight(slot: Slot, index: number): string {
 			found = other.logged.findLast(same) ?? found;
 		}
 	}
-	const weight = found ? found.weight : lastEntry(slot)?.entry.sets[0].weight;
+	const weight = found ? found.weight : lastEntry(slot)?.sets[0].weight;
 	return weight === undefined ? '' : String(weight);
 }
 
@@ -340,22 +342,19 @@ export function rangeText({ from, to }: { from: number; to: number }, timed: boo
 
 export interface LastTime {
 	text: string;
-	label?: string;
 	note?: string;
 }
 
-function lastEntry(slot: Slot): { entry: Past; exact: boolean } | undefined {
+function lastEntry(slot: Slot): Past | undefined {
 	const { exerciseId, from, to } = slot.rx;
 	const mine = app.history.filter((entry) => entry.exerciseId === exerciseId);
 	const exact = mine.findLast((entry) => !entry.free && entry.from === from && entry.to === to);
-	const entry: Past | undefined = exact ?? mine.at(-1);
-	return entry && { entry, exact: !!exact };
+	return exact ?? mine.at(-1);
 }
 
 export function lastTime(slot: Slot): LastTime | undefined {
-	const found = lastEntry(slot);
-	if (!found) return;
-	const { entry, exact } = found;
+	const entry = lastEntry(slot);
+	if (!entry) return;
 	const { exerciseId } = slot.rx;
 	const timed = exerciseOf(exerciseId).timed;
 	const unit = timed ? ' s' : '';
@@ -366,24 +365,18 @@ export function lastTime(slot: Slot): LastTime | undefined {
 		text: oneWeight
 			? `${weight} × ${entry.sets.map((set) => set.reps).join(', ')}${unit}`
 			: entry.sets.map((set) => valueText(set, timed)).join(', '),
-		label: exact
-			? undefined
-			: entry.free
-				? 'in a Free Lifting Session'
-				: `done at ${rangeText(entry, timed)}`,
 		note: entry.note
 	};
 }
 
-export function missingSets(): { name: string; sets: number[] }[] {
-	return (app.session?.slots ?? []).flatMap((slot) => {
-		const sets = Array.from({ length: setCount(slot) }, (_, index) => index)
-			.filter((index) => !slot.logged[index])
-			.map((index) => index + 1);
-		const name = [labelOf(slot), exerciseOf(slot.rx.exerciseId).name].filter(Boolean).join(' ');
-		return sets.length ? [{ name, sets }] : [];
-	});
-}
+export const allLogged = (slot: Slot) =>
+	Array.from({ length: setCount(slot) }, (_, index) => slot.logged[index]).every(Boolean);
+
+export const missingCount = () =>
+	(app.session?.slots ?? []).reduce(
+		(sum, slot) => sum + setCount(slot) - slot.logged.filter(Boolean).length,
+		0
+	);
 
 export function finish(): void {
 	const session = app.session!;
@@ -491,10 +484,3 @@ export function seed(name: Seed): void {
 }
 
 seed('mid');
-
-export function numbersOf({ from, to }: { from: number; to: number }, timed: boolean) {
-	const step = !timed ? 1 : to <= 90 ? 5 : 15;
-	const first = Math.max(step, from - step);
-	const length = Math.floor((to + 2 * step - first) / step) + 1;
-	return Array.from({ length }, (_, at) => first + at * step);
-}

@@ -3,8 +3,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
-	import { focusWhenOpen } from '#lib/components/focus.js';
-	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import { motionMs } from '#lib/components/motion.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import type { MenuItem } from '#lib/components/OverflowMenu.svelte';
@@ -20,10 +18,9 @@
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import type { PrescriptionDraft } from '#lib/programs/programs.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import NoteLayers from './prototype/NoteLayers.svelte';
 	import SetSheet from './prototype/SetSheet.svelte';
 	import VariantD from './prototype/VariantD.svelte';
-	import VariantE from './prototype/VariantE.svelte';
-	import VariantF from './prototype/VariantF.svelte';
 	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
@@ -31,23 +28,16 @@
 		finish,
 		inProgress,
 		leaveSession,
-		missingSets,
+		missingCount,
 		swap,
 		type Slot
 	} from './prototype/state.svelte.js';
 
 	const session = $derived(app.session);
-	const Variant = $derived({ D: VariantD, E: VariantE, F: VariantF }[app.variant]);
 
 	let target = $state<Slot>();
 	let chosen = $state('');
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
-	let note = $state<{ kind: 'exercise' | 'session'; text: string }>({
-		kind: 'exercise',
-		text: ''
-	});
-	let before = '';
-	let saved = false;
 	let start = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 
@@ -56,23 +46,6 @@
 		document.getElementById('page-scroll')!.scrollTop = 0;
 		return leaveSession;
 	});
-
-	function editNote(slot: Slot, kind: 'exercise' | 'session') {
-		target = slot;
-		saved = false;
-		const text = kind === 'exercise' ? app.exerciseNotes[slot.rx.exerciseId] : slot.note;
-		before = text ?? '';
-		note = { kind, text: before };
-		void openSheet('lifting:note');
-	}
-
-	async function saveNote() {
-		if (!target) return;
-		if (note.kind === 'exercise') app.exerciseNotes[target.rx.exerciseId] = note.text.trim();
-		else target.note = note.text.trim();
-		saved = true;
-		await closeSheet();
-	}
 
 	function startSwap(slot: Slot) {
 		target = slot;
@@ -126,11 +99,7 @@
 	}
 
 	function menu(slot: Slot): MenuItem[] {
-		return [
-			{ label: 'Edit Exercise Note', run: () => editNote(slot, 'exercise') },
-			{ label: 'Edit Lifting Session Note', run: () => editNote(slot, 'session') },
-			{ label: 'Swap Exercise', run: () => startSwap(slot) }
-		];
+		return [{ label: 'Swap Exercise', run: () => startSwap(slot) }];
 	}
 
 	async function done() {
@@ -143,7 +112,7 @@
 	function onfinish() {
 		screenMoved();
 		if (!inProgress()) void openSheet('lifting:nothing');
-		else if (missingSets().length) void openSheet('lifting:finish');
+		else if (missingCount()) void openSheet('lifting:finish');
 		else void done();
 	}
 </script>
@@ -154,12 +123,13 @@
 	back
 >
 	{#if session}
-		<Variant {menu} {onfinish} />
+		<VariantD {menu} {onfinish} />
 	{/if}
 </Scaffold>
 
 {#if session}
 	<SetSheet />
+	<NoteLayers />
 {/if}
 
 {#if session && target && isSheetOpen('exercise-picker')}
@@ -202,32 +172,9 @@
 	/>
 {/if}
 
-{#if isSheetOpen('lifting:note') && target}
-	{@const heading = note.kind === 'exercise' ? 'Exercise Note' : 'Lifting Session Note'}
-	<FullScreenDialog
-		name="lifting:note"
-		title={heading}
-		subtitle={exerciseOf(target.rx.exerciseId).name}
-		dirty={() => !saved && note.text !== before}
-		keep={() => {}}
-		onsave={() => void saveNote()}
-	>
-		<div class="text-field">
-			<textarea
-				aria-label={heading}
-				rows="6"
-				bind:value={note.text}
-				{@attach (element: HTMLElement) => focusWhenOpen(element)}></textarea>
-		</div>
-	</FullScreenDialog>
-{/if}
-
 {#if openSheetName() === 'lifting:finish'}
-	{@const missing = missingSets()}
-	<BasicDialog
-		headline="Finish with Sets missing?"
-		text={missing.map(({ name, sets }) => `${name}: Set ${sets.join(', ')}`).join('\n')}
-	>
+	{@const missing = missingCount()}
+	<BasicDialog headline="Finish with {missing} {missing === 1 ? 'Set' : 'Sets'} missing?">
 		<button class="btn" onclick={() => void closeSheet()}>Keep logging</button>
 		<button
 			class="btn"
@@ -259,8 +206,5 @@
 		border: 1px solid var(--muted);
 		border-radius: var(--radius);
 		font-weight: 700;
-	}
-	:global(.dialog > p) {
-		white-space: pre-line;
 	}
 </style>

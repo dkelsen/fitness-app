@@ -183,7 +183,7 @@
 		flex: none;
 		width: 56px;
 		height: 48px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		font: 600 16px var(--font-num);
 		color: var(--muted);
@@ -201,7 +201,7 @@
 		list-style: none;
 	}
 	li {
-		border-radius: 16px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		overflow: hidden;
 	}
@@ -248,7 +248,7 @@
 		width: 100%;
 		min-height: 56px;
 		margin-top: 16px;
-		border-radius: 12px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;

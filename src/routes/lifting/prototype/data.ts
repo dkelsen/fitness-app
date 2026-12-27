@@ -167,5 +167,6 @@ export const past = (): Past[] => [
 
 export const exerciseNotes = (): Record<string, string> => ({
 	bench: 'Grip: ring finger on the knurl.',
-	lateral: 'Cable at hip height.'
+	shoulder: 'Bench one notch below upright.',
+	dip: 'Lean forward a little, elbows close to the body. Go down until the upper arm is level with the floor, no deeper, because the right shoulder hurts below that. Lock out softly at the top. Use the belt from 12 clean reps and add 2.5 kg at a time, not 5 kg.'
 });

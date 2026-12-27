@@ -64,7 +64,7 @@ Read `docs/agents/ui-review.md`, if it exists, for this project's app, screen, r
 
 ### Consistency
 
-> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list the shared components. Compare each new or modified action with the same action on existing pages: the component, the place, the words, the Undo and the Back. A mistake in the existing page is not a Fail. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
+> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list the shared components. Compare each new or modified action with the same action on existing pages: the component, the place, the words, the Undo and the Back. Compare the corner radius of each new card, button and field with the existing components. It must use the shared value, not its own number. A mistake in the existing page is not a Fail. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
 
 ### Native feel
 

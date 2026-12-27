@@ -25,13 +25,6 @@
 	const program = $derived(cycleProgram());
 	const running = $derived(inProgress());
 	const week = $derived(app.homeWeek ?? running?.week ?? nextCell()?.week ?? 1);
-	const next = $derived(nextCell());
-	const closed = $derived(
-		!!program &&
-			Array.from({ length: program.perWeek }, (_, at) => cellState(week, at + 1)).every(
-				(state) => state === 'done' || state === 'skipped'
-			)
-	);
 	let weeks = $state<HTMLElement>();
 
 	const showWeek = () =>
@@ -79,6 +72,7 @@
 	});
 	afterNavigate(({ type, from, to }) => {
 		if (from?.url.pathname === to?.url.pathname) return;
+		if (from && !['/workout-day', '/lifting'].includes(from.url.pathname)) app.homeWeek = undefined;
 		scroller().scrollTop = type === 'popstate' ? app.homeScroll : 0;
 	});
 </script>
@@ -127,35 +121,26 @@
 						<span class="name">{day.name}</span>
 						<span class="count">{day.rx.length} Exercises</span>
 					</span>
-					<span class="state">
-						{#if state === 'done'}
-							<Icon icon={CHECK_ICON} size={16} /> Done
-						{:else if state === 'skipped'}
-							Skipped
-						{:else}
-							<Icon icon={CHEVRON} />
-						{/if}
-					</span>
+					{#if state === 'done'}
+						<span class="state"><Icon icon={CHECK_ICON} size={16} /> Done</span>
+					{:else if state === 'skipped'}
+						<span class="state">Skipped</span>
+					{:else if !active}
+						<span class="state"><Icon icon={CHEVRON} /></span>
+					{/if}
 				</button>
 				{#if active}
-					<button class="primary filled state-layer" onclick={() => void start(number)}>
+					<button
+						class="primary start filled state-layer"
+						aria-label="{running ? 'Resume' : 'Start'} {day.name}"
+						onclick={() => void start(number)}
+					>
 						{running ? 'Resume' : 'Start'}
 					</button>
 				{/if}
 			</li>
 		{/each}
 	</ul>
-	{#if closed && next && next.week !== week}
-		<button
-			class="primary filled state-layer"
-			onclick={() => {
-				screenMoved();
-				app.homeWeek = next.week;
-			}}
-		>
-			Go to Cycle Week {next.week}
-		</button>
-	{/if}
 {/if}
 
 {#if openSheetName() === 'lifting:start-cycle' || (openSheetName() === 'discard' && !app.cycle)}
@@ -201,6 +186,8 @@
 		list-style: none;
 	}
 	li {
+		display: flex;
+		align-items: center;
 		border-radius: var(--radius);
 		background: var(--surface);
 		overflow: hidden;
@@ -208,8 +195,10 @@
 	.open {
 		display: flex;
 		align-items: center;
+		flex: 1;
+		align-self: stretch;
 		gap: 12px;
-		width: 100%;
+		min-width: 0;
 		min-height: 112px;
 		padding: 16px;
 		text-align: left;
@@ -253,8 +242,11 @@
 		color: var(--accent-ink);
 		font-weight: 700;
 	}
-	li .primary {
-		width: calc(100% - 32px);
-		margin: -4px 16px 16px;
+	.primary.start {
+		flex: none;
+		width: auto;
+		min-height: 48px;
+		margin: 0 16px 0 0;
+		padding: 0 20px;
 	}
 </style>

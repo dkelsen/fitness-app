@@ -1,7 +1,8 @@
 /* eslint-disable local/no-comments -- the PROTOTYPE marker of a throwaway module */
 // PROTOTYPE (throwaway, never merged). In memory only: no Dexie, no sync, no server.
 // Question: how does the Owner log a Lifting Session? Three layouts of the logging page
-// (?variant=D1 Notes button, D2 Icons, D3 Two notes): the same cards, only the notes differ. See issue #14.
+// (?variant=D4 Last time in the box, D5 Range and last time, D6 Last time line): the same cards,
+// only the Set boxes differ. See issue #14.
 // All logic lives here, so that a variant only does layout.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
@@ -17,7 +18,7 @@ import {
 	type Value
 } from './data.js';
 
-export type Variant = 'D1' | 'D2' | 'D3';
+export type Variant = 'D4' | 'D5' | 'D6';
 export type Seed = 'none' | 'mid' | 'progress';
 export type CellState = 'done' | 'skipped' | 'next' | 'upcoming';
 
@@ -71,7 +72,7 @@ type Unlogged = Record<string, Record<string, Record<string, string>>>;
 const noNotes = (): Unlogged => ({});
 
 export const app = $state({
-	variant: 'D1',
+	variant: 'D4',
 	seed: 'mid',
 	exercises: exercises(),
 	programs: programs(),
@@ -152,8 +153,7 @@ export function openDay(week: number, day: number): boolean {
 		slots: planned.rx.map(newSlot)
 	};
 	// Seed data: one Exercise has every kind of note.
-	if (week === 3 && day === 2 && app.variant !== 'D3')
-		app.session.slots[0].note = 'Left shoulder feels tight.';
+	if (week === 3 && day === 2) app.session.slots[0].note = 'Left shoulder feels tight.';
 	for (const slot of app.session.slots) {
 		const notes = app.unlogged[planned.id]?.[slot.id];
 		if (!notes) continue;
@@ -179,7 +179,7 @@ export function skipDay(week: number, day: number): void {
 	if (!cycle) return;
 	const key = cellKey(week, day);
 	const { name } = dayAt(week, day);
-	app.homeWeek = week;
+	app.homeWeek = undefined;
 	cycle.status[key] = 'skipped';
 	const ended = !nextCell();
 	if (ended) app.cycle = undefined;
@@ -371,6 +371,8 @@ function lastEntry(slot: Slot): Past | undefined {
 	return exact ?? mine.at(-1);
 }
 
+export const lastSets = (slot: Slot): Value[] => lastEntry(slot)?.sets ?? [];
+
 export function lastTime(slot: Slot): LastTime | undefined {
 	const entry = lastEntry(slot);
 	if (!entry) return;
@@ -416,7 +418,7 @@ export function finish(): void {
 	delete app.unlogged[session.dayId];
 	app.session = undefined;
 	app.editing = undefined;
-	app.homeWeek = session.week;
+	app.homeWeek = undefined;
 	if (!nextCell()) app.cycle = undefined;
 }
 

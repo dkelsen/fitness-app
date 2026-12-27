@@ -120,6 +120,7 @@
 <Scaffold
 	title={session?.name ?? ''}
 	subtitle={session && `Cycle Week ${session.week} · Workout Day ${session.day}`}
+	accentSubtitle
 	back
 >
 	{#if session}

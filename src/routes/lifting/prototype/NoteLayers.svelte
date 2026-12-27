@@ -3,7 +3,6 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
-	import { ADD_ICON } from '#lib/components/icons.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import { isSheetOpen, openSheetName } from '#lib/navigation/navigation.js';
 	import {
@@ -21,7 +20,7 @@
 	const name = $derived(slot ? exerciseOf(slot.rx.exerciseId).name : '');
 	const notes = $derived(slot && isSheetOpen('lifting:notes') ? notesOf(slot) : []);
 	const view = $derived(layer.view);
-	const shown = $derived(notes.filter((note) => view === 'all' || (!!note.kind && !note.text)));
+	const shown = $derived(notes.filter((note) => view === 'all' || note.key === view));
 
 	$effect(() => {
 		if (!layer.returns || isSheetOpen('lifting:note') || isSheetOpen('discard')) return;
@@ -47,33 +46,21 @@
 		<div class="note-sheet">
 			<h2>{name}</h2>
 			{#each shown as note (note.key)}
-				{#if view === 'add'}
-					<button
-						class="choice state-layer"
-						data-edit={note.key}
-						onclick={() => void editNote(slot, note)}
-					>
-						<Icon icon={note.icon} />
-						<span>{note.name}</span>
-						<Icon icon={ADD_ICON} />
-					</button>
-				{:else}
-					<section>
-						<div class="head">
-							<h3><Icon icon={note.icon} size={20} />{note.name}</h3>
-							{#if note.kind}
-								<span data-edit={note.key}>
-									<TextButton onclick={() => void editNote(slot, note)}>
-										{note.text ? 'Edit' : 'Add note'}<span class="visually-hidden">
-											: {note.name}
-										</span>
-									</TextButton>
-								</span>
-							{/if}
-						</div>
-						{#if note.text}<p>{note.text}</p>{/if}
-					</section>
-				{/if}
+				<section>
+					<div class="head">
+						<h3><Icon icon={note.icon} size={20} />{note.name}</h3>
+						{#if note.kind}
+							<span data-edit={note.key}>
+								<TextButton onclick={() => void editNote(slot, note)}>
+									{note.text ? 'Edit' : 'Add note'}<span class="visually-hidden">
+										: {note.name}
+									</span>
+								</TextButton>
+							</span>
+						{/if}
+					</div>
+					{#if note.text}<p>{note.text}</p>{/if}
+				</section>
 			{/each}
 		</div>
 	</Sheet>
@@ -89,7 +76,7 @@
 		onsave={() => void saveNote()}
 	>
 		<div class="text-field">
-			<label class="label" for="lifting-note">{layer.editing.label}</label>
+			<label class="label" for="lifting-note">Note</label>
 			<textarea
 				id="lifting-note"
 				class="note"
@@ -111,6 +98,10 @@
 		font-size: 17px;
 		line-height: 24px;
 	}
+	:global(html .sheet:has(.note-sheet) .content) {
+		margin: 0 -12px;
+		padding: 0 12px;
+	}
 	h2 {
 		margin: 0 0 8px;
 		font-size: 20px;
@@ -129,7 +120,7 @@
 		justify-content: space-between;
 		gap: 8px;
 		min-height: 48px;
-		margin-right: -16px;
+		margin-right: -12px;
 	}
 	h3 {
 		display: flex;
@@ -145,18 +136,5 @@
 		margin: 0;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-	}
-	.choice {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		width: 100%;
-		min-height: 56px;
-		padding: 0 8px;
-		border-radius: var(--radius);
-		text-align: left;
-	}
-	.choice span {
-		flex: 1;
 	}
 </style>

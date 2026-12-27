@@ -1,28 +1,25 @@
-import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-import { tick } from 'svelte';
+import { closeSheet, openSheet } from '#lib/navigation/navigation.js';
 import { giveFocus } from '#lib/components/focus.js';
 import { motionMs } from '#lib/components/motion.js';
 import type { Icon } from '#lib/navigation/destinations.js';
 import { screenMoved } from './tap.js';
 import { app, cycleProgram, exerciseOf, lastTime, type Slot } from './state.svelte.js';
 
-const ALWAYS_ICON: Icon = {
+const EXERCISE_ICON: Icon = {
 	d: 'M12 12c-1.8-2.4-3.3-4-5.5-4a4 4 0 0 0 0 8c2.2 0 3.7-1.6 5.5-4zM12 12c1.8 2.4 3.3 4 5.5 4a4 4 0 0 0 0-8c-2.2 0-3.7 1.6-5.5 4z'
 };
-export const DAY_ICON: Icon = { d: 'M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4' };
-const TODAY_ICON: Icon = { d: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M11 15h2v2h-2z' };
-const LAST_ICON: Icon = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };
-const NOTE_ICON: Icon = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
-const NEXT_ICON: Icon = { d: 'M5 21V4h13l-3 4.5 3 4.5H5' };
-export const NOTES_ICON: Icon = NOTE_ICON;
+const PROGRAM_ICON: Icon = { d: 'M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4' };
+const SESSION_ICON: Icon = { d: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M11 15h2v2h-2z' };
+export const LAST_ICON: Icon = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };
+export const NOTES_ICON: Icon = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
 export const ADD_NOTE_ICON: Icon = { d: 'M12 4H5v17h14v-9M9 13h6M9 17h4M18 3v6M15 6h6' };
+export { PROGRAM_ICON };
 
 export type Kind = 'exercise' | 'prescription' | 'session' | 'kept';
 
 export interface Note {
 	key: string;
 	name: string;
-	word: string;
 	icon: Icon;
 	text: string;
 	of?: string;
@@ -31,75 +28,54 @@ export interface Note {
 }
 
 export function notesOf(slot: Slot): Note[] {
-	const two = app.variant === 'D3';
 	const exerciseId = slot.rx.exerciseId;
-	const today = two ? 'For next time' : 'Today';
-	const todayIcon = two ? NEXT_ICON : TODAY_ICON;
 	const list: Note[] = [
 		{
 			key: 'exercise',
 			kind: 'exercise',
-			name: two ? 'Note' : 'Always',
-			word: two ? 'Note' : 'Always',
-			icon: two ? NOTE_ICON : ALWAYS_ICON,
+			name: 'Exercise note',
+			icon: EXERCISE_ICON,
 			text: app.exerciseNotes[exerciseId] ?? ''
 		}
 	];
 	if (!slot.swapped)
 		list.push({
 			key: 'prescription',
-			kind: two ? undefined : 'prescription',
-			name: `On ${app.session!.name}`,
-			word: app.session!.name,
-			icon: DAY_ICON,
+			kind: 'prescription',
+			name: 'Program note',
+			icon: PROGRAM_ICON,
 			text: slot.rx.note
 		});
-	if (!two || slot.note || slot.logged.some(Boolean))
-		list.push({
-			key: 'session',
-			kind: 'session',
-			name: today,
-			word: today,
-			icon: todayIcon,
-			text: slot.note
-		});
+	list.push({
+		key: 'session',
+		kind: 'session',
+		name: 'Session note',
+		icon: SESSION_ICON,
+		text: slot.note
+	});
 	for (const [id, text] of Object.entries(slot.kept))
 		list.push({
 			key: `kept-${id}`,
 			kind: 'kept',
 			exerciseId: id,
-			name: `${today} · ${exerciseOf(id).name}`,
-			word: `${today} · ${exerciseOf(id).name}`,
-			icon: todayIcon,
+			name: `Session note · ${exerciseOf(id).name}`,
+			icon: SESSION_ICON,
 			text,
 			of: exerciseOf(id).name
 		});
 	const last = lastTime(slot)?.note;
-	if (last)
-		list.push({
-			key: 'last',
-			name: 'Last time',
-			word: 'Last time',
-			icon: two ? NEXT_ICON : LAST_ICON,
-			text: last
-		});
+	if (last) list.push({ key: 'last', name: 'Last session', icon: LAST_ICON, text: last });
 	return list;
 }
 
-function titleOf(note: Note): string {
-	if (note.kind === 'exercise') return 'Note for all Workout Days';
-	if (note.kind === 'prescription') return `Note for ${app.session!.name}`;
-	return app.variant === 'D3' ? 'Note for next time' : 'Note for today';
-}
-
-const LABELS: Record<Kind, string> = {
-	exercise: 'Exercise Note',
-	prescription: 'Prescription Note',
-	session: 'Lifting Session Note',
-	kept: 'Lifting Session Note'
+const TITLES: Record<Kind, string> = {
+	exercise: 'Exercise note',
+	prescription: 'Program note',
+	session: 'Session note',
+	kept: 'Session note'
 };
 
-type View = 'all' | 'add';
+type View = 'all' | 'last';
 
 export const layer = $state<{
 	slot?: Slot;
@@ -108,7 +84,6 @@ export const layer = $state<{
 		kind: Kind;
 		key: string;
 		title: string;
-		label: string;
 		exerciseId?: string;
 		of?: string;
 		before: string;
@@ -122,11 +97,8 @@ export const layer = $state<{
 export const afterExit = () =>
 	new Promise((done) => setTimeout(done, motionMs('--motion-exit-duration') + 50));
 
-export function focusCard(slot: Slot, place = 'top'): void {
-	const card = document.querySelector(`[data-slot="${slot.id}"]`);
-	const target = [`[data-notes="${place}"]`, '[data-notes]', '.more', 'button']
-		.map((selector) => card?.querySelector<HTMLElement>(selector))
-		.find(Boolean);
+export function focusCard(slot: Slot): void {
+	const target = document.querySelector<HTMLElement>(`[data-slot="${slot.id}"] button`);
 	if (target) giveFocus(target);
 }
 
@@ -141,13 +113,11 @@ export function openNotes(slot: Slot, view: View): void {
 
 export async function editNote(slot: Slot, note: Note): Promise<void> {
 	screenMoved();
-	const fromSheet = isSheetOpen('lifting:notes');
 	layer.slot = slot;
 	layer.editing = {
 		kind: note.kind!,
 		key: note.key,
-		title: titleOf(note),
-		label: LABELS[note.kind!],
+		title: TITLES[note.kind!],
 		exerciseId: note.exerciseId,
 		of: note.of,
 		before: note.text
@@ -155,12 +125,10 @@ export async function editNote(slot: Slot, note: Note): Promise<void> {
 	layer.draft = note.text;
 	layer.saved = false;
 	layer.returns = false;
-	if (fromSheet) {
-		await closeSheet();
-		await afterExit();
-	}
+	await closeSheet();
+	await afterExit();
 	await openSheet('lifting:note');
-	layer.returns = fromSheet;
+	layer.returns = true;
 }
 
 export async function saveNote(): Promise<void> {
@@ -182,10 +150,6 @@ export async function saveNote(): Promise<void> {
 	layer.saved = true;
 	screenMoved();
 	await closeSheet();
-	if (layer.returns) return;
-	await tick();
-	await afterExit();
-	focusCard(slot, kind === 'session' && app.variant === 'D3' ? 'bottom' : 'top');
 }
 
 export async function returnToNotes(): Promise<void> {

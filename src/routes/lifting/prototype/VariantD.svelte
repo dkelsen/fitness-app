@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
-	import { motionMs } from '#lib/components/motion.js';
 	import LastTime from './LastTime.svelte';
 	import Notes from './Notes.svelte';
-	import { editNote, notesOf } from './notes.svelte.js';
-	import { openSetSheet } from './set-sheet.svelte.js';
+	import SetBox from './SetBox.svelte';
 	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import {
@@ -14,51 +12,29 @@
 		exerciseOf,
 		groups,
 		inProgress,
-		keyOf,
 		labelOf,
 		missingCount,
 		nextSet,
 		rangeText,
 		setCount,
-		type Logged,
 		type Slot
 	} from './state.svelte.js';
 
 	let { menu, onfinish }: VariantProps = $props();
 
-	const next = $derived(nextSet());
-	const nextKey = $derived(next && keyOf(next.slot, next.index));
 	const complete = $derived(!missingCount());
 	let list = $state<HTMLElement>();
 	let end = $state<HTMLElement>();
-	let shownKey: string | undefined;
-
-	const showNext = (smooth: boolean) =>
-		bringIntoView(list?.querySelector('.next')?.closest('article') ?? end, smooth);
 
 	onMount(() => {
-		shownKey = nextKey;
-		if (inProgress()) void tick().then(() => showNext(false));
+		if (!inProgress()) return;
+		const id = nextSet()?.slot.id;
+		void tick().then(() =>
+			bringIntoView(id ? list?.querySelector(`[data-slot="${id}"]`) : end, false)
+		);
 	});
-
-	$effect(() => {
-		if (nextKey === shownKey) return;
-		shownKey = nextKey;
-		const timer = setTimeout(() => showNext(true), motionMs('--motion-exit-duration') + 50);
-		return () => clearTimeout(timer);
-	});
-
-	function itemsOf(slot: Slot) {
-		const items = allLogged(slot) ? [] : menu(slot);
-		if (app.variant !== 'D3') return items;
-		const [exercise] = notesOf(slot);
-		if (exercise.text) return items;
-		return [{ label: 'Add note', run: () => editNote(slot, exercise) }, ...items];
-	}
 
 	const columns = (sets: number) => (sets === 4 || sets < 3 ? 2 : 3);
-
-	const weightText = (set: Logged) => (set.weight === undefined ? 'BW' : `${set.weight} kg`);
 
 	function others(slot: Slot): string[] {
 		const old: Record<string, number[]> = {};
@@ -81,7 +57,7 @@
 			{#each group.slots as slot (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
 				{@const label = labelOf(slot)}
-				{@const items = itemsOf(slot)}
+				{@const items = allLogged(slot) ? [] : menu(slot)}
 				<article data-slot={slot.id}>
 					<header>
 						<div class="title">
@@ -89,6 +65,9 @@
 								{#if label}<span class="letter">{label}</span>{/if}
 								{exercise.name}
 							</h2>
+							{#if app.variant === 'D4'}
+								<p class="plan">{slot.rx.sets} × {rangeText(slot.rx, exercise.timed)}</p>
+							{/if}
 						</div>
 						<div class="actions">
 							<Notes {slot} place="action" />
@@ -103,34 +82,14 @@
 							{/if}
 						</div>
 					</header>
-					<Notes {slot} place="top" />
 					<div class="sets" style:--columns={columns(setCount(slot))}>
 						{#each { length: setCount(slot) }, index (index)}
-							{@const logged = slot.logged[index]}
-							{@const target = rangeText(slot.rx, exercise.timed)}
-							<button
-								class="set filled state-layer"
-								class:logged
-								class:next={keyOf(slot, index) === nextKey}
-								aria-label="{exercise.name}, Set {index + 1}: {logged
-									? `${weightText(logged)} × ${logged.reps}${logged.timed ? ' s' : ''}`
-									: target}"
-								onclick={() => openSetSheet(slot, index)}
-							>
-								{#if logged}
-									<span>{weightText(logged)}</span>
-									<span>× {logged.reps}{logged.timed ? ' s' : ''}</span>
-								{:else}
-									{target}
-								{/if}
-							</button>
+							<SetBox {slot} {index} />
 						{/each}
 					</div>
-					<div class="below">
-						{#each others(slot) as text (text)}<p class="other">{text}</p>{/each}
-						<LastTime {slot} />
-						<Notes {slot} place="bottom" />
-					</div>
+					{#each others(slot) as text (text)}<p class="other">{text}</p>{/each}
+					{#if app.variant === 'D6'}<LastTime {slot} />{/if}
+					<Notes {slot} place="card" />
 				</article>
 			{/each}
 		</section>
@@ -147,21 +106,29 @@
 		gap: 12px;
 	}
 	section {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.superset {
+		box-shadow: inset 2px 0 var(--accent);
 	}
 	.tag {
-		margin: 0 0 8px 16px;
+		margin: 0;
+		padding: 16px 16px 0;
+		color: var(--accent);
 	}
 	article {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		padding: 16px;
-		border-radius: var(--radius);
-		background: var(--surface);
 		scroll-margin: 8px 0 16px;
+	}
+	.tag + article {
+		padding-top: 12px;
+	}
+	article + article {
+		border-top: 1px solid var(--line);
 	}
 	header {
 		display: flex;
@@ -171,20 +138,16 @@
 	.actions {
 		display: flex;
 		flex: none;
-		gap: 8px;
-		margin: -12px -12px -12px 0;
+		margin: -12px -21px -12px 0;
+	}
+	.actions :global(.icon-button svg) {
+		width: 20px;
+		height: 20px;
+		transform: translateX(8px);
 	}
 	.space {
 		width: 48px;
 		height: 48px;
-	}
-	.below {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-	.below:not(:has(*)) {
-		display: none;
 	}
 	.title {
 		flex: 1;
@@ -199,43 +162,25 @@
 	}
 	.letter {
 		margin-right: 4px;
-		color: var(--muted);
+		color: var(--accent);
 		font-family: var(--font-num);
+	}
+	.plan {
+		margin: 4px 0 0;
+		font: 14px/20px var(--font-num);
+		color: var(--muted);
 	}
 	.sets {
 		display: grid;
 		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 		gap: 8px;
 	}
-	.set {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		min-height: 64px;
-		padding: 8px;
-		border-radius: var(--radius);
-		background: var(--raised);
-		font: 600 15px/1.3 var(--font-num);
-		letter-spacing: -0.02em;
-	}
-	.set span {
-		white-space: nowrap;
-	}
-	.set.logged {
-		background: none;
-		box-shadow: inset 0 0 0 1px var(--line);
-	}
-	.set.next {
-		background: var(--accent);
-		color: var(--accent-ink);
-		font-weight: 700;
-	}
 	.other {
 		margin: 0;
 		font-size: 14px;
 		line-height: 20px;
 		color: var(--muted);
+		overflow-wrap: anywhere;
 	}
 	.finish {
 		width: 100%;

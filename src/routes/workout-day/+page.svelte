@@ -8,7 +8,7 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from '../lifting/prototype/BusyDialog.svelte';
-	import { DAY_ICON } from '../lifting/prototype/notes.svelte.js';
+	import { PROGRAM_ICON } from '../lifting/prototype/notes.svelte.js';
 	import { screenMoved } from '../lifting/prototype/tap.js';
 	import {
 		app,
@@ -31,6 +31,15 @@
 	const resumes = $derived(!!cell && running?.week === cell.week && running.day === cell.day);
 	const past = $derived(state === 'done' || state === 'skipped');
 	const labels = $derived(supersetLabels(day?.rx ?? []));
+	const supersets = $derived.by(() => {
+		const list = day?.rx ?? [];
+		const result: { rx: (typeof list)[number]; at: number }[][] = [];
+		list.forEach((rx, at) => {
+			if (list[at - 1]?.supersetWithNext) result.at(-1)!.push({ rx, at });
+			else result.push([{ rx, at }]);
+		});
+		return result;
+	});
 
 	onMount(() => {
 		if (!cell) void goto(resolve('/'), { replace: true });
@@ -65,6 +74,7 @@
 {/snippet}
 
 <Scaffold
+	accentSubtitle
 	title={day?.name ?? ''}
 	subtitle={cell &&
 		`Cycle Week ${cell.week} · Workout Day ${cell.day}${state === 'done' ? ' · Done' : state === 'skipped' ? ' · Skipped' : ''}`}
@@ -73,22 +83,29 @@
 >
 	{#if day && cell}
 		<ul>
-			{#each day.rx as rx, at (rx.id)}
-				{@const exercise = exerciseOf(rx.exerciseId)}
-				<li class:joined={rx.supersetWithNext}>
-					<span class="name">
-						{#if labels[at]}<span class="letter">{labels[at]}</span>{/if}
-						{exercise.name}
-					</span>
-					<span class="plan">
-						{rx.sets} × {rangeText(rx, exercise.timed)}
-					</span>
-					{#if rx.note}
-						<span class="note">
-							<span role="img" aria-label="On {day.name}"><Icon icon={DAY_ICON} size={16} /></span>
-							{rx.note}
-						</span>
-					{/if}
+			{#each supersets as group (group[0].rx.id)}
+				<li class:superset={group.length > 1}>
+					{#if group.length > 1}<p class="label tag">Superset</p>{/if}
+					{#each group as { rx, at } (rx.id)}
+						{@const exercise = exerciseOf(rx.exerciseId)}
+						<div class="entry">
+							<span class="name">
+								{#if labels[at]}<span class="letter">{labels[at]}</span>{/if}
+								{exercise.name}
+							</span>
+							<span class="plan">
+								{rx.sets} × {rangeText(rx, exercise.timed)}
+							</span>
+							{#if rx.note}
+								<span class="note">
+									<span role="img" aria-label="Program note">
+										<Icon icon={PROGRAM_ICON} size={16} />
+									</span>
+									{rx.note}
+								</span>
+							{/if}
+						</div>
+					{/each}
 				</li>
 			{/each}
 		</ul>
@@ -113,16 +130,29 @@
 		list-style: none;
 	}
 	li {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
 		margin-bottom: 12px;
-		padding: 16px;
 		border-radius: var(--radius);
 		background: var(--surface);
 	}
-	li.joined {
-		margin-bottom: 2px;
+	li.superset {
+		box-shadow: inset 2px 0 var(--accent);
+	}
+	.tag {
+		margin: 0;
+		padding: 16px 16px 0;
+		color: var(--accent);
+	}
+	.entry {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 16px;
+	}
+	.tag + .entry {
+		padding-top: 12px;
+	}
+	.entry + .entry {
+		border-top: 1px solid var(--line);
 	}
 	.name {
 		font-size: 17px;
@@ -132,7 +162,7 @@
 	}
 	.letter {
 		margin-right: 4px;
-		color: var(--muted);
+		color: var(--accent);
 		font-family: var(--font-num);
 	}
 	.plan {

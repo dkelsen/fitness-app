@@ -215,7 +215,8 @@ export function supersetLabels(list: Rx[]): string[] {
 		const linked = !!list[at - 1]?.supersetWithNext;
 		if (linked) place += 1;
 		else [letter, place] = [letter + 1, 1];
-		return linked || rx.supersetWithNext ? `${'ABCDEFGHIJ'[letter]}${place}` : '';
+		const name = 'ABCDEFGHIJ'[letter];
+		return linked || rx.supersetWithNext ? `${name}${place}` : name;
 	});
 }
 

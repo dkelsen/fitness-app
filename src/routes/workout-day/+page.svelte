@@ -90,7 +90,7 @@
 						{@const exercise = exerciseOf(rx.exerciseId)}
 						<div class="entry">
 							<span class="name">
-								{#if labels[at]}<span class="letter">{labels[at]}</span>{/if}
+								<span class="letter">{labels[at]}</span>
 								{exercise.name}
 							</span>
 							<span class="plan">
@@ -151,9 +151,6 @@
 	.tag + .entry {
 		padding-top: 12px;
 	}
-	.entry + .entry {
-		border-top: 1px solid var(--line);
-	}
 	.name {
 		font-size: 17px;
 		font-weight: 700;
@@ -162,11 +159,14 @@
 	}
 	.letter {
 		margin-right: 4px;
-		color: var(--accent);
+		color: var(--muted);
 		font-family: var(--font-num);
 	}
+	li.superset .letter {
+		color: var(--accent);
+	}
 	.plan {
-		font-size: 14px;
+		font: 14px/20px var(--font-num);
 		color: var(--muted);
 	}
 	.note {

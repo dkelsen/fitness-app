@@ -22,7 +22,7 @@
 </script>
 
 <button
-	class="set state-layer"
+	class="set filled state-layer"
 	class:logged
 	aria-label={label}
 	onclick={() => openSetSheet(slot, index)}
@@ -57,8 +57,9 @@
 		justify-content: center;
 		height: 72px;
 		min-width: 0;
-		border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+		border: 1px solid color-mix(in srgb, var(--muted) 70%, var(--surface));
 		border-radius: var(--radius);
+		background: var(--raised);
 		color: var(--muted);
 		font: 400 15px/20px var(--font-num);
 		letter-spacing: -0.03em;
@@ -73,9 +74,10 @@
 		line-height: 24px;
 	}
 	.small {
-		font-size: 12px;
-		line-height: 16px;
+		font-size: 14px;
+		line-height: 20px;
 		letter-spacing: -0.05em;
+		word-spacing: -0.2em;
 	}
 	@media (max-width: 340px) {
 		.set {

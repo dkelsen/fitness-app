@@ -62,7 +62,7 @@
 					<header>
 						<div class="title">
 							<h2>
-								{#if label}<span class="letter">{label}</span>{/if}
+								<span class="letter">{label}</span>
 								{exercise.name}
 							</h2>
 							{#if app.variant === 'D4'}
@@ -127,9 +127,6 @@
 	.tag + article {
 		padding-top: 12px;
 	}
-	article + article {
-		border-top: 1px solid var(--line);
-	}
 	header {
 		display: flex;
 		align-items: flex-start;
@@ -143,7 +140,6 @@
 	.actions :global(.icon-button svg) {
 		width: 20px;
 		height: 20px;
-		transform: translateX(8px);
 	}
 	.space {
 		width: 48px;
@@ -155,15 +151,18 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 18px;
+		font-size: 17px;
 		font-weight: 700;
 		line-height: 24px;
 		overflow-wrap: anywhere;
 	}
 	.letter {
 		margin-right: 4px;
-		color: var(--accent);
+		color: var(--muted);
 		font-family: var(--font-num);
+	}
+	.superset .letter {
+		color: var(--accent);
 	}
 	.plan {
 		margin: 4px 0 0;

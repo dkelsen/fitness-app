@@ -90,7 +90,7 @@
 	</button>
 {:else}
 	<p class="program">{program.name}</p>
-	<p class="label" id="weeks">Cycle Week</p>
+	<p class="label accent" id="weeks">Cycle Week</p>
 	<div class="weeks" role="group" aria-labelledby="weeks" bind:this={weeks}>
 		{#each { length: app.cycle.weeks }, at (at)}
 			<button
@@ -116,7 +116,9 @@
 				<button class="open state-layer" onclick={() => void show(number)}>
 					<span class="text">
 						<span class="label">
-							Workout Day {number}{active ? (running ? ' · In progress' : ' · Next') : ''}
+							Workout Day {number}{#if active && !running}&#32;· <span class="accent">
+									Next
+								</span>{/if}
 						</span>
 						<span class="name">{day.name}</span>
 						<span class="count">{day.rx.length} Exercises</span>
@@ -130,13 +132,15 @@
 					{/if}
 				</button>
 				{#if active}
-					<button
-						class="primary start filled state-layer"
-						aria-label="{running ? 'Resume' : 'Start'} {day.name}"
-						onclick={() => void start(number)}
-					>
-						{running ? 'Resume' : 'Start'}
-					</button>
+					<div class="guard">
+						<button
+							class="primary start filled state-layer"
+							aria-label="{running ? 'Resume' : 'Start'} {day.name}"
+							onclick={() => void start(number)}
+						>
+							{running ? 'Resume' : 'Start'}
+						</button>
+					</div>
 				{/if}
 			</li>
 		{/each}
@@ -152,6 +156,9 @@
 {/if}
 
 <style>
+	.accent {
+		color: var(--accent);
+	}
 	.program {
 		margin: 0 0 24px;
 		color: var(--muted);
@@ -186,22 +193,31 @@
 		list-style: none;
 	}
 	li {
-		display: flex;
-		align-items: center;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		border-radius: var(--radius);
 		background: var(--surface);
 		overflow: hidden;
 	}
 	.open {
+		grid-area: 1 / 1;
 		display: flex;
 		align-items: center;
-		flex: 1;
-		align-self: stretch;
 		gap: 12px;
+		border-radius: var(--radius);
+		outline-offset: -2px;
 		min-width: 0;
 		min-height: 112px;
 		padding: 16px;
 		text-align: left;
+	}
+	.active .open {
+		padding-right: 128px;
+	}
+	.guard {
+		grid-area: 1 / 1;
+		place-self: center end;
+		padding: 8px 16px 8px 8px;
 	}
 	.text {
 		display: flex;
@@ -243,10 +259,8 @@
 		font-weight: 700;
 	}
 	.primary.start {
-		flex: none;
-		width: auto;
+		width: 104px;
 		min-height: 48px;
-		margin: 0 16px 0 0;
-		padding: 0 20px;
+		margin: 0;
 	}
 </style>

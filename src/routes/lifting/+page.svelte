@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import { focusWhenOpen } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import { motionMs } from '#lib/components/motion.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
@@ -208,7 +209,11 @@
 		onsave={() => void saveNote()}
 	>
 		<div class="text-field">
-			<textarea aria-label={heading} rows="6" bind:value={note.text}></textarea>
+			<textarea
+				aria-label={heading}
+				rows="6"
+				bind:value={note.text}
+				{@attach (element: HTMLElement) => focusWhenOpen(element)}></textarea>
 		</div>
 	</FullScreenDialog>
 {/if}

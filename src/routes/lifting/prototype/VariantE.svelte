@@ -2,6 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { CHECK_ICON } from '#lib/components/icons.js';
+	import { giveFocus } from '#lib/components/focus.js';
 	import { isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { bringIntoView } from './tap.js';
 	import type { VariantProps } from './variant.js';
@@ -30,6 +31,7 @@
 	let list = $state<HTMLElement>();
 	let listScroll = 0;
 	let wasOpen: boolean | undefined;
+	let returned = $state(false);
 
 	const scroller = () => document.getElementById('page-scroll')!;
 
@@ -40,8 +42,13 @@
 			if (now === wasOpen) return;
 			wasOpen = now;
 			if (now) return;
+			returned = !first;
 			void tick().then(() => {
-				if (!first) scroller().scrollTop = listScroll;
+				if (!first) {
+					scroller().scrollTop = listScroll;
+					const row = list?.querySelector<HTMLElement>(`[data-row="${view.id}"]`);
+					if (row) giveFocus(row);
+				}
 				if (inProgress()) bringIntoView(list?.querySelector('.next'), false);
 			});
 		});
@@ -57,11 +64,18 @@
 </script>
 
 {#if open}
-	<VariantEExercise group={open} {menu} />
+	{#key open.id}
+		<VariantEExercise group={open} {menu} />
+	{/key}
 {:else}
-	<div class="list" bind:this={list}>
+	<div class="list" class:returned bind:this={list}>
 		{#each all as group (group.id)}
-			<button class="row state-layer" class:next={holds(group)} onclick={() => show(group)}>
+			<button
+				class="row state-layer"
+				class:next={holds(group)}
+				data-row={group.id}
+				onclick={() => show(group)}
+			>
 				{#if group.slots.length > 1}<span class="label tag">Superset</span>{/if}
 				{#each group.slots as slot (slot.id)}
 					{@const exercise = exerciseOf(slot.rx.exerciseId)}
@@ -96,7 +110,25 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		margin: 0 -8px;
+	}
+	.returned {
+		position: relative;
+		animation: list-back var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	@keyframes list-back {
+		from {
+			left: -100%;
+		}
+	}
+	@keyframes list-fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.returned {
+			animation: list-fade var(--motion-reduced-duration) linear;
+		}
 	}
 	.row {
 		display: flex;
@@ -161,9 +193,9 @@
 		flex: none;
 	}
 	.finish {
-		width: calc(100% + 16px);
+		width: 100%;
 		min-height: 56px;
-		margin: 16px -8px 0;
+		margin-top: 16px;
 		border-radius: 12px;
 		background: var(--surface);
 		font-weight: 700;

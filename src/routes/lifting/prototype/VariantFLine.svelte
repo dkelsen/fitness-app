@@ -1,5 +1,15 @@
 <script lang="ts">
-	import { keyOf, labelOf, rangeText, setCount, type Logged, type Slot } from './state.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { CHECK_ICON } from '#lib/components/icons.js';
+	import {
+		exerciseOf,
+		keyOf,
+		labelOf,
+		rangeText,
+		setCount,
+		type Logged,
+		type Slot
+	} from './state.svelte.js';
 
 	let {
 		slot,
@@ -20,7 +30,8 @@
 	const weightText = (set: Logged) => (set.weight === undefined ? 'BW' : `${set.weight} kg`);
 
 	const summary = $derived.by(() => {
-		if (!done.length) return `${count} × ${rangeText(slot.rx, done[0]?.timed ?? false)}`;
+		if (!done.length)
+			return `${count} × ${rangeText(slot.rx, exerciseOf(slot.rx.exerciseId).timed)}`;
 		const runs: { weight: string; reps: number[]; unit: string }[] = [];
 		for (const set of done) {
 			const weight = weightText(set);
@@ -42,8 +53,11 @@
 	</span>
 	<span class="summary" class:fresh>
 		{summary}
-		{#if done.length === count}<span class="check" role="img" aria-label="done">✓</span>
-		{:else if done.length}<span class="of">{done.length}/{count}</span>{/if}
+		{#if done.length === count}
+			<span class="check" role="img" aria-label="done"><Icon icon={CHECK_ICON} size={16} /></span>
+		{:else if done.length}
+			<span class="of">{done.length} of {count}</span>
+		{/if}
 	</span>
 </button>
 
@@ -87,5 +101,9 @@
 	.check,
 	.of {
 		margin-left: 6px;
+	}
+	.check {
+		display: inline-flex;
+		vertical-align: middle;
 	}
 </style>

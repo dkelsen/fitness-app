@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import { CHECK_ICON } from '#lib/components/icons.js';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import ExerciseNotes from './ExerciseNotes.svelte';
 	import LastTime from './LastTime.svelte';
@@ -75,10 +77,8 @@
 					{@render title()}
 				{/if}
 			</h2>
-			{#if !waiting}
-				<ExerciseNotes {slot} />
-				<div class="last"><LastTime {slot} /></div>
-			{/if}
+			<ExerciseNotes {slot} />
+			<div class="last"><LastTime {slot} /></div>
 		</div>
 		<OverflowMenu name={`row-menu:${slot.id}`} label="More actions for {exercise.name}" {items} />
 	</header>
@@ -98,13 +98,16 @@
 				aria-current={index === turn && !logged ? 'step' : undefined}
 				onclick={(event) => onset(index, event)}
 			>
-				<span class="number" aria-hidden="true">{fresh ? '✓ ' : ''}Set {index + 1}</span>
+				<span class="number" aria-hidden="true">
+					{#if fresh}<Icon icon={CHECK_ICON} size={12} />{/if}
+					Set {index + 1}
+				</span>
 				<span class="value">{text}</span>
 			</button>
 		{/each}
 	</div>
 	{#each others as text (text)}<p class="other">{text}</p>{/each}
-	{#if turn !== undefined}
+	{#if turn !== undefined && !superset}
 		<VariantFEntry {slot} index={turn} {holding} {onreps} {onother} />
 	{/if}
 </article>
@@ -115,13 +118,10 @@
 		border-radius: 16px;
 		border: 2px solid transparent;
 		background: var(--surface);
-		scroll-margin: 96px 0 16px;
+		scroll-margin: 96px 0 calc(var(--dock, 0px) + 16px);
 	}
 	article.turn {
 		border-color: var(--accent);
-	}
-	article.waiting {
-		padding-block: 12px;
 	}
 	header {
 		display: flex;
@@ -144,7 +144,6 @@
 		overflow-wrap: anywhere;
 	}
 	.waiting h2 {
-		font-size: 16px;
 		color: var(--muted);
 	}
 	.pick {
@@ -188,6 +187,9 @@
 		letter-spacing: -0.02em;
 	}
 	.number {
+		display: flex;
+		align-items: center;
+		gap: 2px;
 		font-size: 11px;
 		color: var(--muted);
 	}

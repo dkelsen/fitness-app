@@ -1,13 +1,16 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { CHECK_ICON } from '#lib/components/icons.js';
+	import { motionMs } from '#lib/components/motion.js';
+	import { snackbarHeight } from '#lib/components/snackbar-height.svelte.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from './BusyDialog.svelte';
 	import StartCycleDialog from './StartCycleDialog.svelte';
+	import { bringIntoView, screenMoved } from './tap.js';
 	import {
 		app,
 		cellState,
@@ -22,6 +25,13 @@
 	const program = $derived(cycleProgram());
 	const running = $derived(inProgress());
 	const week = $derived(app.homeWeek ?? running?.week ?? nextCell()?.week ?? 1);
+	const next = $derived(nextCell());
+	const closed = $derived(
+		!!program &&
+			Array.from({ length: program.perWeek }, (_, at) => cellState(week, at + 1)).every(
+				(state) => state === 'done' || state === 'skipped'
+			)
+	);
 	let weeks = $state<HTMLElement>();
 
 	const showWeek = () =>
@@ -31,7 +41,19 @@
 
 	onMount(showWeek);
 	$effect(() => {
-		if (weeks) showWeek();
+		if (weeks && week) void tick().then(showWeek);
+	});
+
+	$effect(() => {
+		if (!snackbarHeight()) return;
+		const timer = setTimeout(
+			() => {
+				screenMoved();
+				bringIntoView(document.querySelector('#page-scroll .primary'));
+			},
+			motionMs('--motion-exit-duration') + 50
+		);
+		return () => clearTimeout(timer);
 	});
 
 	const isRunning = (day: number) => running?.week === week && running.day === day;
@@ -113,6 +135,11 @@
 			</li>
 		{/each}
 	</ul>
+	{#if closed && next && next.week !== week}
+		<button class="primary state-layer" onclick={() => (app.homeWeek = next.week)}>
+			Go to Cycle Week {next.week}
+		</button>
+	{/if}
 {/if}
 
 {#if openSheetName() === 'lifting:start-cycle' || (openSheetName() === 'discard' && !app.cycle)}
@@ -146,8 +173,8 @@
 		color: var(--muted);
 	}
 	.week[aria-pressed='true'] {
-		background: var(--ink);
-		color: var(--bg);
+		box-shadow: inset 0 0 0 2px var(--accent);
+		color: var(--accent);
 	}
 	ul {
 		display: flex;

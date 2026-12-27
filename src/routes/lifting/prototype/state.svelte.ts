@@ -76,7 +76,7 @@ export const app = $state({
 	cycle: undefined as Cycle | undefined,
 	session: undefined as Session | undefined,
 	editing: undefined as string | undefined,
-	invalid: undefined as { key: string; field: keyof Draft } | undefined,
+	invalid: undefined as { key: string; weight: boolean; reps: boolean } | undefined,
 	homeScroll: 0,
 	homeWeek: undefined as number | undefined,
 	viewing: undefined as { week: number; day: number } | undefined
@@ -135,6 +135,7 @@ export function openDay(week: number, day: number): boolean {
 	const running = inProgress();
 	if (running) return running.week === week && running.day === day;
 	const planned = dayAt(week, day);
+	app.homeWeek = week;
 	drafts.clear();
 	app.editing = app.invalid = undefined;
 	app.session = {
@@ -157,6 +158,7 @@ export function skipDay(week: number, day: number): void {
 	if (!cycle) return;
 	const key = cellKey(week, day);
 	const { name } = dayAt(week, day);
+	app.homeWeek = week;
 	cycle.status[key] = 'skipped';
 	const ended = !nextCell();
 	if (ended) app.cycle = undefined;
@@ -246,18 +248,18 @@ export function type(slot: Slot, index: number, field: keyof Draft, text: string
 		.replace(/[^\d.]/g, '')
 		.slice(0, field === 'reps' ? 5 : 6);
 	drafts.set(key, { ...drafts.get(key), [field]: clean });
-	if (app.invalid?.key === key && app.invalid.field === field) app.invalid = undefined;
+	if (app.invalid?.key === key) app.invalid[field] = false;
 }
 
 export function errorOf(slot: Slot, index: number, timed: boolean) {
 	const invalid = app.invalid;
 	if (invalid?.key !== keyOf(slot, index)) return;
-	const reps = draftOf(slot, index).reps;
+	const typed = draftOf(slot, index).reps;
 	const unit = timed ? 'seconds' : 'reps';
-	const wrong = timed ? 'Enter whole seconds' : 'Use whole or half reps';
+	const wrong = timed ? 'Enter whole seconds.' : 'Use whole or half reps.';
 	return {
-		field: invalid.field,
-		text: invalid.field === 'weight' ? 'Enter a number' : reps ? wrong : `Enter the ${unit}`
+		weight: invalid.weight ? 'Enter a number.' : undefined,
+		reps: invalid.reps ? (typed ? wrong : `Enter the ${unit}.`) : undefined
 	};
 }
 
@@ -265,15 +267,13 @@ export function logSet(slot: Slot, index: number): boolean {
 	const session = app.session!;
 	const key = keyOf(slot, index);
 	const { weight, reps } = draftOf(slot, index);
-	if (weight && !Number.isFinite(Number(weight))) {
-		app.invalid = { key, field: 'weight' };
-		return false;
-	}
 	const old = slot.logged[index];
 	const timed = old?.timed ?? exerciseOf(slot.rx.exerciseId).timed;
 	const count = Number(reps);
-	if (!(count > 0) || !Number.isInteger(timed ? count : count * 2)) {
-		app.invalid = { key, field: 'reps' };
+	const badWeight = !!weight && !Number.isFinite(Number(weight));
+	const badReps = !(count > 0) || !Number.isInteger(timed ? count : count * 2);
+	if (badWeight || badReps) {
+		app.invalid = { key, weight: badWeight, reps: badReps };
 		return false;
 	}
 	slot.logged[index] = {
@@ -315,7 +315,7 @@ export function clearSet(slot: Slot, index: number): void {
 	while (slot.logged.length && !slot.logged.at(-1)) slot.logged.pop();
 	session.last = key;
 	cancelEdit();
-	offerUndo(`Set ${index + 1} cleared`, () => {
+	offerUndo(`${exerciseOf(cleared!.exerciseId).name} Set ${index + 1} cleared`, () => {
 		if (app.cycle !== cycle || cycle.status[cell]) return;
 		if (app.session?.week !== session.week || app.session.day !== session.day) {
 			if (inProgress()) return;
@@ -402,7 +402,8 @@ export function finish(): void {
 	const cycle = app.cycle!;
 	cycle.status[cellKey(session.week, session.day)] = 'done';
 	app.session = undefined;
-	app.editing = app.homeWeek = undefined;
+	app.editing = undefined;
+	app.homeWeek = session.week;
 	if (!nextCell()) app.cycle = undefined;
 }
 
@@ -490,3 +491,10 @@ export function seed(name: Seed): void {
 }
 
 seed('mid');
+
+export function numbersOf({ from, to }: { from: number; to: number }, timed: boolean) {
+	const step = !timed ? 1 : to <= 90 ? 5 : 15;
+	const first = Math.max(step, from - step);
+	const length = Math.floor((to + 2 * step - first) / step) + 1;
+	return Array.from({ length }, (_, at) => first + at * step);
+}

@@ -1,7 +1,6 @@
 import { flushSync } from 'svelte';
 import { openSheet } from '#lib/navigation/navigation.js';
-import { cancelEdit, draftOf, editSet, type Slot } from './state.svelte.js';
-import { shield } from './tap.js';
+import { cancelEdit, draftOf, editSet, lastTime, type Slot } from './state.svelte.js';
 
 export const entry = $state({
 	id: 0,
@@ -10,12 +9,15 @@ export const entry = $state({
 	pushed: true
 });
 
-export function openSetSheet(slot: Slot, index: number, button?: EventTarget | null): void {
+export function openSetSheet(slot: Slot, index: number): void {
 	if (!entry.pushed) return;
 	cancelEdit();
 	if (slot.logged[index]) editSet(slot, index);
-	if (button) shield(button);
-	const field = draftOf(slot, index).weight ? 'reps' : 'weight';
+	const known =
+		!!slot.logged[index] ||
+		slot.logged.some((set) => set?.exerciseId === slot.rx.exerciseId) ||
+		!!lastTime(slot);
+	const field = draftOf(slot, index).weight || known ? 'reps' : 'weight';
 	Object.assign(entry, { id: entry.id + 1, slot, index, pushed: false });
 	flushSync();
 	const input = document.querySelector<HTMLInputElement>(`[data-entry="${entry.id}-${field}"]`);

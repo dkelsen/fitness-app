@@ -27,10 +27,11 @@
 	const nextKey = $derived(next && keyOf(next.slot, next.index));
 	const complete = $derived(!missingSets().length);
 	let list = $state<HTMLElement>();
+	let end = $state<HTMLElement>();
 	let shownKey: string | undefined;
 
 	const showNext = (smooth: boolean) =>
-		bringIntoView(list?.querySelector('.next')?.closest('article'), smooth);
+		bringIntoView(list?.querySelector('.next')?.closest('article') ?? end, smooth);
 
 	onMount(() => {
 		shownKey = nextKey;
@@ -89,7 +90,7 @@
 								aria-label="{exercise.name}, Set {index + 1}: {logged
 									? `${weightText(logged)} × ${logged.reps}${logged.timed ? ' s' : ''}`
 									: target}"
-								onclick={(event) => openSetSheet(slot, index, event.currentTarget)}
+								onclick={() => openSetSheet(slot, index)}
 							>
 								{#if logged}
 									<span>{weightText(logged)}</span>
@@ -107,14 +108,15 @@
 		</section>
 	{/each}
 </div>
-<button class="finish state-layer" class:complete onclick={onfinish}>Finish</button>
+<button class="finish state-layer" class:complete bind:this={end} onclick={onfinish}>
+	Finish
+</button>
 
 <style>
 	.cards {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-		margin: 0 -8px;
 	}
 	section {
 		display: flex;
@@ -201,9 +203,9 @@
 		color: var(--muted);
 	}
 	.finish {
-		width: calc(100% + 16px);
+		width: 100%;
 		min-height: 56px;
-		margin: 28px -8px 0;
+		margin-top: 28px;
 		border-radius: 12px;
 		background: var(--surface);
 		font-weight: 700;

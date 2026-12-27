@@ -1,6 +1,7 @@
 <script lang="ts">
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import { motionMs } from '#lib/components/motion.js';
+	import { giveFocus } from '#lib/components/focus.js';
 	import TopAppBar from '#lib/components/TopAppBar.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import ExerciseNotes from './ExerciseNotes.svelte';
@@ -92,7 +93,13 @@
 	}
 </script>
 
-<div class="exercise-page" style:--page-height="{height}px" {@attach measure}>
+<div
+	class="exercise-page"
+	tabindex="-1"
+	style:--page-height="{height}px"
+	{@attach measure}
+	{@attach giveFocus}
+>
 	<TopAppBar {title} back variant={superset ? 'small' : undefined}>
 		{#snippet actions()}
 			{#if !superset}
@@ -123,7 +130,7 @@
 					</header>
 				{/if}
 				<p class="target">
-					{setCount(slot)} × {rangeText(slot.rx, exercise.timed)}{exercise.timed ? '' : ' reps'}
+					{setCount(slot)} × {rangeText(slot.rx, exercise.timed)}
 				</p>
 				<ExerciseNotes {slot} />
 				<VariantELast label={last?.label} note={last?.note} />
@@ -152,7 +159,7 @@
 						aria-label="{exercise.name}, Set {index + 1}, last time {before}, {logged
 							? 'today'
 							: 'target'} {today}"
-						onclick={(event) => openSetSheet(slot, index, event.currentTarget)}
+						onclick={() => openSetSheet(slot, index)}
 					>
 						<span class="which">
 							{#if superset}<span class="letter">{labelOf(slot)}</span>{/if}
@@ -170,10 +177,7 @@
 	<div class="dock">
 		{#if next}
 			{@const target = next}
-			<button
-				class="big state-layer"
-				onclick={(event) => openSetSheet(target.slot, target.index, event.currentTarget)}
-			>
+			<button class="big state-layer" onclick={() => openSetSheet(target.slot, target.index)}>
 				Log {superset ? `${labelOf(target.slot)} ` : ''}Set {target.index + 1}
 			</button>
 		{:else if following}
@@ -182,7 +186,9 @@
 				<span>Next: {nameOf(other)}</span>
 			</button>
 		{:else}
-			<button class="big state-layer" onclick={() => void closeSheet()}>All Exercises</button>
+			<button class="big state-layer" onclick={() => void closeSheet()}>
+				Back to {app.session?.name}
+			</button>
 		{/if}
 	</div>
 </div>
@@ -200,6 +206,9 @@
 		min-height: var(--page-height);
 		margin: 0 calc(-1 * var(--page-margin)) calc(-20px - var(--snackbar-room));
 		animation: page-in var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	.exercise-page:focus {
+		outline: none;
 	}
 	.body {
 		flex: 1;
@@ -251,8 +260,8 @@
 	.round {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		margin-bottom: 8px;
+		gap: 8px;
+		margin-bottom: 16px;
 	}
 	.set {
 		width: 100%;

@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { shield } from './tap.js';
+	import { trackKeyboard } from './tap.js';
 	import {
 		app,
 		clearSet,
@@ -50,14 +50,13 @@
 		event.currentTarget.value = clean;
 	}
 
-	function log(button: EventTarget | null) {
+	function log() {
 		if (done) return;
 		if (!logSet(slot, index)) {
-			field(app.invalid!.field)?.focus();
+			field(app.invalid!.weight ? 'weight' : 'reps')?.focus();
 			return;
 		}
 		done = true;
-		if (button) shield(button);
 		void closeSheet();
 	}
 
@@ -68,21 +67,7 @@
 		clearSet(slot, index);
 	}
 
-	onMount(() => {
-		const viewport = window.visualViewport;
-		const root = document.documentElement;
-		const measure = () => {
-			const covered = innerHeight - viewport!.height - viewport!.offsetTop;
-			root.style.setProperty('--keyboard', `${Math.max(0, covered)}px`);
-		};
-		measure();
-		viewport?.addEventListener('resize', measure);
-		viewport?.addEventListener('scroll', measure);
-		return () => {
-			viewport?.removeEventListener('resize', measure);
-			viewport?.removeEventListener('scroll', measure);
-		};
-	});
+	onMount(trackKeyboard);
 </script>
 
 <Sheet name="lifting:set" label="{shown.name}, {shown.position}">
@@ -90,10 +75,13 @@
 		<h2>{shown.name}</h2>
 		<p class="where">{shown.position}{shown.range ? ` · ${shown.range}` : ''}</p>
 		{#if shown.last}
-			<p class="last">Last time <span>{shown.last.text}</span></p>
+			<p class="last">
+				Last time <span>{shown.last.text}</span>
+				{shown.last.label ?? ''}
+			</p>
 		{/if}
 		<div class="fields">
-			<label class:invalid={error?.field === 'weight'}>
+			<label class:invalid={!!error?.weight}>
 				<span class="caption">Weight</span>
 				<span class="box">
 					<input
@@ -102,7 +90,7 @@
 						enterkeyhint="next"
 						autocomplete="off"
 						placeholder="BW"
-						aria-invalid={error?.field === 'weight'}
+						aria-invalid={!!error?.weight}
 						value={weight}
 						oninput={(event) => input('weight', event)}
 						onfocus={(event) => event.currentTarget.select()}
@@ -114,8 +102,9 @@
 					/>
 					<span class="unit" aria-hidden="true">kg</span>
 				</span>
+				<span class="warn" role="alert">{error?.weight ?? ''}</span>
 			</label>
-			<label class:invalid={error?.field === 'reps'}>
+			<label class:invalid={!!error?.reps}>
 				<span class="caption">{unit}</span>
 				<span class="box">
 					<input
@@ -123,21 +112,21 @@
 						inputmode="decimal"
 						enterkeyhint="done"
 						autocomplete="off"
-						aria-invalid={error?.field === 'reps'}
+						aria-invalid={!!error?.reps}
 						value={reps}
 						oninput={(event) => input('reps', event)}
 						onfocus={(event) => event.currentTarget.select()}
 						onkeydown={(event) => {
 							if (event.key !== 'Enter') return;
 							event.preventDefault();
-							log(null);
+							log();
 						}}
 					/>
 					{#if shown.timed}<span class="unit" aria-hidden="true">s</span>{/if}
 				</span>
+				<span class="warn" role="alert">{error?.reps ?? ''}</span>
 			</label>
 		</div>
-		<p class="warn" role="alert">{error?.text ?? ''}</p>
 		<div class="actions">
 			{#if shown.logged}
 				<button type="button" class="clear state-layer" onclick={() => void clear()}>
@@ -148,7 +137,7 @@
 				type="button"
 				class="log state-layer"
 				onmousedown={(event) => event.preventDefault()}
-				onclick={(event) => log(event.currentTarget)}
+				onclick={log}
 			>
 				{shown.logged ? 'Save' : 'Log'}
 			</button>
@@ -225,7 +214,9 @@
 		color: var(--muted);
 	}
 	.warn {
-		min-height: 20px;
+		display: block;
+		min-height: 40px;
+		margin-top: 4px;
 		font-size: 14px;
 		color: var(--danger);
 	}

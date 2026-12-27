@@ -6,19 +6,24 @@
 </script>
 
 <script lang="ts">
-	import { flushSync } from 'svelte';
-	import { draftOf, errorOf, exerciseOf, lastTime, type } from './state.svelte.js';
+	import { flushSync, onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { EDIT_ICON } from '#lib/exercises/item-action.js';
+	import { trackKeyboard } from './tap.js';
+	import { draftOf, errorOf, exerciseOf, lastTime, numbersOf, type } from './state.svelte.js';
 
 	let {
 		slot,
 		index,
 		holding,
+		rows,
 		onreps,
 		onother
 	}: {
 		slot: Slot;
 		index: number;
 		holding: boolean;
+		rows?: number;
 		onreps: (index: number, reps: number, event: MouseEvent) => void;
 		onother: (index: number, event: MouseEvent) => void;
 	} = $props();
@@ -36,6 +41,8 @@
 	let typing = $state(false);
 	let input = $state<HTMLInputElement>();
 
+	onMount(trackKeyboard);
+
 	function edit() {
 		typing = true;
 		flushSync();
@@ -48,23 +55,19 @@
 		event.currentTarget.value = draftOf(slot, index).weight;
 	}
 
-	const numbers = $derived.by(() => {
-		const { from, to } = slot.rx;
-		const step = !exercise.timed ? 1 : to <= 90 ? 5 : 15;
-		const first = Math.max(step, from - step);
-		const length = Math.floor((to + 2 * step - first) / step) + 1;
-		return Array.from({ length }, (_, at) => first + at * step);
-	});
+	const numbers = $derived(numbersOf(slot.rx, exercise.timed));
+	const columns = $derived(rows ? 6 : 4);
 	const unit = $derived(exercise.timed ? 'seconds' : 'reps');
 </script>
 
-<div class="entry">
+<div class="entry" class:docked={rows}>
 	{#if typing}
 		<label class="weight typing">
+			<span class="caption">Weight</span>
 			<input
 				bind:this={input}
 				aria-label="Weight in kg"
-				aria-invalid={error?.field === 'weight'}
+				aria-invalid={!!error?.weight}
 				inputmode="decimal"
 				enterkeyhint="done"
 				autocomplete="off"
@@ -82,14 +85,13 @@
 			aria-label="Weight: {weight ? `${weight} kg` : 'bodyweight'}. Change"
 			onclick={edit}
 		>
+			<span class="caption" aria-hidden="true">Weight</span>
 			{#if weight}
 				<span class="big">{weight}</span><span class="kg">kg</span>
 			{:else}
 				<span class="big">BW</span>
 			{/if}
-			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-				<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
-			</svg>
+			<Icon icon={EDIT_ICON} size={20} />
 		</button>
 	{:else}
 		<div class="ask">
@@ -99,13 +101,18 @@
 			</button>
 		</div>
 	{/if}
-	{#if error}<p class="warn" role="alert">{error.text}</p>{/if}
-	<div class="numbers" class:off={holding}>
+	<p class="warn" role="alert">{error?.weight ?? ''}</p>
+	<div
+		class="numbers"
+		class:off={holding}
+		style:--columns={columns}
+		style:min-height={rows ? `${rows * 64 - 8}px` : undefined}
+	>
 		{#each numbers as number (number)}
 			<button
 				class="number state-layer"
 				class:inside={number >= slot.rx.from && number <= slot.rx.to}
-				aria-label="Log {number} {unit}"
+				aria-label="Log {number} {unit}, {exercise.name} Set {index + 1}"
 				disabled={!known}
 				onclick={(event) => onreps(index, number, event)}
 			>
@@ -114,7 +121,7 @@
 		{/each}
 		<button
 			class="number other state-layer"
-			style:grid-column="span {4 - (numbers.length % 4)}"
+			style:grid-column="span {columns - (numbers.length % columns)}"
 			onclick={(event) => onother(index, event)}
 		>
 			Other
@@ -129,6 +136,7 @@
 	}
 	.weight,
 	.ask {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -165,12 +173,16 @@
 		color: var(--muted);
 		font-family: var(--font-num);
 	}
-	svg {
+	.weight :global(svg) {
 		margin-left: 4px;
-		fill: none;
-		stroke: var(--muted);
-		stroke-width: 2;
-		stroke-linejoin: round;
+		color: var(--muted);
+	}
+	.caption {
+		position: absolute;
+		top: 8px;
+		left: 12px;
+		font-size: 13px;
+		color: var(--muted);
 	}
 	.choice {
 		flex: 1;
@@ -185,15 +197,18 @@
 		color: var(--accent-ink);
 	}
 	.warn {
-		margin: 6px 0 0;
+		min-height: 20px;
+		margin: 0;
 		font-size: 14px;
+		line-height: 20px;
 		color: var(--danger);
 	}
 	.numbers {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+		grid-auto-rows: 56px;
+		align-content: start;
 		gap: 8px;
-		margin-top: 12px;
 		touch-action: manipulation;
 	}
 	.numbers.off .number,
@@ -213,6 +228,19 @@
 		box-shadow: inset 0 -4px 0 var(--accent);
 		color: var(--ink);
 		font-weight: 700;
+	}
+	.docked {
+		margin: 0;
+	}
+	@media (max-height: 600px) {
+		.docked .weight,
+		.docked .ask {
+			height: 56px;
+		}
+		.docked .big,
+		.docked input {
+			font-size: 28px;
+		}
 	}
 	small {
 		margin-left: 2px;

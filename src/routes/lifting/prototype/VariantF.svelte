@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import { giveFocus } from '#lib/components/focus.js';
 	import { openSetSheet } from './set-sheet.svelte.js';
+	import { bringIntoView, screenMoved } from './tap.js';
+	import VariantFEntry from './VariantFEntry.svelte';
 	import VariantFExercise from './VariantFExercise.svelte';
 	import VariantFLine from './VariantFLine.svelte';
 	import type { VariantProps } from './variant.js';
@@ -9,9 +12,11 @@
 		groups,
 		inProgress,
 		keyOf,
+		labelOf,
 		logSet,
 		missingSets,
 		nextSet,
+		numbersOf,
 		type,
 		type Group,
 		type SetRef,
@@ -21,7 +26,6 @@
 	let { menu, onfinish }: VariantProps = $props();
 
 	const HOLD_MS = 700;
-	const QUIET_MS = 600;
 
 	const all = $derived(groups());
 	const complete = $derived(!missingSets().length);
@@ -33,8 +37,9 @@
 	let just = $state<string>();
 	let pending = $state<SetRef>();
 	let list = $state<HTMLElement>();
+	let end = $state<HTMLElement>();
+	let dockHeight = $state(0);
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	let lastTap = -QUIET_MS;
 
 	const open = (ref: SetRef) => !ref.slot.logged[ref.index];
 
@@ -48,17 +53,31 @@
 		);
 	}
 
-	const element = (name: string) => list?.querySelector<HTMLElement>(name);
+	const shownTurn = (group: Group) =>
+		hold && groupOf(hold.slot).id === group.id ? hold : turnOf(group);
+	const docked = $derived.by(() => {
+		const group = all.find((other) => other.id === openId);
+		if (!group || group.slots.length < 2) return;
+		const turn = shownTurn(group);
+		const rows = Math.max(
+			...group.slots.map((slot) => {
+				const numbers = numbersOf(slot.rx, exerciseOf(slot.rx.exerciseId).timed);
+				return Math.ceil((numbers.length + 1) / 6);
+			})
+		);
+		return turn && { turn, rows };
+	});
+	const dockRoom = $derived(docked ? dockHeight : 0);
 
-	function reveal(target: Element | null | undefined) {
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		target?.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
-	}
+	const element = (name: string) => list?.querySelector<HTMLElement>(name);
 
 	function revealTurn() {
 		const card = element('[data-turn]');
-		const room = document.getElementById('page-scroll')!.clientHeight - 112;
-		reveal(card && card.offsetHeight > room ? card.querySelector('.entry') : card);
+		if (!card) return;
+		const room = document.getElementById('page-scroll')!.clientHeight - 112 - dockRoom;
+		const section = card.closest<HTMLElement>('section')!;
+		if (docked && section.offsetHeight <= room) bringIntoView(section);
+		else bringIntoView(card.offsetHeight > room ? (card.querySelector('.entry') ?? card) : card);
 	}
 
 	function stopHold() {
@@ -68,14 +87,15 @@
 
 	async function move(from: Group, finished: boolean) {
 		hold = undefined;
-		lastTap = performance.now();
+		screenMoved();
 		if (finished) {
 			const next = nextSet();
 			openId = next && groupOf(next.slot).id;
 		}
 		await tick();
-		if (finished) reveal(element(`[data-group="${from.id}"]`));
-		revealTurn();
+		if (finished) bringIntoView(element(`[data-group="${from.id}"]`));
+		if (openId) revealTurn();
+		else bringIntoView(end);
 	}
 
 	function logged(ref: SetRef) {
@@ -89,22 +109,16 @@
 		timer = setTimeout(() => void move(group, !after), HOLD_MS);
 	}
 
-	function quiet(event: MouseEvent): boolean {
-		const since = event.timeStamp - lastTap;
-		lastTap = event.timeStamp;
-		return since >= QUIET_MS;
-	}
-
-	function tapReps(ref: SetRef, reps: number, event: MouseEvent) {
-		if (!quiet(event) || hold || !open(ref)) return;
+	function tapReps(ref: SetRef, reps: number) {
+		if (hold || !open(ref)) return;
 		type(ref.slot, ref.index, 'reps', String(reps));
 		if (logSet(ref.slot, ref.index)) logged(ref);
 	}
 
-	function sheet(ref: SetRef, event: MouseEvent) {
+	function sheet(ref: SetRef) {
 		if (hold) stopHold();
 		pending = open(ref) ? { slot: ref.slot, index: ref.index } : undefined;
-		openSetSheet(ref.slot, ref.index, event.currentTarget);
+		openSetSheet(ref.slot, ref.index);
 	}
 
 	$effect(() => {
@@ -123,10 +137,10 @@
 		stopHold();
 		openId = group.id;
 		picked = group.sets.some((ref) => ref.slot.id === slot.id && open(ref)) ? slot.id : undefined;
-		lastTap = event.timeStamp;
 		await tick();
 		const card = element(`[data-group="${group.id}"]`)!;
 		document.getElementById('page-scroll')!.scrollTop += card.getBoundingClientRect().top - top;
+		giveFocus(card);
 		revealTurn();
 	}
 
@@ -136,13 +150,13 @@
 	});
 </script>
 
-<div class="page" bind:this={list}>
+<div class="page" style:--dock="{dockRoom}px" bind:this={list}>
 	{#each all as group (group.id)}
 		{@const superset = group.slots.length > 1}
-		<section data-group={group.id} class:open={group.id === openId}>
+		<section data-group={group.id} tabindex="-1" class:open={group.id === openId}>
 			{#if superset}<p class="label tag">Superset</p>{/if}
 			{#if group.id === openId}
-				{@const turn = hold && groupOf(hold.slot).id === group.id ? hold : turnOf(group)}
+				{@const turn = shownTurn(group)}
 				{#each group.slots as slot (slot.id)}
 					<VariantFExercise
 						{slot}
@@ -151,11 +165,9 @@
 						holding={!!hold}
 						{just}
 						items={menu(slot)}
-						onreps={(index: number, reps: number, event: MouseEvent) =>
-							tapReps({ slot, index }, reps, event)}
-						onset={(index: number, event: MouseEvent) => sheet({ slot, index }, event)}
-						onother={(index: number, event: MouseEvent) =>
-							quiet(event) && !hold && sheet({ slot, index }, event)}
+						onreps={(index: number, reps: number) => tapReps({ slot, index }, reps)}
+						onset={(index: number) => sheet({ slot, index })}
+						onother={(index: number) => !hold && sheet({ slot, index })}
 						onpick={(event: MouseEvent) => void openGroup(group, slot, event)}
 					/>
 				{/each}
@@ -174,14 +186,39 @@
 		</section>
 	{/each}
 </div>
-<button class="finish state-layer" class:complete onclick={onfinish}>Finish</button>
+<button class="finish state-layer" class:complete bind:this={end} onclick={onfinish}>
+	Finish
+</button>
+
+{#if docked}
+	{@const { slot, index } = docked.turn}
+	<div style:height="{dockHeight}px"></div>
+	<div class="dock" bind:offsetHeight={dockHeight}>
+		<p class="who">
+			{#key slot.id}
+				<span class="whose">
+					<span class="letter">{labelOf(slot)}</span>
+					<span class="exercise">{exerciseOf(slot.rx.exerciseId).name}</span>
+				</span>
+			{/key}
+			<span class="which">Set {index + 1}</span>
+		</p>
+		<VariantFEntry
+			{slot}
+			{index}
+			rows={docked.rows}
+			holding={!!hold}
+			onreps={(at: number, reps: number) => tapReps({ slot, index: at }, reps)}
+			onother={(at: number) => !hold && sheet({ slot, index: at })}
+		/>
+	</div>
+{/if}
 
 <style>
 	.page {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		margin: 0 -8px;
 	}
 	section {
 		scroll-margin: 96px 0 16px;
@@ -201,12 +238,70 @@
 		background: var(--surface);
 	}
 	.finish {
-		width: calc(100% + 16px);
+		width: 100%;
 		min-height: 56px;
-		margin: 28px -8px 0;
+		margin-top: 28px;
 		border-radius: 12px;
 		background: var(--surface);
 		font-weight: 700;
+	}
+	section:focus {
+		outline: none;
+	}
+	.dock {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: calc(var(--keyboard, 0px) + var(--snackbar-room));
+		z-index: 3;
+		padding: 8px var(--page-margin) calc(12px + var(--safe-bottom));
+		border-top: 2px solid var(--accent);
+		background: var(--surface);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 28px;
+		margin: 0 0 8px;
+		font-size: 17px;
+		font-weight: 700;
+	}
+	.whose {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		animation: whose-in var(--motion-spatial-fast) var(--motion-spatial);
+	}
+	.letter {
+		padding: 0 6px;
+		border-radius: 6px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-family: var(--font-num);
+	}
+	.exercise {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.which {
+		flex: none;
+		font: 14px var(--font-num);
+		color: var(--muted);
+	}
+	@keyframes whose-in {
+		from {
+			opacity: 0;
+			translate: 32px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.whose {
+			animation: none;
+		}
 	}
 	.finish.complete {
 		background: var(--accent);

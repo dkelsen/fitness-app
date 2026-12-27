@@ -76,7 +76,7 @@
 						{exercise.name}
 					</span>
 					<span class="plan">
-						{rx.sets} Sets · {rangeText(rx, exercise.timed)}{exercise.timed ? '' : ' reps'}
+						{rx.sets} × {rangeText(rx, exercise.timed)}{rx.note ? ` · ${rx.note}` : ''}
 					</span>
 				</li>
 			{/each}
@@ -97,7 +97,7 @@
 
 <style>
 	ul {
-		margin: 0 -8px;
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}

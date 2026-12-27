@@ -4,7 +4,7 @@
 	import { CHECK_ICON } from '#lib/components/icons.js';
 	import { giveFocus } from '#lib/components/focus.js';
 	import { isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-	import { bringIntoView } from './tap.js';
+	import { bringIntoView, screenMoved } from './tap.js';
 	import type { VariantProps } from './variant.js';
 	import VariantEExercise from './VariantEExercise.svelte';
 	import { view } from './VariantE.svelte.js';
@@ -55,6 +55,7 @@
 	});
 
 	function show(group: Group) {
+		screenMoved();
 		listScroll = scroller().scrollTop;
 		view.id = group.id;
 		void openSheet('lifting:exercise');
@@ -71,7 +72,7 @@
 	<div class="list" class:returned bind:this={list}>
 		{#each all as group (group.id)}
 			<button
-				class="row state-layer"
+				class="row filled state-layer"
 				class:next={holds(group)}
 				data-row={group.id}
 				onclick={() => show(group)}
@@ -102,7 +103,7 @@
 			</button>
 		{/each}
 	</div>
-	<button class="finish state-layer" class:complete onclick={onfinish}>Finish</button>
+	<button class="finish filled state-layer" class:complete onclick={onfinish}>Finish</button>
 {/if}
 
 <style>

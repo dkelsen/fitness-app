@@ -91,6 +91,7 @@
 				: rangeText(slot.rx, exercise.timed)}
 			<button
 				class="set state-layer"
+				class:filled={!!logged}
 				class:logged
 				class:fresh
 				class:current={index === turn && !logged}
@@ -168,6 +169,7 @@
 		margin-top: 8px;
 	}
 	.sets {
+		scroll-margin: 96px 0 calc(var(--dock, 0px) + 8px);
 		display: grid;
 		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 		gap: 8px;

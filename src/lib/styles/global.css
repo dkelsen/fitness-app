@@ -128,7 +128,7 @@ a.state-layer {
 .state-layer[aria-expanded='true'] {
 	background: var(--state-pressed);
 }
-button.state-layer:active {
+button.filled.state-layer:active {
 	background-image: linear-gradient(var(--state-pressed), var(--state-pressed)) !important;
 }
 

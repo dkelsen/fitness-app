@@ -7,6 +7,7 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from '../lifting/prototype/BusyDialog.svelte';
+	import { screenMoved } from '../lifting/prototype/tap.js';
 	import {
 		app,
 		cellState,
@@ -37,11 +38,13 @@
 	const log = () => goto(resolve('/lifting'), { replace: true });
 
 	async function start() {
+		screenMoved();
 		if (openDay(cell!.week, cell!.day)) await log();
 		else await openSheet('lifting:busy');
 	}
 
 	async function skip() {
+		screenMoved();
 		const { week, day: number } = cell!;
 		await back();
 		skipDay(week, number);
@@ -83,7 +86,7 @@
 		</ul>
 		{#if resumes || (!past && startable(cell.week, cell.day))}
 			<div class="bottom">
-				<button class="start state-layer" onclick={() => void start()}>
+				<button class="start filled state-layer" onclick={() => void start()}>
 					{resumes ? 'Resume' : 'Start'}
 				</button>
 			</div>

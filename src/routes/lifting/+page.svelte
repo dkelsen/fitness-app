@@ -24,6 +24,7 @@
 	import VariantD from './prototype/VariantD.svelte';
 	import VariantE from './prototype/VariantE.svelte';
 	import VariantF from './prototype/VariantF.svelte';
+	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
 		exerciseOf,
@@ -91,11 +92,13 @@
 	}
 
 	async function swapToday() {
+		screenMoved();
 		await closeSheet();
 		swap(target!, chosen);
 	}
 
 	async function updateDay() {
+		screenMoved();
 		const { rx } = target!;
 		const timed = exerciseOf(chosen).timed;
 		const same = timed === exerciseOf(rx.exerciseId).timed;
@@ -138,6 +141,7 @@
 	}
 
 	function onfinish() {
+		screenMoved();
 		if (!inProgress()) void openSheet('lifting:nothing');
 		else if (missingSets().length) void openSheet('lifting:finish');
 		else void done();
@@ -228,6 +232,7 @@
 		<button
 			class="btn"
 			onclick={async () => {
+				screenMoved();
 				await closeSheet();
 				await done();
 			}}

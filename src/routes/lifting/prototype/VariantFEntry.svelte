@@ -9,7 +9,7 @@
 	import { flushSync, onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { EDIT_ICON } from '#lib/exercises/item-action.js';
-	import { trackKeyboard } from './tap.js';
+	import { screenMoved, trackKeyboard } from './tap.js';
 	import { draftOf, errorOf, exerciseOf, lastTime, numbersOf, type } from './state.svelte.js';
 
 	let {
@@ -81,7 +81,7 @@
 		</label>
 	{:else if known}
 		<button
-			class="weight state-layer"
+			class="weight filled state-layer"
 			aria-label="Weight: {weight ? `${weight} kg` : 'bodyweight'}. Change"
 			onclick={edit}
 		>
@@ -95,8 +95,14 @@
 		</button>
 	{:else}
 		<div class="ask">
-			<button class="choice first state-layer" onclick={edit}>Enter weight</button>
-			<button class="choice state-layer" onclick={() => bodyweight.set(slot, exercise.id)}>
+			<button class="choice first filled state-layer" onclick={edit}>Enter weight</button>
+			<button
+				class="choice state-layer"
+				onclick={() => {
+					screenMoved();
+					bodyweight.set(slot, exercise.id);
+				}}
+			>
 				Bodyweight
 			</button>
 		</div>
@@ -112,6 +118,7 @@
 			<button
 				class="number state-layer"
 				class:inside={number >= slot.rx.from && number <= slot.rx.to}
+				class:filled={number >= slot.rx.from && number <= slot.rx.to}
 				aria-label="Log {number} {unit}, {exercise.name} Set {index + 1}"
 				disabled={!known}
 				onclick={(event) => onreps(index, number, event)}

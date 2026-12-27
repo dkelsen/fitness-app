@@ -2,6 +2,7 @@
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { screenMoved } from './tap.js';
 	import { app, startCycle } from './state.svelte.js';
 
 	let { picked }: { picked?: string } = $props();
@@ -18,6 +19,7 @@
 		asked = true;
 		if (!programId || !weeks || weeks > 52) return;
 		saved = true;
+		screenMoved();
 		startCycle(programId, weeks);
 		await closeSheet();
 	}

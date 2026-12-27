@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { openSheet } from '#lib/navigation/navigation.js';
+import { screenMoved } from './tap.js';
 import { cancelEdit, draftOf, editSet, lastTime, type Slot } from './state.svelte.js';
 
 export const entry = $state({
@@ -11,6 +12,7 @@ export const entry = $state({
 
 export function openSetSheet(slot: Slot, index: number): void {
 	if (!entry.pushed) return;
+	screenMoved();
 	cancelEdit();
 	if (slot.logged[index]) editSet(slot, index);
 	const known =

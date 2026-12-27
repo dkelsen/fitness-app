@@ -1,4 +1,4 @@
-const WINDOW_MS = 1000;
+const WINDOW_MS = 400;
 const NEAR_PX = 48;
 
 interface Tap {
@@ -7,13 +7,17 @@ interface Tap {
 	time: number;
 	control: Element;
 	meaning: string;
+	moved: boolean;
 }
 
 let last: Tap | undefined;
 
 export function screenMoved(): void {
-	if (last) last.time = performance.now();
+	if (last) last.moved = true;
 }
+
+const oneControl = (first: Element, second: Element) =>
+	first === second || (first instanceof HTMLLabelElement && first.control === second);
 
 function guard(event: MouseEvent): void {
 	if (!event.detail) return;
@@ -22,12 +26,17 @@ function guard(event: MouseEvent): void {
 	const meaning = control.getAttribute('aria-label') ?? control.textContent?.trim() ?? '';
 	const { clientX: x, clientY: y, timeStamp: time } = event;
 	const hurried =
-		!!last && time - last.time < WINDOW_MS && Math.hypot(x - last.x, y - last.y) < NEAR_PX;
-	if (hurried && (control !== last!.control || meaning !== last!.meaning)) {
+		!!last?.moved && time - last.time < WINDOW_MS && Math.hypot(x - last.x, y - last.y) < NEAR_PX;
+	if (hurried) {
+		if (
+			oneControl(last!.control, control) &&
+			(control !== last!.control || meaning === last!.meaning)
+		)
+			return;
 		event.preventDefault();
 		event.stopImmediatePropagation();
 	} else if (event.type === 'click') {
-		last = { x, y, time, control, meaning };
+		last = { x, y, time, control, meaning, moved: false };
 	}
 }
 
@@ -36,9 +45,13 @@ if (typeof window !== 'undefined') {
 	addEventListener('click', guard, true);
 }
 
-export function bringIntoView(element: Element | null | undefined, smooth = true): void {
+export function bringIntoView(
+	element: Element | null | undefined,
+	smooth = true,
+	block: ScrollLogicalPosition = 'nearest'
+): void {
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	element?.scrollIntoView({ block: 'nearest', behavior: smooth && !still ? 'smooth' : 'instant' });
+	element?.scrollIntoView({ block, behavior: smooth && !still ? 'smooth' : 'instant' });
 }
 
 export function trackKeyboard(): () => void {

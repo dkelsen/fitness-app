@@ -26,6 +26,7 @@
 	let { menu, onfinish }: VariantProps = $props();
 
 	const HOLD_MS = 700;
+	const SETTLE_MS = 400;
 
 	const all = $derived(groups());
 	const complete = $derived(!missingSets().length);
@@ -40,6 +41,15 @@
 	let end = $state<HTMLElement>();
 	let dockHeight = $state(0);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let settling = $state(false);
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	const busy = $derived(!!hold || settling);
+
+	function settle() {
+		clearTimeout(settleTimer);
+		settling = true;
+		settleTimer = setTimeout(() => (settling = false), SETTLE_MS);
+	}
 
 	const open = (ref: SetRef) => !ref.slot.logged[ref.index];
 
@@ -77,7 +87,9 @@
 		const room = document.getElementById('page-scroll')!.clientHeight - 112 - dockRoom;
 		const section = card.closest<HTMLElement>('section')!;
 		if (docked && section.offsetHeight <= room) bringIntoView(section);
-		else bringIntoView(card.offsetHeight > room ? (card.querySelector('.entry') ?? card) : card);
+		else if (card.offsetHeight <= room) bringIntoView(card);
+		else if (docked) bringIntoView(card.querySelector('.sets'), true, 'end');
+		else bringIntoView(card.querySelector('.entry') ?? card);
 	}
 
 	function stopHold() {
@@ -87,7 +99,6 @@
 
 	async function move(from: Group, finished: boolean) {
 		hold = undefined;
-		screenMoved();
 		if (finished) {
 			const next = nextSet();
 			openId = next && groupOf(next.slot).id;
@@ -100,6 +111,7 @@
 
 	function logged(ref: SetRef) {
 		stopHold();
+		settle();
 		just = keyOf(ref.slot, ref.index);
 		picked = undefined;
 		const group = groupOf(ref.slot);
@@ -110,7 +122,8 @@
 	}
 
 	function tapReps(ref: SetRef, reps: number) {
-		if (hold || !open(ref)) return;
+		if (busy || !open(ref)) return;
+		screenMoved();
 		type(ref.slot, ref.index, 'reps', String(reps));
 		if (logSet(ref.slot, ref.index)) logged(ref);
 	}
@@ -135,6 +148,8 @@
 		const line = (event.currentTarget as HTMLElement).closest('[data-group]')!;
 		const top = line.getBoundingClientRect().top;
 		stopHold();
+		screenMoved();
+		settle();
 		openId = group.id;
 		picked = group.sets.some((ref) => ref.slot.id === slot.id && open(ref)) ? slot.id : undefined;
 		await tick();
@@ -145,8 +160,12 @@
 	}
 
 	onMount(() => {
+		settle();
 		if (inProgress()) void tick().then(revealTurn);
-		return () => clearTimeout(timer);
+		return () => {
+			clearTimeout(timer);
+			clearTimeout(settleTimer);
+		};
 	});
 </script>
 
@@ -162,12 +181,12 @@
 						{slot}
 						turn={turn?.slot.id === slot.id ? turn.index : undefined}
 						{superset}
-						holding={!!hold}
+						holding={busy}
 						{just}
 						items={menu(slot)}
 						onreps={(index: number, reps: number) => tapReps({ slot, index }, reps)}
 						onset={(index: number) => sheet({ slot, index })}
-						onother={(index: number) => !hold && sheet({ slot, index })}
+						onother={(index: number) => !busy && sheet({ slot, index })}
 						onpick={(event: MouseEvent) => void openGroup(group, slot, event)}
 					/>
 				{/each}
@@ -186,7 +205,7 @@
 		</section>
 	{/each}
 </div>
-<button class="finish state-layer" class:complete bind:this={end} onclick={onfinish}>
+<button class="finish filled state-layer" class:complete bind:this={end} onclick={onfinish}>
 	Finish
 </button>
 
@@ -207,9 +226,9 @@
 			{slot}
 			{index}
 			rows={docked.rows}
-			holding={!!hold}
+			holding={busy}
 			onreps={(at: number, reps: number) => tapReps({ slot, index: at }, reps)}
-			onother={(at: number) => !hold && sheet({ slot, index: at })}
+			onother={(at: number) => !busy && sheet({ slot, index: at })}
 		/>
 	</div>
 {/if}

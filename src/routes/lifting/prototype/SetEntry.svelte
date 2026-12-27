@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { trackKeyboard } from './tap.js';
+	import { screenMoved, trackKeyboard } from './tap.js';
 	import {
 		app,
 		clearSet,
@@ -57,12 +57,14 @@
 			return;
 		}
 		done = true;
+		screenMoved();
 		void closeSheet();
 	}
 
 	async function clear() {
 		if (done) return;
 		done = true;
+		screenMoved();
 		await closeSheet();
 		clearSet(slot, index);
 	}
@@ -129,13 +131,13 @@
 		</div>
 		<div class="actions">
 			{#if shown.logged}
-				<button type="button" class="clear state-layer" onclick={() => void clear()}>
+				<button type="button" class="clear filled state-layer" onclick={() => void clear()}>
 					Clear Set
 				</button>
 			{/if}
 			<button
 				type="button"
-				class="log state-layer"
+				class="log filled state-layer"
 				onmousedown={(event) => event.preventDefault()}
 				onclick={log}
 			>

@@ -48,7 +48,6 @@
 		if (!snackbarHeight()) return;
 		const timer = setTimeout(
 			() => {
-				screenMoved();
 				bringIntoView(document.querySelector('#page-scroll .primary'));
 			},
 			motionMs('--motion-exit-duration') + 50
@@ -59,6 +58,7 @@
 	const isRunning = (day: number) => running?.week === week && running.day === day;
 
 	async function start(day: number) {
+		screenMoved();
 		if (!openDay(week, day)) {
 			await openSheet('lifting:busy');
 			return;
@@ -67,6 +67,7 @@
 	}
 
 	async function show(day: number) {
+		screenMoved();
 		app.viewing = { week, day };
 		await goto(resolve('/workout-day'));
 	}
@@ -84,7 +85,13 @@
 
 {#if !app.cycle || !program}
 	<EmptyCard title="No Cycle running" />
-	<button class="primary state-layer" onclick={() => void openSheet('lifting:start-cycle')}>
+	<button
+		class="primary filled state-layer"
+		onclick={() => {
+			screenMoved();
+			void openSheet('lifting:start-cycle');
+		}}
+	>
 		Start a Cycle
 	</button>
 {:else}
@@ -93,10 +100,13 @@
 	<div class="weeks" role="group" aria-labelledby="weeks" bind:this={weeks}>
 		{#each { length: app.cycle.weeks }, at (at)}
 			<button
-				class="week state-layer"
+				class="week filled state-layer"
 				aria-label="Cycle Week {at + 1}"
 				aria-pressed={week === at + 1}
-				onclick={() => (app.homeWeek = at + 1)}
+				onclick={() => {
+					screenMoved();
+					app.homeWeek = at + 1;
+				}}
 			>
 				{at + 1}
 			</button>
@@ -128,7 +138,7 @@
 					</span>
 				</button>
 				{#if active}
-					<button class="primary state-layer" onclick={() => void start(number)}>
+					<button class="primary filled state-layer" onclick={() => void start(number)}>
 						{running ? 'Resume' : 'Start'}
 					</button>
 				{/if}
@@ -136,7 +146,13 @@
 		{/each}
 	</ul>
 	{#if closed && next && next.week !== week}
-		<button class="primary state-layer" onclick={() => (app.homeWeek = next.week)}>
+		<button
+			class="primary filled state-layer"
+			onclick={() => {
+				screenMoved();
+				app.homeWeek = next.week;
+			}}
+		>
 			Go to Cycle Week {next.week}
 		</button>
 	{/if}

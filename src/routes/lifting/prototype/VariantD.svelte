@@ -84,7 +84,7 @@
 							{@const logged = slot.logged[index]}
 							{@const target = rangeText(slot.rx, exercise.timed)}
 							<button
-								class="set state-layer"
+								class="set filled state-layer"
 								class:logged
 								class:next={keyOf(slot, index) === nextKey}
 								aria-label="{exercise.name}, Set {index + 1}: {logged
@@ -108,7 +108,7 @@
 		</section>
 	{/each}
 </div>
-<button class="finish state-layer" class:complete bind:this={end} onclick={onfinish}>
+<button class="finish filled state-layer" class:complete bind:this={end} onclick={onfinish}>
 	Finish
 </button>
 

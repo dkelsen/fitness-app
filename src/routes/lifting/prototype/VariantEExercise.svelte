@@ -6,7 +6,7 @@
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import ExerciseNotes from './ExerciseNotes.svelte';
 	import { openSetSheet } from './set-sheet.svelte.js';
-	import { bringIntoView } from './tap.js';
+	import { bringIntoView, screenMoved } from './tap.js';
 	import VariantELast from './VariantELast.svelte';
 	import { view } from './VariantE.svelte.js';
 	import {
@@ -67,6 +67,7 @@
 		other.slots.map((slot) => exerciseOf(slot.rx.exerciseId).name).join(' + ');
 
 	function show(other: Group) {
+		screenMoved();
 		view.id = other.id;
 		shown = undefined;
 		document.getElementById('page-scroll')!.scrollTop = 0;
@@ -154,7 +155,7 @@
 							? exerciseOf(logged.exerciseId).name
 							: ''}
 					<button
-						class="set state-layer"
+						class="set filled state-layer"
 						class:next={keyOf(slot, index) === nextKey}
 						aria-label="{exercise.name}, Set {index + 1}, last time {before}, {logged
 							? 'today'
@@ -177,16 +178,25 @@
 	<div class="dock">
 		{#if next}
 			{@const target = next}
-			<button class="big state-layer" onclick={() => openSetSheet(target.slot, target.index)}>
+			<button
+				class="big filled state-layer"
+				onclick={() => openSetSheet(target.slot, target.index)}
+			>
 				Log {superset ? `${labelOf(target.slot)} ` : ''}Set {target.index + 1}
 			</button>
 		{:else if following}
 			{@const other = following}
-			<button class="big state-layer" onclick={() => show(other)}>
+			<button class="big filled state-layer" onclick={() => show(other)}>
 				<span>Next: {nameOf(other)}</span>
 			</button>
 		{:else}
-			<button class="big state-layer" onclick={() => void closeSheet()}>
+			<button
+				class="big filled state-layer"
+				onclick={() => {
+					screenMoved();
+					void closeSheet();
+				}}
+			>
 				Back to {app.session?.name}
 			</button>
 		{/if}

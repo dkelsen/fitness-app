@@ -2,6 +2,8 @@
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 
+	import { screenMoved } from './tap.js';
+
 	let { name, resume }: { name: string; resume: () => unknown } = $props();
 </script>
 
@@ -10,6 +12,7 @@
 	<button
 		class="btn"
 		onclick={async () => {
+			screenMoved();
 			await closeSheet();
 			await resume();
 		}}

@@ -8,6 +8,7 @@
 		"src/lib/sync/**/*.ts",
 		"src/lib/exercises/**/*.ts",
 		"src/lib/programs/**/*.ts",
+		"src/lib/training/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.steps.ts",
 		"!src/lib/server/db/auth-schema.ts",

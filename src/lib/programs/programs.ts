@@ -8,7 +8,14 @@ import {
 	SAVE_FAILED
 } from '#lib/exercises/exercises.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
-import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type {
+	ReadRecords,
+	RecordType,
+	RecordWrite,
+	SafetyRule,
+	Shown,
+	Store
+} from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 
 export const PROGRAM: RecordType = {
@@ -51,6 +58,7 @@ export interface Program {
 	archived: boolean;
 	workoutDays: number;
 	cycleRunning: boolean;
+	logged: boolean;
 	storedName?: string;
 }
 
@@ -93,6 +101,11 @@ export interface DraftProblems {
 	perWeek?: string;
 }
 
+export interface ProgramMenuItem {
+	label: string;
+	run: () => unknown;
+}
+
 export type ProgramAction = 'delete' | 'archive' | 'restore';
 
 export type WorkoutDayAction = 'rename' | 'move left' | 'move right' | 'delete';
@@ -109,8 +122,11 @@ export type AddResult = { ok: true } | { ok: false; problem: string; deletedElse
 export type ProgramStore = Pick<Store, 'write' | 'writeMany' | 'remove' | 'read' | 'live'>;
 
 export interface ProgramSources {
-	hasLoggedData?: (id: string) => boolean;
-	isCycleRunning?: (id: string) => boolean;
+	loggedProgramIds: (read: ReadRecords) => Promise<ReadonlySet<string>>;
+	runningProgramIds: (
+		read: ReadRecords,
+		programs: readonly Shown[]
+	) => Promise<ReadonlySet<string>>;
 }
 
 export { SAVE_FAILED };
@@ -221,6 +237,25 @@ export function prescriptionMenu(held: readonly Prescription[], id: string): Pre
 	return menu;
 }
 
+function programSafetyRule(sources: ProgramSources): SafetyRule {
+	return async (records, clockOf, read) => {
+		const logged = await sources.loggedProgramIds(read);
+		const shown = await librarySafetyRule((id) => logged.has(id))(records, clockOf, read);
+		const running = await sources.runningProgramIds(read, shown);
+		return shown.map((record) => ({
+			...record,
+			logged: logged.has(record.id),
+			cycleRunning: running.has(record.id)
+		}));
+	};
+}
+
+function markOf(record: Shown, mark: 'logged' | 'cycleRunning'): boolean {
+	const value = record[mark];
+	if (typeof value !== 'boolean') throw new Error('Open the store with programSafetyRules.');
+	return value;
+}
+
 const workoutDaySafetyRule: SafetyRule = async (records, _clockOf, read) => {
 	const programs = new Set((await read(PROGRAM.name)).map((program) => program.id));
 	return records.filter((record) => programs.has(text(record.programId)));
@@ -235,7 +270,7 @@ const prescriptionSafetyRule: SafetyRule = async (records, clockOf, read) => {
 
 export function programSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {
-		[PROGRAM.name]: librarySafetyRule((id) => sources.hasLoggedData?.(id) ?? false),
+		[PROGRAM.name]: programSafetyRule(sources),
 		[WORKOUT_DAY.name]: workoutDaySafetyRule,
 		[PRESCRIPTION.name]: prescriptionSafetyRule
 	};
@@ -356,6 +391,39 @@ function daysOf(days: Shown[], programId: string): WorkoutDay[] {
 	}));
 }
 
+export interface PlannedDay {
+	id: string;
+	name: string;
+	exercises: number;
+}
+
+export interface ProgramPlan {
+	id: string;
+	name: string;
+	perWeek: number;
+	archived: boolean;
+	rotation: PlannedDay[];
+}
+
+export async function readPlans(read: ReadRecords): Promise<ProgramPlan[]> {
+	const [programs, days, prescriptions] = await Promise.all([
+		read(PROGRAM.name),
+		read(WORKOUT_DAY.name),
+		read(PRESCRIPTION.name)
+	]);
+	return programs.sort(byPlace).map((program) => ({
+		id: program.id,
+		name: text(program.name),
+		perWeek: number(program.perWeek),
+		archived: program.archived === true,
+		rotation: rotationOf(days, program.id).map((day) => ({
+			id: day.id,
+			name: text(day.name),
+			exercises: heldIn(prescriptions, day.id).length
+		}))
+	}));
+}
+
 function keyBefore(keys: readonly string[], at: number): string {
 	const after = keys[at];
 	const lower = keys.filter((key) => after === undefined || key < after);
@@ -415,10 +483,7 @@ export function workoutDayMenu(
 	return menu;
 }
 
-export function programLibrary(store: ProgramStore, sources: ProgramSources = {}) {
-	const hasLoggedData = (id: string) => sources.hasLoggedData?.(id) ?? false;
-	const isCycleRunning = (id: string) => sources.isCycleRunning?.(id) ?? false;
-
+export function programLibrary(store: ProgramStore) {
 	function programsOf(records: Shown[], days: Shown[]): Program[] {
 		const count = new Map<string, number>();
 		for (const day of days)
@@ -430,7 +495,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				perWeek: typeof record.perWeek === 'number' ? record.perWeek : 0,
 				archived: record.archived === true,
 				workoutDays: count.get(record.id) ?? 0,
-				cycleRunning: isCycleRunning(record.id)
+				cycleRunning: markOf(record, 'cycleRunning'),
+				logged: markOf(record, 'logged')
 			};
 			if (typeof record.storedName === 'string') program.storedName = record.storedName;
 			return program;
@@ -874,19 +940,19 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 
 		actionFor(program: Program): ProgramAction {
 			if (program.archived) return 'restore';
-			return hasLoggedData(program.id) ? 'archive' : 'delete';
+			return program.logged ? 'archive' : 'delete';
 		},
 
 		async remove(id: string): Promise<CommandResult> {
 			const program = await find(id);
 			if (program?.archived) return refused(archivedProblem(program.name));
-			if (program && hasLoggedData(id)) return refused(loggedProblem(program.name));
+			if (program?.logged) return refused(loggedProblem(program.name));
 			await store.remove(PROGRAM.name, id);
 			return saved;
 		},
 
 		async archive(id: string): Promise<CommandResult> {
-			if (!hasLoggedData(id)) return refused(NOTHING_LOGGED);
+			if (!(await find(id))?.logged) return refused(NOTHING_LOGGED);
 			await store.write(PROGRAM.name, id, { archived: true });
 			return saved;
 		},

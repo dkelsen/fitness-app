@@ -1,4 +1,4 @@
-import type { ReadRecords } from '#lib/exercises/exercises.js';
+import type { ReadRecords } from '#lib/sync/store.js';
 import { PRESCRIPTION } from './programs.js';
 
 export async function prescribedExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {

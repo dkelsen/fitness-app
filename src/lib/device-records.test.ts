@@ -1,9 +1,8 @@
 import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from './testing/sync-world.js';
-import { recordTypes, schemaVersion } from './device-records.js';
+import { recordTypes, safetyRules, schemaVersion } from './device-records.js';
 import { planOf, programLibrary } from './programs/programs.js';
-import { programSources } from './programs/sources.js';
 import type { Store } from './sync/store.js';
 import { newId } from './sync/uuid.js';
 
@@ -15,7 +14,7 @@ const oldApp = {
 	schemaVersion: 3,
 	appVersion: 'before-53'
 };
-const thisApp = { recordTypes, schemaVersion, appVersion: 'after-53' };
+const thisApp = { recordTypes, schemaVersion, safetyRules, appVersion: 'after-53' };
 
 let world: SyncWorld;
 
@@ -70,8 +69,8 @@ describe('a Prescription from an old app that still writes a note', () => {
 	it('syncs with its note, and an edit in this app leaves the note as it was', async () => {
 		const oldPhone = await world.device({ ...thisApp, appVersion: 'before-197' });
 		const laptop = await world.device(thisApp);
-		const onPhone = programLibrary(oldPhone, programSources);
-		const onLaptop = programLibrary(laptop, programSources);
+		const onPhone = programLibrary(oldPhone);
+		const onLaptop = programLibrary(laptop);
 		const created = await onPhone.create({ name: `Push Pull Legs ${newId()}`, perWeek: 4 });
 		if (!created.ok) throw new Error(created.problem);
 		const [day] = await onPhone.workoutDays(created.id);
@@ -99,7 +98,7 @@ describe('the schema version', () => {
 		const shape = recordTypes.map(({ name, fields }) => ({ name, fields }));
 
 		expect({ schemaVersion, recordTypes: shape }).toEqual({
-			schemaVersion: 7,
+			schemaVersion: 8,
 			recordTypes: [
 				{
 					name: 'exercise',
@@ -119,7 +118,8 @@ describe('the schema version', () => {
 						'sortKey',
 						'supersetId'
 					]
-				}
+				},
+				{ name: 'cycle', fields: ['programId', 'weeks', 'perWeek', 'startedAt'] }
 			]
 		});
 	});

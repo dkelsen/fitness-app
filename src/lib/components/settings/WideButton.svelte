@@ -29,6 +29,9 @@
 		font-weight: 500;
 		white-space: nowrap;
 	}
+	button:active {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
 	.primary {
 		background: var(--accent);
 		border-color: var(--accent);

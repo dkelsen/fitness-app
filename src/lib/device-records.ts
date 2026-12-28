@@ -7,11 +7,12 @@ import {
 	type ProgramSources
 } from '#lib/programs/programs.js';
 import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
-import { programSources } from '#lib/programs/sources.js';
 import type { RecordType, SafetyRule } from '#lib/sync/store.js';
+import { CYCLE } from '#lib/training/records.js';
+import { programSources } from '#lib/training/sources.js';
 
-export const recordTypes: RecordType[] = [EXERCISE, PROGRAM, WORKOUT_DAY, PRESCRIPTION];
-export const schemaVersion = 7;
+export const recordTypes: RecordType[] = [EXERCISE, PROGRAM, WORKOUT_DAY, PRESCRIPTION, CYCLE];
+export const schemaVersion = 8;
 
 export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {

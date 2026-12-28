@@ -17,6 +17,7 @@ export type Sheet =
 	| 'exercise-menu'
 	| 'program-add'
 	| 'program-edit'
+	| 'cycle-start'
 	| 'workout-day-name'
 	| 'prescription-edit'
 	| 'exercise-picker'

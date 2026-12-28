@@ -7,9 +7,10 @@ import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
-import { programSources } from '#lib/programs/sources.js';
+import { programSources } from '#lib/training/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
+import { startCycleOf } from '#lib/testing/training-screen.js';
 import ProgramsPage from './+page.svelte';
 import ProgramPage from './[program]/+page.svelte';
 import ArchivedPage from './archived/+page.svelte';
@@ -138,7 +139,7 @@ Given(
 	/^the Program "([^"]*)" \((\d+) Workout Days, (\d+) per week\) with a Cycle running$/,
 	async (_world: World, name: string, workoutDays: string, perWeek: string) => {
 		const id = await addProgram(name, Number(workoutDays), Number(perWeek));
-		programSources.isCycleRunning = (program) => program === id;
+		await startCycleOf(id);
 	}
 );
 
@@ -147,7 +148,7 @@ Given(
 	async (_world: World, name: string, archived: string) => {
 		await addProgram(name, 1, 4);
 		const id = await addProgram(archived, 1, 4);
-		programSources.hasLoggedData = (program) => program === id;
+		programSources.loggedProgramIds = () => Promise.resolve(new Set([id]));
 		const done = await (await devicePrograms()).archive(id);
 		if (!done.ok) throw new Error(`could not archive ${archived}: ${done.problem}`);
 	}

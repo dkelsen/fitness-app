@@ -159,11 +159,11 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `muted`             | Secondary text, labels, lead lines, the sheet drag handle.                                                                                                                                                                                                           |
 | `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                                                           |
 | `accent`            | What you can do (one filled button per screen, for the main action), what is selected or on now, the name of a section or group, and a linked Superset (link icon). Never letters, counts, "Next" or logged Sets. A selected filter chip has an `accent` check mark. |
-| `danger`            | Destructive actions: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon.                                            |
+| `danger`            | Actions that lose or end something: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon.                             |
 | `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                           |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
-- An action that keeps the data, such as Sign out, is not `danger`.
+- Sign out is not `danger`: it loses no data and ends no training, such as a Cycle.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography

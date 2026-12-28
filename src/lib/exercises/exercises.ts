@@ -1,5 +1,12 @@
 import { derived, type Readable } from 'svelte/store';
-import type { ClockOf, RecordType, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type {
+	ClockOf,
+	ReadRecords,
+	RecordType,
+	SafetyRule,
+	Shown,
+	Store
+} from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { isMuscle, type MuscleKey } from './muscles.js';
 import { STARTERS_WITH_RETIRED_DELETED } from './starters.js';
@@ -38,7 +45,6 @@ export type CommandResult = { ok: true } | { ok: false; problem: string };
 
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
 
-export type ReadRecords = (recordType: string) => Promise<Shown[]>;
 export type ReferredIds = (read: ReadRecords) => Promise<ReadonlySet<string>>;
 
 export function exerciseSafetyRule(referredIds: ReferredIds): SafetyRule {

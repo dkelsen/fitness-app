@@ -20,10 +20,12 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
+export type ReadRecords = (recordType: string) => Promise<Shown[]>;
+
 export type SafetyRule = (
 	records: Shown[],
 	clockOf: ClockOf,
-	read: (recordType: string) => Promise<Shown[]>
+	read: ReadRecords
 ) => Shown[] | Promise<Shown[]>;
 
 export type ClockOf = (id: string, field: string) => string | undefined;
@@ -54,6 +56,8 @@ export interface Store {
 	remove(recordType: string, id: string): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
+	snapshot<T>(query: (read: ReadRecords) => Promise<T>): Promise<T>;
+	watch<T>(query: (read: ReadRecords) => Promise<T>): Readable<T | undefined>;
 	sync(): Promise<void>;
 	readonly progress: Readable<SyncProgress>;
 	readonly pulling: Readable<number | undefined>;
@@ -164,6 +168,17 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		return kept.filter((record) => own(record, DELETED) !== true);
 	}
 
+	async function snapshot<T>(query: (read: ReadRecords) => Promise<T>): Promise<T> {
+		return db.transaction('r', db.tables, () => query((recordType) => read(recordType)));
+	}
+
+	function watch<T>(query: (read: ReadRecords) => Promise<T>): Readable<T | undefined> {
+		return readable<T | undefined>(undefined, (set) => {
+			const subscription = liveQuery(() => snapshot(query)).subscribe({ next: set });
+			return () => subscription.unsubscribe();
+		});
+	}
+
 	const pulling = writable<number | undefined>(undefined);
 
 	return {
@@ -172,11 +187,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		writeMany,
 		remove,
 		read: (recordType) => read(recordType),
-		live: (recordType) =>
-			readable<Shown[] | undefined>(undefined, (set) => {
-				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
-				return () => subscription.unsubscribe();
-			}),
+		live: (recordType) => watch((readShown) => readShown(recordType)),
+		snapshot,
+		watch,
 		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {
 			const query = liveQuery(async () => ({
 				waiting: await db.outbox().count(),

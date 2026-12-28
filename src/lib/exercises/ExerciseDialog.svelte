@@ -5,6 +5,7 @@
 	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import Radio from '#lib/components/Radio.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import {
@@ -299,8 +300,7 @@
 					{#if picking === 'primary'}
 						<label class="m">
 							<span>{muscleName(muscle)}</span>
-							<input
-								type="radio"
+							<Radio
 								name="primary-muscle"
 								value={muscle}
 								checked={marked === muscle}
@@ -444,14 +444,14 @@
 	.m + .m {
 		border-top: 1px solid var(--line);
 	}
-	.m:has(input:focus-visible) {
+	.m:has(:global(input:focus-visible)) {
 		outline: 2px solid var(--accent);
 		outline-offset: -2px;
 	}
 	.m input:focus-visible {
 		outline: none;
 	}
-	.m:has(input[type='radio']) {
+	.m:has(:global(input[type='radio'])) {
 		scroll-margin-top: 48px;
 	}
 	.m > span:first-child {
@@ -479,28 +479,14 @@
 		height: 20px;
 		margin: 0 2px;
 		border: 2px solid var(--muted);
-		cursor: inherit;
-	}
-	.m input[type='radio'] {
-		border-radius: 50%;
-	}
-	.m input[type='checkbox'] {
 		border-radius: 4px;
+		cursor: inherit;
 	}
 	.m input:checked {
 		border-color: var(--accent);
-	}
-	.m input[type='radio']:checked::after {
-		content: '';
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
 		background: var(--accent);
 	}
-	.m input[type='checkbox']:checked {
-		background: var(--accent);
-	}
-	.m input[type='checkbox']:checked::after {
+	.m input:checked::after {
 		content: '';
 		width: 5px;
 		height: 10px;

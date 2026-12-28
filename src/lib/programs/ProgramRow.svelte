@@ -12,9 +12,13 @@
 	import { takeReturning } from '#lib/exercises/row-motion.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { daysLine, type Program, type ProgramLibrary } from './programs.js';
+	import { daysLine, type Program, type ProgramLibrary, type ProgramMenuItem } from './programs.js';
 
-	let { program, dim = false }: { program: Program; dim?: boolean } = $props();
+	let {
+		program,
+		dim = false,
+		cycleItem
+	}: { program: Program; dim?: boolean; cycleItem?: ProgramMenuItem } = $props();
 
 	let library = $state<ProgramLibrary>();
 	onMount(async () => {
@@ -94,6 +98,7 @@
 					name={`row-menu:${program.id}`}
 					label={`More actions for ${program.name}`}
 					items={[
+						...(cycleItem ? [cycleItem] : []),
 						{ label: 'Duplicate', run: duplicate },
 						{ label: action.label, danger: action.danger, run: keepFocus(action.run) }
 					]}

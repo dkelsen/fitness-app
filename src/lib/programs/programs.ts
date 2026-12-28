@@ -101,6 +101,11 @@ export interface DraftProblems {
 	perWeek?: string;
 }
 
+export interface ProgramMenuItem {
+	label: string;
+	run: () => unknown;
+}
+
 export type ProgramAction = 'delete' | 'archive' | 'restore';
 
 export type WorkoutDayAction = 'rename' | 'move left' | 'move right' | 'delete';

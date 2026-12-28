@@ -6,7 +6,7 @@ import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import HomePage from '../../routes/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
-import { resetRouter } from './fake-router.svelte.js';
+import { goto, resetRouter } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
 import RoutedPages from './RoutedPages.svelte';
 
@@ -22,7 +22,8 @@ const ROTATIONS: Record<string, string[]> = {
 };
 
 export async function openPage(world: TrainingScreen, path: string) {
-	await resetRouter(path);
+	await resetRouter('/');
+	if (path !== '/') await goto(path);
 	world.screen = await render(RoutedPages, { pages: PAGES }, { wrapper: AppShell });
 	await expect.element(world.screen.getByRole('main')).toBeVisible();
 }
@@ -45,6 +46,7 @@ export async function fillProgram(programId: string) {
 	const programs = await devicePrograms();
 	const exercise = await exerciseId('Cable Fly');
 	for (const day of await programs.workoutDays(programId)) {
+		if ((await programs.prescriptions(day.id)).length) continue;
 		const added = await programs.addPrescriptions(day, [exercise]);
 		if (!added.ok) throw new Error(`could not add to ${day.name}: ${added.problem}`);
 	}

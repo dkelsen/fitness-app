@@ -10,6 +10,7 @@
 	let {
 		title,
 		subtitle,
+		subtitleLead,
 		accentSubtitle = false,
 		back = false,
 		actions,
@@ -18,6 +19,7 @@
 	}: {
 		title: string;
 		subtitle?: string;
+		subtitleLead?: string;
 		accentSubtitle?: boolean;
 		back?: boolean;
 		actions?: Snippet;
@@ -75,7 +77,12 @@
 {#if kind === 'medium'}
 	<div class="expanded">
 		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
-		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
+		{#if subtitle}
+			<p class="label subtitle" class:accent={accentSubtitle}>
+				{#if subtitleLead}<span class="accent">{subtitleLead}</span> ·{/if}
+				{subtitle}
+			</p>
+		{/if}
 	</div>
 {:else}
 	<div class="top {kind}" bind:this={marker}></div>
@@ -164,7 +171,8 @@
 	.expanded .subtitle {
 		margin: 8px 0 0;
 	}
-	.subtitle.accent {
+	.subtitle.accent,
+	.subtitle .accent {
 		color: var(--accent);
 	}
 	.top {

@@ -326,6 +326,15 @@ export function linkedToNext(held: readonly Grouped[], at: number): boolean {
 	return id !== '' && id === text(held[at + 1]?.supersetId);
 }
 
+export function inSupersets<Row extends Grouped>(held: readonly Row[]): Row[][] {
+	const groups: Row[][] = [];
+	held.forEach((row, at) => {
+		if (linkedToNext(held, at - 1)) groups.at(-1)?.push(row);
+		else groups.push([row]);
+	});
+	return groups;
+}
+
 function supersetOf(held: readonly Grouped[], at: number): number[] {
 	let first = at;
 	while (linkedToNext(held, first - 1)) first -= 1;

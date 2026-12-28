@@ -18,6 +18,7 @@ import {
 	planOf,
 	prescriptionMenu,
 	factsLine,
+	inSupersets,
 	programCount,
 	programLibrary,
 	workoutDayMenu,
@@ -1062,5 +1063,19 @@ describe('a write when the Device storage fails', () => {
 		} finally {
 			restore();
 		}
+	});
+});
+
+describe('the rows of a plan, in Supersets', () => {
+	const row = (id: string, supersetId = '') => ({ id, supersetId });
+
+	it('puts linked rows next to each other in one group, and every other row alone', () => {
+		const rows = [row('a'), row('b', 's'), row('c', 's'), row('d', 't'), row('e', 't'), row('f')];
+		const ids = inSupersets(rows).map((group) => group.map(({ id }) => id).join(''));
+		expect(ids).toEqual(['a', 'bc', 'de', 'f']);
+	});
+
+	it('keeps rows with one Superset id apart when another row is between them', () => {
+		expect(inSupersets([row('a', 's'), row('b'), row('c', 's')])).toHaveLength(3);
 	});
 });

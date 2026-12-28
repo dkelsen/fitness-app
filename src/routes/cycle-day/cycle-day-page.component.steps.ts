@@ -35,6 +35,6 @@ Then('Home shows with the snackbar {string} and Undo', async (world: World, text
 		.element(main(world).getByRole('heading', { level: 1, name: 'Home', exact: true }))
 		.toBeInTheDocument();
 	const snackbar = world.screen.getByRole('status');
-	await expect.element(snackbar.getByText(text, { exact: true })).toBeVisible();
+	await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
 	await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 });

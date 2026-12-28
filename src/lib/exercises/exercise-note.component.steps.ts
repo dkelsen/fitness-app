@@ -85,11 +85,11 @@ Then(
 Then(
 	'both read {string}, in the same colour as the other values',
 	(world: World, value: string) => {
-		const other = colorOf(valueOf(world, 'Primary Muscle')!);
+		const others = ['Logged as', 'Primary Muscle'].map((label) => colorOf(valueOf(world, label)!));
 		for (const label of ['Secondary Muscles', 'Exercise Note']) {
 			const shown = valueOf(world, label);
 			expect(shown?.textContent?.trim(), label).toBe(value);
-			expect(colorOf(shown!), label).toBe(other);
+			for (const other of others) expect(colorOf(shown!), label).toBe(other);
 		}
 	}
 );

@@ -23,6 +23,8 @@ export interface Cycle {
 	programId: string;
 	weeks: number;
 	status: Record<string, 'done' | 'skipped'>;
+	// A Workout Day that is Done or Skipped, as it was then.
+	copies: Record<string, Day>;
 }
 
 export interface Logged extends Value {
@@ -30,15 +32,21 @@ export interface Logged extends Value {
 	timed: boolean;
 }
 
+type Range = Pick<Rx, 'from' | 'to'>;
+
 export interface Slot {
 	id: string;
 	rx: Rx;
+	// The Prescription this slot was made from.
+	planned: Rx;
 	logged: (Logged | undefined)[];
 	note: string;
 	// What a Swap put away, by Exercise: notes, logged Sets and Program notes.
 	kept: Record<string, string>;
 	parked: Record<string, Parked>;
 	programNotes: Record<string, string>;
+	// The range last used for each kind: reps or seconds.
+	ranges: { reps?: Range; seconds?: Range };
 }
 
 export interface Parked {
@@ -72,9 +80,7 @@ interface Draft {
 	reps?: string;
 }
 
-type Unlogged = Record<string, Record<string, Record<string, string>>>;
-
-const noNotes = (): Unlogged => ({});
+const noSessions = (): Record<string, Session> => ({});
 
 export const app = $state({
 	seed: 'mid',
@@ -87,8 +93,8 @@ export const app = $state({
 	editing: undefined as string | undefined,
 	invalid: undefined as { key: string; weight: boolean; reps: boolean } | undefined,
 	homeScroll: 0,
-	// The notes of a Workout Day that was left before its first Set: day, slot, Exercise.
-	unlogged: noNotes(),
+	// The Lifting Sessions that were left before their first Set, by Cycle Week and Workout Day.
+	unlogged: noSessions(),
 	homeWeek: undefined as number | undefined,
 	viewing: undefined as { week: number; day: number } | undefined
 });
@@ -104,6 +110,21 @@ const cellKey = (week: number, day: number) => `${week}-${day}`;
 
 export function dayAt(week: number, day: number, program = cycleProgram()!): Day {
 	return program.days[((week - 1) * program.perWeek + day - 1) % program.days.length];
+}
+
+const copyOf = (day: Day): Day => ({
+	id: day.id,
+	name: day.name,
+	rx: day.rx.map((rx) => ({ ...rx }))
+});
+
+// What Home and the Workout Day page show: the Lifting Session in progress, the copy of a past
+// Workout Day, or the Workout Day as it is now.
+export function shownDay(week: number, day: number): Day {
+	const running = inProgress();
+	if (running?.week === week && running.day === day)
+		return { id: running.dayId, name: running.name, rx: running.slots.map((slot) => slot.rx) };
+	return app.cycle?.copies[cellKey(week, day)] ?? dayAt(week, day);
 }
 
 export function nextCell(): { week: number; day: number } | undefined {
@@ -127,8 +148,9 @@ export const startable = (week: number, day: number) =>
 
 export function startCycle(programId: string, weeks: number): void {
 	app.homeWeek = undefined;
-	app.cycle = { programId, weeks, status: {} };
+	app.cycle = { programId, weeks, status: {}, copies: {} };
 	app.session = undefined;
+	app.unlogged = noSessions();
 }
 
 const anyLogged = (slot: Slot) => slot.logged.some(Boolean) || Object.keys(slot.parked).length > 0;
@@ -139,11 +161,13 @@ function newSlot(rx: Rx): Slot {
 	return {
 		id: rx.id,
 		rx: { ...rx },
+		planned: { ...rx },
 		logged: [],
 		note: '',
 		kept: {},
 		parked: {},
-		programNotes: {}
+		programNotes: {},
+		ranges: {}
 	};
 }
 
@@ -158,6 +182,12 @@ export function openDay(week: number, day: number): boolean {
 	app.homeWeek = week;
 	drafts.clear();
 	app.editing = app.invalid = undefined;
+	const left = app.unlogged[cellKey(week, day)];
+	if (left?.dayId === planned.id) {
+		app.session = left;
+		app.session.slots = planned.rx.map((rx) => reopened(left, rx));
+		return true;
+	}
 	app.session = {
 		week,
 		day,
@@ -167,23 +197,25 @@ export function openDay(week: number, day: number): boolean {
 	};
 	// Seed data: one Exercise has every kind of note.
 	if (week === 3 && day === 2) app.session.slots[0].note = 'Left shoulder feels tight.';
-	for (const slot of app.session.slots) {
-		const notes = app.unlogged[planned.id]?.[slot.id];
-		if (!notes) continue;
-		const { [slot.rx.exerciseId]: note = '', ...kept } = notes;
-		slot.note = note;
-		slot.kept = kept;
-	}
 	return true;
+}
+
+// A Prescription that changed in the meantime starts again, but keeps its notes.
+function reopened(left: Session, rx: Rx): Slot {
+	const old = left.slots.find((slot) => slot.id === rx.id);
+	if (!old) return newSlot(rx);
+	if (JSON.stringify(old.planned) === JSON.stringify(rx)) return old;
+	const fresh = newSlot(rx);
+	const notes = { ...old.kept, [old.rx.exerciseId]: old.note };
+	const { [rx.exerciseId]: note = '', ...kept } = notes;
+	return { ...fresh, note, kept };
 }
 
 export function leaveSession(): void {
 	app.editing = app.invalid = undefined;
 	const session = app.session;
 	if (!session || inProgress()) return;
-	app.unlogged[session.dayId] = Object.fromEntries(
-		session.slots.map((slot) => [slot.id, { ...slot.kept, [slot.rx.exerciseId]: slot.note }])
-	);
+	app.unlogged[cellKey(session.week, session.day)] = session;
 	app.session = undefined;
 }
 
@@ -193,12 +225,18 @@ export function skipDay(week: number, day: number): void {
 	const key = cellKey(week, day);
 	const { name } = dayAt(week, day);
 	app.homeWeek = undefined;
+	const left = app.unlogged[key];
+	delete app.unlogged[key];
+	cycle.copies[key] = copyOf($state.snapshot(dayAt(week, day)));
 	cycle.status[key] = 'skipped';
 	const ended = !nextCell();
 	if (ended) app.cycle = undefined;
 	offerUndo(`${name} skipped`, () => {
 		if (ended) app.cycle ??= cycle;
-		if (cycle.status[key] === 'skipped') delete cycle.status[key];
+		if (cycle.status[key] !== 'skipped') return;
+		delete cycle.status[key];
+		delete cycle.copies[key];
+		if (left) app.unlogged[key] = left;
 	});
 }
 
@@ -291,10 +329,11 @@ export function errorOf(slot: Slot, index: number, timed: boolean) {
 	if (invalid?.key !== keyOf(slot, index)) return;
 	const typed = draftOf(slot, index).reps;
 	const unit = timed ? 'seconds' : 'reps';
-	const wrong = timed ? 'Enter whole seconds.' : 'Use whole or half reps.';
+	const wrong = timed ? 'Use whole seconds.' : 'Whole or half only.';
+	const bad = Number(typed) > 0 ? wrong : 'Use 1 or more.';
 	return {
 		weight: invalid.weight ? 'Enter a number.' : undefined,
-		reps: invalid.reps ? (typed ? wrong : `Enter the ${unit}.`) : undefined
+		reps: invalid.reps ? (typed ? bad : `Enter the ${unit}.`) : undefined
 	};
 }
 
@@ -406,12 +445,24 @@ export function finish(): void {
 		}
 	}
 	const cycle = app.cycle!;
-	cycle.status[cellKey(session.week, session.day)] = 'done';
-	delete app.unlogged[session.dayId];
+	const cell = cellKey(session.week, session.day);
+	const rx = session.slots.map((slot) => $state.snapshot(slot.rx));
+	cycle.copies[cell] = { id: session.dayId, name: session.name, rx };
+	cycle.status[cell] = 'done';
+	delete app.unlogged[cell];
 	app.session = undefined;
 	app.editing = undefined;
 	app.homeWeek = undefined;
 	if (!nextCell()) app.cycle = undefined;
+}
+
+// The range an Exercise of this kind starts with in the slot.
+export function rangeFor(slot: Slot, timed: boolean): Range {
+	const { exerciseId, from, to } = slot.rx;
+	if (exerciseOf(exerciseId).timed === timed) return { from, to };
+	return (
+		slot.ranges[timed ? 'seconds' : 'reps'] ?? (timed ? { from: 30, to: 45 } : { from: 8, to: 12 })
+	);
 }
 
 // Puts the Sets and notes of the slot's Exercise away, and takes out those of the other one.
@@ -420,6 +471,10 @@ function exchange(slot: Slot, exerciseId: string): void {
 	if (slot.logged.some(Boolean)) slot.parked[old] = { from, to, logged: slot.logged };
 	if (slot.note) slot.kept[old] = slot.note;
 	slot.programNotes[old] = note;
+	const { timed } = exerciseOf(exerciseId);
+	const range = rangeFor(slot, timed);
+	slot.ranges[exerciseOf(old).timed ? 'seconds' : 'reps'] = { from, to };
+	Object.assign(slot.rx, range);
 	slot.logged = slot.parked[exerciseId]?.logged ?? [];
 	slot.note = slot.kept[exerciseId] ?? '';
 	slot.rx.note = slot.programNotes[exerciseId] ?? '';
@@ -438,15 +493,18 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 				.rx.find((rx) => rx.id === slot.id)
 		: undefined;
 	const plannedBefore = planned && $state.snapshot(planned);
+	const madeFrom = $state.snapshot(slot.planned);
 	for (const [key] of typed) drafts.delete(key);
 	exchange(slot, exerciseId);
 	if (planned) {
 		Object.assign(planned, update, { exerciseId });
 		Object.assign(slot.rx, update);
+		slot.planned = { ...$state.snapshot(planned) };
 	}
 	offerUndo(`Swapped to ${exerciseOf(exerciseId).name}`, () => {
 		if (planned) Object.assign(planned, plannedBefore);
-		if (app.session !== session) {
+		const cell = cellKey(session.week, session.day);
+		if (app.session !== session && app.unlogged[cell] !== session) {
 			const shown =
 				app.session?.dayId === session.dayId &&
 				app.session.slots.find((other) => other.id === slot.id);
@@ -455,6 +513,7 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 		}
 		exchange(slot, before.exerciseId);
 		slot.rx = { ...before };
+		slot.planned = { ...madeFrom };
 		for (const [key, draft] of typed)
 			if (!slot.logged[Number(key.split(':')[1])]) drafts.set(key, draft);
 	});
@@ -469,7 +528,7 @@ export function seed(name: Seed): void {
 	app.session = undefined;
 	app.editing = app.invalid = undefined;
 	app.homeScroll = 0;
-	app.unlogged = noNotes();
+	app.unlogged = noSessions();
 	app.homeWeek = app.viewing = undefined;
 	drafts.clear();
 	closeSnackbar();
@@ -477,12 +536,16 @@ export function seed(name: Seed): void {
 		app.cycle = undefined;
 		return;
 	}
-	app.cycle = { programId: 'ppl', weeks: 10, status: {} };
+	app.cycle = { programId: 'ppl', weeks: 10, status: {}, copies: {} };
 	for (let week = 1; week <= 2; week++)
 		for (let day = 1; day <= 4; day++) app.cycle.status[cellKey(week, day)] = 'done';
 	app.cycle.status['2-4'] = 'skipped';
 	app.cycle.status['3-1'] = 'done';
 	app.cycle.status['3-3'] = 'skipped';
+	for (const cell of Object.keys(app.cycle.status)) {
+		const [week, day] = cell.split('-').map(Number);
+		app.cycle.copies[cell] = copyOf($state.snapshot(dayAt(week, day)));
+	}
 	if (name !== 'progress') return;
 	openDay(3, 2);
 	const [bench, incline, lateral] = app.session!.slots;

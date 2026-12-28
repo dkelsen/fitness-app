@@ -15,17 +15,17 @@
 		app,
 		cellState,
 		cycleProgram,
-		dayAt,
 		exerciseOf,
 		inProgress,
 		openDay,
+		shownDay,
 		skipDay,
 		startable,
 		supersetLabels
 	} from '../lifting/prototype/state.svelte.js';
 
 	const cell = app.cycle ? app.viewing : undefined;
-	const day = $derived(cell && cycleProgram() && dayAt(cell.week, cell.day));
+	const day = $derived(cell && cycleProgram() && shownDay(cell.week, cell.day));
 	const status = $derived(cell && cellState(cell.week, cell.day));
 	const running = $derived(inProgress());
 	const resumes = $derived(!!cell && running?.week === cell.week && running.day === cell.day);
@@ -133,7 +133,7 @@
 {/if}
 
 {#if openSheetName() === 'lifting:busy' && running}
-	<BusyDialog name={running.name} resume={log} />
+	<BusyDialog name={running.name} day={day?.name} resume={log} />
 {/if}
 
 <style>

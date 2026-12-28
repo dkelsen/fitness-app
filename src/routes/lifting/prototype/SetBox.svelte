@@ -35,8 +35,9 @@
 		height: 48px;
 		min-width: 0;
 		white-space: nowrap;
-		border: 1px solid var(--dim);
+		border: 1px solid transparent;
 		border-radius: var(--radius);
+		background: var(--bg);
 		color: var(--muted);
 		font: 400 14px var(--font-num);
 		letter-spacing: -0.04em;

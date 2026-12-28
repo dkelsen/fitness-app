@@ -21,6 +21,8 @@
 	import NoteLayers from './prototype/NoteLayers.svelte';
 	import SetSheet from './prototype/SetSheet.svelte';
 	import Cards from './prototype/Cards.svelte';
+	import Radio from './prototype/Radio.svelte';
+	import { notesOf, openNotes } from './prototype/notes.svelte.js';
 	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
@@ -29,6 +31,7 @@
 		inProgress,
 		leaveSession,
 		missingCount,
+		rangeFor,
 		swap,
 		type Slot
 	} from './prototype/state.svelte.js';
@@ -37,6 +40,7 @@
 
 	let target = $state<Slot>();
 	let chosen = $state('');
+	let everywhere = $state(false);
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
 	let start = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
@@ -58,6 +62,7 @@
 
 	async function picked(ids: string[]) {
 		chosen = ids[0];
+		everywhere = false;
 		await closeSheetsFrom('exercise-picker');
 		await focusGivenBack();
 		await openSheet('lifting:swap');
@@ -72,15 +77,8 @@
 
 	async function updateDay() {
 		screenMoved();
-		const { rx } = target!;
-		const timed = exerciseOf(chosen).timed;
-		const same = timed === exerciseOf(rx.exerciseId).timed;
-		start = {
-			sets: rx.sets,
-			from: same ? rx.from : timed ? 30 : 8,
-			to: same ? rx.to : timed ? 45 : 12,
-			note: rx.note
-		};
+		const { sets } = target!.rx;
+		start = { sets, ...rangeFor(target!, exerciseOf(chosen).timed), note: '' };
 		draft = { ...start };
 		await closeSheet();
 		await focusGivenBack();
@@ -99,7 +97,9 @@
 	}
 
 	function menu(slot: Slot): MenuItem[] {
-		return [{ label: 'Swap Exercise', run: () => startSwap(slot) }];
+		const swapItem = { label: 'Swap Exercise', run: () => startSwap(slot) };
+		if (notesOf(slot, 'all').some((note) => note.text)) return [swapItem];
+		return [{ label: 'Add note', run: () => openNotes(slot, 'all') }, swapItem];
 	}
 
 	async function done() {
@@ -150,15 +150,21 @@
 	<BasicDialog headline="Swap to {exerciseOf(chosen).name}?">
 		{#snippet field()}
 			<div class="answers">
-				<button class="answer state-layer" onclick={() => void swapToday()}>
-					This Lifting Session only
-				</button>
-				<button class="answer state-layer" onclick={() => void updateDay()}>
-					Update the Workout Day
-				</button>
+				{#each [false, true] as update (update)}
+					<label class="answer state-layer">
+						{update ? 'Update the Workout Day' : 'This Lifting Session only'}
+						<Radio
+							name="swap"
+							value={String(update)}
+							checked={everywhere === update}
+							onchange={() => (everywhere = update)}
+						/>
+					</label>
+				{/each}
 			</div>
 		{/snippet}
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
+		<button class="btn" onclick={() => void (everywhere ? updateDay() : swapToday())}>Swap</button>
 	</BasicDialog>
 {/if}
 
@@ -197,15 +203,14 @@
 {/if}
 
 <style>
-	.answers {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
 	.answer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
 		min-height: 56px;
-		border: 1px solid var(--muted);
-		border-radius: var(--radius);
-		font-weight: 700;
+	}
+	.answer + .answer {
+		border-top: 1px solid var(--line);
 	}
 </style>

@@ -9,7 +9,6 @@ const EXERCISE_ICON: Icon = { d: 'M9 3h6l-1 7 4 4H6l4-4zM12 14v7' };
 const PROGRAM_ICON: Icon = { d: 'M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4' };
 export const LAST_ICON: Icon = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };
 export const NOTES_ICON: Icon = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
-export const ADD_NOTE_ICON: Icon = { d: 'M12 4H5v17h14v-9M9 13h6M9 17h4M18 3v6M15 6h6' };
 
 export type Kind = 'exercise' | 'session';
 

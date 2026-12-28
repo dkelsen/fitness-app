@@ -115,7 +115,7 @@
 			error={errors.to}
 		/>
 		<div class="text-field">
-			<label class="label" for="prescription-note">Prescription Note</label>
+			<label class="label" for="prescription-note">Program note</label>
 			<textarea
 				id="prescription-note"
 				class="note"

@@ -105,11 +105,12 @@
 
 {#if openSheetName() === 'lifting:end-cycle'}
 	<BasicDialog
-		headline="End the {cycleProgram()?.name} Cycle?"
-		text="Only one Cycle runs at a time. It ends when the new one starts, and its Workout Days not done keep no status."
+		headline="End your current Cycle?"
+		text="{cycleProgram()
+			?.name} ends when you start the new Cycle. Your logged Sets stay in History."
 	>
 		<button class="btn" onclick={() => void closeSheet()}>Cancel</button>
-		<button class="btn danger" onclick={() => void end()}>End Cycle</button>
+		<button class="btn" onclick={() => void end()}>Continue</button>
 	</BasicDialog>
 {/if}
 

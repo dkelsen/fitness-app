@@ -1,15 +1,22 @@
+<script lang="ts" module>
+	const behindDiscard: { typed?: { programId?: string; weeks?: number } } = {};
+</script>
+
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import Radio from './Radio.svelte';
 	import { screenMoved } from './tap.js';
 	import { app, startCycle } from './state.svelte.js';
 
 	let { picked }: { picked?: string } = $props();
 
+	const { typed } = behindDiscard;
+	behindDiscard.typed = undefined;
 	// svelte-ignore state_referenced_locally
-	let programId = $state(picked);
-	let weeks = $state<number | undefined>(10);
+	let programId = $state(typed ? typed.programId : picked);
+	let weeks = $state<number | undefined>(typed ? typed.weeks : 10);
 	let asked = $state(false);
 	let saved = false;
 
@@ -30,7 +37,7 @@
 	title="Start a Cycle"
 	save="Start"
 	{dirty}
-	keep={() => {}}
+	keep={() => (behindDiscard.typed = { programId, weeks })}
 	onsave={() => void save()}
 >
 	<fieldset>
@@ -40,8 +47,7 @@
 				<span>
 					{program.name}<small>{program.perWeek} Workout Days per Cycle Week</small>
 				</span>
-				<input
-					type="radio"
+				<Radio
 					name="program"
 					value={program.id}
 					checked={programId === program.id}
@@ -78,27 +84,6 @@
 	}
 	label > span {
 		flex: 1;
-	}
-	input {
-		appearance: none;
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 20px;
-		height: 20px;
-		margin: 0 2px;
-		border: 2px solid var(--muted);
-		border-radius: 50%;
-	}
-	input:checked {
-		border-color: var(--accent);
-	}
-	input:checked::after {
-		content: '';
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		background: var(--accent);
 	}
 	small {
 		display: block;

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
-	import { ADD_NOTE_ICON, LAST_ICON, NOTES_ICON, notesOf, openNotes } from './notes.svelte.js';
+	import { LAST_ICON, NOTES_ICON, notesOf, openNotes } from './notes.svelte.js';
 	import { exerciseOf, lastNote, type Slot } from './state.svelte.js';
 
 	let { slot, place }: { slot: Slot; place: 'action' | 'card' } = $props();
@@ -12,12 +12,14 @@
 </script>
 
 {#if place === 'action'}
-	<IconButton
-		label="Notes for {name}{behind ? `, ${behind} to read` : ''}"
-		icon={behind ? NOTES_ICON : ADD_NOTE_ICON}
-		muted
-		onclick={() => openNotes(slot, 'all')}
-	/>
+	{#if behind}
+		<IconButton
+			label="Notes for {name}, {behind} to read"
+			icon={NOTES_ICON}
+			muted
+			onclick={() => openNotes(slot, 'all')}
+		/>
+	{/if}
 {:else if last}
 	<button class="last state-layer" onclick={() => openNotes(slot, 'last')}>
 		<Icon icon={LAST_ICON} size={16} />

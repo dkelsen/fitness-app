@@ -15,10 +15,10 @@
 		app,
 		cellState,
 		cycleProgram,
-		dayAt,
 		inProgress,
 		nextCell,
-		openDay
+		openDay,
+		shownDay
 	} from './state.svelte.js';
 
 	const CHEVRON = { d: 'M9 6l6 6-6 6' };
@@ -50,9 +50,12 @@
 
 	const isRunning = (day: number) => running?.week === week && running.day === day;
 
+	let wanted = $state('');
+
 	async function start(day: number) {
 		screenMoved();
 		if (!openDay(week, day)) {
+			wanted = shownDay(week, day).name;
 			await openSheet('lifting:busy');
 			return;
 		}
@@ -109,14 +112,14 @@
 	<ul>
 		{#each { length: program.perWeek }, at (at)}
 			{@const number = at + 1}
-			{@const day = dayAt(week, number)}
+			{@const day = shownDay(week, number)}
 			{@const state = cellState(week, number)}
 			{@const active = running ? isRunning(number) : state === 'next'}
 			<li class={state} class:active>
 				<button class="open state-layer" onclick={() => void show(number)}>
 					<span class="text">
 						<span class="label">
-							Workout Day {number}{#if active && !running}&#32;· Next{/if}
+							{`Workout Day ${number}${active && !running ? ' · Next' : ''}`}
 						</span>
 						<span class="name">{day.name}</span>
 						<span class="count">{day.rx.length} Exercises</span>
@@ -150,7 +153,7 @@
 {/if}
 
 {#if openSheetName() === 'lifting:busy' && running}
-	<BusyDialog name={running.name} resume={() => goto(resolve('/lifting'))} />
+	<BusyDialog name={running.name} day={wanted} resume={() => goto(resolve('/lifting'))} />
 {/if}
 
 <style>
@@ -223,6 +226,9 @@
 		flex-direction: column;
 		gap: 8px;
 		min-width: 0;
+	}
+	.text .label {
+		white-space: nowrap;
 	}
 	.name {
 		font-size: 24px;

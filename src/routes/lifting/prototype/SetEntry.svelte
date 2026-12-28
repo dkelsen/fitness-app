@@ -201,13 +201,17 @@
 	}
 	.warn {
 		display: block;
-		min-height: 20px;
+		height: 20px;
+		margin-top: 6px;
+		white-space: nowrap;
 		font-size: 14px;
+		line-height: 20px;
 		color: var(--danger);
 	}
 	.actions {
 		display: flex;
 		gap: 12px;
+		margin-top: 20px;
 	}
 	.log,
 	.clear {
@@ -224,5 +228,13 @@
 		padding: 0 20px;
 		color: var(--ink);
 		background: var(--surface);
+	}
+	@media (max-width: 340px) {
+		.box {
+			padding: 0 10px;
+		}
+		input {
+			font-size: 22px;
+		}
 	}
 </style>

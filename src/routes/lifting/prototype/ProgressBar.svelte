@@ -6,9 +6,17 @@
 
 	const session = $derived(inProgress());
 
+	let going = false;
+
 	async function resume() {
-		await goToPage('home');
-		await goto(resolve('/lifting'));
+		if (going) return;
+		going = true;
+		try {
+			await goToPage('home');
+			await goto(resolve('/lifting'));
+		} finally {
+			going = false;
+		}
 	}
 </script>
 

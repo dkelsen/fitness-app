@@ -1,5 +1,6 @@
 <script lang="ts">
-	import SupersetLabel from './SupersetLabel.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { LINK_ICON } from '#lib/components/icons.js';
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Notes from './Notes.svelte';
@@ -8,7 +9,6 @@
 	import SetBox from './SetBox.svelte';
 	import { bringIntoView } from './tap.js';
 	import {
-		allLogged,
 		exerciseOf,
 		groups,
 		inProgress,
@@ -38,11 +38,14 @@
 
 <div class="cards" bind:this={list}>
 	{#each groups() as group (group.id)}
-		<section class:superset={group.slots.length > 1}>
-			{#if group.slots.length > 1}<SupersetLabel padding="14px 16px 0" />{/if}
-			{#each group.slots as slot (slot.id)}
+		<section>
+			{#each group.slots as slot, at (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
-				{@const items = allLogged(slot) ? [] : menu(slot)}
+				{#if at}
+					<div class="joint" role="img" aria-label="Superset">
+						<Icon icon={LINK_ICON} size={18} />
+					</div>
+				{/if}
 				<article data-slot={slot.id}>
 					<header>
 						<div class="title">
@@ -61,15 +64,11 @@
 						</div>
 						<div class="actions">
 							<Notes {slot} place="action" />
-							{#if items.length}
-								<OverflowMenu
-									name={`row-menu:${slot.id}`}
-									label="More actions for {exercise.name}"
-									{items}
-								/>
-							{:else}
-								<span class="space"></span>
-							{/if}
+							<OverflowMenu
+								name={`row-menu:${slot.id}`}
+								label="More actions for {exercise.name}"
+								items={menu(slot)}
+							/>
 						</div>
 					</header>
 					<div class="sets" style:--columns={columns(setCount(slot))}>
@@ -101,11 +100,20 @@
 		padding: 14px 16px;
 		scroll-margin: 8px 0 16px;
 	}
-	.superset article:first-of-type {
-		padding-top: 0;
+	.joint {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		height: 24px;
+		margin: 0 16px;
+		color: var(--superset-mark);
 	}
-	article + article {
-		padding-top: 6px;
+	.joint::before,
+	.joint::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: var(--line);
 	}
 	header {
 		display: flex;
@@ -122,9 +130,8 @@
 		width: 20px;
 		height: 20px;
 	}
-	.space {
-		width: 48px;
-		height: 48px;
+	.actions :global(.more) {
+		color: var(--muted);
 	}
 	.title {
 		position: relative;
@@ -147,7 +154,7 @@
 	.letter {
 		margin-right: 4px;
 		color: var(--letter-colour);
-		font: 600 15px var(--font-num);
+		font: 400 15px var(--font-num);
 	}
 	.sets {
 		display: grid;

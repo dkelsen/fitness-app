@@ -1,3 +1,5 @@
+import { isLeaving } from './motion.js';
+
 let keyboard = false;
 
 if (typeof window !== 'undefined') {
@@ -133,13 +135,33 @@ function entryOf(stop: HTMLElement, list: HTMLElement[]): HTMLElement {
 	);
 }
 
+const DIALOG = '[role=dialog], [role=alertdialog]';
+
+const openers = new Map<HTMLElement, Element | null>();
+
+function openerNow(): Element | null {
+	const now = document.activeElement;
+	for (const [box, opener] of openers) {
+		if (isLeaving(box) && (now === document.body || box.contains(now))) return opener;
+	}
+	return now;
+}
+
+function inAnotherOpenDialog(box: HTMLElement | undefined): boolean {
+	const dialog = document.activeElement?.closest(DIALOG);
+	return !!dialog && dialog !== box && !isLeaving(dialog);
+}
+
 export function takeFocus(
 	box: HTMLElement | undefined,
 	{ first = false }: { first?: boolean } = {}
 ): () => void {
-	const opener = document.activeElement;
+	const opener = openerNow();
+	if (box) openers.set(box, opener);
 	if (box && !box.contains(document.activeElement)) giveFocus((first && focusables(box)[0]) || box);
 	return () => {
+		if (box) openers.delete(box);
+		if (inAnotherOpenDialog(box)) return;
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
 	};
 }

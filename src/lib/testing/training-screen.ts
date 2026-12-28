@@ -75,6 +75,17 @@ export async function startCycleOf(programId: string, weeks = 10) {
 	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
 }
 
+export async function archiveTrained(programId: string) {
+	await startCycleOf(programId);
+	const [day] = await (await devicePrograms()).workoutDays(programId);
+	const [planned] = await (await devicePrograms()).prescriptions(day.id);
+	const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
+	const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
+	if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+	const archived = await (await devicePrograms()).archive(programId);
+	if (!archived.ok) throw new Error(`could not archive the Program: ${archived.problem}`);
+}
+
 export interface Planned {
 	exercise: string;
 	plan?: PrescriptionDraft;

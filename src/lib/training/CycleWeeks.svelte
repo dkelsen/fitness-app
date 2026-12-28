@@ -2,8 +2,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { resolve } from '$app/paths';
-	import { searchOf } from './cycle-day-address.js';
-	import type { RunningCycle } from './training.js';
+	import { pathTo } from './cycle-day-address.js';
+	import type { CycleDay, RunningCycle } from './training.js';
 
 	let { cycle, opensOn }: { cycle: RunningCycle; opensOn?: number } = $props();
 
@@ -11,6 +11,11 @@
 	let chosen = $state(opensOn);
 	const week = $derived(chosen ?? cycle.currentWeek);
 	const days = $derived(cycle.weeks[week - 1] ?? []);
+
+	function startOf({ week, day, state, exercises }: CycleDay): 'Start' | 'Resume' | undefined {
+		if (cycle.inProgress?.week === week && cycle.inProgress.day === day) return 'Resume';
+		return state === 'next' && exercises > 0 ? 'Start' : undefined;
+	}
 
 	const showWhenChosen = (on: boolean) => (button: HTMLElement) => {
 		if (on) button.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -35,16 +40,18 @@
 </div>
 <ul aria-label={`Cycle Days of Cycle Week ${week}`}>
 	{#each days as day (day.day)}
+		{@const place = { cycleId: cycle.id, week, day: day.day }}
+		{@const start = startOf(day)}
 		<li>
 			<a
 				class="card state-layer"
 				class:skipped={day.state === 'skipped'}
-				href={resolve(`/cycle-day?${searchOf({ cycleId: cycle.id, week, day: day.day })}`)}
+				href={resolve(pathTo('/cycle-day', place))}
 			>
 				<span class="text">
 					<span class="label">
 						Cycle Day {day.day}
-						{#if day.state === 'next'}<span class="next">· Next</span>{/if}
+						{#if day.state === 'next' && start !== 'Resume'}<span class="next">· Next</span>{/if}
 					</span>
 					<span class="name">{day.name}</span>
 					<span class="count">
@@ -53,9 +60,14 @@
 					</span>
 				</span>
 				<span class="side">
-					{#if day.state === 'skipped'}Skipped{:else}<Icon icon={FORWARD_ICON} />{/if}
+					{#if start}{:else if day.state === 'skipped'}Skipped{:else}<Icon
+							icon={FORWARD_ICON}
+						/>{/if}
 				</span>
 			</a>
+			{#if start}
+				<a class="start state-layer" href={resolve(pathTo('/logging', place))}>{start}</a>
+			{/if}
 		</li>
 	{/each}
 </ul>
@@ -106,6 +118,9 @@
 		padding: 0;
 		list-style: none;
 	}
+	li {
+		position: relative;
+	}
 	.card {
 		display: flex;
 		align-items: center;
@@ -136,6 +151,22 @@
 		width: 80px;
 		font-size: 14px;
 		color: var(--muted);
+	}
+	.start {
+		position: absolute;
+		top: 50%;
+		right: 16px;
+		display: grid;
+		place-items: center;
+		min-width: 80px;
+		height: 48px;
+		margin-top: -24px;
+		padding: 0 12px;
+		border-radius: var(--radius);
+		background-color: var(--line);
+		font-weight: 700;
+		color: var(--accent);
+		text-decoration: none;
 	}
 	.next {
 		white-space: nowrap;

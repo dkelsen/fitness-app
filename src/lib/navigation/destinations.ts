@@ -65,7 +65,7 @@ export function destinationOf(pathname: string): Destination & { id: Page } {
 	return destinations.find((destination) => destination.id === first) ?? destinations[0];
 }
 
-const PAGES_WITHOUT_NAV_BAR = ['cycle-day'];
+const PAGES_WITHOUT_NAV_BAR = ['cycle-day', 'logging'];
 
 export function showsNavBar(pathname: string): boolean {
 	return !PAGES_WITHOUT_NAV_BAR.includes(segmentsOf(pathname)[0]);

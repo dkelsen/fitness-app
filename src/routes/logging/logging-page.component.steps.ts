@@ -34,7 +34,7 @@ Given(
 		await browser.viewport(width, 800);
 		const [planned] = await givenDayPlanned(name, [{ exercise: 'Barbell Bench Press' }]);
 		const [weight, count] = text.split(' × ');
-		const set = { plannedId: planned.id, number: 1, weight, count };
+		const set = { prescriptionId: planned.id, number: 1, weight, count };
 		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
 		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
 	}

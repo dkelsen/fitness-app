@@ -117,7 +117,7 @@ addEventListener('click', (event) => {
 	const href = hrefOf(link.getAttribute('href') ?? '');
 	if (new URL(href).origin !== location.origin) return;
 	event.preventDefault();
-	void goto(href);
+	void goto(href, { replaceState: link.matches('[data-sveltekit-replacestate]') });
 });
 
 export const goto: typeof Navigation.goto = (url, options = {}) => {

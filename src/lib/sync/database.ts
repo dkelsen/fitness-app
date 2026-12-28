@@ -107,12 +107,12 @@ export class DeviceDb extends Dexie {
 		return this.table(recordTableName(recordType));
 	}
 
-	allRecords(): PromiseExtended<Map<string, StoredRecord[]>> {
-		const names = this.recordTypes.map(({ name }) => name);
-		const tables = names.map((name) => this.records(name));
+	recordsOf(recordTypes: readonly string[]): PromiseExtended<Map<string, StoredRecord[]>> {
+		if (!recordTypes.length) return Dexie.Promise.resolve(new Map<string, StoredRecord[]>());
+		const tables = recordTypes.map((name) => this.records(name));
 		return this.transaction('r', tables, () =>
 			Dexie.Promise.all(tables.map((table) => table.toArray()))
-		).then((rows) => new Map(names.map((name, at) => [name, rows[at]])));
+		).then((rows) => new Map(recordTypes.map((name, at) => [name, rows[at]])));
 	}
 
 	fieldsOf(recordType: string): ReadonlySet<string> | undefined {

@@ -406,9 +406,11 @@ export interface ProgramPlan {
 }
 
 export async function readPlans(read: ReadRecords): Promise<ProgramPlan[]> {
-	const programs = await read(PROGRAM.name);
-	const days = await read(WORKOUT_DAY.name);
-	const prescriptions = await read(PRESCRIPTION.name);
+	const [programs, days, prescriptions] = await Promise.all([
+		read(PROGRAM.name),
+		read(WORKOUT_DAY.name),
+		read(PRESCRIPTION.name)
+	]);
 	return programs.sort(byPlace).map((program) => ({
 		id: program.id,
 		name: text(program.name),

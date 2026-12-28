@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie';
+import { liveQuery, type PromiseExtended } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import {
@@ -149,14 +149,26 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 	}
 
-	function readerOf(all: Map<string, StoredRecord[]>): ReadRecords {
+	const reachedByRules = new Map<string, Set<string>>();
+
+	function noteReached(reading: readonly string[], recordType: string) {
+		for (const type of reading) {
+			reachedByRules.set(type, (reachedByRules.get(type) ?? new Set()).add(recordType));
+		}
+	}
+
+	function readerOf(
+		loaded: Map<string, StoredRecord[]>,
+		askFor: (recordType: string) => Promise<StoredRecord[]>
+	): ReadRecords {
 		async function read(recordType: string, reading: readonly string[]): Promise<Shown[]> {
 			assertKnownType(recordType);
 			const chain = [...reading, recordType];
 			if (reading.includes(recordType)) {
 				throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
 			}
-			const rows = all.get(recordType) ?? [];
+			noteReached(reading, recordType);
+			const rows = loaded.get(recordType) ?? (await askFor(recordType));
 			const byId = new Map(rows.map((row) => [row.id, row.fields]));
 			const clockOf: ClockOf = (id, field) => {
 				const fields = byId.get(id);
@@ -174,13 +186,35 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		return (recordType) => read(recordType, []);
 	}
 
-	const snapshot = async <T>(query: Query<T>): Promise<T> => query(readerOf(await db.allRecords()));
+	function attempt<T>(
+		query: Query<T>,
+		types: Set<string>,
+		loaded: Map<string, StoredRecord[]>
+	): Promise<{ answer: T } | undefined> {
+		return new Promise((resolve, reject) => {
+			const askFor = (recordType: string) => {
+				types.add(recordType);
+				reachedByRules.get(recordType)?.forEach((reached) => types.add(reached));
+				resolve(undefined);
+				return new Promise<never>(() => {});
+			};
+			query(readerOf(loaded, askFor)).then((answer) => resolve({ answer }), reject);
+		});
+	}
+
+	function runInOneState<T>(query: Query<T>, types = new Set<string>()): PromiseExtended<T> {
+		return db
+			.recordsOf([...types])
+			.then((loaded) => attempt(query, types, loaded))
+			.then((done) => (done ? done.answer : runInOneState(query, types)));
+	}
+
+	const snapshot = async <T>(query: Query<T>): Promise<T> => runInOneState(query);
 
 	const watch = <T>(query: Query<T>): Readable<T | undefined> =>
 		readable<T | undefined>(undefined, (set) => {
-			const subscription = liveQuery(() =>
-				db.allRecords().then((all) => query(readerOf(all)))
-			).subscribe({ next: set });
+			const types = new Set<string>();
+			const subscription = liveQuery(() => runInOneState(query, types)).subscribe({ next: set });
 			return () => subscription.unsubscribe();
 		});
 

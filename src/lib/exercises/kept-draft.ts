@@ -4,6 +4,7 @@ interface KeptDraft {
 	key: string;
 	draft: ExerciseDraft;
 	tried: boolean;
+	note?: string;
 }
 
 let kept: KeptDraft | undefined;

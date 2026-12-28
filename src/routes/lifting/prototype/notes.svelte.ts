@@ -100,8 +100,14 @@ export async function saveNote(): Promise<void> {
 	if (layer.editing!.kind === 'exercise') app.exerciseNotes[slot.rx.exerciseId] = text;
 	else slot.note = text;
 	layer.saved = true;
+	// Layouts a and b go back to the card, c goes back to the Notes sheet.
+	if (layout !== 'c') layer.returns = false;
 	screenMoved();
 	await closeSheet();
+	if (layout === 'c') return;
+	await afterExit();
+	if (layer.opener?.isConnected) giveFocus(layer.opener);
+	else focusCard(slot);
 }
 
 export async function returnToNotes(): Promise<void> {

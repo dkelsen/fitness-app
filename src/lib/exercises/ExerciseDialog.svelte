@@ -39,10 +39,10 @@
 		exercises: readonly Exercise[];
 		editing?: Exercise;
 		loggedAsFixed?: boolean;
-		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
+		onsave: (draft: ExerciseDraft, note: string) => Promise<string | undefined>;
 		onopen?: (exercise: Exercise) => void;
 		growFrom?: DOMRect;
-		// PROTOTYPE: the Exercise Note. It is not saved.
+		// PROTOTYPE: the Exercise Note. The field shows only when it is given.
 		note?: string;
 	} = $props();
 
@@ -57,6 +57,8 @@
 
 	let name = $state(from.name);
 	let timed = $state(from.timed);
+	// svelte-ignore state_referenced_locally
+	let noteDraft = $state(back?.note ?? note ?? '');
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
@@ -80,7 +82,8 @@
 	function dirty(): boolean {
 		return (
 			!saved &&
-			(name !== start.name ||
+			(noteDraft !== (note ?? '') ||
+				name !== start.name ||
 				timed !== start.timed ||
 				primaryMuscle !== start.primaryMuscle ||
 				secondaryMuscles.length !== start.secondaryMuscles.length ||
@@ -92,7 +95,8 @@
 		keepDraft({
 			key,
 			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
-			tried
+			tried,
+			note: noteDraft
 		});
 	}
 
@@ -162,7 +166,10 @@
 		}
 		saved = true;
 		savedAgainst = exercises;
-		const problem = await onsave({ ...draft, secondaryMuscles: [...secondaryMuscles] });
+		const problem = await onsave(
+			{ ...draft, secondaryMuscles: [...secondaryMuscles] },
+			noteDraft.trim()
+		);
 		if (problem) {
 			saved = false;
 			savedAgainst = undefined;
@@ -258,8 +265,12 @@
 		{#if note !== undefined}
 			<div class="text-field">
 				<label class="label" for="exercise-note">Note</label>
-				<textarea id="exercise-note" class="note" rows="2" value={note} enterkeyhint="enter"
-				></textarea>
+				<textarea
+					id="exercise-note"
+					class="note"
+					rows="2"
+					bind:value={noteDraft}
+					enterkeyhint="enter"></textarea>
 			</div>
 		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
@@ -352,6 +363,7 @@
 	.text-field textarea.note {
 		field-sizing: content;
 		padding-block: 15px;
+		max-height: calc(4lh + 32px);
 		resize: none;
 		font-size: 17px;
 		line-height: 24px;

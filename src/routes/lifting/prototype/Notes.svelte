@@ -54,10 +54,17 @@
 		{/each}
 	{/if}
 {:else if last}
-	<button class="last state-layer" onclick={() => openNotes(slot, 'last')}>
+	<button
+		class="last state-layer"
+		class:spaced={layout !== 'c'}
+		onclick={() => openNotes(slot, 'last')}
+	>
 		<Icon icon={LAST_ICON} size={16} />
 		<span class="visually-hidden">Last session, {name}:</span>
-		<span class="text">{last}</span>
+		<span class="text">
+			{#if layout === 'b'}<span class="kind" aria-hidden="true">Last session</span>{/if}
+			{last}
+		</span>
 	</button>
 {/if}
 
@@ -76,11 +83,14 @@
 		text-align: left;
 		color: var(--muted);
 	}
+	.spaced {
+		margin-top: 8px;
+	}
 	.line {
-		margin: -12px -8px -2px;
+		margin: -10px -8px 8px;
 	}
 	.line + .line {
-		margin-top: 2px;
+		margin-top: 8px;
 	}
 	.kind {
 		margin-right: 4px;

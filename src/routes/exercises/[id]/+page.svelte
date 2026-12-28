@@ -7,7 +7,7 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceExercises } from '#lib/device-store.js';
 	import Sheet from '#lib/components/Sheet.svelte';
-	import { app } from '../../lifting/prototype/state.svelte.js';
+	import { app, booted } from '../../lifting/prototype/state.svelte.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
 	import {
 		loggedAs,
@@ -28,6 +28,8 @@
 	let loggedAsFixed = $state(false);
 
 	onMount(async () => {
+		await booted;
+		if (variant === 'none') app.exerciseNotes[page.params.id!] = '';
 		library = await deviceExercises();
 		all = library.live();
 	});
@@ -44,10 +46,7 @@
 	});
 	const editing = $derived(exercise ?? lastEdited);
 
-	let edited = $state<string>();
-	const note = $derived(
-		edited ?? (variant === 'none' ? '' : (app.exerciseNotes[page.params.id!] ?? ''))
-	);
+	const note = $derived(app.exerciseNotes[page.params.id!] ?? '');
 	let draft = $state('');
 
 	function editNote() {
@@ -56,7 +55,7 @@
 	}
 
 	async function saveNote() {
-		edited = draft.trim();
+		app.exerciseNotes[page.params.id!] = draft.trim();
 		await closeSheet();
 	}
 
@@ -75,10 +74,15 @@
 		await openSheet('exercise-edit');
 	}
 
-	async function save(id: string, draft: ExerciseDraft): Promise<string | undefined> {
+	async function save(
+		id: string,
+		draft: ExerciseDraft,
+		written: string
+	): Promise<string | undefined> {
 		const result = await library?.edit(id, draft);
 		if (!result) return 'The Exercises are not ready yet.';
 		if (!result.ok) return result.problem;
+		app.exerciseNotes[id] = written;
 		await closeSheet();
 		return undefined;
 	}
@@ -149,7 +153,7 @@
 		{loggedAsFixed}
 		exercises={$all ?? []}
 		{note}
-		onsave={(draft: ExerciseDraft) => save(editing.id, draft)}
+		onsave={(draft: ExerciseDraft, written: string) => save(editing.id, draft, written)}
 	/>
 {/if}
 

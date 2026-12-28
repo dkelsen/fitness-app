@@ -57,16 +57,24 @@ The dialog when the Owner taps "End Cycle" while "Push" is in progress, over the
 | ![](3c-still-in-progress.png)  | ![](3d-finish-before-end.png)        |
 | Says which one is in progress. | Also says what to do before the end. |
 
+The text names the action that was tapped. 3a to 3d show the "End Cycle" wording; the prototype has no End Cycle button. 3e is the chosen 3d wording from "Start a Cycle":
+
+| 3e. From "Start a Cycle"                    |
+| ------------------------------------------- |
+| ![](3e-finish-first-from-start-a-cycle.png) |
+
 ## 4. Notes on the logging page
 
 Same data in all three: Bench Press has all three notes, Shoulder Press has only an Exercise Note, the Superset has none. Empty notes take no space. Last session's note is the line under the Set boxes.
 
 ### Part-way
 
-| 4a. Exercise Note line                                   | 4b. Two lines, no button                      | 4c. Button and one sheet                    |
-| -------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- |
-| ![](4a-1-logging.png)                                    | ![](4b-1-logging.png)                         | ![](4c-1-logging.png)                       |
-| Exercise Note is a line; the button is for this session. | Each note is a named line, in a 48px tap row. | No note on the card; the button opens both. |
+| 4a. Exercise Note line                                   | 4b. Two lines, no button          | 4c. Button and one sheet                    |
+| -------------------------------------------------------- | --------------------------------- | ------------------------------------------- |
+| ![](4a-1-logging.png)                                    | ![](4b-1-logging.png)             | ![](4c-1-logging.png)                       |
+| Exercise Note is a line; the button is for this session. | Named lines, also "Last session". | No note on the card; the button opens both. |
+
+The 48px tap areas of the lines have 8px between them and the Set boxes (4a, 4b). Save in the note editor returns to the card in 4a and 4b, and to the Notes sheet in 4c.
 
 ### After a tap on the note
 

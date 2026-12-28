@@ -261,7 +261,7 @@ Then(
 		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
 			term.textContent?.trim()
 		);
-		expect(shown).toEqual(labels);
+		expect(shown).toEqual([...labels, 'Exercise Note']);
 	}
 );
 
@@ -307,7 +307,7 @@ Then(
 	(world: World) => {
 		const expected = lookOf('label', 'var(--muted)');
 		const terms = [...main(world).element().querySelectorAll('dt')];
-		expect(terms.length).toBe(3);
+		expect(terms.length).toBe(4);
 		for (const term of terms) expect(look(term), term.textContent ?? '').toBe(expected);
 	}
 );

@@ -6,7 +6,7 @@ import { STARTERS_WITH_RETIRED_DELETED } from './starters.js';
 
 export const EXERCISE: RecordType = {
 	name: 'exercise',
-	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
+	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived', 'note'],
 	starting: STARTERS_WITH_RETIRED_DELETED
 };
 
@@ -17,6 +17,7 @@ export interface Exercise {
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
 	archived: boolean;
+	note?: string;
 	referred?: boolean;
 	storedName?: string;
 }
@@ -26,6 +27,7 @@ export interface ExerciseDraft {
 	primaryMuscle: MuscleKey | undefined;
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
+	note?: string;
 }
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
@@ -84,6 +86,7 @@ const REFERRED = 'Something refers to this Exercise, so it can be archived but n
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
 const ARCHIVED = 'This Exercise is Archived. Restore it first.';
 const NOT_ARCHIVED = 'This Exercise is not Archived.';
+const NOT_HERE = 'This Exercise is not on this Device.';
 
 function toExercise(record: Shown): Exercise {
 	const secondary = Array.isArray(record.secondaryMuscles) ? record.secondaryMuscles : [];
@@ -96,6 +99,7 @@ function toExercise(record: Shown): Exercise {
 		archived: record.archived === true,
 		referred: record.referred === true
 	};
+	if (typeof record.note === 'string' && record.note) exercise.note = record.note;
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
 	return exercise;
 }
@@ -115,7 +119,8 @@ export function draftOf(exercise: Exercise): ExerciseDraft {
 		name: storedNameOf(exercise),
 		primaryMuscle: exercise.primaryMuscle,
 		secondaryMuscles: [...exercise.secondaryMuscles],
-		timed: exercise.timed
+		timed: exercise.timed,
+		...(exercise.note && { note: exercise.note })
 	};
 }
 
@@ -181,6 +186,11 @@ function fieldsOf(draft: ExerciseDraft) {
 		secondaryMuscles: [...new Set(draft.secondaryMuscles)],
 		timed: draft.timed
 	};
+}
+
+function noteChange(note: string, before: Exercise): { note?: string } {
+	const after = note.trim();
+	return after === (before.note ?? '') ? {} : { note: after };
 }
 
 function sameSet(a: readonly MuscleKey[], b: readonly MuscleKey[]): boolean {
@@ -277,7 +287,7 @@ export function exerciseLibrary(
 		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
-			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
+			if (!before) return { ok: false, problem: NOT_HERE };
 			if (before.archived) return { ok: false, problem: ARCHIVED };
 			const problem = draftProblem(draft, all, before);
 			if (problem) return { ok: false, problem };
@@ -288,8 +298,17 @@ export function exerciseLibrary(
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			const edited = await written(() => store.write(EXERCISE.name, id, after));
+			const changes = { ...after, ...noteChange(draft.note ?? before.note ?? '', before) };
+			const edited = await written(() => store.write(EXERCISE.name, id, changes));
 			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
+		},
+
+		async saveNote(id: string, note: string): Promise<CommandResult> {
+			const before = await find(id);
+			if (!before) return { ok: false, problem: NOT_HERE };
+			if (before.archived) return { ok: false, problem: ARCHIVED };
+			const saved = await written(() => store.write(EXERCISE.name, id, noteChange(note, before)));
+			return saved ? { ok: true } : { ok: false, problem: SAVE_FAILED };
 		},
 
 		actionFor(exercise: Exercise): ExerciseAction {

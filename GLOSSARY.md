@@ -61,8 +61,12 @@ One run of a **Program**, from its start to its end.
 _Avoid_: Mesocycle, block, phase
 
 **Cycle Week**:
-One week of a **Cycle**. It holds a set number of **Workout Days**, taken in turn from the **Rotation**. It is not tied to calendar dates.
+One week of a **Cycle**. It holds a set number of **Cycle Days**. It is not tied to calendar dates.
 _Avoid_: Week, calendar week, microcycle
+
+**Cycle Day**:
+One numbered place in a **Cycle Week**, filled by a **Workout Day** from the **Rotation**. It is open, next, done or skipped. The same Workout Day can fill several Cycle Days.
+_Avoid_: Workout Day (for one place in a Cycle Week), slot, training day
 
 **Archived**:
 An **Exercise** or **Program** hidden from picking but kept, because a **Program** or **Workout Session** uses it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.

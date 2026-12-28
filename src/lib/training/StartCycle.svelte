@@ -93,7 +93,7 @@
 					<label>
 						<span class="text">
 							<span>{program.name}</span>
-							<span class="support">{program.perWeek} Cycle Days per Cycle Week</span>
+							<span class="support">{program.perWeek} Cycle Day{program.perWeek === 1 ? '' : 's'} per Cycle Week</span>
 						</span>
 						<Radio
 							name="cycle-program"
@@ -162,7 +162,7 @@
 		color: var(--muted);
 	}
 	.warn {
-		margin: 0;
+		margin: 4px 0 0;
 		font-size: 14px;
 		color: var(--danger);
 	}

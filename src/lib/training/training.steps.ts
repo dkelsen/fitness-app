@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { planOf, PROGRAM } from '../programs/programs.js';
+import { planOf } from '../programs/programs.js';
+import { logSet, openLogging, type LoggingWorld } from '../testing/logging-world.js';
 import { workoutDayNamed } from '../testing/program-world.js';
 import {
 	givenRotation,
@@ -59,10 +60,13 @@ Given(
 
 Given(
 	'the Program {string} with {string} in {string}, Archived',
-	async (world: World, name: string, exercise: string, day: string) => {
+	async (world: LoggingWorld, name: string, exercise: string, day: string) => {
 		const id = await givenRotation(world, name, [day]);
 		await holds(world, day, [exercise]);
-		await world.store.write(PROGRAM.name, id, { archived: true });
+		mustSucceed(await startCycle(world, name, 10));
+		await openLogging(world, 1);
+		mustSucceed(await logSet(world, { exercise, number: 1 }));
+		mustSucceed(await world.programs.archive(id));
 	}
 );
 

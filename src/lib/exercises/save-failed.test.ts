@@ -4,6 +4,7 @@ import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js'
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import { EXERCISE, exerciseLibrary, type ExerciseDraft } from './exercises.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 const DRAFT: ExerciseDraft = {
 	name: 'Zercher Squat',
@@ -19,7 +20,7 @@ async function failing() {
 		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }]
 	});
 	await store.read(EXERCISE.name);
-	return { exercises: exerciseLibrary(store), restore: failStorageAfterRecords(0) };
+	return { exercises: exerciseLibrary(store, nothingLogged), restore: failStorageAfterRecords(0) };
 }
 
 describe('an Exercise write when the Device storage fails', () => {

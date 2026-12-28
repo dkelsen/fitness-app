@@ -26,6 +26,16 @@ export const PLANNED_EXERCISE: RecordType = {
 	]
 };
 
+export const LIFTING_SESSION: RecordType = {
+	name: 'liftingSession',
+	fields: ['cycleId', 'week', 'day', 'programId', 'workoutDayId', 'name', 'startedAt', 'finishedAt']
+};
+
+export const SET: RecordType = {
+	name: 'set',
+	fields: ['plannedExerciseId', 'number', 'weight', 'count', 'savedAt']
+};
+
 export interface CycleDayPlace {
 	cycleId: string;
 	week: number;
@@ -36,6 +46,24 @@ export interface SkippedCycleDay extends CycleDayPlace {
 	id: string;
 	workoutDayId: string;
 	name: string;
+}
+
+export interface LiftingSession extends CycleDayPlace {
+	id: string;
+	programId: string;
+	workoutDayId: string;
+	name: string;
+	startedAt: number;
+	finished: boolean;
+}
+
+export interface LoggedSet {
+	id: string;
+	plannedExerciseId: string;
+	number: number;
+	weight: number | null;
+	count: number;
+	savedAt: number;
 }
 
 export interface Cycle {
@@ -65,6 +93,48 @@ export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
 		workoutDayId: String(record.workoutDayId),
 		name: String(record.name)
 	}));
+}
+
+export function loggedSet(record: Shown): LoggedSet {
+	return {
+		id: record.id,
+		plannedExerciseId: String(record.plannedExerciseId),
+		number: Number(record.number),
+		weight: record.weight === null ? null : Number(record.weight),
+		count: Number(record.count),
+		savedAt: Number(record.savedAt)
+	};
+}
+
+export interface Logged {
+	sets: Shown[];
+	planned: Shown[];
+	sessions: LiftingSession[];
+}
+
+export async function readLogged(read: ReadRecords): Promise<Logged> {
+	const [sets, allPlanned, allSessions] = await Promise.all([
+		read(SET.name),
+		read(PLANNED_EXERCISE.name),
+		read(LIFTING_SESSION.name)
+	]);
+	const withSet = new Set(sets.map((record) => record.plannedExerciseId));
+	const planned = allPlanned.filter((record) => withSet.has(record.id));
+	const parents = new Set(planned.map((record) => record.parentId));
+	const sessions = allSessions
+		.filter((record) => parents.has(record.id))
+		.map((record) => ({
+			id: record.id,
+			cycleId: String(record.cycleId),
+			week: Number(record.week),
+			day: Number(record.day),
+			programId: String(record.programId),
+			workoutDayId: String(record.workoutDayId),
+			name: String(record.name),
+			startedAt: Number(record.startedAt),
+			finished: typeof record.finishedAt === 'number'
+		}));
+	return { sets, planned, sessions };
 }
 
 export async function readPlannedIn(

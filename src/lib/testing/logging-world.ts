@@ -3,7 +3,6 @@ import {
 	cycleDayPlace,
 	givenRotation,
 	holds,
-	openCycleDay,
 	runningCycle,
 	startCycle,
 	type TrainingWorld
@@ -60,12 +59,12 @@ export async function logSet(
 	{ exercise, number, weight = '20', count = '12' }: TypedSet
 ) {
 	const place = await cycleDayPlace(world, world.loggingDay);
-	const shown = await openCycleDay(world, world.loggingDay);
+	const shown = await loggingPage(world);
 	const planned = shown.exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
 	world.action = 'step';
 	world.result = await world.training.log(place, {
-		plannedId: planned.id,
+		prescriptionId: planned.id,
 		number,
 		weight,
 		count
@@ -73,10 +72,7 @@ export async function logSet(
 	return world.result as Awaited<ReturnType<typeof world.training.log>>;
 }
 
-export async function resumable(world: LoggingWorld): Promise<string[]> {
-	const { weeks } = await runningCycle(world);
-	return weeks
-		.flat()
-		.filter((day) => day.start === 'Resume')
-		.map((day) => day.name);
+export async function inProgress(world: LoggingWorld): Promise<string[]> {
+	const { inProgress } = await runningCycle(world);
+	return inProgress ? [inProgress.name] : [];
 }

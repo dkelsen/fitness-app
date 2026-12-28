@@ -6,7 +6,7 @@ import {
 	loggingPage,
 	logSet,
 	openLogging,
-	resumable,
+	inProgress,
 	type LoggingWorld as World
 } from '../testing/logging-world.js';
 import { LOGGED_AS_FIXED } from '../exercises/exercises.js';
@@ -113,18 +113,22 @@ When(
 );
 
 Then('the Lifting Session {string} is in progress', async (world: World, name: string) => {
-	expect(await resumable(world)).toEqual([name]);
+	expect(await inProgress(world)).toEqual([name]);
 });
 
 Then('no Lifting Session is in progress', async (world: World) => {
 	world.restoreStorage?.();
-	expect(await resumable(world)).toEqual([]);
+	expect(await inProgress(world)).toEqual([]);
 });
 
 Then(
 	/^Cycle Day (\d+) offers (Start|Resume)$/,
 	async (world: World, number: string, label: string) => {
-		expect((await openCycleDay(world, Number(number))).start).toBe(label);
+		const { inProgress, canStart } = await openCycleDay(world, Number(number));
+		expect({ inProgress, canStart }).toEqual({
+			inProgress: label === 'Resume',
+			canStart: label === 'Start'
+		});
 	}
 );
 

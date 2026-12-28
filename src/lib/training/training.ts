@@ -2,6 +2,7 @@ import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
 import { readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
+import { logSet, readLogging, type SetDraft } from './sessions.js';
 import { readHome } from './home.js';
 import type { CycleDayPlace } from './records.js';
 
@@ -17,6 +18,7 @@ export {
 export type { CycleDayPage } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
 export type { Home, RunningCycle } from './home.js';
+export type { LoggingExercise, LoggingPage, SetBox, SetDraft } from './sessions.js';
 export type { CycleDay } from './state.js';
 
 export type TrainingStore = Pick<
@@ -38,6 +40,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		home: view(store, readHome),
 		startable: view(store, readStartable),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
+		logging: (place: CycleDayPlace) => view(store, (read) => readLogging(read, place)),
+		log: (place: CycleDayPlace, set: SetDraft) => logSet(store, now, place, set),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft)

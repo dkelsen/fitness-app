@@ -1,5 +1,11 @@
 import type { PlannedDay } from '#lib/programs/programs.js';
-import type { Cycle, CycleDayPlace, SkippedCycleDay } from './records.js';
+import type {
+	Cycle,
+	CycleDayPlace,
+	LiftingSession,
+	LoggedSet,
+	SkippedCycleDay
+} from './records.js';
 
 export interface CycleDay {
 	week: number;
@@ -14,8 +20,13 @@ interface MaybeArchived {
 	archived?: unknown;
 }
 
-function startedLast(cycles: readonly Cycle[]): Cycle | undefined {
-	return [...cycles].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).at(-1);
+interface Started {
+	id: string;
+	startedAt: number;
+}
+
+function startedLast<T extends Started>(all: readonly T[]): T | undefined {
+	return [...all].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).at(-1);
 }
 
 export function runningCycle(
@@ -25,6 +36,23 @@ export function runningCycle(
 	const last = startedLast(cycles);
 	const program = programs.find(({ id }) => id === last?.programId);
 	return program && program.archived !== true ? last : undefined;
+}
+
+export function sessionInProgress(
+	running: Cycle | undefined,
+	sessions: readonly LiftingSession[]
+): LiftingSession | undefined {
+	const last = startedLast(sessions);
+	return last && !last.finished && last.cycleId === running?.id ? last : undefined;
+}
+
+export function shownSets(sets: readonly LoggedSet[]): Map<string, LoggedSet> {
+	const byAge = [...sets].sort((a, b) => a.savedAt - b.savedAt || (a.id < b.id ? -1 : 1));
+	return new Map(byAge.map((set) => [setKey(set.plannedExerciseId, set.number), set]));
+}
+
+export function setKey(plannedExerciseId: string, number: number): string {
+	return `${plannedExerciseId} ${number}`;
 }
 
 export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
@@ -48,20 +76,23 @@ export interface PlacedDay {
 export function placedDays(
 	cycle: Cycle,
 	rotation: readonly PlannedDay[],
-	skips: readonly SkippedCycleDay[]
+	skips: readonly SkippedCycleDay[],
+	session?: LiftingSession
 ): PlacedDay[] {
 	const shown = shownSkips(skips);
 	const days = Array.from({ length: cycle.weeks * cycle.perWeek }, (_, place): PlacedDay => {
 		const week = Math.floor(place / cycle.perWeek) + 1;
 		const day = (place % cycle.perWeek) + 1;
-		const skip = shown.find((one) => samePlace(one, { cycleId: cycle.id, week, day }));
+		const here = { cycleId: cycle.id, week, day };
+		const skip = shown.find((one) => samePlace(one, here));
+		const copy = session && samePlace(session, here) ? session : skip;
 		const workoutDay = rotation[place % rotation.length];
 		return {
 			week,
 			day,
-			name: (skip ?? workoutDay)?.name ?? '',
-			workoutDayId: skip?.workoutDayId ?? workoutDay?.id ?? '',
-			copyId: skip?.id,
+			name: (copy ?? workoutDay)?.name ?? '',
+			workoutDayId: copy?.workoutDayId ?? workoutDay?.id ?? '',
+			copyId: copy?.id,
 			state: skip ? 'skipped' : 'open'
 		};
 	});

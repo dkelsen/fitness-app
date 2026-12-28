@@ -14,7 +14,7 @@ import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js'
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { programSources } from './sources.js';
+import { exerciseSources, programSources } from './sources.js';
 import {
 	startProblems,
 	trainingLog,
@@ -439,7 +439,7 @@ describe('a Cycle Day that two Devices skipped', () => {
 		expect(page?.name).toBe('Push A');
 		expect(planLines(page)).toEqual(['A Dips 3 × 8–12']);
 		const offers = async (name: string) => {
-			const library = exerciseLibrary(store);
+			const library = exerciseLibrary(store, exerciseSources(store));
 			const found = (await library.list()).find((exercise) => exercise.name === name);
 			return found && library.actionFor(found);
 		};
@@ -474,7 +474,9 @@ describe('the Exercise library, asked by the real sources', () => {
 		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
 		await store.remove(EXERCISE.name, catalogueId('Cable Fly'));
 		const fly = async () =>
-			(await exerciseLibrary(store).list()).find((exercise) => exercise.name === 'Cable Fly');
+			(await exerciseLibrary(store, exerciseSources(store)).list()).find(
+				(exercise) => exercise.name === 'Cable Fly'
+			);
 
 		expect(await fly()).toMatchObject({ archived: true });
 		expect(planLines(await training.cycleDay(place(1, 1)).read())).toEqual([

@@ -10,6 +10,7 @@ import {
 } from '../exercises/exercises.js';
 import type { MuscleKey } from '../exercises/muscles.js';
 import { createSyncWorld, type SyncWorld } from './sync-world.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 export const [FIRST, SECOND, THIRD, FOURTH] = [
 	'0193b3a0-0000-7000-8000-0000000000f4',
@@ -151,7 +152,7 @@ export async function device(world: ExerciseWorld, name: string, time: string) {
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store),
+		exercises: exerciseLibrary(store, nothingLogged),
 		referred,
 		added: ''
 	};

@@ -215,7 +215,6 @@ export async function savePrescription(
 		sets: prescription.sets,
 		from: prescription.from,
 		to: prescription.to,
-		note: prescription.note,
 		...draft
 	});
 }
@@ -256,10 +255,7 @@ export async function saveOn(
 	const held = await target.programs.prescriptions(dayOf(world, name).id);
 	const prescription = held.find((shown) => shown.exercise === exercise);
 	if (!prescription) throw new Error(`the ${device} shows no ${exercise} in ${name}`);
-	const saved = await target.programs.editPrescription(prescription.id, {
-		...draft,
-		note: prescription.note
-	});
+	const saved = await target.programs.editPrescription(prescription.id, draft);
 	if (!saved.ok) throw new Error(`the ${device} could not save ${exercise}: ${saved.problem}`);
 }
 

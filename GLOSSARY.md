@@ -20,6 +20,10 @@ _Avoid_: Sequence, order
 A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**. It is measured in reps, or in time when it is a **Timed Exercise**.
 _Avoid_: Lift, movement, workout, custom exercise
 
+**Exercise Note**:
+Your lasting note about an **Exercise**, such as a machine setting or a cue. There is one for each Exercise, the same in every **Program**.
+_Avoid_: Prescription Note, Program Note, sticky note, pinned note
+
 **Timed Exercise**:
 An **Exercise** measured in seconds held, not in reps, such as a plank.
 _Avoid_: Duration exercise, hold, isometric
@@ -39,10 +43,6 @@ _Avoid_: Region, body part
 **Prescription**:
 The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**).
 _Avoid_: Planned exercise, target, slot
-
-**Prescription Note**:
-A note on a **Prescription** about how to perform its **Exercise** on that **Workout Day**, such as "pause at the bottom".
-_Avoid_: Exercise Note, Lifting Session Note, instructions
 
 **Rep Range**:
 The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.

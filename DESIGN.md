@@ -149,27 +149,28 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 
 ## Colors
 
-| Token               | Use                                                                                                                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                                                                                                   |
-| `surface`           | Cards, fields and pills on the page.                                                                                                                                                                                      |
-| `surface-container` | The top app bar once the page scrolls under it.                                                                                                                                                                           |
-| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                                                                                                  |
-| `scrim`             | Dims the page behind a sheet or dialog.                                                                                                                                                                                   |
-| `muted`             | Secondary text, labels, lead lines, the sheet drag handle.                                                                                                                                                                |
-| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                |
-| `accent`            | One button per screen, for the main action. Also group and section names, and a selected control.                                                                                                                         |
-| `danger`            | Destructive actions: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
-| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                |
+| Token               | Use                                                                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bg`                | Page background, list rows, and the top app bar at the top of the page.                                                                                                                                                                                              |
+| `surface`           | Cards, fields and pills on the page.                                                                                                                                                                                                                                 |
+| `surface-container` | The top app bar once the page scrolls under it.                                                                                                                                                                                                                      |
+| `raised`            | Sheets, dialogs, menus, the snackbar and the search bar.                                                                                                                                                                                                             |
+| `scrim`             | Dims the page behind a sheet or dialog.                                                                                                                                                                                                                              |
+| `muted`             | Secondary text, labels, lead lines, the sheet drag handle.                                                                                                                                                                                                           |
+| `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                                                           |
+| `accent`            | What you can do (one filled button per screen, for the main action), what is selected or on now, the name of a section or group, and a linked Superset (link icon). Never letters, counts, "Next" or logged Sets. A selected filter chip has an `accent` check mark. |
+| `danger`            | Actions that lose or end something: the confirm button, a destructive ⋮ menu item, and the background of a destructive swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon.                             |
+| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                           |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
-- An action that keeps the data, such as Sign out, is not `danger`.
+- Sign out is not `danger`: it loses no data and ends no training, such as a Cycle.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography
 
 - Numbers and small labels use the monospace `--font-num`, so that columns of weights and reps line up.
 - A page has one title: the `TopAppBar` `h1`. A `.lead` line may follow it at the top of the content with a fact about the page, such as a count.
+- Home, Programs, Exercises, History and Settings show no title: the navigation bar names them. Screen readers still get the `h1`. A page without a leading button or search bar gets this from `TopAppBar`; the error page keeps its title (`variant="medium"`).
 
 ## Layout
 
@@ -205,7 +206,8 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
-- **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm has a `muted` dismiss. A `danger` confirm, for an action that destroys data, has an `accent` dismiss.
+- **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. The confirm is `danger` for an action that loses or ends something, such as Discard, ending a Cycle, or finishing with Sets missing; its dismiss is `accent`. The confirm is `accent` for the normal next step; its dismiss is `muted`.
+- **App rule:** two icon buttons side by side keep 48px tap areas without the 8px gap. The same goes for the line with the Exercise Note next to a Set box or a button. Reason: the card stays short.
 
 ### Items and lists
 

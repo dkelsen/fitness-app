@@ -11,7 +11,7 @@ import { programSources } from '#lib/programs/sources.js';
 import type { RecordType, SafetyRule } from '#lib/sync/store.js';
 
 export const recordTypes: RecordType[] = [EXERCISE, PROGRAM, WORKOUT_DAY, PRESCRIPTION];
-export const schemaVersion = 6;
+export const schemaVersion = 7;
 
 export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {

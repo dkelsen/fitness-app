@@ -527,10 +527,10 @@ const countColour = async (world: World, name: string) => {
 };
 
 Then(
-	'the counts of {string} and {string} are in the accent colour',
+	'the counts of {string} and {string} are in the muted colour',
 	async (world: World, ...names: string[]) => {
 		for (const name of names) {
-			expect(await countColour(world, name), name).toBe(colourOfToken('--accent'));
+			expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
 		}
 	}
 );

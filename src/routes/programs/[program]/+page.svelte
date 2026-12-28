@@ -240,8 +240,8 @@
 	}
 
 	let editing = $state<Prescription>();
-	let prescriptionStart = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
-	let prescriptionDraft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
+	let prescriptionStart = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
+	let prescriptionDraft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
 	const editedExercise = $derived(
 		editing && ($exercises ?? []).find((exercise) => exercise.id === editing?.exerciseId)
 	);
@@ -256,7 +256,7 @@
 	function startEditingPrescription(target: Prescription, from?: DOMRect) {
 		editing = target;
 		editFrom = from;
-		prescriptionStart = { sets: target.sets, from: target.from, to: target.to, note: target.note };
+		prescriptionStart = { sets: target.sets, from: target.from, to: target.to };
 		prescriptionDraft = { ...prescriptionStart };
 		void openSheet('prescription-edit');
 	}
@@ -583,7 +583,6 @@
 	}
 	.joint.on {
 		background: none;
-		box-shadow: inset 2px 0 var(--accent);
 	}
 	li:last-child .joint {
 		display: none;

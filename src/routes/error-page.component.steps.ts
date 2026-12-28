@@ -10,7 +10,7 @@ import {
 	resetRouter
 } from '#lib/testing/fake-router.svelte.js';
 import ErrorPage from './+error.svelte';
-import ProgramsPage from './programs/+page.svelte';
+import AllPage from './exercises/all/+page.svelte';
 
 interface Look {
 	x: number;
@@ -19,7 +19,7 @@ interface Look {
 }
 
 interface World {
-	programsTitle: Look;
+	allExercisesTitle: Look;
 }
 
 const title = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
@@ -43,10 +43,10 @@ async function openError(status: number): Promise<void> {
 	await render(ErrorPage as Component);
 }
 
-Given('the Owner saw the title of the Programs page', async (world: World) => {
-	const programs = await render(ProgramsPage as Component);
-	world.programsTitle = await lookOf('Programs');
-	await programs.unmount();
+Given('the Owner saw the title of the All Exercises page', async (world: World) => {
+	const all = await render(AllPage as Component);
+	world.allExercisesTitle = await lookOf('All Exercises');
+	await all.unmount();
 });
 
 When('the Owner opens a page that ends in error {int}', (_world: World, status: number) =>
@@ -58,9 +58,9 @@ Given('the Owner is on a page that ended in error {int}', (_world: World, status
 );
 
 Then(
-	'the page title is {string}, in the place and font of the Programs title',
+	'the page title is {string}, in the place and font of the All Exercises title',
 	async (world: World, name: string) => {
-		expect(await lookOf(name)).toEqual(world.programsTitle);
+		expect(await lookOf(name)).toEqual(world.allExercisesTitle);
 	}
 );
 

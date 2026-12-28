@@ -20,6 +20,10 @@ _Avoid_: Sequence, order
 A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**. It is measured in reps, or in time when it is a **Timed Exercise**.
 _Avoid_: Lift, movement, workout, custom exercise
 
+**Exercise Note**:
+Your lasting note about an **Exercise**, such as a machine setting or a cue. There is one for each Exercise, the same in every **Program**.
+_Avoid_: Prescription Note, Program Note, sticky note, pinned note
+
 **Timed Exercise**:
 An **Exercise** measured in seconds held, not in reps, such as a plank.
 _Avoid_: Duration exercise, hold, isometric

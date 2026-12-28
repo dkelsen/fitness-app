@@ -196,7 +196,9 @@
 					<div class="filtered">
 						{#each shown as { equipment, items }, at (equipment)}
 							<section aria-labelledby="equipment-{at}">
-								<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
+								<h3 class="label section" id="equipment-{at}">
+									{equipment} <span class="tally">· {items.length}</span>
+								</h3>
 								<ul class="rows" aria-label="{equipment} Exercises">
 									{#each items as row (row.id)}
 										<li>
@@ -309,7 +311,10 @@
 	}
 	.count {
 		font: 600 14px var(--font-num);
-		color: var(--accent);
+		color: var(--muted);
+	}
+	.tally {
+		color: var(--muted);
 	}
 	.rows {
 		margin: 8px 0 0;

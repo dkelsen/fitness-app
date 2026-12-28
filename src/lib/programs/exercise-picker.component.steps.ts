@@ -461,7 +461,10 @@ Then('the chip {string} has an accent check mark', async (world: World, equipmen
 Then(
 	'the group {string} has an accent name and a muted count',
 	async (world: World, equipment: string) => {
-		const heading = picker(world).getByRole('heading', { level: 3, name: equipment });
+		const heading = picker(world).getByRole('heading', {
+			level: 3,
+			name: new RegExp(`^${equipment} · \\d+$`)
+		});
 		await expect.element(heading).toBeVisible();
 		expect(colorOf(heading.element())).toBe(colourOfToken('--accent'));
 		expect(colorOf(countOf(heading.element()))).toBe(colourOfToken('--muted'));

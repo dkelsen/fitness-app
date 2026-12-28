@@ -1,13 +1,13 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { createSyncWorld } from '#lib/testing/sync-world.js';
+import { createSyncWorld, type SyncWorld } from '#lib/testing/sync-world.js';
 import {
 	PRESCRIPTION,
 	PROGRAM,
@@ -1023,19 +1023,24 @@ describe('a write when the Device storage fails', () => {
 });
 
 describe('a Prescription Note from an app before it was removed', () => {
+	let world: SyncWorld;
+
+	beforeAll(async () => {
+		world = await createSyncWorld({ recordTypes: [PRESCRIPTION] });
+	});
+
+	afterAll(async () => {
+		await world?.close();
+	});
+
 	it('still syncs to another Device', async () => {
-		const world = await createSyncWorld({ recordTypes: [PRESCRIPTION] });
-		try {
-			const [old, phone] = [await world.device(), await world.device()];
-			const id = newId();
-			await old.write(PRESCRIPTION.name, id, { sets: 3, note: 'Pause on the chest' });
-			await old.sync();
-			await phone.sync();
-			expect(await phone.read(PRESCRIPTION.name)).toContainEqual(
-				expect.objectContaining({ id, note: 'Pause on the chest' })
-			);
-		} finally {
-			await world.close();
-		}
+		const [old, phone] = [await world.device(), await world.device()];
+		const id = newId();
+		await old.write(PRESCRIPTION.name, id, { sets: 3, note: 'Pause on the chest' });
+		await old.sync();
+		await phone.sync();
+		expect(await phone.read(PRESCRIPTION.name)).toContainEqual(
+			expect.objectContaining({ id, note: 'Pause on the chest' })
+		);
 	});
 });

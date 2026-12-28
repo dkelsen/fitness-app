@@ -40,7 +40,6 @@ export interface Prescription {
 	sets: number;
 	from: number;
 	to: number;
-	note: string;
 	supersetId: string;
 	label: string;
 }
@@ -65,7 +64,6 @@ export interface PrescriptionDraft {
 	sets: number | undefined;
 	from: number | undefined;
 	to: number | undefined;
-	note: string;
 }
 
 export interface PrescriptionProblems {
@@ -191,10 +189,9 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 }
 
 export function planOf(prescription: Prescription): string {
-	const { sets, from, to, timed, note } = prescription;
+	const { sets, from, to, timed } = prescription;
 	const range = from === to ? `${from}` : `${from}–${to}`;
-	const plan = `${sets} × ${range}${timed ? ' s' : ''}`;
-	return note ? `${plan} · ${note}` : plan;
+	return `${sets} × ${range}${timed ? ' s' : ''}`;
 }
 
 function within(value: number | undefined, top: number) {
@@ -341,7 +338,6 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 			sets: number(record.sets),
 			from: number(record.from),
 			to: number(record.to),
-			note: text(record.note),
 			supersetId: text(record.supersetId),
 			label: labels[at]
 		};
@@ -395,7 +391,6 @@ function copyOfDay(
 				sets: number(row.sets),
 				from: number(row.from),
 				to: number(row.to),
-				note: text(row.note),
 				sortKey: last,
 				supersetId: supersets.get(old) ?? ''
 			}
@@ -618,7 +613,6 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 						sets: STARTING_SETS,
 						from: range.from,
 						to: range.to,
-						note: '',
 						sortKey,
 						supersetId: ''
 					}
@@ -646,8 +640,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				store.write(PRESCRIPTION.name, id, {
 					sets: draft.sets,
 					from: draft.from,
-					to: draft.to,
-					note: draft.note.trim()
+					to: draft.to
 				})
 			);
 		},

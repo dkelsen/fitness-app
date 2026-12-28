@@ -40,11 +40,7 @@
 	let form = $state<HTMLFormElement>();
 
 	const dirty = () =>
-		!saved &&
-		(draft.sets !== start.sets ||
-			draft.from !== start.from ||
-			draft.to !== start.to ||
-			draft.note !== start.note);
+		!saved && (draft.sets !== start.sets || draft.from !== start.from || draft.to !== start.to);
 
 	async function save() {
 		if (saved) return;
@@ -114,18 +110,6 @@
 			{max}
 			error={errors.to}
 		/>
-		<div class="text-field">
-			<label class="label" for="prescription-note">Prescription Note</label>
-			<textarea
-				id="prescription-note"
-				class="note"
-				rows="1"
-				bind:value={draft.note}
-				autocomplete="off"
-				aria-describedby="prescription-note-hint"
-				enterkeyhint="enter"></textarea>
-			<p class="hint" id="prescription-note-hint">Optional</p>
-		</div>
 	</form>
 </FullScreenDialog>
 
@@ -134,18 +118,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-	}
-	.note {
-		field-sizing: content;
-		padding-block: 15px;
-		max-height: calc(4lh + 32px);
-		resize: none;
-		font-size: 17px;
-		line-height: 24px;
-	}
-	.hint {
-		margin: 0;
-		font-size: 13px;
-		color: var(--muted);
 	}
 </style>

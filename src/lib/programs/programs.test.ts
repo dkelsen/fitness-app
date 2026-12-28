@@ -6,6 +6,8 @@ import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
+import { newId } from '#lib/sync/uuid.js';
+import { createSyncWorld } from '#lib/testing/sync-world.js';
 import {
 	PRESCRIPTION,
 	PROGRAM,
@@ -443,7 +445,6 @@ describe('the Prescriptions of a Workout Day', () => {
 		workoutDayId: 'd',
 		exerciseId: 'e',
 		exercise: 'Plank',
-		note: '',
 		supersetId: '',
 		label: 'A',
 		...fields
@@ -667,18 +668,9 @@ describe('the Prescriptions of a Workout Day', () => {
 			await programs.editPrescription('0193b3a0-0000-7000-8000-00000000000c', {
 				sets: 3,
 				from: 8,
-				to: 12,
-				note: ''
+				to: 12
 			})
 		).toEqual({ ok: false, problem: 'This Prescription is not on this Device.' });
-	});
-
-	it('save an edited note without the spaces around it', async () => {
-		const { programs, push } = await pushDay();
-		await programs.addPrescriptions(push, [catalogueId('Plank')]);
-		const [plank] = await programs.prescriptions(push.id);
-		await programs.editPrescription(plank.id, { sets: 3, from: 30, to: 45, note: '  Brace  ' });
-		expect((await programs.prescriptions(push.id))[0].note).toBe('Brace');
 	});
 
 	it('say the Workout Day was deleted elsewhere when an add finds it gone', async () => {
@@ -699,7 +691,6 @@ describe('the Prescriptions of a Workout Day', () => {
 			sets: 3,
 			from: 'eight',
 			to: 12,
-			note: '',
 			sortKey: 'a0',
 			supersetId: ''
 		});
@@ -718,7 +709,6 @@ describe('the Prescriptions of a Workout Day', () => {
 				sets: 3,
 				from: 8,
 				to: 12,
-				note: '',
 				sortKey: 'V',
 				supersetId: ''
 			});
@@ -740,7 +730,6 @@ describe('the Prescriptions of a Workout Day', () => {
 				sets: 3,
 				from: 8,
 				to: 12,
-				note: '',
 				sortKey: 'a0',
 				supersetId: ''
 			});
@@ -1006,9 +995,9 @@ describe('a write when the Device storage fails', () => {
 	it('tells that an edit of a Prescription was not saved', async () => {
 		const { programs, prescription, restore } = await failing();
 		try {
-			expect(
-				await programs.editPrescription(prescription.id, { sets: 4, from: 5, to: 8, note: '' })
-			).toEqual(failed);
+			expect(await programs.editPrescription(prescription.id, { sets: 4, from: 5, to: 8 })).toEqual(
+				failed
+			);
 		} finally {
 			restore();
 		}
@@ -1029,6 +1018,24 @@ describe('a write when the Device storage fails', () => {
 			expect(await programs.renameWorkoutDay(day.id, 'Pull')).toEqual(failed);
 		} finally {
 			restore();
+		}
+	});
+});
+
+describe('a Prescription Note from an app before it was removed', () => {
+	it('still syncs to another Device', async () => {
+		const world = await createSyncWorld({ recordTypes: [PRESCRIPTION] });
+		try {
+			const [old, phone] = [await world.device(), await world.device()];
+			const id = newId();
+			await old.write(PRESCRIPTION.name, id, { sets: 3, note: 'Pause on the chest' });
+			await old.sync();
+			await phone.sync();
+			expect(await phone.read(PRESCRIPTION.name)).toContainEqual(
+				expect.objectContaining({ id, note: 'Pause on the chest' })
+			);
+		} finally {
+			await world.close();
 		}
 	});
 });

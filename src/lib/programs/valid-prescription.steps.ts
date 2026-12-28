@@ -12,7 +12,7 @@ const FIELDS: Record<string, string> = { Sets: 'sets', from: 'from', to: 'to' };
 Given(
 	'the Workout Day {string} holds {string} at {int} × {int}–{int}',
 	async (world: World, day: string, name: string, sets: number, from: number, to: number) => {
-		await givenHoldingAs(world, day, name, { sets, from, to, note: '' });
+		await givenHoldingAs(world, day, name, { sets, from, to });
 	}
 );
 

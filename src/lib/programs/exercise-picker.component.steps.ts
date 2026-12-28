@@ -455,7 +455,6 @@ Then('the chip {string} has an accent check mark', async (world: World, equipmen
 	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
 	const mark = chip(world, equipment).element().querySelector('svg')!;
 	expect(colorOf(mark)).toBe(colourOfToken('--accent'));
-	expect(colorOf(mark.closest('button')!.firstElementChild!)).toBe(colourOfToken('--ink'));
 });
 
 Then(

@@ -81,9 +81,9 @@
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			<dt class="label">Secondary Muscles</dt>
-			<dd class:none={!exercise.secondaryMuscles.length}>
-				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
-			</dd>
+			<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}</dd>
+			<dt class="label">Exercise Note</dt>
+			<dd class="note">{exercise.note || 'None'}</dd>
 		</dl>
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
@@ -128,7 +128,8 @@
 		margin: 4px 0 0;
 		font-size: 17px;
 	}
-	.none {
-		color: var(--muted);
+	.note {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 </style>

@@ -20,7 +20,7 @@ export const recordTypes: RecordType[] = [
 	SKIPPED_CYCLE_DAY,
 	PLANNED_EXERCISE
 ];
-export const schemaVersion = 9;
+export const schemaVersion = 10;
 
 async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
 	const [prescribed, skipped] = await Promise.all([

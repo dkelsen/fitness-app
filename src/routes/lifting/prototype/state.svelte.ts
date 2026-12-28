@@ -1,10 +1,8 @@
 /* eslint-disable local/no-comments -- the PROTOTYPE marker of a throwaway module */
 // PROTOTYPE (throwaway, never merged). In memory only: no Dexie, no sync, no server.
-// Question: how does the Owner log a Lifting Session? Three layouts of the logging page
-// (?variant=D4 Last time in the box, D5 Range and last time, D6 Last time line): the same cards,
-// only the Set boxes differ. See issue #14.
-// All logic lives here, so that a variant only does layout.
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+// Question: how does the Owner log a Lifting Session? Round 5: one version. See issue #14.
+// All logic lives here, so that the components only do layout.
+import { SvelteMap } from 'svelte/reactivity';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import {
 	exerciseNotes,
@@ -18,7 +16,6 @@ import {
 	type Value
 } from './data.js';
 
-export type Variant = 'D4' | 'D5' | 'D6';
 export type Seed = 'none' | 'mid' | 'progress';
 export type CellState = 'done' | 'skipped' | 'next' | 'upcoming';
 
@@ -36,10 +33,18 @@ export interface Logged extends Value {
 export interface Slot {
 	id: string;
 	rx: Rx;
-	swapped: boolean;
 	logged: (Logged | undefined)[];
 	note: string;
+	// What a Swap put away, by Exercise: notes, logged Sets and Program notes.
 	kept: Record<string, string>;
+	parked: Record<string, Parked>;
+	programNotes: Record<string, string>;
+}
+
+export interface Parked {
+	from: number;
+	to: number;
+	logged: (Logged | undefined)[];
 }
 
 export interface Session {
@@ -72,7 +77,6 @@ type Unlogged = Record<string, Record<string, Record<string, string>>>;
 const noNotes = (): Unlogged => ({});
 
 export const app = $state({
-	variant: 'D4',
 	seed: 'mid',
 	exercises: exercises(),
 	programs: programs(),
@@ -127,11 +131,20 @@ export function startCycle(programId: string, weeks: number): void {
 	app.session = undefined;
 }
 
-export const inProgress = () =>
-	app.session?.slots.some((slot) => slot.logged.some(Boolean)) ? app.session : undefined;
+const anyLogged = (slot: Slot) => slot.logged.some(Boolean) || Object.keys(slot.parked).length > 0;
+
+export const inProgress = () => (app.session?.slots.some(anyLogged) ? app.session : undefined);
 
 function newSlot(rx: Rx): Slot {
-	return { id: rx.id, rx: { ...rx }, swapped: false, logged: [], note: '', kept: {} };
+	return {
+		id: rx.id,
+		rx: { ...rx },
+		logged: [],
+		note: '',
+		kept: {},
+		parked: {},
+		programNotes: {}
+	};
 }
 
 function offerUndo(text: string, undo: () => void): void {
@@ -360,11 +373,6 @@ export function rangeText({ from, to }: { from: number; to: number }, timed: boo
 	return `${from === to ? from : `${from}–${to}`}${timed ? ' s' : ''}`;
 }
 
-export interface LastTime {
-	text: string;
-	note?: string;
-}
-
 function lastEntry(slot: Slot): Past | undefined {
 	const { exerciseId, from, to } = slot.rx;
 	const mine = app.history.filter((entry) => entry.exerciseId === exerciseId);
@@ -374,22 +382,7 @@ function lastEntry(slot: Slot): Past | undefined {
 
 export const lastSets = (slot: Slot): Value[] => lastEntry(slot)?.sets ?? [];
 
-export function lastTime(slot: Slot): LastTime | undefined {
-	const entry = lastEntry(slot);
-	if (!entry) return;
-	const { exerciseId } = slot.rx;
-	const timed = exerciseOf(exerciseId).timed;
-	const unit = timed ? ' s' : '';
-	const [first] = entry.sets;
-	const oneWeight = entry.sets.every((set) => set.weight === first.weight);
-	const weight = first.weight === undefined ? 'BW' : `${first.weight} kg`;
-	return {
-		text: oneWeight
-			? `${weight} × ${entry.sets.map((set) => set.reps).join(', ')}${unit}`
-			: entry.sets.map((set) => valueText(set, timed)).join(', '),
-		note: entry.note
-	};
-}
+export const lastNote = (slot: Slot): string | undefined => lastEntry(slot)?.note;
 
 export const allLogged = (slot: Slot) =>
 	Array.from({ length: setCount(slot) }, (_, index) => slot.logged[index]).every(Boolean);
@@ -403,15 +396,13 @@ export const missingCount = () =>
 export function finish(): void {
 	const session = app.session!;
 	for (const slot of session.slots) {
-		const done = slot.logged.filter((set) => set !== undefined);
-		for (const exerciseId of new SvelteSet(done.map((set) => set.exerciseId))) {
-			app.history.push({
-				exerciseId,
-				from: slot.rx.from,
-				to: slot.rx.to,
-				sets: done.filter((set) => set.exerciseId === exerciseId),
-				note: (exerciseId === slot.rx.exerciseId ? slot.note : slot.kept[exerciseId]) || undefined
-			});
+		const { exerciseId, from, to } = slot.rx;
+		const all = { ...slot.parked, [exerciseId]: { from, to, logged: slot.logged } };
+		for (const [id, entry] of Object.entries(all)) {
+			const sets = entry.logged.filter((set) => set !== undefined);
+			if (!sets.length) continue;
+			const note = (id === exerciseId ? slot.note : slot.kept[id]) || undefined;
+			app.history.push({ exerciseId: id, from: entry.from, to: entry.to, sets, note });
 		}
 	}
 	const cycle = app.cycle!;
@@ -423,9 +414,23 @@ export function finish(): void {
 	if (!nextCell()) app.cycle = undefined;
 }
 
+// Puts the Sets and notes of the slot's Exercise away, and takes out those of the other one.
+function exchange(slot: Slot, exerciseId: string): void {
+	const { exerciseId: old, from, to, note } = slot.rx;
+	if (slot.logged.some(Boolean)) slot.parked[old] = { from, to, logged: slot.logged };
+	if (slot.note) slot.kept[old] = slot.note;
+	slot.programNotes[old] = note;
+	slot.logged = slot.parked[exerciseId]?.logged ?? [];
+	slot.note = slot.kept[exerciseId] ?? '';
+	slot.rx.note = slot.programNotes[exerciseId] ?? '';
+	slot.rx.exerciseId = exerciseId;
+	delete slot.parked[exerciseId];
+	delete slot.kept[exerciseId];
+}
+
 export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'exerciseId'>): void {
 	const session = app.session!;
-	const before = $state.snapshot(slot);
+	const before = $state.snapshot(slot.rx);
 	const typed = [...drafts].filter(([key]) => key.startsWith(`${slot.id}:`));
 	const planned = update
 		? programOf(app.cycle!.programId)!
@@ -433,20 +438,11 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 				.rx.find((rx) => rx.id === slot.id)
 		: undefined;
 	const plannedBefore = planned && $state.snapshot(planned);
-	for (let index = 0; index < setCount(slot); index++)
-		if (!slot.logged[index]) drafts.delete(keyOf(slot, index));
-	const old = slot.rx.exerciseId;
-	if (slot.note && slot.logged.some((set) => set?.exerciseId === old)) slot.kept[old] = slot.note;
-	slot.note = slot.kept[exerciseId] ?? '';
-	delete slot.kept[exerciseId];
+	for (const [key] of typed) drafts.delete(key);
+	exchange(slot, exerciseId);
 	if (planned) {
 		Object.assign(planned, update, { exerciseId });
-		Object.assign(slot.rx, update, { exerciseId });
-		slot.swapped = false;
-	} else {
-		slot.rx.exerciseId = exerciseId;
-		slot.swapped = true;
-		slot.rx.note = '';
+		Object.assign(slot.rx, update);
 	}
 	offerUndo(`Swapped to ${exerciseOf(exerciseId).name}`, () => {
 		if (planned) Object.assign(planned, plannedBefore);
@@ -457,11 +453,8 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 			if (planned && shown) shown.rx = { ...plannedBefore! };
 			return;
 		}
-		const added = slot.logged.some((set) => set?.exerciseId === exerciseId) ? slot.note : '';
-		slot.rx = { ...before.rx };
-		slot.swapped = before.swapped;
-		slot.note = before.note;
-		slot.kept = added ? { ...before.kept, [exerciseId]: added } : { ...before.kept };
+		exchange(slot, before.exerciseId);
+		slot.rx = { ...before };
 		for (const [key, draft] of typed)
 			if (!slot.logged[Number(key.split(':')[1])]) drafts.set(key, draft);
 	});

@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { openSheet } from '#lib/navigation/navigation.js';
 import { screenMoved } from './tap.js';
-import { cancelEdit, draftOf, editSet, lastTime, type Slot } from './state.svelte.js';
+import { cancelEdit, draftOf, editSet, lastSets, type Slot } from './state.svelte.js';
 
 export const entry = $state({
 	id: 0,
@@ -18,7 +18,7 @@ export function openSetSheet(slot: Slot, index: number): void {
 	const known =
 		!!slot.logged[index] ||
 		slot.logged.some((set) => set?.exerciseId === slot.rx.exerciseId) ||
-		!!lastTime(slot);
+		!!lastSets(slot).length;
 	const field = draftOf(slot, index).weight || known ? 'reps' : 'weight';
 	Object.assign(entry, { id: entry.id + 1, slot, index, pushed: false });
 	flushSync();

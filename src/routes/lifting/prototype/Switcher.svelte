@@ -3,13 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { goToPage } from '#lib/navigation/navigation.js';
-	import { app, seed, type Seed, type Variant } from './state.svelte.js';
+	import { app, seed, type Seed } from './state.svelte.js';
 
-	const VARIANTS: [Variant, string][] = [
-		['D4', 'In box'],
-		['D5', 'Range + last'],
-		['D6', 'Last line']
-	];
 	const SEEDS: [Seed, string][] = [
 		['none', 'No Cycle'],
 		['mid', 'Mid-Cycle'],
@@ -21,12 +16,10 @@
 
 	$effect(() => {
 		const params = page.url.searchParams;
-		const variant = params.get('variant');
 		const state = params.get('seed');
-		if (read || (!variant && !state)) return;
+		if (read || !state) return;
 		read = true;
 		untrack(() => {
-			if (VARIANTS.some(([key]) => key === variant)) app.variant = variant as Variant;
 			if (SEEDS.some(([key]) => key === state) && state !== app.seed) seed(state as Seed);
 		});
 	});
@@ -34,16 +27,11 @@
 	function writeUrl() {
 		read = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- only the query changes
-		void goto(`?variant=${app.variant}&seed=${app.seed}`, {
+		void goto(`?seed=${app.seed}`, {
 			shallow: true,
 			replace: true,
 			state: page.state
 		});
-	}
-
-	function pickVariant(variant: Variant) {
-		app.variant = variant;
-		writeUrl();
 	}
 
 	async function pickSeed(name: Seed) {
@@ -56,18 +44,10 @@
 
 <div class="proto">
 	<button class="toggle" aria-expanded={open} onclick={() => (open = !open)}>
-		PROTOTYPE · variant {app.variant}
+		PROTOTYPE · round 5
 		{open ? '▴' : '▾'}
 	</button>
 	{#if open}
-		<div class="row">
-			{#each VARIANTS as [key, name] (key)}
-				<button class:on={app.variant === key} onclick={() => pickVariant(key)}>
-					{key}
-					{name}
-				</button>
-			{/each}
-		</div>
 		<div class="row">
 			{#each SEEDS as [key, name] (key)}
 				<button class:on={app.seed === key} onclick={() => void pickSeed(key)}>{name}</button>

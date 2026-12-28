@@ -1,14 +1,15 @@
 <script lang="ts">
+	import SupersetLabel from '../lifting/prototype/SupersetLabel.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/Icon.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from '../lifting/prototype/BusyDialog.svelte';
-	import { PROGRAM_ICON } from '../lifting/prototype/notes.svelte.js';
+	import Sheet from '#lib/components/Sheet.svelte';
+	import PlanLine from '../lifting/prototype/PlanLine.svelte';
 	import { screenMoved } from '../lifting/prototype/tap.js';
 	import {
 		app,
@@ -18,7 +19,6 @@
 		exerciseOf,
 		inProgress,
 		openDay,
-		rangeText,
 		skipDay,
 		startable,
 		supersetLabels
@@ -26,10 +26,10 @@
 
 	const cell = app.cycle ? app.viewing : undefined;
 	const day = $derived(cell && cycleProgram() && dayAt(cell.week, cell.day));
-	const state = $derived(cell && cellState(cell.week, cell.day));
+	const status = $derived(cell && cellState(cell.week, cell.day));
 	const running = $derived(inProgress());
 	const resumes = $derived(!!cell && running?.week === cell.week && running.day === cell.day);
-	const past = $derived(state === 'done' || state === 'skipped');
+	const past = $derived(status === 'done' || status === 'skipped');
 	const labels = $derived(supersetLabels(day?.rx ?? []));
 	const supersets = $derived.by(() => {
 		const list = day?.rx ?? [];
@@ -40,6 +40,14 @@
 		});
 		return result;
 	});
+
+	let reading = $state<{ name: string; note: string }>();
+
+	function read(name: string, note: string) {
+		screenMoved();
+		reading = { name, note };
+		void openSheet('lifting:notes');
+	}
 
 	onMount(() => {
 		if (!cell) void goto(resolve('/'), { replace: true });
@@ -74,10 +82,10 @@
 {/snippet}
 
 <Scaffold
-	accentSubtitle
 	title={day?.name ?? ''}
+	subtitleLead={cell && `Cycle Week ${cell.week}`}
 	subtitle={cell &&
-		`Cycle Week ${cell.week} · Workout Day ${cell.day}${state === 'done' ? ' · Done' : state === 'skipped' ? ' · Skipped' : ''}`}
+		`Workout Day ${cell.day}${status === 'done' ? ' · Done' : status === 'skipped' ? ' · Skipped' : ''}`}
 	back
 	actions={menu.length ? actions : undefined}
 >
@@ -85,7 +93,7 @@
 		<ul>
 			{#each supersets as group (group[0].rx.id)}
 				<li class:superset={group.length > 1}>
-					{#if group.length > 1}<p class="label tag">Superset</p>{/if}
+					{#if group.length > 1}<SupersetLabel padding="14px 16px 0" />{/if}
 					{#each group as { rx, at } (rx.id)}
 						{@const exercise = exerciseOf(rx.exerciseId)}
 						<div class="entry">
@@ -93,16 +101,13 @@
 								<span class="letter">{labels[at]}</span>
 								{exercise.name}
 							</span>
-							<span class="plan">
-								{rx.sets} × {rangeText(rx, exercise.timed)}
-							</span>
+							<PlanLine {rx} timed={exercise.timed} />
 							{#if rx.note}
-								<span class="note">
-									<span role="img" aria-label="Program note">
-										<Icon icon={PROGRAM_ICON} size={16} />
-									</span>
-									{rx.note}
-								</span>
+								<button
+									class="read state-layer"
+									aria-label="Program note for {exercise.name}: {rx.note}"
+									onclick={() => read(exercise.name, rx.note)}
+								></button>
 							{/if}
 						</div>
 					{/each}
@@ -119,6 +124,14 @@
 	{/if}
 </Scaffold>
 
+{#if reading && openSheetName() === 'lifting:notes'}
+	<Sheet name="lifting:notes" label="Program note, {reading.name}">
+		<h2>{reading.name}</h2>
+		<p class="label">Program note</p>
+		<p class="full">{reading.note}</p>
+	</Sheet>
+{/if}
+
 {#if openSheetName() === 'lifting:busy' && running}
 	<BusyDialog name={running.name} resume={log} />
 {/if}
@@ -134,52 +147,44 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 	}
-	li.superset {
-		box-shadow: inset 2px 0 var(--accent);
-	}
-	.tag {
-		margin: 0;
-		padding: 16px 16px 0;
-		color: var(--accent);
-	}
 	.entry {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 16px;
+		position: relative;
+		padding: 14px 16px;
 	}
-	.tag + .entry {
-		padding-top: 12px;
+	.superset .entry:first-of-type {
+		padding-top: 0;
+	}
+	.entry + .entry {
+		padding-top: 6px;
+	}
+	.read {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		border-radius: var(--radius);
 	}
 	.name {
+		display: block;
 		font-size: 17px;
 		font-weight: 700;
-		line-height: 1.3;
+		line-height: 28px;
 		overflow-wrap: anywhere;
 	}
 	.letter {
 		margin-right: 4px;
-		color: var(--muted);
-		font-family: var(--font-num);
+		color: var(--letter-colour);
+		font: 600 15px var(--font-num);
 	}
-	li.superset .letter {
-		color: var(--accent);
-	}
-	.plan {
-		font: 14px/20px var(--font-num);
-		color: var(--muted);
-	}
-	.note {
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		font-size: 14px;
+	h2 {
+		margin: 0 0 12px;
+		font-size: 20px;
+		line-height: 1.25;
 		overflow-wrap: anywhere;
 	}
-	.note [role='img'] {
-		display: flex;
-		padding-top: 2px;
-		color: var(--muted);
+	.full {
+		margin: 8px 0 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 	ul:has(+ .bottom) {
 		padding-bottom: 88px;

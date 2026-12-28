@@ -9,10 +9,7 @@
 		draftOf,
 		errorOf,
 		exerciseOf,
-		lastTime,
 		logSet,
-		rangeText,
-		setCount,
 		type,
 		type Slot
 	} from './state.svelte.js';
@@ -22,14 +19,11 @@
 	const shown = untrack(() => {
 		const logged = slot.logged[index];
 		const exercise = exerciseOf(logged?.exerciseId ?? slot.rx.exerciseId);
-		const planned = exercise.id === slot.rx.exerciseId;
 		return {
 			logged: !!logged,
 			name: exercise.name,
 			timed: logged?.timed ?? exercise.timed,
-			position: `Set ${index + 1} of ${setCount(slot)}`,
-			range: planned ? `${rangeText(slot.rx, exercise.timed)}${exercise.timed ? '' : ' reps'}` : '',
-			last: planned ? lastTime(slot) : undefined
+			position: `Set ${index + 1}`
 		};
 	});
 	let { weight, reps } = $state(untrack(() => draftOf(slot, index)));
@@ -75,12 +69,7 @@
 <Sheet name="lifting:set" label="{shown.name}, {shown.position}">
 	<div class="set-entry" bind:this={box}>
 		<h2>{shown.name}</h2>
-		<p class="where">{shown.position}{shown.range ? ` · ${shown.range}` : ''}</p>
-		{#if shown.last}
-			<p class="last">
-				Last time <span>{shown.last.text}</span>
-			</p>
-		{/if}
+		<p class="where">{shown.position}</p>
 		<div class="fields">
 			<label class:invalid={!!error?.weight}>
 				<span class="caption">Weight</span>
@@ -162,12 +151,8 @@
 		overflow-wrap: anywhere;
 	}
 	p {
-		margin: 4px 0 0;
+		margin: 2px 0 0;
 		color: var(--muted);
-	}
-	.last span {
-		font-family: var(--font-num);
-		color: var(--ink);
 	}
 	.fields {
 		display: grid;
@@ -185,8 +170,8 @@
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		height: 72px;
-		padding: 0 16px;
+		height: 60px;
+		padding: 0 14px;
 		border-radius: var(--radius);
 		background: var(--surface);
 		border: 2px solid transparent;
@@ -205,7 +190,7 @@
 		outline: none;
 		background: none;
 		color: var(--ink);
-		font: 700 30px var(--font-num);
+		font: 700 26px var(--font-num);
 	}
 	input::placeholder {
 		color: var(--muted);
@@ -216,19 +201,17 @@
 	}
 	.warn {
 		display: block;
-		min-height: 40px;
-		margin-top: 4px;
+		min-height: 20px;
 		font-size: 14px;
 		color: var(--danger);
 	}
 	.actions {
 		display: flex;
 		gap: 12px;
-		margin-top: 4px;
 	}
 	.log,
 	.clear {
-		height: 56px;
+		height: 52px;
 		border-radius: var(--radius);
 		font-weight: 700;
 	}

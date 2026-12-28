@@ -18,9 +18,7 @@
 
 	const slot = $derived(layer.slot);
 	const name = $derived(slot ? exerciseOf(slot.rx.exerciseId).name : '');
-	const notes = $derived(slot && isSheetOpen('lifting:notes') ? notesOf(slot) : []);
-	const view = $derived(layer.view);
-	const shown = $derived(notes.filter((note) => view === 'all' || note.key === view));
+	const shown = $derived(slot && isSheetOpen('lifting:notes') ? notesOf(slot, layer.view) : []);
 
 	$effect(() => {
 		if (!layer.returns || isSheetOpen('lifting:note') || isSheetOpen('discard')) return;
@@ -70,7 +68,7 @@
 	<FullScreenDialog
 		name="lifting:note"
 		title={layer.editing.title}
-		subtitle={layer.editing.of ?? name}
+		subtitle={name}
 		dirty={() => !layer.saved && layer.draft !== layer.editing!.before}
 		keep={() => {}}
 		onsave={() => void saveNote()}

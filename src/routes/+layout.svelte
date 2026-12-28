@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '#lib/styles/global.css';
 	import './lifting/prototype/tap.js';
+	import './lifting/prototype/marks.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { version } from '#lib/version.js';
 	import AppShell from '#lib/components/AppShell.svelte';

@@ -90,7 +90,7 @@
 	</button>
 {:else}
 	<p class="program">{program.name}</p>
-	<p class="label accent" id="weeks">Cycle Week</p>
+	<p class="label weeks-label" id="weeks">Cycle Week</p>
 	<div class="weeks" role="group" aria-labelledby="weeks" bind:this={weeks}>
 		{#each { length: app.cycle.weeks }, at (at)}
 			<button
@@ -116,9 +116,7 @@
 				<button class="open state-layer" onclick={() => void show(number)}>
 					<span class="text">
 						<span class="label">
-							Workout Day {number}{#if active && !running}&#32;· <span class="accent">
-									Next
-								</span>{/if}
+							Workout Day {number}{#if active && !running}&#32;· Next{/if}
 						</span>
 						<span class="name">{day.name}</span>
 						<span class="count">{day.rx.length} Exercises</span>
@@ -156,7 +154,7 @@
 {/if}
 
 <style>
-	.accent {
+	.weeks-label {
 		color: var(--accent);
 	}
 	.program {
@@ -212,7 +210,7 @@
 		text-align: left;
 	}
 	.active .open {
-		padding-right: 128px;
+		padding-right: 120px;
 	}
 	.guard {
 		grid-area: 1 / 1;
@@ -259,8 +257,13 @@
 		font-weight: 700;
 	}
 	.primary.start {
-		width: 104px;
+		width: auto;
+		min-width: 88px;
 		min-height: 48px;
 		margin: 0;
+		padding: 0 16px;
+		background: var(--line);
+		color: var(--accent);
+		font-size: 15px;
 	}
 </style>

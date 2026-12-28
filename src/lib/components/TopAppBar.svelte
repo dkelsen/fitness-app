@@ -11,6 +11,7 @@
 		title,
 		subtitle,
 		accentSubtitle = false,
+		subtitleLead,
 		back = false,
 		actions,
 		search,
@@ -19,6 +20,7 @@
 		title: string;
 		subtitle?: string;
 		accentSubtitle?: boolean;
+		subtitleLead?: string;
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
@@ -44,6 +46,10 @@
 	});
 </script>
 
+{#snippet line()}
+	{#if subtitleLead}<span class="lead">{subtitleLead}</span>&#32;·&#32;{/if}{subtitle}
+{/snippet}
+
 <header
 	class="row {kind}"
 	class:scrolled
@@ -57,7 +63,9 @@
 	{#if kind === 'small'}
 		<div class="title" class:after-back={back}>
 			<h1>{title}</h1>
-			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
+			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>
+					{@render line()}
+				</p>{/if}
 		</div>
 	{:else if kind === 'medium'}
 		<span class="title collapsed-title" class:after-back={back} aria-hidden="true">{title}</span>
@@ -76,7 +84,7 @@
 {#if kind === 'medium'}
 	<div class="expanded">
 		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
-		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
+		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{@render line()}</p>{/if}
 	</div>
 {:else}
 	<div class="top" bind:this={marker}></div>
@@ -168,7 +176,8 @@
 	.expanded .subtitle {
 		margin: 8px 0 0;
 	}
-	.subtitle.accent {
+	.subtitle.accent,
+	.lead {
 		color: var(--accent);
 	}
 	.top {

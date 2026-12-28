@@ -2,28 +2,27 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import { ADD_NOTE_ICON, LAST_ICON, NOTES_ICON, notesOf, openNotes } from './notes.svelte.js';
-	import { exerciseOf, type Slot } from './state.svelte.js';
+	import { exerciseOf, lastNote, type Slot } from './state.svelte.js';
 
 	let { slot, place }: { slot: Slot; place: 'action' | 'card' } = $props();
 
 	const name = $derived(exerciseOf(slot.rx.exerciseId).name);
-	const notes = $derived(notesOf(slot));
-	const behind = $derived(notes.filter((note) => note.key !== 'last' && note.text).length);
-	const last = $derived(notes.find((note) => note.key === 'last'));
+	const behind = $derived(notesOf(slot, 'all').filter((note) => note.text).length);
+	const last = $derived(lastNote(slot));
 </script>
 
 {#if place === 'action'}
 	<IconButton
 		label="Notes for {name}{behind ? `, ${behind} to read` : ''}"
 		icon={behind ? NOTES_ICON : ADD_NOTE_ICON}
-		muted={!behind}
+		muted
 		onclick={() => openNotes(slot, 'all')}
 	/>
 {:else if last}
 	<button class="last state-layer" onclick={() => openNotes(slot, 'last')}>
 		<Icon icon={LAST_ICON} size={16} />
-		<span class="when">Last session<span class="visually-hidden">, {name}:</span></span>
-		<span class="text">{last.text}</span>
+		<span class="visually-hidden">Last session, {name}:</span>
+		<span class="text">{last}</span>
 	</button>
 {/if}
 
@@ -33,8 +32,8 @@
 		align-items: center;
 		gap: 8px;
 		width: calc(100% + 16px);
-		min-height: 48px;
-		margin: -8px -8px -12px;
+		height: 48px;
+		margin: 0 -8px -14px;
 		padding: 0 8px;
 		border-radius: var(--radius);
 		font-size: 14px;
@@ -42,15 +41,11 @@
 		text-align: left;
 		color: var(--muted);
 	}
-	.when {
-		flex: none;
-	}
 	.text {
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		color: var(--ink);
 	}
 </style>

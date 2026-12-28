@@ -327,7 +327,7 @@
 	}
 	.count {
 		font: 600 14px var(--font-num);
-		color: var(--accent);
+		color: var(--muted);
 	}
 	.rows {
 		margin: 8px 0 0;

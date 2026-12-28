@@ -20,7 +20,7 @@
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import NoteLayers from './prototype/NoteLayers.svelte';
 	import SetSheet from './prototype/SetSheet.svelte';
-	import VariantD from './prototype/VariantD.svelte';
+	import Cards from './prototype/Cards.svelte';
 	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
@@ -119,12 +119,12 @@
 
 <Scaffold
 	title={session?.name ?? ''}
-	subtitle={session && `Cycle Week ${session.week} · Workout Day ${session.day}`}
-	accentSubtitle
+	subtitleLead={session && `Cycle Week ${session.week}`}
+	subtitle={session && `Workout Day ${session.day}`}
 	back
 >
 	{#if session}
-		<VariantD {menu} {onfinish} />
+		<Cards {menu} {onfinish} />
 	{/if}
 </Scaffold>
 

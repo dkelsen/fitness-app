@@ -64,6 +64,9 @@
 		background: var(--surface);
 		color: var(--ink);
 	}
+	.mark {
+		color: var(--accent);
+	}
 	.chip:focus-visible {
 		outline: none;
 	}

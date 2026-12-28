@@ -14,7 +14,7 @@
 		nameProblem,
 		normalizeName,
 		type Exercise,
-		type ExerciseDraft
+		type ExerciseEdit
 	} from './exercises.js';
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
@@ -38,13 +38,13 @@
 		exercises: readonly Exercise[];
 		editing?: Exercise;
 		loggedAsFixed?: boolean;
-		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
+		onsave: (draft: ExerciseEdit) => Promise<string | undefined>;
 		onopen?: (exercise: Exercise) => void;
 		growFrom?: DOMRect;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const start: ExerciseDraft = editing
+	const start: ExerciseEdit = editing
 		? draftOf(editing)
 		: { name: draftName, primaryMuscle: undefined, secondaryMuscles: [], timed: false };
 	// svelte-ignore state_referenced_locally
@@ -54,6 +54,7 @@
 
 	let name = $state(from.name);
 	let timed = $state(from.timed);
+	let note = $state(from.note);
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
@@ -67,7 +68,7 @@
 	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
-	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
+	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed, note });
 	const nameError = $derived(
 		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
@@ -79,6 +80,7 @@
 			!saved &&
 			(name !== start.name ||
 				timed !== start.timed ||
+				note !== start.note ||
 				primaryMuscle !== start.primaryMuscle ||
 				secondaryMuscles.length !== start.secondaryMuscles.length ||
 				secondaryMuscles.some((muscle) => !start.secondaryMuscles.includes(muscle)))
@@ -88,7 +90,7 @@
 	function keep() {
 		keepDraft({
 			key,
-			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
+			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed, note },
 			tried
 		});
 	}
@@ -252,6 +254,18 @@
 				</span>
 			</button>
 		</div>
+		{#if editing}
+			<div class="text-field">
+				<label class="label" for="exercise-note">Exercise Note</label>
+				<textarea
+					id="exercise-note"
+					class="note"
+					rows="1"
+					bind:value={note}
+					autocomplete="off"
+					enterkeyhint="enter"></textarea>
+			</div>
+		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
@@ -511,6 +525,14 @@
 	}
 	input.name[aria-invalid='true']:focus {
 		border-width: 2px;
+	}
+	.note {
+		field-sizing: content;
+		padding-block: 15px;
+		max-height: calc(4lh + 32px);
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
 	}
 	.hint {
 		margin: 0;

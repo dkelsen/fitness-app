@@ -80,7 +80,8 @@ Given(
 					primaryMuscle: muscle.toLowerCase() as 'quads',
 					secondaryMuscles: [],
 					timed: false,
-					archived: false
+					archived: false,
+					note: ''
 				}
 			],
 			onsave: vi.fn(() => Promise.resolve(undefined))
@@ -182,7 +183,8 @@ When(
 					primaryMuscle: world.muscle?.toLowerCase() as 'quads',
 					secondaryMuscles: [],
 					timed: false,
-					archived: false
+					archived: false,
+					note: ''
 				}
 			]
 		});
@@ -196,3 +198,24 @@ Then('the dialog shows no name error and no "Already have it?" match', async (wo
 		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
 		.not.toBeInTheDocument();
 });
+
+const noteField = (world: World) => world.screen.getByRole('textbox', { name: 'Exercise Note' });
+
+Then('the {string} dialog has no Exercise Note field', async (world: World, name: string) => {
+	await expect.element(dialog(world, name)).toBeVisible();
+	await expect.element(noteField(world)).not.toBeInTheDocument();
+});
+
+async function noteHeight(world: World, lines: number) {
+	await noteField(world).fill(Array(lines).fill('Seat 4').join('\n'));
+	return heightOf(noteField(world).element());
+}
+
+Then(
+	'the Exercise Note field is taller with {int} lines than with {int}, and as tall with {int} lines as with {int}',
+	async (world: World, limit: number, fewer: number, more: number) => {
+		const atLimit = await noteHeight(world, limit);
+		expect(atLimit).toBeGreaterThan(await noteHeight(world, fewer));
+		expect(await noteHeight(world, more)).toBe(atLimit);
+	}
+);

@@ -25,7 +25,8 @@ const exercise = (name: string, primaryMuscle: MuscleKey = 'biceps'): Exercise =
 	primaryMuscle,
 	secondaryMuscles: [],
 	timed: false,
-	archived: false
+	archived: false,
+	note: ''
 });
 
 function pageMargins(world: World): HTMLElement {

@@ -1,0 +1,75 @@
+import { Dexie } from 'dexie';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { openStore, type Store } from '#lib/sync/store.js';
+import { draftOf, EXERCISE, exerciseLibrary } from './exercises.js';
+
+Dexie.dependencies.indexedDB ??= new IDBFactory();
+Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
+
+const DRAFT = {
+	name: 'Zercher Squat',
+	primaryMuscle: 'quads' as const,
+	secondaryMuscles: [],
+	timed: false
+};
+
+function waitingToSync(store: Store): Promise<number> {
+	return new Promise((resolve) => {
+		let stop = () => {};
+		let emitted = 0;
+		stop = store.progress.subscribe(({ waiting }) => {
+			if (++emitted < 2) return;
+			resolve(waiting);
+			stop();
+		});
+	});
+}
+
+async function exerciseWithoutNote() {
+	const store = await openStore({
+		indexedDB: new IDBFactory(),
+		IDBKeyRange,
+		recordTypes: [{ ...EXERCISE, starting: [] }]
+	});
+	const exercises = exerciseLibrary(store);
+	const added = await exercises.add(DRAFT);
+	if (!added.ok) throw new Error(added.problem);
+	const read = async () => (await exercises.find(added.id))!;
+	return {
+		read,
+		saveNote: async (note: string) => exercises.edit(added.id, { ...draftOf(await read()), note }),
+		saveWithoutNote: () => exercises.edit(added.id, DRAFT),
+		waiting: () => waitingToSync(store)
+	};
+}
+
+describe('the Exercise Note', () => {
+	it('is saved without the spaces around it, and keeps its line breaks', async () => {
+		const exercise = await exerciseWithoutNote();
+		await exercise.saveNote('  Seat 4\nNarrow grip \n');
+		expect((await exercise.read()).note).toBe('Seat 4\nNarrow grip');
+	});
+
+	it('sends nothing to sync when an Exercise without a note is saved with an empty one', async () => {
+		const exercise = await exerciseWithoutNote();
+		const before = await exercise.waiting();
+		expect(await exercise.saveNote(' ')).toEqual({ ok: true });
+		expect(await exercise.waiting()).toBe(before);
+	});
+
+	it('sends only the note to sync when only the note changed', async () => {
+		const exercise = await exerciseWithoutNote();
+		const before = await exercise.waiting();
+		await exercise.saveNote('Seat 4');
+		expect(await exercise.waiting()).toBe(before + 1);
+		expect((await exercise.read()).note).toBe('Seat 4');
+	});
+
+	it('stays as it is when a draft has no note', async () => {
+		const exercise = await exerciseWithoutNote();
+		await exercise.saveNote('Seat 4');
+		expect(await exercise.saveWithoutNote()).toEqual({ ok: true });
+		expect((await exercise.read()).note).toBe('Seat 4');
+	});
+});

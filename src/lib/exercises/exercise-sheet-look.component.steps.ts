@@ -37,7 +37,8 @@ Given(
 				primaryMuscle: 'upper-back',
 				secondaryMuscles: [first as MuscleKey, second as MuscleKey],
 				timed: false,
-				archived: false
+				archived: false,
+				note: ''
 			},
 			exercises: [],
 			onsave: () => Promise.resolve(undefined)
@@ -55,7 +56,8 @@ Given(
 				primaryMuscle: 'upper-back',
 				secondaryMuscles: muscles.split(', ') as MuscleKey[],
 				timed: false,
-				archived: false
+				archived: false,
+				note: ''
 			},
 			exercises: [],
 			onsave: () => Promise.resolve(undefined)

@@ -6,7 +6,7 @@ import { STARTERS_WITH_RETIRED_DELETED } from './starters.js';
 
 export const EXERCISE: RecordType = {
 	name: 'exercise',
-	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
+	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived', 'note'],
 	starting: STARTERS_WITH_RETIRED_DELETED
 };
 
@@ -17,6 +17,7 @@ export interface Exercise {
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
 	archived: boolean;
+	note: string;
 	referred?: boolean;
 	storedName?: string;
 }
@@ -26,6 +27,10 @@ export interface ExerciseDraft {
 	primaryMuscle: MuscleKey | undefined;
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
+}
+
+export interface ExerciseEdit extends ExerciseDraft {
+	note?: string;
 }
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
@@ -94,6 +99,7 @@ function toExercise(record: Shown): Exercise {
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
 		archived: record.archived === true,
+		note: typeof record.note === 'string' ? record.note : '',
 		referred: record.referred === true
 	};
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
@@ -110,12 +116,13 @@ function storedNameOf(exercise: Named): string {
 	return exercise.storedName ?? exercise.name;
 }
 
-export function draftOf(exercise: Exercise): ExerciseDraft {
+export function draftOf(exercise: Exercise): ExerciseEdit {
 	return {
 		name: storedNameOf(exercise),
 		primaryMuscle: exercise.primaryMuscle,
 		secondaryMuscles: [...exercise.secondaryMuscles],
-		timed: exercise.timed
+		timed: exercise.timed,
+		note: exercise.note
 	};
 }
 
@@ -274,7 +281,7 @@ export function exerciseLibrary(
 			return added ? { ok: true, id } : { ok: false, problem: SAVE_FAILED };
 		},
 
-		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
+		async edit(id: string, draft: ExerciseEdit): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
 			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
@@ -288,7 +295,9 @@ export function exerciseLibrary(
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			const edited = await written(() => store.write(EXERCISE.name, id, after));
+			const note = draft.note?.trim() ?? before.note;
+			const changed = note === before.note ? after : { ...after, note };
+			const edited = await written(() => store.write(EXERCISE.name, id, changed));
 			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
 		},
 

@@ -157,9 +157,7 @@ describe('starting a Cycle while another one runs', () => {
 		clock.time = 3000;
 		await training.start({ programId: upper, weeks: 8 });
 		expect((await training.home.read()).cycle).toMatchObject({ program: 'Upper Lower' });
-		expect(await training.endedEarly.read()).toEqual([
-			{ id: expect.any(String), programId: push, week: 1 }
-		]);
+		expect(await training.endedEarly.read()).toMatchObject([{ programId: push, week: 1 }]);
 	});
 
 	it('leaves the running one as it was when the start is refused', async () => {

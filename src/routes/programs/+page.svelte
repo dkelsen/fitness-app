@@ -9,14 +9,17 @@
 	import NewProgram from '#lib/programs/NewProgram.svelte';
 	import ProgramRow from '#lib/programs/ProgramRow.svelte';
 	import { programCount, type Program, type ProgramMenuItem } from '#lib/programs/programs.js';
+	import EndCycle from '#lib/training/EndCycle.svelte';
 	import StartCycle from '#lib/training/StartCycle.svelte';
-	import type { StartableProgram } from '#lib/training/training.js';
+	import type { Home, RunningCycle, StartableProgram } from '#lib/training/training.js';
 
 	let all = $state<Readable<Program[] | undefined>>();
 
 	onMount(async () => {
 		all = (await devicePrograms()).live();
-		startable = (await deviceTraining()).startable.live();
+		const training = await deviceTraining();
+		startable = training.startable.live();
+		home = training.home.live();
 	});
 
 	const programs = $derived($all ?? []);
@@ -24,12 +27,25 @@
 	const archived = $derived(programs.filter((program) => program.archived));
 
 	let startable = $state<Readable<StartableProgram[] | undefined>>();
-	const cycleRunning = $derived(programs.some((program) => program.cycleRunning));
+	let home = $state<Readable<Home | undefined>>();
+	const running = $derived($home?.cycle);
 
 	function cycleItem({ id }: Program): ProgramMenuItem | undefined {
-		if (cycleRunning || !$startable?.some((program) => program.id === id)) return undefined;
-		return { label: 'Start a Cycle', run: () => startCycle?.open(id) };
+		if (!$home) return undefined;
+		if (running?.programId === id)
+			return { label: 'End Cycle', run: () => running && endCycle?.askToEnd(running) };
+		if (!$startable?.some((program) => program.id === id)) return undefined;
+		const start = () => startCycle?.open(id);
+		return {
+			label: 'Start a Cycle',
+			run: () => (running ? endCycle?.askToReplace(running, start) : start())
+		};
 	}
+
+	let endCycle = $state<{
+		askToEnd: (cycle: RunningCycle) => void;
+		askToReplace: (cycle: RunningCycle, startAnother: () => void) => void;
+	}>();
 
 	let startCycle = $state<{ open: (programId: string) => void }>();
 	let newProgram = $state<{ open: (from: DOMRect) => void }>();
@@ -61,6 +77,7 @@
 {/snippet}
 
 <NewProgram bind:this={newProgram} {programs} />
+<EndCycle bind:this={endCycle} />
 <StartCycle bind:this={startCycle} programs={$startable ?? []} />
 
 <style>

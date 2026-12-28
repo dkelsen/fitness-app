@@ -99,11 +99,10 @@ Then('Continue opens the form with {string} picked', async (_world: World, name:
 });
 
 Then('"End Cycle" in the dialog ends the Cycle', async (world: World) => {
-	const program = world.screen.getByRole('main').getByRole('link', { name: /^Push Pull Legs/ });
-	await expect.element(program).toHaveTextContent('Cycle running');
 	await endQuestion().getByRole('button', { name: 'End Cycle', exact: true }).click();
-	await expect.element(program).not.toHaveTextContent('Cycle running');
 	await expect.element(endQuestion()).not.toBeInTheDocument();
+	const program = world.screen.getByRole('main').getByRole('link', { name: /^Push Pull Legs/ });
+	await expect.element(program).not.toHaveTextContent('Cycle running');
 });
 
 Then(

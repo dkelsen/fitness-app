@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { colourOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
+import { colorOf, colourOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
 import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
@@ -564,6 +564,19 @@ Then(
 		const row = region.getByRole('link', { name: new RegExp(`^${name}`) });
 		await expect.element(row).toBeVisible();
 		expect(row.element().textContent).not.toContain(muscle);
+	}
+);
+
+Then(
+	'the header of {string} has an accent name and a muted count',
+	async (world: World, muscle: string) => {
+		const region = world.screen.getByRole('region', { name: muscle, exact: true });
+		const header = region.getByText(new RegExp(`^${muscle} · \\d+$`));
+		await expect.element(header).toBeVisible();
+		expect(colorOf(header.element())).toBe(colourOfToken('--accent'));
+		const count = region.getByText(/^· \d+$/);
+		await expect.element(count).toBeVisible();
+		expect(colorOf(count.element())).toBe(colourOfToken('--muted'));
 	}
 );
 

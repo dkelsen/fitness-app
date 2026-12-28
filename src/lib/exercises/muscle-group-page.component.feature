@@ -42,3 +42,8 @@ Feature: A Muscle Group page lists its Exercises under their primary Muscle, in 
     And the Owner scrolls down to the middle of the "Hamstrings" Exercises
     When the Owner drags the fast-scroll thumb to the bottom of its track
     Then while the Owner drags, the bubble is 56 px tall and its text fits inside it
+
+  @nominal @component
+  Scenario: The header of a Muscle has an accent name and a muted count
+    Given the Owner opens the "shoulders" Muscle Group page
+    Then the header of "Side delts" has an accent name and a muted count

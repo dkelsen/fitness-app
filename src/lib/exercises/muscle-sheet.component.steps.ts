@@ -65,7 +65,8 @@ async function edit(
 			primaryMuscle,
 			secondaryMuscles,
 			timed: false,
-			archived: false
+			archived: false,
+			note: ''
 		},
 		exercises: [],
 		onsave: vi.fn(() => Promise.resolve(undefined))

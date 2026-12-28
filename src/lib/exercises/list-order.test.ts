@@ -13,7 +13,8 @@ function exercise(name: string, primaryMuscle: MuscleKey = 'quads', archived = f
 		primaryMuscle,
 		secondaryMuscles: [],
 		timed: false,
-		archived
+		archived,
+		note: ''
 	};
 }
 

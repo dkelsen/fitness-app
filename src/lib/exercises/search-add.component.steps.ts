@@ -24,7 +24,8 @@ const exerciseOf = (row: Record<string, string>, index: number): Exercise => ({
 	primaryMuscle: row['primary Muscle'] as MuscleKey,
 	secondaryMuscles: [],
 	timed: false,
-	archived: false
+	archived: false,
+	note: ''
 });
 
 const ON_PAGE: Record<string, (exercise: Exercise) => boolean> = {

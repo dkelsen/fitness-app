@@ -14,7 +14,8 @@ const exercise = (
 	primaryMuscle,
 	secondaryMuscles: [],
 	timed: false,
-	archived
+	archived,
+	note: ''
 });
 
 const EXERCISES = [

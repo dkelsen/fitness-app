@@ -6,7 +6,7 @@ import { STARTERS_WITH_RETIRED_DELETED } from './starters.js';
 
 export const EXERCISE: RecordType = {
 	name: 'exercise',
-	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived'],
+	fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived', 'note'],
 	starting: STARTERS_WITH_RETIRED_DELETED
 };
 
@@ -17,6 +17,7 @@ export interface Exercise {
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
 	archived: boolean;
+	note: string;
 	referred?: boolean;
 	storedName?: string;
 }
@@ -26,6 +27,7 @@ export interface ExerciseDraft {
 	primaryMuscle: MuscleKey | undefined;
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
+	note?: string;
 }
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
@@ -94,6 +96,7 @@ function toExercise(record: Shown): Exercise {
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
 		archived: record.archived === true,
+		note: typeof record.note === 'string' ? record.note : '',
 		referred: record.referred === true
 	};
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
@@ -115,7 +118,8 @@ export function draftOf(exercise: Exercise): ExerciseDraft {
 		name: storedNameOf(exercise),
 		primaryMuscle: exercise.primaryMuscle,
 		secondaryMuscles: [...exercise.secondaryMuscles],
-		timed: exercise.timed
+		timed: exercise.timed,
+		note: exercise.note
 	};
 }
 
@@ -288,7 +292,9 @@ export function exerciseLibrary(
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			const edited = await written(() => store.write(EXERCISE.name, id, after));
+			const note = draft.note?.trim() ?? before.note;
+			const changed = note === before.note ? after : { ...after, note };
+			const edited = await written(() => store.write(EXERCISE.name, id, changed));
 			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
 		},
 

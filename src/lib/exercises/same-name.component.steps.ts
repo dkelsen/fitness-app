@@ -13,7 +13,8 @@ const plank = {
 	primaryMuscle: 'abs',
 	secondaryMuscles: [],
 	timed: true,
-	archived: false
+	archived: false,
+	note: ''
 } satisfies Partial<Exercise>;
 
 Given(

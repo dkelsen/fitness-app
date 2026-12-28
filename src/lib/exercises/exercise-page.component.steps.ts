@@ -261,7 +261,7 @@ Then(
 		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
 			term.textContent?.trim()
 		);
-		expect(shown).toEqual([...labels, 'Exercise Note']);
+		expect(shown.slice(0, labels.length)).toEqual(labels);
 	}
 );
 

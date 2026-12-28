@@ -274,7 +274,7 @@ export function exerciseLibrary(
 
 		find,
 
-		async add(draft: ExerciseDraft): Promise<AddResult> {
+		async add(draft: Omit<ExerciseDraft, 'note'>): Promise<AddResult> {
 			const problem = draftProblem(draft, await list());
 			if (problem) return { ok: false, problem };
 			const id = newId();

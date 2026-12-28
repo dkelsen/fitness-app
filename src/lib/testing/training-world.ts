@@ -3,7 +3,6 @@ import {
 	trainingLog,
 	type CycleDay,
 	type CycleDraft,
-	type Home,
 	type StartableProgram,
 	type TrainingLog
 } from '../training/training.js';
@@ -19,7 +18,6 @@ import { catalogueId } from './exercise-catalogue.js';
 export interface TrainingWorld extends ProgramWorld {
 	training: TrainingLog;
 	time: number;
-	home: Home;
 	startable: StartableProgram[];
 	cycleDays: CycleDay[];
 }

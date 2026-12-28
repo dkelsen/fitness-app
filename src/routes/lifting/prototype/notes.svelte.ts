@@ -86,6 +86,7 @@ export async function editNote(slot: Slot, note: Note): Promise<void> {
 // The first note of its kind, straight from the menu (layouts a and b).
 export function addNote(slot: Slot, kind: Kind): void {
 	screenMoved();
+	layer.opener = undefined;
 	layer.slot = slot;
 	layer.editing = { kind, title: TITLES[kind], before: '' };
 	layer.draft = '';

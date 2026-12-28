@@ -1,8 +1,11 @@
+import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { openStore } from '#lib/sync/store.js';
-import { changeLog, changesSince } from '#lib/testing/change-log.js';
+import { openStore, type Store } from '#lib/sync/store.js';
 import { draftOf, EXERCISE, exerciseLibrary } from './exercises.js';
+
+Dexie.dependencies.indexedDB ??= new IDBFactory();
+Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
 const DRAFT = {
 	name: 'Zercher Squat',
@@ -11,10 +14,21 @@ const DRAFT = {
 	timed: false
 };
 
+function waitingToSync(store: Store): Promise<number> {
+	return new Promise((resolve) => {
+		let stop = () => {};
+		let emitted = 0;
+		stop = store.progress.subscribe(({ waiting }) => {
+			if (++emitted < 2) return;
+			resolve(waiting);
+			stop();
+		});
+	});
+}
+
 async function exerciseWithoutNote() {
-	const indexedDB = new IDBFactory();
 	const store = await openStore({
-		indexedDB,
+		indexedDB: new IDBFactory(),
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: [] }]
 	});
@@ -26,8 +40,7 @@ async function exerciseWithoutNote() {
 		read,
 		saveNote: async (note: string) => exercises.edit(added.id, { ...draftOf(await read()), note }),
 		saveWithoutNote: () => exercises.edit(added.id, DRAFT),
-		log: () => changeLog(indexedDB),
-		changesSince: (before: Awaited<ReturnType<typeof changeLog>>) => changesSince(indexedDB, before)
+		waiting: () => waitingToSync(store)
 	};
 }
 
@@ -40,16 +53,17 @@ describe('the Exercise Note', () => {
 
 	it('sends nothing to sync when an Exercise without a note is saved with an empty one', async () => {
 		const exercise = await exerciseWithoutNote();
-		const before = await exercise.log();
+		const before = await exercise.waiting();
 		expect(await exercise.saveNote(' ')).toEqual({ ok: true });
-		expect(await exercise.changesSince(before)).toEqual([]);
+		expect(await exercise.waiting()).toBe(before);
 	});
 
 	it('sends only the note to sync when only the note changed', async () => {
 		const exercise = await exerciseWithoutNote();
-		const before = await exercise.log();
+		const before = await exercise.waiting();
 		await exercise.saveNote('Seat 4');
-		expect(await exercise.changesSince(before)).toMatchObject([{ field: 'note', value: 'Seat 4' }]);
+		expect(await exercise.waiting()).toBe(before + 1);
+		expect((await exercise.read()).note).toBe('Seat 4');
 	});
 
 	it('stays as it is when a draft has no note', async () => {

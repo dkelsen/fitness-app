@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import CountedName from '#lib/components/CountedName.svelte';
 	import FilterChip from '#lib/components/FilterChip.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
@@ -197,7 +198,7 @@
 						{#each shown as { equipment, items }, at (equipment)}
 							<section aria-labelledby="equipment-{at}">
 								<h3 class="label section" id="equipment-{at}">
-									{equipment} <span class="tally">· {items.length}</span>
+									<CountedName name={equipment} count={items.length} />
 								</h3>
 								<ul class="rows" aria-label="{equipment} Exercises">
 									{#each items as row (row.id)}
@@ -311,9 +312,6 @@
 	}
 	.count {
 		font: 600 14px var(--font-num);
-		color: var(--muted);
-	}
-	.tally {
 		color: var(--muted);
 	}
 	.rows {

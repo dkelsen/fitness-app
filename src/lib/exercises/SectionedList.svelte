@@ -1,16 +1,17 @@
 <script lang="ts">
+	import CountedName from '#lib/components/CountedName.svelte';
 	import FastScroll from '#lib/components/FastScroll.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import type { Exercise } from './exercises.js';
 
 	let {
 		sections,
-		heading = (name) => name,
+		counted = false,
 		dim = false,
 		muscle = true
 	}: {
 		sections: readonly (readonly [name: string, list: readonly Exercise[]])[];
-		heading?: (name: string, list: readonly Exercise[]) => string;
+		counted?: boolean;
 		dim?: boolean;
 		muscle?: boolean;
 	} = $props();
@@ -21,7 +22,9 @@
 <div bind:this={parts}>
 	{#each sections as [name, list] (name)}
 		<section aria-label={name}>
-			<div class="label sec sticky">{heading(name, list)}</div>
+			<div class="label sec sticky">
+				{#if counted}<CountedName {name} count={list.length} />{:else}{name}{/if}
+			</div>
 			{#each list as exercise (exercise.id)}<ExerciseRow {exercise} {dim} {muscle} />{/each}
 		</section>
 	{/each}

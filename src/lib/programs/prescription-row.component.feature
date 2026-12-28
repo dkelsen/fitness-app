@@ -4,7 +4,7 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
   Scenario: The row reads its label, name and plan
     Given the Workout Day "Push" holds "Barbell Bench Press" at 4 × 6–8 with the note "Pause on the chest"
     When the Owner opens "Push"
-    Then the row reads "A", "Barbell Bench Press" and "4 × 6–8 · Pause on the chest"
+    Then the row reads "A", "Barbell Bench Press" and "4 × 6–8"
 
   @nominal @component
   Scenario: Dragging the handle reorders

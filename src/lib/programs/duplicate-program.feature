@@ -6,7 +6,7 @@ Feature: Duplicate copies a Program and everything in it as "<name> (copy)", rig
     And "Push Pull Legs" has the Workout Days "Push", "Pull", "Legs", with 6 Prescriptions each and one Superset in "Push"
     When the Owner duplicates "Push Pull Legs"
     Then the Programs list shows, in this order: "Push Pull Legs", "Push Pull Legs (copy)", "Upper Lower"
-    And "Push Pull Legs (copy)" has the same Workout Days, Prescriptions, Prescription Notes and labels
+    And "Push Pull Legs (copy)" has the same Workout Days, Prescriptions and labels
 
   @limit @domain
   Scenario: The copy of an Archived Program with logged data is neither Archived nor used

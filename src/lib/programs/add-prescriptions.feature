@@ -14,7 +14,7 @@ Feature: Exercises added from the picker become Prescriptions at the end, with t
   Scenario: A new Prescription is saved whole, never as an empty record filled in later
     Given the Workout Day "Push" with no Prescriptions
     When the Owner adds "Barbell Bench Press" to "Push"
-    Then the add wrote 8 changes, one for each field of the new Prescription, and no later change
+    Then the add wrote 7 changes, one for each field of the new Prescription, and no later change
 
   @limit @domain
   Scenario: Saving the picker with nothing ticked adds nothing

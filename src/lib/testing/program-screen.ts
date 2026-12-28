@@ -57,7 +57,7 @@ export async function givenDayHoldingAs(
 	world: ProgramScreen,
 	day: string,
 	name: string,
-	draft: PrescriptionDraft
+	draft: PrescriptionDraft & { note?: string }
 ) {
 	const dayId = await givenDayHolding(world, day, [name]);
 	const [held] = await (await devicePrograms()).prescriptions(dayId);

@@ -1,6 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { archiveProgram } from '../testing/program-world.js';
+import { PROGRAM } from '../programs/programs.js';
 import {
 	givenRotation,
 	givenRunningCycle,
@@ -42,9 +42,9 @@ Given(
 Given(
 	'the Program {string} with {string} in {string}, Archived',
 	async (world: World, name: string, exercise: string, day: string) => {
-		await givenRotation(world, name, [day]);
+		const id = await givenRotation(world, name, [day]);
 		await holds(world, day, [exercise]);
-		await archiveProgram(world, name);
+		await world.store.write(PROGRAM.name, id, { archived: true });
 	}
 );
 

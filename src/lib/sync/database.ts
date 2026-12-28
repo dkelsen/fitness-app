@@ -1,4 +1,4 @@
-import { Dexie, type Collection, type Table } from 'dexie';
+import { Dexie, type Collection, type PromiseExtended, type Table } from 'dexie';
 import { CLOCK_PATTERN, formatClock, laterClock } from './clock.js';
 import { merge, own, put, type FieldChange, type RecordFields, type State } from './merge.js';
 import type { Change } from './protocol.js';
@@ -105,6 +105,14 @@ export class DeviceDb extends Dexie {
 
 	records(recordType: string): Table<StoredRecord, string> {
 		return this.table(recordTableName(recordType));
+	}
+
+	allRecords(): PromiseExtended<Map<string, StoredRecord[]>> {
+		const names = this.recordTypes.map(({ name }) => name);
+		const tables = names.map((name) => this.records(name));
+		return this.transaction('r', tables, () =>
+			Dexie.Promise.all(tables.map((table) => table.toArray()))
+		).then((rows) => new Map(names.map((name, at) => [name, rows[at]])));
 	}
 
 	fieldsOf(recordType: string): ReadonlySet<string> | undefined {

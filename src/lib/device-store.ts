@@ -9,6 +9,7 @@ import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js'
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { programLibrary, type ProgramLibrary } from '#lib/programs/programs.js';
 import { openStore } from '#lib/sync/store.js';
+import { trainingLog, type TrainingLog } from '#lib/training/training.js';
 import { readable, type Readable } from 'svelte/store';
 
 export type { SyncStatus };
@@ -59,6 +60,18 @@ export async function devicePrograms(): Promise<ProgramLibrary> {
 		programLibraries.set(store, library);
 	}
 	return library;
+}
+
+const trainingLogs = new WeakMap<SyncingStore, TrainingLog>();
+
+export async function deviceTraining(): Promise<TrainingLog> {
+	const store = await deviceStore();
+	let training = trainingLogs.get(store);
+	if (!training) {
+		training = trainingLog(store, { now: () => Date.now() });
+		trainingLogs.set(store, training);
+	}
+	return training;
 }
 
 export async function refreshAuthSessionAndSync(): Promise<void> {

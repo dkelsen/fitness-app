@@ -10,8 +10,10 @@ import {
 	type Prescription,
 	type Program,
 	type ProgramDraft,
-	type ProgramLibrary
+	type ProgramLibrary,
+	type ProgramSources
 } from '#lib/programs/programs.js';
+import { CYCLE } from '#lib/training/records.js';
 import type { Change } from '#lib/sync/protocol.js';
 import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
 import { changeLog, changesSince } from './change-log.js';
@@ -22,7 +24,8 @@ export const PROGRAM_RECORD_TYPES = [
 	{ ...EXERCISE, starting: TEST_EXERCISES },
 	PROGRAM,
 	WORKOUT_DAY,
-	PRESCRIPTION
+	PRESCRIPTION,
+	CYCLE
 ];
 
 export interface ProgramDevice extends Device {
@@ -74,17 +77,21 @@ export function isProgramWorld(world: object): world is ProgramWorld {
 	return programs !== undefined || Object.values(devices).some((device) => 'programs' in device);
 }
 
-export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary> {
+export async function openPrograms(
+	world: ProgramWorld,
+	real: { sources?: ProgramSources; now?: () => number } = {}
+): Promise<ProgramLibrary> {
 	world.loggedPrograms ??= new Set();
 	world.cycles ??= new Set();
 	world.ids ??= new Map();
 	world.indexedDB = new IDBFactory();
-	const sources = sourcesOf(world.loggedPrograms, world.cycles);
+	const sources = real.sources ?? sourcesOf(world.loggedPrograms, world.cycles);
 	world.store = await openStore({
 		indexedDB: world.indexedDB,
 		IDBKeyRange,
 		recordTypes: PROGRAM_RECORD_TYPES,
 		fetch: offline,
+		now: real.now,
 		safetyRules: deviceSafetyRules(sources)
 	});
 	world.programs = programLibrary(world.store);

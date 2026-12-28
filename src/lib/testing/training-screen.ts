@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
-import { devicePrograms } from '#lib/device-store.js';
+import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import HomePage from '../../routes/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import { resetRouter } from './fake-router.svelte.js';
@@ -54,6 +54,12 @@ export async function givenTrainableProgram(name: string) {
 	const id = await givenProgramOnDevice(name);
 	await fillProgram(id);
 	return id;
+}
+
+export async function startCycleOf(programId: string, weeks = 10) {
+	await fillProgram(programId);
+	const started = await (await deviceTraining()).start({ programId, weeks });
+	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
 }
 
 export const startForm = () => browser.getByRole('dialog', { name: 'Start a Cycle', exact: true });

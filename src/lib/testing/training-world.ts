@@ -1,9 +1,11 @@
-import type {
-	CycleDay,
-	CycleDraft,
-	Home,
-	StartableProgram,
-	TrainingLog
+import { programSources } from '../training/sources.js';
+import {
+	trainingLog,
+	type CycleDay,
+	type CycleDraft,
+	type Home,
+	type StartableProgram,
+	type TrainingLog
 } from '../training/training.js';
 import {
 	findWorkoutDay,
@@ -32,14 +34,13 @@ const MONDAY = Date.parse('2030-03-18T10:00:00Z');
 export async function openTraining(world: TrainingWorld): Promise<void> {
 	if (world.programs) return;
 	world.time = MONDAY;
-	await openPrograms(world);
+	const now = () => world.time;
+	await openPrograms(world, { sources: programSources, now });
+	world.training = trainingLog(world.store, { now });
 }
 
 export async function trainingOf(world: TrainingWorld): Promise<TrainingLog> {
-	if (world.training) return world.training;
 	await openTraining(world);
-	const { trainingLog } = await import('../training/training.js');
-	world.training = trainingLog(world.store, { now: () => world.time });
 	return world.training;
 }
 

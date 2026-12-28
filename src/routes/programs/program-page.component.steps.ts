@@ -5,9 +5,10 @@ import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
-import { programSources } from '#lib/programs/sources.js';
+import { programSources } from '#lib/training/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import { exerciseId } from '#lib/testing/program-screen.js';
+import { startCycleOf } from '#lib/testing/training-screen.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from './[program]/+page.svelte';
 
@@ -71,8 +72,7 @@ Given(
 
 Given('the Program {string} with a Cycle running', async (world: World, name: string) => {
 	await addProgram(world, name);
-	const id = world.programId;
-	programSources.runningProgramIds = () => Promise.resolve(new Set([id]));
+	await startCycleOf(world.programId);
 });
 
 Given('the Archived Program {string}', async (world: World, name: string) => {

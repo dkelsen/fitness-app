@@ -386,6 +386,37 @@ function daysOf(days: Shown[], programId: string): WorkoutDay[] {
 	}));
 }
 
+export interface PlannedDay {
+	id: string;
+	name: string;
+	exercises: number;
+}
+
+export interface ProgramPlan {
+	id: string;
+	name: string;
+	perWeek: number;
+	archived: boolean;
+	rotation: PlannedDay[];
+}
+
+export async function readPlans(read: ReadRecords): Promise<ProgramPlan[]> {
+	const programs = await read(PROGRAM.name);
+	const days = await read(WORKOUT_DAY.name);
+	const prescriptions = await read(PRESCRIPTION.name);
+	return programs.sort(byPlace).map((program) => ({
+		id: program.id,
+		name: text(program.name),
+		perWeek: number(program.perWeek),
+		archived: program.archived === true,
+		rotation: rotationOf(days, program.id).map((day) => ({
+			id: day.id,
+			name: text(day.name),
+			exercises: heldIn(prescriptions, day.id).length
+		}))
+	}));
+}
+
 function keyBefore(keys: readonly string[], at: number): string {
 	const after = keys[at];
 	const lower = keys.filter((key) => after === undefined || key < after);

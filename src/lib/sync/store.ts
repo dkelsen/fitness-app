@@ -7,7 +7,8 @@ import {
 	DeviceDb,
 	inOutbox,
 	type RecordType,
-	type StoredChange
+	type StoredChange,
+	type StoredRecord
 } from './database.js';
 import { own, put, type RecordFields } from './merge.js';
 import { syncRounds } from './rounds.js';
@@ -21,6 +22,8 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
 export type ReadRecords = (recordType: string) => Promise<Shown[]>;
+
+export type Query<T> = (read: ReadRecords) => Promise<T>;
 
 export type SafetyRule = (
 	records: Shown[],
@@ -56,8 +59,8 @@ export interface Store {
 	remove(recordType: string, id: string): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
-	snapshot<T>(query: (read: ReadRecords) => Promise<T>): Promise<T>;
-	watch<T>(query: (read: ReadRecords) => Promise<T>): Readable<T | undefined>;
+	snapshot<T>(query: Query<T>): Promise<T>;
+	watch<T>(query: Query<T>): Readable<T | undefined>;
 	sync(): Promise<void>;
 	readonly progress: Readable<SyncProgress>;
 	readonly pulling: Readable<number | undefined>;
@@ -146,38 +149,40 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 	}
 
-	async function read(recordType: string, reading: readonly string[] = []): Promise<Shown[]> {
-		assertKnownType(recordType);
-		const chain = [...reading, recordType];
-		if (reading.includes(recordType)) {
-			throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+	function readerOf(all: Map<string, StoredRecord[]>): ReadRecords {
+		async function read(recordType: string, reading: readonly string[]): Promise<Shown[]> {
+			assertKnownType(recordType);
+			const chain = [...reading, recordType];
+			if (reading.includes(recordType)) {
+				throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+			}
+			const rows = all.get(recordType) ?? [];
+			const byId = new Map(rows.map((row) => [row.id, row.fields]));
+			const clockOf: ClockOf = (id, field) => {
+				const fields = byId.get(id);
+				return fields && own(fields, field)?.clock;
+			};
+			const shown = rows.map(({ id, fields }) => {
+				const record: Shown = { id };
+				for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
+				return record;
+			});
+			const rule = own(options.safetyRules ?? {}, recordType);
+			const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
+			return kept.filter((record) => own(record, DELETED) !== true);
 		}
-		const rows = await db.records(recordType).toArray();
-		const byId = new Map(rows.map((row) => [row.id, row.fields]));
-		const clockOf: ClockOf = (id, field) => {
-			const fields = byId.get(id);
-			return fields && own(fields, field)?.clock;
-		};
-		const shown = rows.map(({ id, fields }) => {
-			const record: Shown = { id };
-			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
-			return record;
-		});
-		const rule = own(options.safetyRules ?? {}, recordType);
-		const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
-		return kept.filter((record) => own(record, DELETED) !== true);
+		return (recordType) => read(recordType, []);
 	}
 
-	async function snapshot<T>(query: (read: ReadRecords) => Promise<T>): Promise<T> {
-		return db.transaction('r', db.tables, () => query((recordType) => read(recordType)));
-	}
+	const snapshot = async <T>(query: Query<T>): Promise<T> => query(readerOf(await db.allRecords()));
 
-	function watch<T>(query: (read: ReadRecords) => Promise<T>): Readable<T | undefined> {
-		return readable<T | undefined>(undefined, (set) => {
-			const subscription = liveQuery(() => snapshot(query)).subscribe({ next: set });
+	const watch = <T>(query: Query<T>): Readable<T | undefined> =>
+		readable<T | undefined>(undefined, (set) => {
+			const subscription = liveQuery(() =>
+				db.allRecords().then((all) => query(readerOf(all)))
+			).subscribe({ next: set });
 			return () => subscription.unsubscribe();
 		});
-	}
 
 	const pulling = writable<number | undefined>(undefined);
 
@@ -186,8 +191,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
 		writeMany,
 		remove,
-		read: (recordType) => read(recordType),
-		live: (recordType) => watch((readShown) => readShown(recordType)),
+		read: (recordType) => snapshot((read) => read(recordType)),
+		live: (recordType) => watch((read) => read(recordType)),
 		snapshot,
 		watch,
 		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {

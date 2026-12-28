@@ -101,11 +101,11 @@
 	function menu(slot: Slot): MenuItem[] {
 		const swapItem = { label: 'Swap Exercise', run: () => startSwap(slot) };
 		const notes = notesOf(slot, 'all');
-		if (layout !== 'c') {
+		if (layout === 'a' || layout === 'b') {
 			const add = notes
 				.filter((note) => !note.text)
 				.map((note) => ({
-					label: `Add note for ${note.name.toLowerCase()}`,
+					label: `Add ${note.name}`,
 					run: () => addNote(slot, note.kind!)
 				}));
 			return [...add, swapItem];

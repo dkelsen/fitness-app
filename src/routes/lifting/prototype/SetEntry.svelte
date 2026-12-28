@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { layout } from './notes.svelte.js';
 	import { screenMoved, trackKeyboard } from './tap.js';
 	import {
 		app,
@@ -70,6 +71,9 @@
 	<div class="set-entry" bind:this={box}>
 		<h2>{shown.name}</h2>
 		<p class="where">{shown.position}</p>
+		{#if layout === '6f' && app.exerciseNotes[slot.rx.exerciseId]}
+			<p class="permanent">{app.exerciseNotes[slot.rx.exerciseId]}</p>
+		{/if}
 		<div class="fields">
 			<label class:invalid={!!error?.weight}>
 				<span class="caption">Weight</span>
@@ -136,6 +140,13 @@
 </Sheet>
 
 <style>
+	.permanent {
+		margin: 0 0 16px;
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--muted);
+		overflow-wrap: anywhere;
+	}
 	:global(html .sheet:has(.set-entry)) {
 		bottom: var(--keyboard, 0px);
 		max-height: calc(100dvh - var(--keyboard, 0px) - 16px) !important;

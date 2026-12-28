@@ -4,6 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Notes from './Notes.svelte';
+	import { layout, notesOf } from './notes.svelte.js';
 	import PlanLine from './PlanLine.svelte';
 	import SetBox from './SetBox.svelte';
 	import { bringIntoView } from './tap.js';
@@ -40,6 +41,7 @@
 		<section>
 			{#each group.slots as slot, at (slot.id)}
 				{@const exercise = exerciseOf(slot.rx.exerciseId)}
+				{@const note = notesOf(slot, 'exercise')[0].text}
 				{#if at}
 					<div class="joint" role="img" aria-label="Superset">
 						<Icon icon={LINK_ICON} size={18} />
@@ -52,7 +54,17 @@
 								<span class="letter">{labelOf(slot)}</span>
 								{exercise.name}
 							</h2>
-							<PlanLine sets={false} rx={slot.rx} timed={exercise.timed} />
+							<PlanLine
+								sets={false}
+								rx={slot.rx}
+								timed={exercise.timed}
+								note={layout === '6a' ? note : ''}
+							/>
+							{#if note && layout === '6c'}
+								<p class="second">{note}</p>
+							{:else if note && layout === '6e' && !slot.logged.some(Boolean)}
+								<p class="second full">{note}</p>
+							{/if}
 						</div>
 						<div class="actions">
 							<Notes {slot} place="action" />
@@ -144,6 +156,19 @@
 		margin-right: 4px;
 		color: var(--letter-colour);
 		font: 400 15px var(--font-num);
+	}
+	.second {
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--muted);
+	}
+	.second.full {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.sets {
 		display: grid;

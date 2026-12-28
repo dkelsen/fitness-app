@@ -16,29 +16,31 @@
 	const name = $derived(exerciseOf(slot.rx.exerciseId).name);
 	const behind = $derived(notesOf(slot, 'all').filter((note) => note.text).length);
 	const last = $derived(lastNote(slot));
+	const exerciseNote = $derived(notesOf(slot, 'exercise')[0].text);
+	const perNote = layout === 'a' || layout === 'b';
+	const button = $derived(
+		layout === 'c' || layout === '6b'
+			? behind > 0
+			: layout === 'b'
+				? false
+				: !!slot.note || (layout === '6e' && !!exerciseNote && slot.logged.some(Boolean))
+	);
 	const lines = $derived(
 		notesOf(slot, layout === 'a' ? 'exercise' : 'all').filter((note) => note.text)
 	);
 </script>
 
 {#if place === 'action'}
-	{#if layout === 'a' && slot.note}
+	{#if button}
 		<IconButton
-			label="Note for this session, {name}"
+			label="Notes for {name}"
 			icon={NOTES_ICON}
 			muted
-			onclick={() => openNotes(slot, 'session')}
-		/>
-	{:else if layout === 'c' && behind}
-		<IconButton
-			label="Notes for {name}, {behind} to read"
-			icon={NOTES_ICON}
-			muted
-			onclick={() => openNotes(slot, 'all')}
+			onclick={() => openNotes(slot, layout === 'a' ? 'session' : 'all')}
 		/>
 	{/if}
 {:else if place === 'lines'}
-	{#if layout !== 'c'}
+	{#if perNote}
 		{#each lines as note (note.key)}
 			<button
 				class="last line state-layer"
@@ -53,12 +55,19 @@
 			</button>
 		{/each}
 	{/if}
+{:else if layout === '6d'}
+	{#if exerciseNote || last}
+		<div class="pair">
+			{#if exerciseNote}
+				<p><Icon icon={EXERCISE_ICON} size={16} /><span class="text">{exerciseNote}</span></p>
+			{/if}
+			{#if last}
+				<p><Icon icon={LAST_ICON} size={16} /><span class="text">{last}</span></p>
+			{/if}
+		</div>
+	{/if}
 {:else if last}
-	<button
-		class="last state-layer"
-		class:spaced={layout !== 'c'}
-		onclick={() => openNotes(slot, 'last')}
-	>
+	<button class="last state-layer" class:spaced={perNote} onclick={() => openNotes(slot, 'last')}>
 		<Icon icon={LAST_ICON} size={16} />
 		<span class="visually-hidden">Last session, {name}:</span>
 		<span class="text">
@@ -82,6 +91,21 @@
 		line-height: 20px;
 		text-align: left;
 		color: var(--muted);
+	}
+	.pair {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin-top: 12px;
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--muted);
+	}
+	.pair p {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
 	}
 	.spaced {
 		margin-top: 8px;

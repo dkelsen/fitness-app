@@ -1,5 +1,22 @@
 # Slice 4 gaps: open UI designs
 
+## Notes: choose one
+
+![](6-all-notes.png)
+
+The Owner rejected 4a (the Exercise Note on its own line with a pin icon). Two notes, now named "Exercise Note" (permanent) and "Session Note" (today). In all six, the Session Note is behind the note button and last session's note is under the Set boxes.
+
+| Version | Where the Exercise Note is                                          | 48px tap areas, 8px apart                         |
+| ------- | ------------------------------------------------------------------- | ------------------------------------------------- |
+| A       | On the range's line                                                 | Name block as target; 4px from the buttons beside |
+| B       | Behind the note button, with the Session Note                       | Fine                                              |
+| C       | Own line directly under the range                                   | Name block as target; 4px from the buttons beside |
+| D       | Under the Set boxes, with last session's note                       | **Trouble:** two 20px lines, 4px apart            |
+| E       | In full under the range until the first Set; then behind the button | Name block as target; 4px from the buttons beside |
+| F       | At the top of the Log a Set sheet                                   | Fine                                              |
+
+Single screens: [A](6a.png), [B](6b.png), [C](6c.png), [D](6d.png), [E](6e.png), [F card](6f-1-card.png), [F sheet](6f-2-log-a-set.png). The sections below are earlier rounds; 4a to 4c still show the old names.
+
 Still images so the Owner can choose.
 
 - **1. Home after a Cycle ends:** 1a is chosen. 1b is dropped.
@@ -7,7 +24,7 @@ Still images so the Owner can choose.
 - **3. "Finish first" dialog:** 3d is chosen.
 - **Program note:** the Prescription Note is removed completely (logging page, Workout Day page, Program page rows, Prescription dialog). Two notes are left: the Exercise Note (permanent, one for each Exercise) and the Lifting Session Note (this session only, shown once more next time as last session's note).
 - **Cycle Day:** one numbered place in a Cycle Week, filled by a Workout Day. "Workout Day" stays where the Program's day is meant.
-- **4. Notes on the logging page:** not decided.
+- **4. Notes on the logging page:** 4a is rejected. See "Notes: choose one".
 
 Phone screenshots at 390×844. The code on this branch is a throwaway and is never merged.
 

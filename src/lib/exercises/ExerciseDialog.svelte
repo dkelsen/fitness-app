@@ -264,7 +264,7 @@
 		</div>
 		{#if note !== undefined}
 			<div class="text-field">
-				<label class="label" for="exercise-note">Note</label>
+				<label class="label" for="exercise-note">Exercise Note</label>
 				<textarea
 					id="exercise-note"
 					class="note"

@@ -11,7 +11,7 @@ export const NOTES_ICON: Icon = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' 
 
 export type Kind = 'exercise' | 'session';
 
-// PROTOTYPE: ?notes=a, b or c picks the layout of the notes on the logging page.
+// PROTOTYPE: ?notes=a, b, c or 6a to 6f picks the layout of the notes on the logging page.
 const [loaded] = performance.getEntriesByType('navigation');
 export const layout = new URL(loaded.name).searchParams.get('notes') ?? 'c';
 
@@ -32,16 +32,16 @@ export function notesOf(slot: Slot, view: View): Note[] {
 		{
 			key: 'exercise',
 			kind: 'exercise',
-			name: 'Every session',
+			name: 'Exercise Note',
 			icon: EXERCISE_ICON,
 			text: app.exerciseNotes[slot.rx.exerciseId] ?? ''
 		},
-		{ key: 'session', kind: 'session', name: 'This session', icon: NOTES_ICON, text: slot.note }
+		{ key: 'session', kind: 'session', name: 'Session Note', icon: NOTES_ICON, text: slot.note }
 	];
 	return view === 'all' ? both : both.filter((note) => note.key === view);
 }
 
-const TITLES: Record<Kind, string> = { exercise: 'Every session', session: 'This session' };
+const TITLES: Record<Kind, string> = { exercise: 'Exercise Note', session: 'Session Note' };
 
 export const layer = $state<{
 	slot?: Slot;
@@ -102,10 +102,10 @@ export async function saveNote(): Promise<void> {
 	else slot.note = text;
 	layer.saved = true;
 	// Layouts a and b go back to the card, c goes back to the Notes sheet.
-	if (layout !== 'c') layer.returns = false;
+	if (layout === 'a' || layout === 'b') layer.returns = false;
 	screenMoved();
 	await closeSheet();
-	if (layout === 'c') return;
+	if (layout !== 'a' && layout !== 'b') return;
 	await afterExit();
 	if (layer.opener?.isConnected) giveFocus(layer.opener);
 	else focusCard(slot);

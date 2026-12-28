@@ -111,15 +111,15 @@
 				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
 			</dd>
 			{#if variant !== 'card'}
-				<dt class="label">Note</dt>
+				<dt class="label">Exercise Note</dt>
 				<dd class="note">{note || 'None'}</dd>
 			{/if}
 		</dl>
 		{#if variant === 'card'}
 			<button class="card state-layer" onclick={editNote}>
 				<span class="text">
-					<span class="label">Note</span>
-					<span class="note" class:none={!note}>{note || 'Add note'}</span>
+					<span class="label">Exercise Note</span>
+					<span class="note" class:none={!note}>{note || 'Add Exercise Note'}</span>
 				</span>
 				<Icon icon={EDIT_ICON} size={20} />
 			</button>
@@ -158,10 +158,10 @@
 {/if}
 
 {#if exercise && isSheetOpen('lifting:exercise-note')}
-	<Sheet name="lifting:exercise-note" label="Note, {exercise.name}">
+	<Sheet name="lifting:exercise-note" label="Exercise Note, {exercise.name}">
 		<h2>{exercise.name}</h2>
 		<div class="text-field">
-			<label class="label" for="note">Note</label>
+			<label class="label" for="note">Exercise Note</label>
 			<textarea id="note" class="edit" rows="3" bind:value={draft} enterkeyhint="enter"></textarea>
 		</div>
 		<button class="save filled state-layer" onclick={() => void saveNote()}>Save</button>

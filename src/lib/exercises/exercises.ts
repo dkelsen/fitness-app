@@ -27,6 +27,9 @@ export interface ExerciseDraft {
 	primaryMuscle: MuscleKey | undefined;
 	secondaryMuscles: MuscleKey[];
 	timed: boolean;
+}
+
+export interface ExerciseEdit extends ExerciseDraft {
 	note?: string;
 }
 
@@ -113,7 +116,7 @@ function storedNameOf(exercise: Named): string {
 	return exercise.storedName ?? exercise.name;
 }
 
-export function draftOf(exercise: Exercise): ExerciseDraft {
+export function draftOf(exercise: Exercise): ExerciseEdit {
 	return {
 		name: storedNameOf(exercise),
 		primaryMuscle: exercise.primaryMuscle,
@@ -278,7 +281,7 @@ export function exerciseLibrary(
 			return added ? { ok: true, id } : { ok: false, problem: SAVE_FAILED };
 		},
 
-		async edit(id: string, draft: ExerciseDraft): Promise<CommandResult> {
+		async edit(id: string, draft: ExerciseEdit): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
 			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };

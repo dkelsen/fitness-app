@@ -1,8 +1,8 @@
-import type { ExerciseDraft } from './exercises.js';
+import type { ExerciseEdit } from './exercises.js';
 
 interface KeptDraft {
 	key: string;
-	draft: ExerciseDraft;
+	draft: ExerciseEdit;
 	tried: boolean;
 }
 

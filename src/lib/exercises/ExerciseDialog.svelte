@@ -14,7 +14,7 @@
 		nameProblem,
 		normalizeName,
 		type Exercise,
-		type ExerciseDraft
+		type ExerciseEdit
 	} from './exercises.js';
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
@@ -38,13 +38,13 @@
 		exercises: readonly Exercise[];
 		editing?: Exercise;
 		loggedAsFixed?: boolean;
-		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
+		onsave: (draft: ExerciseEdit) => Promise<string | undefined>;
 		onopen?: (exercise: Exercise) => void;
 		growFrom?: DOMRect;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const start: ExerciseDraft = editing
+	const start: ExerciseEdit = editing
 		? draftOf(editing)
 		: { name: draftName, primaryMuscle: undefined, secondaryMuscles: [], timed: false };
 	// svelte-ignore state_referenced_locally

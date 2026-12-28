@@ -9,7 +9,7 @@
 	import {
 		loggedAs,
 		type Exercise,
-		type ExerciseDraft,
+		type ExerciseEdit,
 		type ExerciseLibrary
 	} from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
@@ -53,7 +53,7 @@
 		await openSheet('exercise-edit');
 	}
 
-	async function save(id: string, draft: ExerciseDraft): Promise<string | undefined> {
+	async function save(id: string, draft: ExerciseEdit): Promise<string | undefined> {
 		const result = await library?.edit(id, draft);
 		if (!result) return 'The Exercises are not ready yet.';
 		if (!result.ok) return result.problem;
@@ -113,7 +113,7 @@
 		{editing}
 		{loggedAsFixed}
 		exercises={$all ?? []}
-		onsave={(draft: ExerciseDraft) => save(editing.id, draft)}
+		onsave={(draft: ExerciseEdit) => save(editing.id, draft)}
 	/>
 {/if}
 

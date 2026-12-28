@@ -31,3 +31,15 @@ Feature: The picker opens on Muscle Groups, groups each step by Equipment, and a
     Given the picker for "Push" is open, showing ✕ and the title "Add to Push"
     When the Owner opens Chest
     Then the top bar shows ← in place of ✕, and the title "Add to Push"
+
+  @nominal @component
+  Scenario: The counts of the Muscle Groups are muted
+    Given the picker for "Push" is open, showing ✕ and the title "Add to Push"
+    Then the counts of "Chest" and "Legs" in the picker are muted
+
+  @nominal @component
+  Scenario: A selected chip has an accent check mark, and the group's name is accent with a muted count
+    Given the picker for "Push" is open at Chest
+    When the Owner taps the chip "Cable"
+    Then the chip "Cable" has an accent check mark
+    And the group "Cable" has an accent name and a muted count

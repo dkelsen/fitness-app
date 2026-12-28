@@ -7,6 +7,7 @@ import AppShell from '#lib/components/AppShell.svelte';
 import { deviceExercises, devicePrograms } from '#lib/device-store.js';
 import { MUSCLE_GROUPS } from '#lib/exercises/muscles.js';
 import { back, page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { colorOf, colourOfToken } from '#lib/testing/measure.js';
 import { expectStateLayer, holdPress } from '#lib/testing/press.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from '../../routes/programs/[program]/+page.svelte';
@@ -430,5 +431,39 @@ Then(
 			picker(world).element().getBoundingClientRect().width
 		);
 		await expectStateLayer(row, world.press!);
+	}
+);
+
+const countOf = (element: Element) => {
+	const count = element.querySelector('span');
+	expect(count?.textContent).toMatch(/\d+/);
+	return count!;
+};
+
+Then(
+	'the counts of {string} and {string} in the picker are muted',
+	async (world: World, ...groups: string[]) => {
+		for (const group of groups) {
+			await expect.element(groupButton(world, group)).toBeVisible();
+			const count = countOf(groupButton(world, group).element());
+			expect(colorOf(count), group).toBe(colourOfToken('--muted'));
+		}
+	}
+);
+
+Then('the chip {string} has an accent check mark', async (world: World, equipment: string) => {
+	await expect.element(chip(world, equipment)).toHaveAttribute('aria-pressed', 'true');
+	const mark = chip(world, equipment).element().querySelector('svg')!;
+	expect(colorOf(mark)).toBe(colourOfToken('--accent'));
+	expect(colorOf(mark.closest('button')!.firstElementChild!)).toBe(colourOfToken('--ink'));
+});
+
+Then(
+	'the group {string} has an accent name and a muted count',
+	async (world: World, equipment: string) => {
+		const heading = picker(world).getByRole('heading', { level: 3, name: equipment });
+		await expect.element(heading).toBeVisible();
+		expect(colorOf(heading.element())).toBe(colourOfToken('--accent'));
+		expect(colorOf(countOf(heading.element()))).toBe(colourOfToken('--muted'));
 	}
 );

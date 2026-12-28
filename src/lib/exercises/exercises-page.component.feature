@@ -21,7 +21,7 @@ Feature: The Exercises page links each Muscle Group and counts the Exercises
     And the navigation bar shows Exercises as the current page
 
   @nominal @component
-  Scenario: The Muscle Group counts are accent and the other counts muted
+  Scenario: All counts are muted
     Given the Owner is on the Exercises list page
-    Then the counts of "Chest" and "Legs" are in the accent colour
+    Then the counts of "Chest" and "Legs" are in the muted colour
     And the count of "All Exercises" is in the muted colour

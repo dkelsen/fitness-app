@@ -61,7 +61,7 @@ When(
 );
 
 Then(
-	'{string} has the same Workout Days, Prescriptions, Prescription Notes and labels',
+	'{string} has the same Workout Days, Prescriptions and labels',
 	async (world: World, copy: string) => {
 		const original = await shownContent(world, world.original);
 		expect(original.flatMap((day) => day.rows).length).toBeGreaterThan(0);

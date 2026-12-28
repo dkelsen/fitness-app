@@ -13,7 +13,7 @@ import {
 	type ProgramLibrary,
 	type ProgramSources
 } from '#lib/programs/programs.js';
-import { CYCLE } from '#lib/training/records.js';
+import { CYCLE, PLANNED_EXERCISE, SKIPPED_CYCLE_DAY } from '#lib/training/records.js';
 import type { Change } from '#lib/sync/protocol.js';
 import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
 import { changeLog, changesSince } from './change-log.js';
@@ -25,7 +25,9 @@ export const PROGRAM_RECORD_TYPES = [
 	PROGRAM,
 	WORKOUT_DAY,
 	PRESCRIPTION,
-	CYCLE
+	CYCLE,
+	SKIPPED_CYCLE_DAY,
+	PLANNED_EXERCISE
 ];
 
 export interface ProgramDevice extends Device {

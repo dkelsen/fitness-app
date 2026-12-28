@@ -7,16 +7,32 @@ import {
 	type ProgramSources
 } from '#lib/programs/programs.js';
 import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
-import type { RecordType, SafetyRule } from '#lib/sync/store.js';
-import { CYCLE } from '#lib/training/records.js';
-import { programSources } from '#lib/training/sources.js';
+import type { ReadRecords, RecordType, SafetyRule } from '#lib/sync/store.js';
+import { CYCLE, PLANNED_EXERCISE, SKIPPED_CYCLE_DAY } from '#lib/training/records.js';
+import { programSources, skippedExerciseIds } from '#lib/training/sources.js';
 
-export const recordTypes: RecordType[] = [EXERCISE, PROGRAM, WORKOUT_DAY, PRESCRIPTION, CYCLE];
-export const schemaVersion = 8;
+export const recordTypes: RecordType[] = [
+	EXERCISE,
+	PROGRAM,
+	WORKOUT_DAY,
+	PRESCRIPTION,
+	CYCLE,
+	SKIPPED_CYCLE_DAY,
+	PLANNED_EXERCISE
+];
+export const schemaVersion = 9;
+
+async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
+	const [prescribed, skipped] = await Promise.all([
+		prescribedExerciseIds(read),
+		skippedExerciseIds(read)
+	]);
+	return new Set([...prescribed, ...skipped]);
+}
 
 export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {
-		[EXERCISE.name]: exerciseSafetyRule(prescribedExerciseIds),
+		[EXERCISE.name]: exerciseSafetyRule(referredExerciseIds),
 		...programSafetyRules(sources)
 	};
 }

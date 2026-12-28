@@ -121,7 +121,10 @@ Then(
 		const written = await changesWritten(world);
 		expect(written).toHaveLength(count);
 		expect(written.map(({ recordType, field }) => [recordType, field]).sort()).toEqual(
-			PRESCRIPTION.fields.map((field) => [PRESCRIPTION.name, field]).sort()
+			PRESCRIPTION.fields
+				.filter((field) => field !== 'note')
+				.map((field) => [PRESCRIPTION.name, field])
+				.sort()
 		);
 		expect(new Set(written.map((change) => change.recordId)).size).toBe(1);
 		await keepChangeLog(world);

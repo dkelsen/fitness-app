@@ -108,3 +108,69 @@ describe('writing several records at once', () => {
 		store.close();
 	});
 });
+
+describe('deleting several records at once', () => {
+	it('deletes each of them, of any record type, and leaves the rest', async () => {
+		const { store, written } = await open();
+		const [programId, kept, gone] = [newId(), newId(), newId()];
+		await store.writeMany([
+			{ recordType: 'program', id: programId, fields: { name: 'Push Pull Legs' } },
+			{ recordType: 'day', id: kept, fields: { programId, name: 'Push' } },
+			{ recordType: 'day', id: gone, fields: { programId, name: 'Pull' } }
+		]);
+		const before = (await written()).length;
+
+		await store.removeMany([
+			{ recordType: 'program', id: programId },
+			{ recordType: 'day', id: gone },
+			{ recordType: 'day', id: gone }
+		]);
+
+		expect(await store.read('program')).toEqual([]);
+		expect(await store.read('day')).toEqual([{ id: kept, programId, name: 'Push' }]);
+		expect((await written()).slice(before)).toEqual([
+			{ recordType: 'program', field: 'deleted', value: true },
+			{ recordType: 'day', field: 'deleted', value: true }
+		]);
+		store.close();
+	});
+
+	it('deletes nothing when the storage fails part-way', async () => {
+		const { store, written } = await open();
+		const [first, second] = [newId(), newId()];
+		await store.writeMany([
+			{ recordType: 'program', id: first, fields: { name: 'Push Pull Legs' } },
+			{ recordType: 'program', id: second, fields: { name: 'Upper Lower' } }
+		]);
+		const before = await written();
+
+		restoreStorage = failStorageAfterRecords(1);
+		await expect(
+			store.removeMany([
+				{ recordType: 'program', id: first },
+				{ recordType: 'program', id: second }
+			])
+		).rejects.toThrow('The Device storage failed');
+		restoreStorage();
+
+		expect(await store.read('program')).toHaveLength(2);
+		expect(await written()).toEqual(before);
+		store.close();
+	});
+
+	it('refuses the whole step when one record type is unknown', async () => {
+		const { store } = await open();
+		const programId = newId();
+		await store.write('program', programId, { name: 'Push Pull Legs' });
+
+		await expect(
+			store.removeMany([
+				{ recordType: 'program', id: programId },
+				{ recordType: 'week', id: newId() }
+			])
+		).rejects.toThrow('Unknown record type week');
+
+		expect(await store.read('program')).toHaveLength(1);
+		store.close();
+	});
+});

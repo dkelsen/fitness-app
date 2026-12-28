@@ -33,9 +33,12 @@ export type SafetyRule = (
 
 export type ClockOf = (id: string, field: string) => string | undefined;
 
-export interface RecordWrite {
+export interface RecordKey {
 	recordType: string;
 	id: string;
+}
+
+export interface RecordWrite extends RecordKey {
 	fields: Record<string, unknown>;
 }
 
@@ -57,6 +60,7 @@ export interface Store {
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	writeMany(writes: readonly RecordWrite[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
+	removeMany(records: readonly RecordKey[]): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
 	snapshot<T>(query: Query<T>): Promise<T>;
@@ -109,9 +113,11 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		await addChanges(writes);
 	}
 
-	async function remove(recordType: string, id: string) {
-		assertKnownType(recordType);
-		await addChanges([{ recordType, id, fields: { [DELETED]: true } }]);
+	async function removeMany(records: readonly RecordKey[]) {
+		records.forEach(({ recordType }) => assertKnownType(recordType));
+		await addChanges(
+			records.map(({ recordType, id }) => ({ recordType, id, fields: { [DELETED]: true } }))
+		);
 	}
 
 	async function addChanges(writes: readonly RecordWrite[]) {
@@ -224,7 +230,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		deviceId,
 		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
 		writeMany,
-		remove,
+		remove: (recordType, id) => removeMany([{ recordType, id }]),
+		removeMany,
 		read: (recordType) => snapshot((read) => read(recordType)),
 		live: (recordType) => watch((read) => read(recordType)),
 		snapshot,

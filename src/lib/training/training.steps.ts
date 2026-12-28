@@ -9,6 +9,7 @@ import {
 	givenTrainableProgram,
 	holds,
 	openCycleDay,
+	prescriptionIn,
 	skipCycleDay,
 	trainingOf,
 	runningCycle,
@@ -27,14 +28,6 @@ async function givenSkippedDay(world: World, number: number, day: string, exerci
 	await holds(world, day, exercises);
 	mustSucceed(await startCycle(world, 'Push Pull Legs', 10));
 	await givenSkipped(world, number);
-}
-
-async function prescriptionIn(world: World, day: string, exercise: string) {
-	const { id } = (await workoutDayNamed(world, day)).day;
-	const held = await world.programs.prescriptions(id);
-	const found = held.find((prescription) => prescription.exercise === exercise);
-	if (!found) throw new Error(`${day} does not hold ${exercise}`);
-	return found;
 }
 
 const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);

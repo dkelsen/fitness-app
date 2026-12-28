@@ -1,5 +1,11 @@
 Feature: A Lifting Session keeps the plan of its Workout Day as it was at the first Set
 
+  @limit @domain
+  Scenario: A Program edit before the first Set counts today
+    Given the Owner opened Cycle Day 1, "Push", with 3 Sets of "Cable Fly", and left without a Set
+    When the Owner changes "Cable Fly" in "Push" to 4 Sets and opens Cycle Day 1 again
+    Then the logging page shows 4 Set boxes for "Cable Fly"
+
   @nominal @domain
   Scenario Outline: A done or skipped Cycle Day never changes
     Given Cycle Day 1, "Push", is <state> with "Cable Fly" and "Push-Up"

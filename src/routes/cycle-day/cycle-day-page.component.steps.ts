@@ -1,8 +1,11 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
+	givenDayPlanned,
 	givenTrainableProgram,
+	openCycleDayPage,
 	openPage,
+	skipUntil,
 	startCycleOf,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
@@ -21,6 +24,23 @@ Given('the page of the next Cycle Day, {string}', async (world: World, name: str
 	await next.getByText(name, { exact: true }).click();
 });
 
+Given(
+	'Cycle Day {int} of Cycle Week {int}, {string}, is next, with {string} at {int} × {int}–{int}',
+	async (
+		world: World,
+		day: number,
+		week: number,
+		name: string,
+		exercise: string,
+		...plan: number[]
+	) => {
+		const [sets, from, to] = plan;
+		await givenDayPlanned(name, [{ exercise, plan: { sets, from, to } }]);
+		await skipUntil(week, day);
+		world.opens = () => openCycleDayPage(world, week, day);
+	}
+);
+
 When(
 	'the Owner taps "Skip this Cycle Day"',
 	async (world: World) => {
@@ -37,4 +57,23 @@ Then('Home shows with the snackbar {string} and Undo', async (world: World, text
 	const snackbar = world.screen.getByRole('status');
 	await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
 	await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+});
+
+Then(
+	'the page shows {string}, {string}, {string} with {string}, and Start',
+	async (world: World, name: string, place: string, exercise: string, plan: string) => {
+		const page = main(world);
+		await expect.element(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+		await expect.element(page.getByText(place, { exact: true })).toBeVisible();
+		const card = page.getByRole('listitem').filter({ hasText: exercise });
+		await expect.element(card.getByText(plan, { exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Start', exact: true })).toBeVisible();
+	}
+);
+
+Then('its menu offers {string}', async (world: World, label: string) => {
+	await main(world).getByRole('button', { name: 'More actions', exact: true }).click();
+	await expect
+		.element(world.screen.getByRole('menuitem', { name: label, exact: true }))
+		.toBeVisible();
 });

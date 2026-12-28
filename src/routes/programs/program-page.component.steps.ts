@@ -92,7 +92,7 @@ Given('the Archived Program {string}', async (world: World, name: string) => {
 });
 
 When('the Owner opens it', async (world: World) => {
-	await openProgram(world);
+	await (world.opens ? world.opens() : openProgram(world));
 });
 
 When('the Owner taps "+", types {string} and taps Save', async (world: World, name: string) => {

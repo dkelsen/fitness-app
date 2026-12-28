@@ -19,9 +19,9 @@ export interface DuplicateWorld extends PrescriptionWorld {
 }
 
 const PLANS = [
-	{ sets: 3, from: 8, to: 12, note: 'Pause on the chest' },
-	{ sets: 4, from: 6, to: 8, note: '' },
-	{ sets: 2, from: 10, to: 15, note: 'Slow on the way down' }
+	{ sets: 3, from: 8, to: 12 },
+	{ sets: 4, from: 6, to: 8 },
+	{ sets: 2, from: 10, to: 15 }
 ];
 
 export async function fillWorkoutDays(
@@ -117,7 +117,7 @@ export async function programOnBoth(
 	const added = await phone.programs.addPrescriptions(shown, [catalogueId(exercise)]);
 	if (!added.ok) throw new Error(`could not add ${exercise} to ${day}: ${added.problem}`);
 	const [held] = await phone.programs.prescriptions(shown.id);
-	const saved = await phone.programs.editPrescription(held.id, { ...plan, note: '' });
+	const saved = await phone.programs.editPrescription(held.id, plan);
 	if (!saved.ok) throw new Error(`could not plan ${exercise}: ${saved.problem}`);
 	await bothSync(world);
 }

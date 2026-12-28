@@ -11,7 +11,6 @@ const prescription = (fields: Partial<Prescription>): Prescription => ({
 	sets: 3,
 	from: 8,
 	to: 12,
-	note: '',
 	supersetId: '',
 	label: 'A',
 	...fields

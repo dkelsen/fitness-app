@@ -19,7 +19,7 @@ const containing = (names: string[]): unknown[] =>
 Given(
 	'the Workout Day {string} holds {string} at {int} × {int}–{int}',
 	async (world: World, day: string, name: string, sets: number, from: number, to: number) => {
-		await givenDayHoldingAs(world, day, name, { sets, from, to, note: '' });
+		await givenDayHoldingAs(world, day, name, { sets, from, to });
 	}
 );
 

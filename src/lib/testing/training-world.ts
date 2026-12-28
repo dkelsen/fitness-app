@@ -2,6 +2,7 @@ import { programSources } from '../training/sources.js';
 import {
 	trainingLog,
 	type CycleDay,
+	type CycleDayPage,
 	type CycleDraft,
 	type StartableProgram,
 	type TrainingLog
@@ -20,6 +21,8 @@ export interface TrainingWorld extends ProgramWorld {
 	time: number;
 	startable: StartableProgram[];
 	cycleDays: CycleDay[];
+	cycleDay: CycleDayPage;
+	programNames: string[];
 }
 
 const ROTATIONS: Record<string, string[]> = {
@@ -78,4 +81,29 @@ export async function runningCycle(world: TrainingWorld) {
 	const { cycle } = await (await trainingOf(world)).home.read();
 	if (!cycle) throw new Error('no Cycle runs');
 	return cycle;
+}
+
+export async function cycleDayPlace(world: TrainingWorld, day: number, week?: number) {
+	const cycle = await runningCycle(world);
+	return { cycleId: cycle.id, week: week ?? cycle.currentWeek, day };
+}
+
+export async function openCycleDay(world: TrainingWorld, day: number, week?: number) {
+	const page = await world.training.cycleDay(await cycleDayPlace(world, day, week)).read();
+	if (!page) throw new Error(`Cycle Day ${day} is not in the running Cycle`);
+	return page;
+}
+
+export async function skipCycleDay(world: TrainingWorld, day: number) {
+	const place = await cycleDayPlace(world, day);
+	const result = await world.training.skip(place);
+	world.action = 'skip';
+	world.result = result;
+	world.undo = () => world.training.undoSkip(place);
+	return result;
+}
+
+export async function givenSkipped(world: TrainingWorld, day: number) {
+	const skipped = await skipCycleDay(world, day);
+	if (!skipped.ok) throw new Error(`could not skip Cycle Day ${day}: ${skipped.problem}`);
 }

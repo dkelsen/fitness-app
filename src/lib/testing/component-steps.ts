@@ -5,6 +5,7 @@ import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
 import { resetDeviceStore } from '#lib/device-store.js';
 import { resetKeptDrafts } from '#lib/exercises/kept-draft.js';
+import { forgetWeek } from '#lib/training/kept-week.js';
 import { closeProblem } from '#lib/problem/problem.svelte.js';
 import { DATABASE_NAME } from '#lib/sync/database.js';
 import { resetRouter } from './fake-router.svelte.js';
@@ -62,6 +63,7 @@ function deleteDeviceDatabase(): Promise<void> {
 async function resetScenarioState() {
 	forgetMotions();
 	resetKeptDrafts();
+	forgetWeek();
 	closeProblem();
 	await resetRouter();
 }

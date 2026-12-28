@@ -5,9 +5,10 @@
 	import { searchOf } from './cycle-day-address.js';
 	import type { RunningCycle } from './training.js';
 
-	let { cycle }: { cycle: RunningCycle } = $props();
+	let { cycle, opensOn }: { cycle: RunningCycle; opensOn?: number } = $props();
 
-	let chosen = $state<number>();
+	// svelte-ignore state_referenced_locally
+	let chosen = $state(opensOn);
 	const week = $derived(chosen ?? cycle.currentWeek);
 	const days = $derived(cycle.weeks[week - 1] ?? []);
 
@@ -41,7 +42,10 @@
 				href={resolve(`/cycle-day?${searchOf({ cycleId: cycle.id, week, day: day.day })}`)}
 			>
 				<span class="text">
-					<span class="label">Cycle Day {day.day}{day.state === 'next' ? ' · Next' : ''}</span>
+					<span class="label">
+						Cycle Day {day.day}
+						{#if day.state === 'next'}<span class="next">· Next</span>{/if}
+					</span>
 					<span class="name">{day.name}</span>
 					<span class="count">
 						{day.exercises}
@@ -132,6 +136,9 @@
 		width: 80px;
 		font-size: 14px;
 		color: var(--muted);
+	}
+	.next {
+		white-space: nowrap;
 	}
 	.name {
 		font-size: 24px;

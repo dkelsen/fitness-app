@@ -109,3 +109,39 @@ Then(
 		expect(style.webkitLineClamp, 'ends with …').toBe(String(lines));
 	}
 );
+
+const content = createRawSnippet(() => ({ render: () => '<p>120 Exercises</p>' }));
+
+Given(
+	'a page with no Back, titled {string}, with the subtitle {string}',
+	async (world: World, title: string, subtitle: string) => {
+		world.screen = await render(
+			Scaffold,
+			{ title, subtitle, children: content },
+			{ wrapper: AppShell }
+		);
+	}
+);
+
+Given(
+	'a page with no Back, titled {string}, with the action {string}',
+	async (world: World, title: string, action: string) => {
+		const actions = createRawSnippet(() => ({ render: () => `<button>${action}</button>` }));
+		world.screen = await render(
+			Scaffold,
+			{ title, actions, children: content },
+			{ wrapper: AppShell }
+		);
+	}
+);
+
+Then(
+	'the subtitle {string} shows under the headline {string}',
+	async (world: World, subtitle: string, title: string) => {
+		const line = world.screen.getByRole('main').getByText(subtitle, { exact: true });
+		await expect.element(line).toBeVisible();
+		expect(line.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			headline(world, title).element().getBoundingClientRect().bottom
+		);
+	}
+);

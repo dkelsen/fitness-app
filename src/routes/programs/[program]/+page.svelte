@@ -583,7 +583,6 @@
 	}
 	.joint.on {
 		background: none;
-		box-shadow: inset 2px 0 var(--accent);
 	}
 	li:last-child .joint {
 		display: none;

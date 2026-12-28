@@ -45,3 +45,15 @@ Feature: Each top-level page shows its title and only what is built
     Then the page says "NO PROGRAM YET"
     And the page does not say "Build one in Programs"
     And the page has no link to Programs
+
+  @nominal @component
+  Scenario Outline: The <page> page has its title only for screen readers
+    Given the Owner opens the <page> page
+    Then the title "<page>" is there only for screen readers
+
+    Examples:
+      | page     |
+      | Home     |
+      | Programs |
+      | History  |
+      | Settings |

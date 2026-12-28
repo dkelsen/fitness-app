@@ -51,6 +51,7 @@ Feature: The Exercises page has the search bar as its top app bar and lists the 
     And the Owner opens the Exercises page
     Then the page shows how many Exercises there are
     And the page offers no search bar
+    And the title "Exercises" is there only for screen readers
 
   @limit @component
   Scenario: Archived has the search bar but no Add

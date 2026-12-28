@@ -6,6 +6,15 @@ export const heightOf = (element: Element): number => boxOf(element).height;
 
 export const colorOf = (element: Element): string => getComputedStyle(element).color;
 
+export const colourOfToken = (token: string): string => {
+	const probe = document.createElement('div');
+	probe.style.color = `var(${token})`;
+	document.body.append(probe);
+	const colour = colorOf(probe);
+	probe.remove();
+	return colour;
+};
+
 export const placeOf = (element: Element) => {
 	const { x, y, width, height } = boxOf(element);
 	return { x, y, width, height };

@@ -26,12 +26,11 @@
 			? byPrimaryMuscle($all, group).map(([muscle, list]) => [muscleName(muscle), list] as const)
 			: []
 	);
-	const heading = (name: string, list: readonly Exercise[]) => `${name} · ${list.length}`;
 </script>
 
 <ExerciseSearch exercises={$all} {onPage} title={group ?? ''} subtitle="Muscle Group" back>
 	{#if $all && group}
 		<p class="lead">{exerciseCount(count)}</p>
-		<SectionedList {sections} {heading} muscle={false} />
+		<SectionedList {sections} counted muscle={false} />
 	{/if}
 </ExerciseSearch>

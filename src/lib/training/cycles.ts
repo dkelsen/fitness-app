@@ -40,7 +40,8 @@ export async function readStartable(read: ReadRecords): Promise<StartableProgram
 export function startProblems({ programId, weeks }: CycleDraft): CycleProblems {
 	const problems: CycleProblems = {};
 	if (!programId) problems.program = 'Pick a Program';
-	if (!weeks || !Number.isInteger(weeks)) problems.weeks = 'Enter the number of Cycle Weeks';
+	if (!weeks || weeks < 1 || !Number.isInteger(weeks))
+		problems.weeks = 'Enter the number of Cycle Weeks';
 	else if (weeks > MAX_CYCLE_WEEKS) problems.weeks = `Use ${MAX_CYCLE_WEEKS} Cycle Weeks or fewer`;
 	return problems;
 }
@@ -53,18 +54,19 @@ export async function startCycle(
 	const problems = startProblems(draft);
 	const problem = problems.program ?? problems.weeks;
 	if (problem) return { ok: false, problem, problems };
-	const program = (await store.snapshot(readStartable)).find(({ id }) => id === draft.programId);
-	if (!program) return { ok: false, problem: "This Program can't start a Cycle." };
-	const id = newId();
 	try {
+		const startable = await store.snapshot(readStartable);
+		const program = startable.find(({ id }) => id === draft.programId);
+		if (!program) return { ok: false, problem: "This Program can't start a Cycle." };
+		const id = newId();
 		await store.write(CYCLE.name, id, {
 			programId: program.id,
 			weeks: draft.weeks,
 			perWeek: program.perWeek,
 			startedAt: now()
 		});
+		return { ok: true, id };
 	} catch {
 		return { ok: false, problem: SAVE_FAILED };
 	}
-	return { ok: true, id };
 }

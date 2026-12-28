@@ -63,6 +63,9 @@ describe('starting a Cycle', () => {
 		expect(startProblems({ programId: 'p', weeks: 2.5 })).toEqual({
 			weeks: 'Enter the number of Cycle Weeks'
 		});
+		expect(startProblems({ programId: 'p', weeks: -1 })).toEqual({
+			weeks: 'Enter the number of Cycle Weeks'
+		});
 		expect(startProblems({ programId: 'p', weeks: 52 })).toEqual({});
 	});
 
@@ -87,6 +90,17 @@ describe('starting a Cycle', () => {
 			});
 		}
 		expect((await training.home.read()).cycle).toBeUndefined();
+	});
+
+	it('says so when the Device could not read its Programs', async () => {
+		const { store, create } = await open();
+		const programId = await create('Push Pull Legs');
+		const training = trainingLog(store, { now: () => 1000 });
+		store.close();
+		expect(await training.start({ programId, weeks: 10 })).toEqual({
+			ok: false,
+			problem: SAVE_FAILED
+		});
 	});
 
 	it('says so when the Device could not save it', async () => {

@@ -5,6 +5,7 @@ import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
+import { sourcesOf } from '#lib/testing/program-world.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PRESCRIPTION,
@@ -30,8 +31,8 @@ async function open() {
 	const logged = new Set<string>();
 	const cycles = new Set<string>();
 	const sources = {
-		hasLoggedData: (id: string) => logged.has(id),
-		isCycleRunning: (id: string) => cycles.has(id)
+		loggedProgramIds: () => Promise.resolve(logged),
+		runningProgramIds: () => Promise.resolve(cycles)
 	};
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
@@ -39,7 +40,7 @@ async function open() {
 		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
 		safetyRules: deviceSafetyRules(sources)
 	});
-	const programs = programLibrary(store, sources);
+	const programs = programLibrary(store);
 	async function create(name: string, perWeek = 4) {
 		const created = await programs.create({ name, perWeek });
 		if (!created.ok) throw new Error(created.problem);
@@ -77,6 +78,7 @@ const program = (fields: Partial<Program>): Program => ({
 	archived: false,
 	workoutDays: 1,
 	cycleRunning: false,
+	logged: false,
 	...fields
 });
 
@@ -226,7 +228,7 @@ describe('the Program library', () => {
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
 			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
-			safetyRules: deviceSafetyRules({})
+			safetyRules: deviceSafetyRules(sourcesOf(new Set()))
 		});
 		const programs = programLibrary(store);
 		const created = await programs.create({ name: 'Full Body', perWeek: 3 });
@@ -234,6 +236,18 @@ describe('the Program library', () => {
 		expect(await programs.find(created.id)).toMatchObject({ cycleRunning: false });
 		expect(await programs.remove(created.id)).toEqual({ ok: true });
 		expect(await programs.list()).toEqual([]);
+	});
+
+	it('refuses a store that does not say what is logged or running', async () => {
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION]
+		});
+		await store.write(PROGRAM.name, '0193b3a0-0000-7000-8000-00000000000c', { name: 'Full Body' });
+		await expect(programLibrary(store).list()).rejects.toThrow(
+			'Open the store with programSafetyRules.'
+		);
 	});
 
 	it('deletes nothing and says so when the Program is already gone', async () => {

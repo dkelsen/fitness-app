@@ -138,7 +138,7 @@ Given(
 	/^the Program "([^"]*)" \((\d+) Workout Days, (\d+) per week\) with a Cycle running$/,
 	async (_world: World, name: string, workoutDays: string, perWeek: string) => {
 		const id = await addProgram(name, Number(workoutDays), Number(perWeek));
-		programSources.isCycleRunning = (program) => program === id;
+		programSources.runningProgramIds = () => Promise.resolve(new Set([id]));
 	}
 );
 
@@ -147,7 +147,7 @@ Given(
 	async (_world: World, name: string, archived: string) => {
 		await addProgram(name, 1, 4);
 		const id = await addProgram(archived, 1, 4);
-		programSources.hasLoggedData = (program) => program === id;
+		programSources.loggedProgramIds = () => Promise.resolve(new Set([id]));
 		const done = await (await devicePrograms()).archive(id);
 		if (!done.ok) throw new Error(`could not archive ${archived}: ${done.problem}`);
 	}

@@ -46,8 +46,8 @@ const offline = () => Promise.reject(new Error('offline'));
 
 export function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 	return {
-		hasLoggedData: (id: string) => logged.has(id),
-		isCycleRunning: (id: string) => cycles.has(id)
+		loggedProgramIds: () => Promise.resolve(logged),
+		runningProgramIds: () => Promise.resolve(cycles)
 	};
 }
 
@@ -87,7 +87,7 @@ export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary>
 		fetch: offline,
 		safetyRules: deviceSafetyRules(sources)
 	});
-	world.programs = programLibrary(world.store, sources);
+	world.programs = programLibrary(world.store);
 	world.exercises = exerciseLibrary(world.store);
 	return world.programs;
 }
@@ -211,7 +211,7 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 	world.devices[name] = {
 		store,
 		exercises: exerciseLibrary(store),
-		programs: programLibrary(counting(store, written), sources),
+		programs: programLibrary(counting(store, written)),
 		loggedPrograms,
 		referred: new Set(),
 		added: '',

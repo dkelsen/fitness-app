@@ -1,8 +1,10 @@
 import type { ProgramSources } from './programs.js';
 
-export const programSources: Required<ProgramSources> = {
+const none = () => Promise.resolve(new Set<string>());
+
+export const programSources: ProgramSources = {
 	// PLACEHOLDER(Set): answers "no" until Sets can be logged.
-	hasLoggedData: () => false,
+	loggedProgramIds: none,
 	// PLACEHOLDER(Cycle): answers "no" until a Cycle can run.
-	isCycleRunning: () => false
+	runningProgramIds: none
 };

@@ -72,7 +72,7 @@ Given(
 Given('the Program {string} with a Cycle running', async (world: World, name: string) => {
 	await addProgram(world, name);
 	const id = world.programId;
-	programSources.isCycleRunning = (program) => program === id;
+	programSources.runningProgramIds = () => Promise.resolve(new Set([id]));
 });
 
 Given('the Archived Program {string}', async (world: World, name: string) => {
@@ -86,7 +86,7 @@ Given('the Archived Program {string}', async (world: World, name: string) => {
 	const [upper, lower] = await programs.prescriptions(first.id);
 	const joined = await programs.joinSuperset(upper.id, lower.id);
 	if (!joined.ok) throw new Error(`could not join in ${first.name}: ${joined.problem}`);
-	programSources.hasLoggedData = (program) => program === id;
+	programSources.loggedProgramIds = () => Promise.resolve(new Set([id]));
 	const archived = await (await devicePrograms()).archive(id);
 	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
 });

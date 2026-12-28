@@ -38,7 +38,7 @@ async function namesOf(read: ReadRecords) {
 }
 
 describe('reading several record types together', () => {
-	it('gives one state, also when a write starts between two reads', async () => {
+	it('gives one state, also when a write arrives between two reads', async () => {
 		const { store, rename } = await open();
 		await rename('before');
 		let writing: Promise<void> | undefined;
@@ -46,6 +46,7 @@ describe('reading several record types together', () => {
 		const shown = await store.snapshot(async (read) => {
 			const programs = await read('program');
 			writing = Dexie.ignoreTransaction(() => rename('after'));
+			for (let wait = 0; wait < 20; wait++) await read('program');
 			const days = await read('day');
 			return [...programs, ...days].map((record) => record.name);
 		});

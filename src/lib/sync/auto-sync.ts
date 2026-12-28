@@ -110,7 +110,13 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 
 	void requestSync();
 	return {
-		...store,
+		deviceId: store.deviceId,
+		read: store.read,
+		live: store.live,
+		snapshot: store.snapshot,
+		watch: store.watch,
+		progress: store.progress,
+		pulling: store.pulling,
 		sync: requestSync,
 		async write(recordType, id, fields) {
 			await store.write(recordType, id, fields);

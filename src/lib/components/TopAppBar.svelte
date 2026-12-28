@@ -22,10 +22,12 @@
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
-		variant?: 'bare' | 'medium' | 'search';
+		variant?: 'medium';
 	} = $props();
 
-	const kind = $derived(variant ?? (search ? 'search' : back ? 'medium' : 'bare'));
+	const kind = $derived(
+		variant ?? (search ? 'search' : back || subtitle || actions ? 'medium' : 'bare')
+	);
 
 	let bar = $state<HTMLElement>();
 	let marker = $state<HTMLElement>();

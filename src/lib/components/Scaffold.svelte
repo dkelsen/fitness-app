@@ -23,7 +23,7 @@
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
-		variant?: 'bare' | 'medium' | 'search';
+		variant?: 'medium';
 		fab?: Snippet;
 		inert?: boolean;
 		children: Snippet;

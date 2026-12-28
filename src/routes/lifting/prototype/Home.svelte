@@ -17,11 +17,15 @@
 		inProgress,
 		nextCell,
 		openDay,
+		programOf,
 		shownDay,
 		startablePrograms
 	} from './state.svelte.js';
 
 	const CHEVRON = { d: 'M9 6l6 6-6 6' };
+	// PROTOTYPE: ?summary shows version 1b.
+	const withSummary = new URLSearchParams(location.search).has('summary');
+	const finished = $derived(app.finished && programOf(app.finished.programId));
 	const program = $derived(cycleProgram());
 	const running = $derived(inProgress());
 	const week = $derived(app.homeWeek ?? running?.week ?? nextCell()?.week ?? 1);
@@ -87,7 +91,20 @@
 </script>
 
 {#if app.ready && (!app.cycle || !program)}
-	<EmptyCard title="No Cycle running" />
+	{#if finished}
+		<EmptyCard
+			title="Cycle finished"
+			text={finished.name}
+			summary={withSummary
+				? [
+						`${app.finished!.weeks} Cycle Weeks`,
+						`${app.finished!.done} of ${app.finished!.total} Workout Days done`
+					]
+				: undefined}
+		/>
+	{:else}
+		<EmptyCard title="No Cycle running" />
+	{/if}
 	{#if startablePrograms().length}
 		<button
 			class="primary filled state-layer"
@@ -164,7 +181,7 @@
 {/if}
 
 {#if openSheetName() === 'lifting:start-cycle' || (openSheetName() === 'discard' && !app.cycle)}
-	<StartCycleDialog />
+	<StartCycleDialog picked={app.finished?.programId} />
 {/if}
 
 {#if openSheetName() === 'lifting:busy' && running}

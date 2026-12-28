@@ -32,7 +32,8 @@
 		loggedAsFixed = false,
 		onsave,
 		onopen,
-		growFrom
+		growFrom,
+		note
 	}: {
 		draftName?: string;
 		exercises: readonly Exercise[];
@@ -41,6 +42,8 @@
 		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
 		onopen?: (exercise: Exercise) => void;
 		growFrom?: DOMRect;
+		// PROTOTYPE: the Exercise Note. It is not saved.
+		note?: string;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -252,6 +255,13 @@
 				</span>
 			</button>
 		</div>
+		{#if note !== undefined}
+			<div class="text-field">
+				<label class="label" for="exercise-note">Note</label>
+				<textarea id="exercise-note" class="note" rows="2" value={note} enterkeyhint="enter"
+				></textarea>
+			</div>
+		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
@@ -338,6 +348,13 @@
 		outline: none;
 		border: 2px solid var(--accent);
 		padding: 11px;
+	}
+	.text-field textarea.note {
+		field-sizing: content;
+		padding-block: 15px;
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
 	}
 	.warn {
 		margin: 0;

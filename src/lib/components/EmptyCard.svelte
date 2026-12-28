@@ -1,11 +1,17 @@
 <script lang="ts">
-	let { title, text }: { title: string; text?: string } = $props();
+	// PROTOTYPE: summary is for the "Cycle finished" card.
+	let { title, text, summary }: { title: string; text?: string; summary?: string[] } = $props();
 </script>
 
 <div class="empty">
 	<p class="title">{title}</p>
 	{#if text}
 		<p>{text}</p>
+	{/if}
+	{#if summary}
+		<p class="summary">
+			{#each summary as part (part)}<span>{part}</span>{/each}
+		</p>
 	{/if}
 </div>
 
@@ -19,6 +25,15 @@
 	}
 	p {
 		margin: 0;
+	}
+	.summary {
+		margin-top: 16px;
+		padding-top: 16px;
+		border-top: 1px solid var(--line);
+		font-size: 14px;
+	}
+	.summary span {
+		display: block;
 	}
 	.title {
 		color: var(--ink);

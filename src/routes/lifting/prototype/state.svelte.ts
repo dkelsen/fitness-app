@@ -19,7 +19,9 @@ import {
 	type Value
 } from './data.js';
 
-export type Seed = 'none' | 'mid' | 'progress';
+// 'ended' and 'last' are for the slice 4 gap images: a Cycle that ended by itself, and one with
+// only its last Workout Day left.
+export type Seed = 'none' | 'mid' | 'progress' | 'ended' | 'last';
 export type CellState = 'done' | 'skipped' | 'next' | 'upcoming';
 
 export interface Cycle {
@@ -28,6 +30,19 @@ export interface Cycle {
 	status: Record<string, 'done' | 'skipped'>;
 	// A Workout Day that is Done or Skipped, as it was then.
 	copies: Record<string, Day>;
+}
+
+export interface Finished {
+	programId: string;
+	weeks: number;
+	done: number;
+	total: number;
+}
+
+function summaryOf(cycle: Cycle): Finished {
+	const { programId, weeks, status } = cycle;
+	const done = Object.values(status).filter((value) => value === 'done').length;
+	return { programId, weeks, done, total: weeks * programOf(programId)!.perWeek };
 }
 
 export interface Logged extends Value {
@@ -93,6 +108,7 @@ export const app = $state({
 	history: past(),
 	exerciseNotes: exerciseNotes(),
 	cycle: undefined as Cycle | undefined,
+	finished: undefined as Finished | undefined,
 	session: undefined as Session | undefined,
 	editing: undefined as string | undefined,
 	invalid: undefined as { key: string; weight: boolean; reps: boolean } | undefined,
@@ -173,7 +189,7 @@ export const startable = (week: number, day: number) =>
 	!app.cycle?.status[cellKey(week, day)] && nextCell()?.week === week;
 
 export function startCycle(programId: string, weeks: number): void {
-	app.homeWeek = undefined;
+	app.homeWeek = app.finished = undefined;
 	app.cycle = { programId, weeks, status: {}, copies: {} };
 	app.session = undefined;
 	app.unlogged = noSessions();
@@ -256,9 +272,15 @@ export function skipDay(week: number, day: number): void {
 	cycle.copies[key] = copyOf($state.snapshot(dayAt(week, day)));
 	cycle.status[key] = 'skipped';
 	const ended = !nextCell();
-	if (ended) app.cycle = undefined;
+	if (ended) {
+		app.finished = summaryOf(cycle);
+		app.cycle = undefined;
+	}
 	offerUndo(`${name} skipped`, () => {
-		if (ended) app.cycle ??= cycle;
+		if (ended) {
+			app.cycle ??= cycle;
+			app.finished = undefined;
+		}
 		if (cycle.status[key] !== 'skipped') return;
 		delete cycle.status[key];
 		delete cycle.copies[key];
@@ -479,7 +501,10 @@ export function finish(): void {
 	app.session = undefined;
 	app.editing = undefined;
 	app.homeWeek = undefined;
-	if (!nextCell()) app.cycle = undefined;
+	if (!nextCell()) {
+		app.finished = summaryOf(cycle);
+		app.cycle = undefined;
+	}
 }
 
 // The range an Exercise of this kind starts with in the slot.
@@ -566,9 +591,21 @@ export async function seed(name: Seed, reset = true): Promise<void> {
 		app.cycle = undefined;
 		return;
 	}
-	app.cycle = undefined;
+	app.cycle = app.finished = undefined;
 	if (!startablePrograms().some((program) => program.id === 'ppl')) return;
 	app.cycle = { programId: 'ppl', weeks: 10, status: {}, copies: {} };
+	if (name === 'ended' || name === 'last') {
+		const { status } = app.cycle;
+		for (let week = 1; week <= 10; week++)
+			for (let day = 1; day <= 4; day++) status[cellKey(week, day)] = 'done';
+		status['2-4'] = status['6-3'] = 'skipped';
+		if (name === 'last') delete status['10-4'];
+		else {
+			app.finished = summaryOf(app.cycle);
+			app.cycle = undefined;
+		}
+		return;
+	}
 	for (let week = 1; week <= 2; week++)
 		for (let day = 1; day <= 4; day++) app.cycle.status[cellKey(week, day)] = 'done';
 	app.cycle.status['2-4'] = 'skipped';
@@ -598,8 +635,8 @@ export async function seed(name: Seed, reset = true): Promise<void> {
 async function boot(): Promise<void> {
 	const [loaded] = performance.getEntriesByType('navigation');
 	const asked = new URL(loaded.name).searchParams.get('seed');
-	const known = asked === 'none' || asked === 'mid' || asked === 'progress';
-	await seed(known ? asked : 'mid', known);
+	const known = ['none', 'mid', 'progress', 'ended', 'last'].includes(asked ?? '');
+	await seed(known ? (asked as Seed) : 'mid', known);
 	app.ready = true;
 	await watchDevice(() => void refresh());
 }

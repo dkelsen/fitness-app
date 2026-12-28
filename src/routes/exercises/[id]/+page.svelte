@@ -103,12 +103,12 @@
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			<dt class="label">Secondary Muscles</dt>
-			<dd class:none={!exercise.secondaryMuscles.length}>
+			<dd>
 				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
 			</dd>
 			{#if variant !== 'card'}
 				<dt class="label">Note</dt>
-				<dd class="note" class:none={!note}>{note || 'None'}</dd>
+				<dd class="note">{note || 'None'}</dd>
 			{/if}
 		</dl>
 		{#if variant === 'card'}
@@ -233,8 +233,5 @@
 	dd {
 		margin: 4px 0 0;
 		font-size: 17px;
-	}
-	.none {
-		color: var(--muted);
 	}
 </style>

@@ -99,6 +99,9 @@
 		font-size: 22px;
 		font-weight: 700;
 	}
+	h2:has(+ .actions) {
+		margin-bottom: 0;
+	}
 	h2,
 	.actions {
 		flex: none;

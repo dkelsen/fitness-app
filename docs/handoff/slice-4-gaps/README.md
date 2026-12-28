@@ -1,6 +1,12 @@
-# Slice 4 gaps: two open UI designs
+# Slice 4 gaps: open UI designs
 
-Still images so the Owner can choose. Nothing here is decided. Phone screenshots at 390×844. The code on this branch is a throwaway and is never merged.
+Still images so the Owner can choose.
+
+- **1. Home after a Cycle ends:** 1a is chosen. 1b is dropped.
+- **2. Exercise Note:** 2a, 2b and 2c are chosen, with the new "None" (same colour and font as other values, also for Secondary Muscles). 2d is dropped.
+- **3. "End Cycle" during a Lifting Session:** not decided.
+
+Phone screenshots at 390×844. The code on this branch is a throwaway and is never merged.
 
 ## 1. Home after a Cycle ends by itself
 
@@ -33,3 +39,17 @@ Still images so the Owner can choose. Nothing here is decided. Phone screenshots
 | The whole card is the tap target.     | A sheet edits the note directly. |
 
 The image set has no card without a note.
+
+## 3. "End Cycle" during a Lifting Session
+
+The dialog when the Owner taps "End Cycle" while "Push" is in progress, over the Programs page.
+
+| 3a                              | 3b                                       |
+| ------------------------------- | ---------------------------------------- |
+| ![](3a-finish-push-first.png)   | ![](3b-finish-lifting-session-first.png) |
+| Names the Workout Day. No body. | Names the Lifting Session. No body.      |
+
+| 3c                             | 3d                                   |
+| ------------------------------ | ------------------------------------ |
+| ![](3c-still-in-progress.png)  | ![](3d-finish-before-end.png)        |
+| Says which one is in progress. | Also says what to do before the end. |

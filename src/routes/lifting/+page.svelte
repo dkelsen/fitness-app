@@ -22,7 +22,7 @@
 	import SetSheet from './prototype/SetSheet.svelte';
 	import Cards from './prototype/Cards.svelte';
 	import Radio from './prototype/Radio.svelte';
-	import { notesOf, openNotes } from './prototype/notes.svelte.js';
+	import { addNote, layout, notesOf, openNotes } from './prototype/notes.svelte.js';
 	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
@@ -100,7 +100,17 @@
 
 	function menu(slot: Slot): MenuItem[] {
 		const swapItem = { label: 'Swap Exercise', run: () => startSwap(slot) };
-		if (notesOf(slot, 'all').some((note) => note.text)) return [swapItem];
+		const notes = notesOf(slot, 'all');
+		if (layout !== 'c') {
+			const add = notes
+				.filter((note) => !note.text)
+				.map((note) => ({
+					label: `Add note for ${note.name.toLowerCase()}`,
+					run: () => addNote(slot, note.kind!)
+				}));
+			return [...add, swapItem];
+		}
+		if (notes.some((note) => note.text)) return [swapItem];
 		return [{ label: 'Add note', run: () => openNotes(slot, 'all') }, swapItem];
 	}
 
@@ -121,7 +131,7 @@
 <Scaffold
 	title={session?.name ?? ''}
 	subtitleLead={session && `Cycle Week ${session.week}`}
-	subtitle={session && `Workout Day ${session.day}`}
+	subtitle={session && `Cycle Day ${session.day}`}
 	back
 >
 	{#if session}

@@ -617,7 +617,7 @@ export async function seed(name: Seed, reset = true): Promise<void> {
 	}
 	if (name !== 'progress') return;
 	openDay(3, 2);
-	const [bench, incline, lateral] = app.session!.slots;
+	const [bench, , incline, lateral] = app.session!.slots;
 	const sets: [Slot, number, string, string][] = [
 		[bench, 0, '80', '8'],
 		[bench, 1, '80', '8'],

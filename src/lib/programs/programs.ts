@@ -191,10 +191,10 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 }
 
 export function planOf(prescription: Prescription): string {
-	const { sets, from, to, timed, note } = prescription;
+	const { sets, from, to, timed } = prescription;
 	const range = from === to ? `${from}` : `${from}–${to}`;
 	const plan = `${sets} × ${range}${timed ? ' s' : ''}`;
-	return note ? `${plan} · ${note}` : plan;
+	return plan;
 }
 
 function within(value: number | undefined, top: number) {

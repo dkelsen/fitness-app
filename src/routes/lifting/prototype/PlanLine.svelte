@@ -8,7 +8,7 @@
 	const plan = $derived(sets ? `${rx.sets} × ${range}` : timed ? range : `${range} reps`);
 </script>
 
-<p>{plan}{rx.note ? ` · ${rx.note}` : ''}</p>
+<p>{plan}</p>
 
 <style>
 	p {

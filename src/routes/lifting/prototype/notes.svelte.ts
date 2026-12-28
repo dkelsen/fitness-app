@@ -5,29 +5,30 @@ import type { Icon } from '#lib/navigation/destinations.js';
 import { screenMoved } from './tap.js';
 import { app, lastNote, type Slot } from './state.svelte.js';
 
-const EXERCISE_ICON: Icon = { d: 'M9 3h6l-1 7 4 4H6l4-4zM12 14v7' };
-const PROGRAM_ICON: Icon = { d: 'M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4' };
+export const EXERCISE_ICON: Icon = { d: 'M9 3h6l-1 7 4 4H6l4-4zM12 14v7' };
 export const LAST_ICON: Icon = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };
 export const NOTES_ICON: Icon = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
 
 export type Kind = 'exercise' | 'session';
 
+// PROTOTYPE: ?notes=a, b or c picks the layout of the notes on the logging page.
+const [loaded] = performance.getEntriesByType('navigation');
+export const layout = new URL(loaded.name).searchParams.get('notes') ?? 'c';
+
 export interface Note {
-	key: 'exercise' | 'session' | 'program' | 'last';
+	key: 'exercise' | 'session' | 'last';
 	name: string;
 	icon: Icon;
 	text: string;
 	kind?: Kind;
 }
 
-export type View = 'all' | 'program' | 'last';
+export type View = 'all' | 'exercise' | 'session' | 'last';
 
 export function notesOf(slot: Slot, view: View): Note[] {
-	if (view === 'program')
-		return [{ key: 'program', name: 'Program note', icon: PROGRAM_ICON, text: slot.rx.note }];
 	if (view === 'last')
 		return [{ key: 'last', name: 'Last session', icon: LAST_ICON, text: lastNote(slot) ?? '' }];
-	return [
+	const both: Note[] = [
 		{
 			key: 'exercise',
 			kind: 'exercise',
@@ -37,6 +38,7 @@ export function notesOf(slot: Slot, view: View): Note[] {
 		},
 		{ key: 'session', kind: 'session', name: 'This session', icon: NOTES_ICON, text: slot.note }
 	];
+	return view === 'all' ? both : both.filter((note) => note.key === view);
 }
 
 const TITLES: Record<Kind, string> = { exercise: 'Every session', session: 'This session' };
@@ -81,6 +83,17 @@ export async function editNote(slot: Slot, note: Note): Promise<void> {
 	layer.returns = true;
 }
 
+// The first note of its kind, straight from the menu (layouts a and b).
+export function addNote(slot: Slot, kind: Kind): void {
+	screenMoved();
+	layer.slot = slot;
+	layer.editing = { kind, title: TITLES[kind], before: '' };
+	layer.draft = '';
+	layer.saved = false;
+	layer.returns = false;
+	void openSheet('lifting:note');
+}
+
 export async function saveNote(): Promise<void> {
 	const slot = layer.slot!;
 	const text = layer.draft.trim();
@@ -93,7 +106,6 @@ export async function saveNote(): Promise<void> {
 
 export async function returnToNotes(): Promise<void> {
 	layer.returns = false;
-	if (layer.saved) layer.view = 'all';
 	if (layer.opener?.isConnected) giveFocus(layer.opener);
 	await openSheet('lifting:notes');
 	await afterExit();

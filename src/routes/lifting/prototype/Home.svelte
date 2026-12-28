@@ -98,7 +98,7 @@
 			summary={withSummary
 				? [
 						`${app.finished!.weeks} Cycle Weeks`,
-						`${app.finished!.done} of ${app.finished!.total} Workout Days done`
+						`${app.finished!.done} of ${app.finished!.total} Cycle Days done`
 					]
 				: undefined}
 		/>
@@ -148,7 +148,7 @@
 				<button class="open state-layer" onclick={() => void show(number)}>
 					<span class="text">
 						<span class="label">
-							{`Workout Day ${number}${active && !running ? ' · Next' : ''}`}
+							{`Cycle Day ${number}${active && !running ? ' · Next' : ''}`}
 						</span>
 						<span class="name">{day.name}</span>
 						<span class="count">

@@ -116,10 +116,10 @@ export const programs = (): Program[] => [
 				id: 'push',
 				name: 'Push',
 				rx: [
-					rx('p1', 'bench', 3, 6, 8, 'Pause at the bottom'),
-					rx('p2', 'incline', 3, 10, 12, '', true),
-					rx('p3', 'lateral', 3, 12, 15, 'Lead with the elbow'),
+					rx('p1', 'bench', 3, 6, 8, ''),
 					rx('p4', 'shoulder', 3, 8, 10),
+					rx('p2', 'incline', 3, 10, 12, '', true),
+					rx('p3', 'lateral', 3, 12, 15, ''),
 					rx('p5', 'dip', 3, 8, 12),
 					rx('p6', 'plank', 2, 30, 45),
 					rx('p7', LONG, 2, 12, 15)

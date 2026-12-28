@@ -45,7 +45,7 @@
 		{#each startablePrograms() as program (program.id)}
 			<label class="state-layer">
 				<span>
-					{program.name}<small>{program.perWeek} Workout Days per Cycle Week</small>
+					{program.name}<small>{program.perWeek} Cycle Days per Cycle Week</small>
 				</span>
 				<Radio
 					name="program"

@@ -4,7 +4,10 @@ Still images so the Owner can choose.
 
 - **1. Home after a Cycle ends:** 1a is chosen. 1b is dropped.
 - **2. Exercise Note:** 2a, 2b and 2c are chosen, with the new "None" (same colour and font as other values, also for Secondary Muscles). 2d is dropped.
-- **3. "End Cycle" during a Lifting Session:** not decided.
+- **3. "Finish first" dialog:** 3d is chosen.
+- **Program note:** the Prescription Note is removed completely (logging page, Workout Day page, Program page rows, Prescription dialog). Two notes are left: the Exercise Note (permanent, one for each Exercise) and the Lifting Session Note (this session only, shown once more next time as last session's note).
+- **Cycle Day:** one numbered place in a Cycle Week, filled by a Workout Day. "Workout Day" stays where the Program's day is meant.
+- **4. Notes on the logging page:** not decided.
 
 Phone screenshots at 390×844. The code on this branch is a throwaway and is never merged.
 
@@ -53,3 +56,35 @@ The dialog when the Owner taps "End Cycle" while "Push" is in progress, over the
 | ------------------------------ | ------------------------------------ |
 | ![](3c-still-in-progress.png)  | ![](3d-finish-before-end.png)        |
 | Says which one is in progress. | Also says what to do before the end. |
+
+## 4. Notes on the logging page
+
+Same data in all three: Bench Press has all three notes, Shoulder Press has only an Exercise Note, the Superset has none. Empty notes take no space. Last session's note is the line under the Set boxes.
+
+### Part-way
+
+| 4a. Exercise Note line                                   | 4b. Two lines, no button                      | 4c. Button and one sheet                    |
+| -------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- |
+| ![](4a-1-logging.png)                                    | ![](4b-1-logging.png)                         | ![](4c-1-logging.png)                       |
+| Exercise Note is a line; the button is for this session. | Each note is a named line, in a 48px tap row. | No note on the card; the button opens both. |
+
+### After a tap on the note
+
+| 4a. Exercise Note line         | 4b. Two lines, no button        | 4c. Button and one sheet  |
+| ------------------------------ | ------------------------------- | ------------------------- |
+| ![](4a-2-exercise-note.png)    | ![](4b-2-session-note.png)      | ![](4c-2-notes-sheet.png) |
+| Tap on the Exercise Note line. | Tap on the "This session" line. | Tap on the note button.   |
+
+### ⋮ menu of an Exercise without notes
+
+| 4a. Exercise Note line                    | 4b. Two lines, no button                  | 4c. Button and one sheet          |
+| ----------------------------------------- | ----------------------------------------- | --------------------------------- |
+| ![](4a-3-menu-no-notes.png)               | ![](4b-3-menu-no-notes.png)               | ![](4c-3-menu-no-notes.png)       |
+| One item for each note; opens the editor. | One item for each note; opens the editor. | "Add note" opens the Notes sheet. |
+
+## 5. "Cycle Day"
+
+| Home                  | Workout Day page                   | Its ⋮ menu                  |
+| --------------------- | ---------------------------------- | --------------------------- |
+| ![](5-home.png)       | ![](5-workout-day.png)             | ![](5-workout-day-menu.png) |
+| "Cycle Day 2 · Next". | Under the title; no Program notes. | "Skip this Cycle Day".      |

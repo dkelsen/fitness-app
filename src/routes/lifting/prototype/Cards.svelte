@@ -4,7 +4,6 @@
 	import { onMount, tick } from 'svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Notes from './Notes.svelte';
-	import { openNotes } from './notes.svelte.js';
 	import PlanLine from './PlanLine.svelte';
 	import SetBox from './SetBox.svelte';
 	import { bringIntoView } from './tap.js';
@@ -54,13 +53,6 @@
 								{exercise.name}
 							</h2>
 							<PlanLine sets={false} rx={slot.rx} timed={exercise.timed} />
-							{#if slot.rx.note}
-								<button
-									class="note state-layer"
-									aria-label="Program note for {exercise.name}: {slot.rx.note}"
-									onclick={() => openNotes(slot, 'program')}
-								></button>
-							{/if}
 						</div>
 						<div class="actions">
 							<Notes {slot} place="action" />
@@ -71,6 +63,7 @@
 							/>
 						</div>
 					</header>
+					<Notes {slot} place="lines" />
 					<div class="sets" style:--columns={columns(setCount(slot))}>
 						{#each { length: setCount(slot) }, index (index)}
 							<SetBox {slot} {index} />
@@ -139,12 +132,6 @@
 		position: relative;
 		flex: 1;
 		min-width: 0;
-	}
-	.note {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		border-radius: var(--radius);
 	}
 	h2 {
 		margin: 0;

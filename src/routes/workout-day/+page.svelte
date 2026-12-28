@@ -8,7 +8,6 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from '../lifting/prototype/BusyDialog.svelte';
-	import Sheet from '#lib/components/Sheet.svelte';
 	import PlanLine from '../lifting/prototype/PlanLine.svelte';
 	import { screenMoved } from '../lifting/prototype/tap.js';
 	import {
@@ -41,14 +40,6 @@
 		return result;
 	});
 
-	let reading = $state<{ name: string; note: string }>();
-
-	function read(name: string, note: string) {
-		screenMoved();
-		reading = { name, note };
-		void openSheet('lifting:notes');
-	}
-
 	onMount(() => {
 		if (!cell) void goto(resolve('/'), { replace: true });
 		document.getElementById('page-scroll')!.scrollTop = 0;
@@ -71,8 +62,8 @@
 
 	const menu = $derived.by((): MenuItem[] => {
 		if (!cell || resumes) return [];
-		if (past) return [{ label: 'Redo this Workout Day', run: start }];
-		if (startable(cell.week, cell.day)) return [{ label: 'Skip this Workout Day', run: skip }];
+		if (past) return [{ label: 'Redo this Cycle Day', run: start }];
+		if (startable(cell.week, cell.day)) return [{ label: 'Skip this Cycle Day', run: skip }];
 		return [];
 	});
 </script>
@@ -85,7 +76,7 @@
 	title={day?.name ?? ''}
 	subtitleLead={cell && `Cycle Week ${cell.week}`}
 	subtitle={cell &&
-		`Workout Day ${cell.day}${status === 'done' ? ' · Done' : status === 'skipped' ? ' · Skipped' : ''}`}
+		`Cycle Day ${cell.day}${status === 'done' ? ' · Done' : status === 'skipped' ? ' · Skipped' : ''}`}
 	back
 	actions={menu.length ? actions : undefined}
 >
@@ -102,13 +93,6 @@
 								{exercise.name}
 							</span>
 							<PlanLine {rx} timed={exercise.timed} />
-							{#if rx.note}
-								<button
-									class="read state-layer"
-									aria-label="Program note for {exercise.name}: {rx.note}"
-									onclick={() => read(exercise.name, rx.note)}
-								></button>
-							{/if}
 						</div>
 					{/each}
 				</li>
@@ -123,14 +107,6 @@
 		{/if}
 	{/if}
 </Scaffold>
-
-{#if reading && openSheetName() === 'lifting:notes'}
-	<Sheet name="lifting:notes" label="Program note, {reading.name}">
-		<h2>{reading.name}</h2>
-		<p class="label">Program note</p>
-		<p class="full">{reading.note}</p>
-	</Sheet>
-{/if}
 
 {#if openSheetName() === 'lifting:busy' && running}
 	<BusyDialog name={running.name} day={day?.name} resume={log} />
@@ -157,12 +133,6 @@
 	.entry + .entry {
 		padding-top: 6px;
 	}
-	.read {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		border-radius: var(--radius);
-	}
 	.name {
 		display: block;
 		font-size: 17px;
@@ -174,17 +144,6 @@
 		margin-right: 4px;
 		color: var(--letter-colour);
 		font: 600 15px var(--font-num);
-	}
-	h2 {
-		margin: 0 0 12px;
-		font-size: 20px;
-		line-height: 1.25;
-		overflow-wrap: anywhere;
-	}
-	.full {
-		margin: 8px 0 0;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
 	}
 	ul:has(+ .bottom) {
 		padding-bottom: 88px;

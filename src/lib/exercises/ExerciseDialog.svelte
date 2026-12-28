@@ -54,6 +54,7 @@
 
 	let name = $state(from.name);
 	let timed = $state(from.timed);
+	let note = $state(from.note ?? '');
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
@@ -67,7 +68,13 @@
 	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
-	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
+	const draft = $derived({
+		name,
+		primaryMuscle,
+		secondaryMuscles,
+		timed,
+		...(editing && { note })
+	});
 	const nameError = $derived(
 		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
@@ -79,6 +86,7 @@
 			!saved &&
 			(name !== start.name ||
 				timed !== start.timed ||
+				note !== (start.note ?? '') ||
 				primaryMuscle !== start.primaryMuscle ||
 				secondaryMuscles.length !== start.secondaryMuscles.length ||
 				secondaryMuscles.some((muscle) => !start.secondaryMuscles.includes(muscle)))
@@ -88,7 +96,7 @@
 	function keep() {
 		keepDraft({
 			key,
-			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
+			draft: { ...draft, secondaryMuscles: [...secondaryMuscles] },
 			tried
 		});
 	}
@@ -252,6 +260,18 @@
 				</span>
 			</button>
 		</div>
+		{#if editing}
+			<div class="text-field">
+				<label class="label" for="exercise-note">Exercise Note</label>
+				<textarea
+					id="exercise-note"
+					class="note"
+					rows="1"
+					bind:value={note}
+					autocomplete="off"
+					enterkeyhint="enter"></textarea>
+			</div>
+		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
@@ -511,6 +531,14 @@
 	}
 	input.name[aria-invalid='true']:focus {
 		border-width: 2px;
+	}
+	textarea.note {
+		field-sizing: content;
+		padding-block: 15px;
+		max-height: calc(4lh + 32px);
+		resize: none;
+		font-size: 17px;
+		line-height: 24px;
 	}
 	.hint {
 		margin: 0;

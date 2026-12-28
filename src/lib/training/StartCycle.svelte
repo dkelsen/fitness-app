@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
+	import { refocusWhenLost } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import Radio from '#lib/components/Radio.svelte';
@@ -48,7 +49,8 @@
 		errors = startProblems(draft);
 		if (errors.program || errors.weeks) {
 			await tick();
-			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true });
+			form?.querySelector('[role="alert"]')?.parentElement?.scrollIntoView({ block: 'start' });
 			return;
 		}
 		saved = true;
@@ -61,6 +63,7 @@
 		}
 		await closeSheet();
 		await goToPage('home');
+		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
 	}
 </script>
 
@@ -85,10 +88,14 @@
 		>
 			<div
 				role="radiogroup"
+				class="programs"
 				aria-labelledby="cycle-program"
 				aria-describedby={errors.program ? 'cycle-program-error' : undefined}
 			>
 				<div class="label" id="cycle-program">Program <span aria-hidden="true">*</span></div>
+				{#if errors.program}
+					<p class="warn" id="cycle-program-error" role="alert">{errors.program}</p>
+				{/if}
 				{#each programs as program (program.id)}
 					<label>
 						<span class="text">
@@ -109,9 +116,6 @@
 						/>
 					</label>
 				{/each}
-				{#if errors.program}
-					<p class="warn" id="cycle-program-error" role="alert">{errors.program}</p>
-				{/if}
 			</div>
 			<NumberField
 				label="Cycle Weeks"
@@ -141,6 +145,14 @@
 		flex-direction: column;
 		gap: 28px;
 	}
+	.body > :global(*) {
+		scroll-margin-top: var(--dialog-body-top);
+	}
+	.programs {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
 	label {
 		display: flex;
 		align-items: center;
@@ -164,7 +176,7 @@
 		color: var(--muted);
 	}
 	.warn {
-		margin: 4px 0 0;
+		margin: 0;
 		font-size: 14px;
 		color: var(--danger);
 	}

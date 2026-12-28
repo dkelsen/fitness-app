@@ -37,9 +37,8 @@ export const STARTING_SETS = 3;
 export const STARTING_REPS = { from: 8, to: 12 };
 export const STARTING_SECONDS = { from: 30, to: 45 };
 
-export interface Prescription {
+export interface PlanRow {
 	id: string;
-	workoutDayId: string;
 	exerciseId: string;
 	exercise: string;
 	exerciseArchived?: boolean;
@@ -49,6 +48,10 @@ export interface Prescription {
 	to: number;
 	supersetId: string;
 	label: string;
+}
+
+export interface Prescription extends PlanRow {
+	workoutDayId: string;
 }
 
 export interface Program {
@@ -204,7 +207,7 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 	return `Day ${days.length + 1}`;
 }
 
-export function planOf(prescription: Prescription): string {
+export function planOf(prescription: Pick<PlanRow, 'sets' | 'from' | 'to' | 'timed'>): string {
 	const { sets, from, to, timed } = prescription;
 	const range = from === to ? `${from}` : `${from}–${to}`;
 	return `${sets} × ${range}${timed ? ' s' : ''}`;
@@ -323,6 +326,15 @@ export function linkedToNext(held: readonly Grouped[], at: number): boolean {
 	return id !== '' && id === text(held[at + 1]?.supersetId);
 }
 
+export function inSupersets<Row extends Grouped>(held: readonly Row[]): Row[][] {
+	const groups: Row[][] = [];
+	held.forEach((row, at) => {
+		if (linkedToNext(held, at - 1)) groups.at(-1)?.push(row);
+		else groups.push([row]);
+	});
+	return groups;
+}
+
 function supersetOf(held: readonly Grouped[], at: number): number[] {
 	let first = at;
 	while (linkedToNext(held, first - 1)) first -= 1;
@@ -357,15 +369,14 @@ function labelsOf(held: readonly Grouped[]): string[] {
 	return labels;
 }
 
-function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: string) {
+export function planRows(records: readonly Shown[], exercises: readonly Shown[]): PlanRow[] {
 	const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-	const held = heldIn(records, workoutDayId);
+	const held = [...records].sort(byPlace);
 	const labels = labelsOf(held);
-	return held.map((record, at): Prescription => {
+	return held.map((record, at) => {
 		const exercise = byId.get(text(record.exerciseId));
 		return {
 			id: record.id,
-			workoutDayId,
 			exerciseId: text(record.exerciseId),
 			exercise: text(exercise?.name),
 			exerciseArchived: exercise?.archived === true,
@@ -377,6 +388,15 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 			label: labels[at]
 		};
 	});
+}
+
+function prescriptionsOf(
+	records: Shown[],
+	exercises: Shown[],
+	workoutDayId: string
+): Prescription[] {
+	const held = records.filter((record) => record.workoutDayId === workoutDayId);
+	return planRows(held, exercises).map((row) => ({ ...row, workoutDayId }));
 }
 
 function rotationOf(days: Shown[], programId: string): Shown[] {

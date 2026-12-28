@@ -1,9 +1,14 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import { FORWARD_ICON } from '#lib/components/icons.js';
+	import { resolve } from '$app/paths';
+	import { searchOf } from './cycle-day-address.js';
 	import type { RunningCycle } from './training.js';
 
-	let { cycle }: { cycle: RunningCycle } = $props();
+	let { cycle, opensOn }: { cycle: RunningCycle; opensOn?: number } = $props();
 
-	let chosen = $state<number>();
+	// svelte-ignore state_referenced_locally
+	let chosen = $state(opensOn);
 	const week = $derived(chosen ?? cycle.currentWeek);
 	const days = $derived(cycle.weeks[week - 1] ?? []);
 
@@ -31,9 +36,26 @@
 <ul aria-label={`Cycle Days of Cycle Week ${week}`}>
 	{#each days as day (day.day)}
 		<li>
-			<span class="label">Cycle Day {day.day}{day.state === 'next' ? ' · Next' : ''}</span>
-			<span class="name">{day.name}</span>
-			<span class="count">{day.exercises} {day.exercises === 1 ? 'Exercise' : 'Exercises'}</span>
+			<a
+				class="card state-layer"
+				class:skipped={day.state === 'skipped'}
+				href={resolve(`/cycle-day?${searchOf({ cycleId: cycle.id, week, day: day.day })}`)}
+			>
+				<span class="text">
+					<span class="label">
+						Cycle Day {day.day}
+						{#if day.state === 'next'}<span class="next">· Next</span>{/if}
+					</span>
+					<span class="name">{day.name}</span>
+					<span class="count">
+						{day.exercises}
+						{day.exercises === 1 ? 'Exercise' : 'Exercises'}
+					</span>
+				</span>
+				<span class="side">
+					{#if day.state === 'skipped'}Skipped{:else}<Icon icon={FORWARD_ICON} />{/if}
+				</span>
+			</a>
 		</li>
 	{/each}
 </ul>
@@ -84,21 +106,48 @@
 		padding: 0;
 		list-style: none;
 	}
-	li {
+	.card {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 8px;
+		align-items: center;
+		gap: 16px;
 		min-height: 112px;
 		padding: 16px;
+		border: 1px solid var(--surface);
 		border-radius: var(--radius);
-		background: var(--surface);
+		background-color: var(--surface);
+		color: inherit;
+		text-decoration: none;
+	}
+	.card.skipped {
+		border-color: var(--line);
+		background-color: transparent;
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.side {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 80px;
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.next {
+		white-space: nowrap;
 	}
 	.name {
 		font-size: 24px;
 		font-weight: 700;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
+	}
+	.skipped .name {
+		color: var(--muted);
 	}
 	.count {
 		color: var(--muted);

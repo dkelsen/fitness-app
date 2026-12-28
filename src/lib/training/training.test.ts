@@ -2,14 +2,26 @@ import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { deviceSafetyRules, recordTypes, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
-import { PROGRAM, SHAPE_LOCKED, WORKOUT_DAY, programLibrary } from '#lib/programs/programs.js';
+import { EXERCISE, exerciseLibrary, SAVE_FAILED } from '#lib/exercises/exercises.js';
+import {
+	planOf,
+	PROGRAM,
+	SHAPE_LOCKED,
+	WORKOUT_DAY,
+	programLibrary
+} from '#lib/programs/programs.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { programSources } from './sources.js';
-import { startProblems, trainingLog, type Home } from './training.js';
+import {
+	startProblems,
+	trainingLog,
+	type CycleDayPage,
+	type CycleDayPlace,
+	type Home
+} from './training.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -35,8 +47,25 @@ async function open() {
 		if (!added.ok) throw new Error(added.problem);
 		return created.id;
 	}
-	return { store, programs, training, clock, create };
+	async function running(exercises?: string[], perWeek?: number, weeks = 2) {
+		const programId = await create('Push Pull Legs', exercises, perWeek);
+		const started = await training.start({ programId, weeks });
+		if (!started.ok) throw new Error(started.problem);
+		const [workoutDay] = await programs.workoutDays(programId);
+		const place = (week: number, day: number): CycleDayPlace => ({
+			cycleId: started.id,
+			week,
+			day
+		});
+		return { programId, workoutDay, place };
+	}
+	const states = async () =>
+		(await training.home.read()).cycle?.weeks.map((week) => week.map((day) => day.state));
+	return { store, programs, training, clock, create, running, states };
 }
+
+const planLines = (page: CycleDayPage | null) =>
+	page?.exercises.map((row) => `${row.label} ${row.exercise} ${planOf(row)}`);
 
 describe('the Programs that can start a Cycle', () => {
 	it('keep the order of the Programs list, with their Workout Days per week', async () => {
@@ -218,6 +247,241 @@ describe('Home', () => {
 					weeks: [[{ name: 'Push' }]]
 				});
 		}
+	});
+});
+
+describe('opening a Cycle Day', () => {
+	it('offers Start and Skip on each open one of the current Cycle Week only', async () => {
+		const { training, running } = await open();
+		const { place } = await running(['Cable Fly'], 3);
+		await training.skip(place(1, 2));
+		const offers = async (week: number, day: number) => {
+			const page = await training.cycleDay(place(week, day)).read();
+			return [page?.state, page?.canStart, page?.canSkip];
+		};
+		expect(await offers(1, 1)).toEqual(['next', true, true]);
+		expect(await offers(1, 2)).toEqual(['skipped', false, false]);
+		expect(await offers(1, 3)).toEqual(['open', true, true]);
+		expect(await offers(2, 1)).toEqual(['open', false, false]);
+	});
+
+	it('gives nothing for a place that the running Cycle does not have', async () => {
+		const { training, running, clock, create } = await open();
+		const { place } = await running(['Cable Fly'], 3);
+		for (const missing of [
+			place(3, 1),
+			place(1, 4),
+			place(0, 1),
+			place(NaN, NaN),
+			{ ...place(1, 1), cycleId: newId() }
+		])
+			expect(await training.cycleDay(missing).read()).toBeNull();
+
+		clock.time = 2000;
+		await training.start({ programId: await create('Upper Lower'), weeks: 1 });
+		expect(await training.cycleDay(place(1, 1)).read()).toBeNull();
+	});
+
+	it('says "No Exercises yet" only when the Workout Day holds none', async () => {
+		const { training, programs, running } = await open();
+		const { workoutDay, place } = await running();
+		expect((await training.cycleDay(place(1, 1)).read())?.empty).toBeUndefined();
+		const [held] = await programs.prescriptions(workoutDay.id);
+		await programs.removePrescription(held.id);
+		expect((await training.cycleDay(place(1, 1)).read())?.empty).toBe('No Exercises yet');
+	});
+
+	it('follows a change of the plan and a skip', async () => {
+		const { training, programs, running } = await open();
+		const { workoutDay, place } = await running();
+		let page: CycleDayPage | null | undefined;
+		const stop = training
+			.cycleDay(place(1, 1))
+			.live()
+			.subscribe((shown) => (page = shown));
+		await expect.poll(() => planLines(page ?? null)).toEqual(['A Cable Fly 3 × 8–12']);
+		const [held] = await programs.prescriptions(workoutDay.id);
+		await programs.editPrescription(held.id, { sets: 4, from: 6, to: 8 });
+		await expect.poll(() => planLines(page ?? null)).toEqual(['A Cable Fly 4 × 6–8']);
+		await training.skip(place(1, 1));
+		await expect.poll(() => page?.state).toBe('skipped');
+		stop();
+	});
+});
+
+describe('skipping a Cycle Day', () => {
+	it('keeps the plan: the order, Sets, range and Supersets', async () => {
+		const { training, programs, running } = await open();
+		const { workoutDay, place } = await running(['Cable Fly', 'Push-Up', 'Plank'], 2);
+		const [fly, pushUp] = await programs.prescriptions(workoutDay.id);
+		await programs.joinSuperset(fly.id, pushUp.id);
+		await programs.editPrescription(fly.id, { sets: 4, from: 6, to: 8 });
+		const plan = ['A1 Cable Fly 4 × 6–8', 'A2 Push-Up 3 × 8–12', 'B Plank 3 × 30–45 s'];
+		expect(await training.skip(place(1, 1))).toEqual({ ok: true });
+
+		await programs.editPrescription(fly.id, { sets: 2, from: 10, to: 12 });
+		await programs.splitSuperset(fly.id, pushUp.id);
+		await programs.movePrescription(fly.id, 'down');
+
+		expect(planLines(await training.cycleDay(place(1, 1)).read())).toEqual(plan);
+		expect(planLines(await training.cycleDay(place(1, 2)).read())).toEqual([
+			'A Push-Up 3 × 8–12',
+			'B Cable Fly 2 × 10–12',
+			'C Plank 3 × 30–45 s'
+		]);
+	});
+
+	it('shows on Home with the name and the number of Exercises of the copy', async () => {
+		const { training, programs, running } = await open();
+		const { workoutDay, place } = await running(['Cable Fly', 'Push-Up'], 1, 2);
+		await training.skip(place(1, 1));
+		await programs.renameWorkoutDay(workoutDay.id, 'Push A');
+		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
+
+		expect((await training.home.read()).cycle).toMatchObject({
+			currentWeek: 2,
+			weeks: [
+				[{ name: 'Day 1', exercises: 2, state: 'skipped' }],
+				[{ name: 'Push A', exercises: 1, state: 'next' }]
+			]
+		});
+	});
+
+	it('opens the next Cycle Week when the whole Cycle Week is skipped, in any order', async () => {
+		const { training, running, states } = await open();
+		const { place } = await running(['Cable Fly'], 2, 2);
+		const week = async () => (await training.home.read()).cycle?.currentWeek;
+		await training.skip(place(1, 2));
+		expect(await states()).toEqual([
+			['next', 'skipped'],
+			['open', 'open']
+		]);
+		expect(await week()).toBe(1);
+		await training.skip(place(1, 1));
+		expect(await states()).toEqual([
+			['skipped', 'skipped'],
+			['next', 'open']
+		]);
+		expect(await week()).toBe(2);
+	});
+
+	it('is refused for one that is skipped, in a later Cycle Week or not there', async () => {
+		const { training, running, states } = await open();
+		const { place } = await running(['Cable Fly'], 2, 2);
+		await training.skip(place(1, 1));
+		const before = await states();
+		for (const refused of [place(1, 1), place(2, 1), place(3, 1)])
+			expect(await training.skip(refused)).toEqual({
+				ok: false,
+				problem: "This Cycle Day can't be skipped."
+			});
+		expect(await states()).toEqual(before);
+	});
+
+	it('changes nothing when the Device could not save all of it', async () => {
+		const { training, running, states } = await open();
+		const { place } = await running(['Cable Fly', 'Push-Up'], 1, 1);
+		const restore = failStorageAfterRecords(2);
+		try {
+			expect(await training.skip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+		} finally {
+			restore();
+		}
+		expect(await states()).toEqual([['next']]);
+	});
+
+	it('says so when the Device could not read it', async () => {
+		const { store, training, running } = await open();
+		const { place } = await running();
+		store.close();
+		expect(await training.skip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+		expect(await training.undoSkip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+	});
+});
+
+describe('a Cycle Day that two Devices skipped', () => {
+	const id = (last: number) => `0193b3a0-0000-7000-8000-00000000000${last}`;
+
+	async function skippedTwice() {
+		const opened = await open();
+		const { place } = await opened.running(['Cable Fly'], 2, 1);
+		const skip = (skipId: string, name: string, exercise: string, plannedId: string) => [
+			{
+				recordType: 'skippedCycleDay',
+				id: skipId,
+				fields: { ...place(1, 1), workoutDayId: newId(), name }
+			},
+			{
+				recordType: 'plannedExercise',
+				id: plannedId,
+				fields: {
+					parentId: skipId,
+					prescriptionId: newId(),
+					exerciseId: catalogueId(exercise),
+					sets: 3,
+					from: 8,
+					to: 12,
+					sortKey: 'a0',
+					supersetId: ''
+				}
+			}
+		];
+		await opened.store.writeMany([
+			...skip(id(2), 'Push B', 'Push-Up', id(4)),
+			...skip(id(1), 'Push A', 'Dips', id(3))
+		]);
+		return { ...opened, place };
+	}
+
+	it('shows the copy of the first skip only', async () => {
+		const { store, training, place } = await skippedTwice();
+		const page = await training.cycleDay(place(1, 1)).read();
+		expect(page?.name).toBe('Push A');
+		expect(planLines(page)).toEqual(['A Dips 3 × 8–12']);
+		const offers = async (name: string) => {
+			const library = exerciseLibrary(store);
+			const found = (await library.list()).find((exercise) => exercise.name === name);
+			return found && library.actionFor(found);
+		};
+		expect(await offers('Dips')).toBe('archive');
+		expect(await offers('Push-Up')).toBe('delete');
+	});
+
+	it('is open again after one Undo, and other skips stay', async () => {
+		const { training, place, states } = await skippedTwice();
+		await training.skip(place(1, 2));
+		expect(await training.undoSkip(place(1, 1))).toEqual({ ok: true });
+		expect(await states()).toEqual([['next', 'skipped']]);
+	});
+
+	it('stays skipped when the Device could not save the whole Undo', async () => {
+		const { training, place, states } = await skippedTwice();
+		const restore = failStorageAfterRecords(1);
+		try {
+			expect(await training.undoSkip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+		} finally {
+			restore();
+		}
+		expect(await states()).toEqual([['skipped', 'next']]);
+	});
+});
+
+describe('the Exercise library, asked by the real sources', () => {
+	it('shows a deleted Exercise as Archived while a skipped Cycle Day has it', async () => {
+		const { store, training, programs, running } = await open();
+		const { workoutDay, place } = await running();
+		await training.skip(place(1, 1));
+		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
+		await store.remove(EXERCISE.name, catalogueId('Cable Fly'));
+		const fly = async () =>
+			(await exerciseLibrary(store).list()).find((exercise) => exercise.name === 'Cable Fly');
+
+		expect(await fly()).toMatchObject({ archived: true });
+		expect(planLines(await training.cycleDay(place(1, 1)).read())).toEqual([
+			'A Cable Fly 3 × 8–12'
+		]);
+		await training.undoSkip(place(1, 1));
+		expect(await fly()).toBeUndefined();
 	});
 });
 

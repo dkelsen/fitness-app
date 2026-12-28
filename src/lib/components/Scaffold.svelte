@@ -8,6 +8,7 @@
 	let {
 		title,
 		subtitle,
+		subtitleLead,
 		accentSubtitle = false,
 		back = false,
 		actions,
@@ -19,6 +20,7 @@
 	}: {
 		title: string;
 		subtitle?: string;
+		subtitleLead?: string;
 		accentSubtitle?: boolean;
 		back?: boolean;
 		actions?: Snippet;
@@ -33,7 +35,16 @@
 </script>
 
 <main {inert} aria-hidden={inert || undefined} tabindex="-1" bind:this={region}>
-	<TopAppBar {title} {subtitle} {accentSubtitle} {back} {actions} {search} {variant} />
+	<TopAppBar
+		{title}
+		{subtitle}
+		{subtitleLead}
+		{accentSubtitle}
+		{back}
+		{actions}
+		{search}
+		{variant}
+	/>
 	<div class="content" class:fab={!!fab}>{@render children()}</div>
 </main>
 <Snackbar fallback={() => region} />

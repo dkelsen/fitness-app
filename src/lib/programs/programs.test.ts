@@ -5,7 +5,7 @@ import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
-import { sourcesOf } from '#lib/testing/program-world.js';
+import { PROGRAM_RECORD_TYPES, sourcesOf } from '#lib/testing/program-world.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PRESCRIPTION,
@@ -18,6 +18,7 @@ import {
 	planOf,
 	prescriptionMenu,
 	factsLine,
+	inSupersets,
 	programCount,
 	programLibrary,
 	workoutDayMenu,
@@ -37,7 +38,7 @@ async function open() {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
+		recordTypes: PROGRAM_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(sources)
 	});
 	const programs = programLibrary(store);
@@ -227,7 +228,7 @@ describe('the Program library', () => {
 		const store = await openStore({
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
-			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
+			recordTypes: PROGRAM_RECORD_TYPES,
 			safetyRules: deviceSafetyRules(sourcesOf(new Set()))
 		});
 		const programs = programLibrary(store);
@@ -1062,5 +1063,19 @@ describe('a write when the Device storage fails', () => {
 		} finally {
 			restore();
 		}
+	});
+});
+
+describe('the rows of a plan, in Supersets', () => {
+	const row = (id: string, supersetId = '') => ({ id, supersetId });
+
+	it('puts linked rows next to each other in one group, and every other row alone', () => {
+		const rows = [row('a'), row('b', 's'), row('c', 's'), row('d', 't'), row('e', 't'), row('f')];
+		const ids = inSupersets(rows).map((group) => group.map(({ id }) => id).join(''));
+		expect(ids).toEqual(['a', 'bc', 'de', 'f']);
+	});
+
+	it('keeps rows with one Superset id apart when another row is between them', () => {
+		expect(inSupersets([row('a', 's'), row('b'), row('c', 's')])).toHaveLength(3);
 	});
 });

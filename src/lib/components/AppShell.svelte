@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { showsNavBar } from '#lib/navigation/destinations.js';
 	import { focusAfterBack } from './focus.js';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
@@ -33,13 +35,15 @@
 		if (!snackbarHeight()) room = 0;
 		if (navigation.type !== 'popstate' || navigation.delta >= 0) return;
 		const { from, to } = navigation;
-		if (from && to && from.url.pathname !== to.url.pathname) focusAfterBack(from.url.pathname);
+		if (from && to && from.url.pathname !== to.url.pathname)
+			focusAfterBack(from.url.pathname + from.url.search);
 	});
 
+	const navBar = $derived(showsNavBar(page.url.pathname));
 	const snackbarRoom = $derived(room ? `calc(${room}px + var(--snackbar-gap))` : '0px');
 </script>
 
-<div class="app" style:--snackbar-room={snackbarRoom}>
+<div class="app" class:without-nav={!navBar} style:--snackbar-room={snackbarRoom}>
 	<div
 		class="scroll"
 		id="page-scroll"
@@ -48,7 +52,7 @@
 	>
 		{@render children()}
 	</div>
-	<NavBar />
+	{#if navBar}<NavBar />{/if}
 </div>
 
 <style>
@@ -64,6 +68,12 @@
 		flex: 1;
 		overflow-y: auto;
 		scroll-padding-top: calc(var(--top-bar-height) + var(--safe-top) + 8px);
+	}
+	.without-nav {
+		--nav-height: var(--safe-bottom);
+	}
+	.without-nav .scroll {
+		padding-bottom: var(--safe-bottom);
 	}
 	.scroll:has(:global([data-sticky])) {
 		scroll-padding-top: calc(var(--top-bar-height) + var(--safe-top) + 57px);

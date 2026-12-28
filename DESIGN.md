@@ -184,6 +184,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 ## Navigation
 
 - Every sub-page has ←, which does what system Back does. A top-level page has no leading button.
+- The Cycle Day page shows no navigation bar (`showsNavBar` in `src/lib/navigation/destinations.ts`). ← goes back to Home.
 - Only `src/lib/navigation/destinations.ts` names the top-level destinations. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
 - Open and close a sheet or dialog with `openSheet()` and `closeSheet()` (`src/lib/navigation/navigation.ts`). They put it in the browser history, so Back closes it.
 - A global action that is no destination, such as an account, is a trailing `IconButton` on the top-level pages.

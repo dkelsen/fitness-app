@@ -1,0 +1,61 @@
+<script lang="ts">
+	import { inSupersets, planOf, type PlanRow } from '#lib/programs/programs.js';
+
+	let { exercises }: { exercises: PlanRow[] } = $props();
+</script>
+
+<ul class="cards" aria-label="Exercises">
+	{#each inSupersets(exercises) as group (group[0].id)}
+		<li class="card">
+			{#if group.length > 1}<p class="label superset">Superset</p>{/if}
+			{#each group as row (row.id)}
+				<div class="exercise">
+					<p class="name"><span class="letter">{row.label}</span> {row.exercise}</p>
+					<p class="plan">{planOf(row)}</p>
+				</div>
+			{/each}
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.cards {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.card {
+		padding: 16px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	p {
+		margin: 0;
+	}
+	.superset {
+		margin-bottom: 8px;
+		color: var(--accent);
+	}
+	.exercise + .exercise {
+		margin-top: 20px;
+	}
+	.name {
+		font-size: 17px;
+		font-weight: 600;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+	.letter {
+		margin-right: 4px;
+		font: 14px var(--font-num);
+		color: var(--muted);
+	}
+	.plan {
+		margin-top: 4px;
+		font-size: 14px;
+		color: var(--muted);
+	}
+</style>

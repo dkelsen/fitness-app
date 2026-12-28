@@ -5,6 +5,7 @@ import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import HomePage from '../../routes/+page.svelte';
+import CycleDayPage from '../../routes/cycle-day/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import { goto, resetRouter } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
@@ -14,7 +15,11 @@ export interface TrainingScreen {
 	screen: RenderResult<Component, typeof AppShell>;
 }
 
-const PAGES: Record<string, Component> = { '/': HomePage, '/programs': ProgramsPage };
+const PAGES: Record<string, Component> = {
+	'/': HomePage,
+	'/cycle-day': CycleDayPage,
+	'/programs': ProgramsPage
+};
 
 const ROTATIONS: Record<string, string[]> = {
 	'Push Pull Legs': ['Push', 'Pull', 'Legs'],

@@ -1,16 +1,16 @@
 Feature: A Prescription has 1 to 999 Sets, and a range from 1 to 999 reps or seconds, with "to" at least "from"
 
   @nominal @domain
-  Scenario: Saving a Prescription with a Prescription Note
+  Scenario: Saving a Prescription
     Given the Workout Day "Push" holds "Barbell Bench Press" at 3 × 8–12
-    When the Owner saves "Barbell Bench Press" as 4 Sets from 6 to 8 with the note "Pause on the chest"
+    When the Owner saves "Barbell Bench Press" as 4 Sets from 6 to 8
     Then the edit is saved
-    And the row reads "4 × 6–8 · Pause on the chest"
+    And the row reads "4 × 6–8"
 
   @limit @domain
   Scenario: A fixed target of 5 reps reads as "5"
     Given the Workout Day "Push" holds "Barbell Bench Press" at 3 × 8–12
-    When the Owner saves "Barbell Bench Press" as 5 Sets from 5 to 5 with no note
+    When the Owner saves "Barbell Bench Press" as 5 Sets from 5 to 5
     Then the row reads "5 × 5"
 
   @violation @domain

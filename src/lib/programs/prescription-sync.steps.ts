@@ -122,7 +122,7 @@ Then('the phone wrote {int} changes', (world: World, count: number) => {
 Given(
 	'the Workout Day {string} with {string} at {int} × {int}–{int} is on both Devices',
 	async (world: World, day: string, name: string, sets: number, from: number, to: number) => {
-		await dayOnBothAs(world, day, name, { sets, from, to, note: '' });
+		await dayOnBothAs(world, day, name, { sets, from, to });
 	}
 );
 

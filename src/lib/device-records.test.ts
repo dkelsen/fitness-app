@@ -2,6 +2,8 @@ import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from './testing/sync-world.js';
 import { recordTypes, schemaVersion } from './device-records.js';
+import { planOf, programLibrary } from './programs/programs.js';
+import { programSources } from './programs/sources.js';
 import type { Store } from './sync/store.js';
 import { newId } from './sync/uuid.js';
 
@@ -60,6 +62,34 @@ describe('a Device whose log holds old note changes', () => {
 				`${prefix} Bench Press`,
 				`${prefix} Squat`
 			]);
+		}
+	});
+});
+
+describe('a Prescription from an old app that still writes a note', () => {
+	it('syncs with its note, and an edit in this app leaves the note as it was', async () => {
+		const oldPhone = await world.device({ ...thisApp, appVersion: 'before-197' });
+		const laptop = await world.device(thisApp);
+		const onPhone = programLibrary(oldPhone, programSources);
+		const onLaptop = programLibrary(laptop, programSources);
+		const created = await onPhone.create({ name: `Push Pull Legs ${newId()}`, perWeek: 4 });
+		if (!created.ok) throw new Error(created.problem);
+		const [day] = await onPhone.workoutDays(created.id);
+		const id = newId();
+		const plan = { workoutDayId: day.id, exerciseId: newId(), sortKey: 'a0', supersetId: '' };
+		await oldPhone.write('prescription', id, { ...plan, sets: 3, from: 8, to: 12, note: 'Slow' });
+		await oldPhone.sync();
+		await laptop.sync();
+		expect((await onLaptop.prescriptions(day.id)).map(planOf)).toEqual(['3 × 8–12']);
+
+		expect(await onLaptop.editPrescription(id, { sets: 4, from: 6, to: 8 })).toEqual({ ok: true });
+		await laptop.sync();
+		await oldPhone.sync();
+
+		for (const device of [laptop, oldPhone]) {
+			const held = (await device.read('prescription')).find((record) => record.id === id);
+			expect(held).toMatchObject({ sets: 4, from: 6, to: 8, note: 'Slow' });
+			expect(get(device.progress).waiting).toBe(0);
 		}
 	});
 });

@@ -1,8 +1,7 @@
 import { readPlans } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
-import { readPlannedIn } from './records.js';
-import { readRunning } from './running.js';
+import { readPlansOf, readRunning } from './running.js';
 import type { CycleDay } from './state.js';
 
 export interface RunningCycle {
@@ -24,15 +23,12 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 	const running = await readRunning(read, plans);
 	if (!running) return { cycle: undefined, startable };
 	const { cycle, plan, days, currentWeek } = running;
-	const skipped = new Set(days.flatMap(({ skip }) => skip?.id ?? []));
-	const planned = await readPlannedIn(read, skipped);
-	const shown = days.map(({ week, day, state, skip, workoutDay }): CycleDay => ({
+	const held = await readPlansOf(read, days);
+	const shown = days.map(({ week, day, name, state }, at): CycleDay => ({
 		week,
 		day,
-		name: (skip ?? workoutDay)?.name ?? '',
-		exercises: skip
-			? planned.filter((record) => record.parentId === skip.id).length
-			: (workoutDay?.exercises ?? 0),
+		name,
+		exercises: held[at].length,
 		state
 	}));
 	return {

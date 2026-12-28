@@ -399,11 +399,6 @@ function prescriptionsOf(
 	return planRows(held, exercises).map((row) => ({ ...row, workoutDayId }));
 }
 
-export async function readDayPlan(read: ReadRecords, workoutDayId: string): Promise<PlanRow[]> {
-	const [records, exercises] = await Promise.all([read(PRESCRIPTION.name), read(EXERCISE.name)]);
-	return prescriptionsOf(records, exercises, workoutDayId);
-}
-
 function rotationOf(days: Shown[], programId: string): Shown[] {
 	return days.filter((day) => day.programId === programId).sort(byPlace);
 }

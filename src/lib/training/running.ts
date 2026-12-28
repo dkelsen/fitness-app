@@ -1,6 +1,6 @@
-import type { ProgramPlan } from '#lib/programs/programs.js';
-import type { ReadRecords } from '#lib/sync/store.js';
-import { readCycles, readSkips, type Cycle } from './records.js';
+import { PRESCRIPTION, type ProgramPlan } from '#lib/programs/programs.js';
+import type { ReadRecords, Shown } from '#lib/sync/store.js';
+import { PLANNED_EXERCISE, readCycles, readSkips, type Cycle } from './records.js';
 import { currentWeekOf, placedDays, runningCycle, type PlacedDay } from './state.js';
 
 export interface Running {
@@ -20,4 +20,19 @@ export async function readRunning(
 	if (!cycle || !plan) return undefined;
 	const days = placedDays(cycle, plan.rotation, skips);
 	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days) };
+}
+
+export async function readPlansOf(
+	read: ReadRecords,
+	days: readonly PlacedDay[]
+): Promise<Shown[][]> {
+	const [prescriptions, planned] = await Promise.all([
+		read(PRESCRIPTION.name),
+		read(PLANNED_EXERCISE.name)
+	]);
+	return days.map(({ copyId, workoutDayId }) =>
+		copyId === undefined
+			? prescriptions.filter((record) => record.workoutDayId === workoutDayId)
+			: planned.filter((record) => record.parentId === copyId)
+	);
 }

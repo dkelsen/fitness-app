@@ -39,8 +39,9 @@ export function shownSkips(skips: readonly SkippedCycleDay[]): SkippedCycleDay[]
 export interface PlacedDay {
 	week: number;
 	day: number;
-	workoutDay: PlannedDay | undefined;
-	skip: SkippedCycleDay | undefined;
+	name: string;
+	workoutDayId: string;
+	copyId: string | undefined;
 	state: CycleDay['state'];
 }
 
@@ -55,7 +56,14 @@ export function placedDays(
 		const day = (place % cycle.perWeek) + 1;
 		const skip = shown.find((one) => samePlace(one, { cycleId: cycle.id, week, day }));
 		const workoutDay = rotation[place % rotation.length];
-		return { week, day, workoutDay, skip, state: skip ? 'skipped' : 'open' };
+		return {
+			week,
+			day,
+			name: (skip ?? workoutDay)?.name ?? '',
+			workoutDayId: skip?.workoutDayId ?? workoutDay?.id ?? '',
+			copyId: skip?.id,
+			state: skip ? 'skipped' : 'open'
+		};
 	});
 	const next = days.find((day) => day.state === 'open');
 	if (next) next.state = 'next';

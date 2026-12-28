@@ -1,23 +1,11 @@
 import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
-import {
-	planRows,
-	readDayPlan,
-	readPlans,
-	type CommandResult,
-	type PlanRow
-} from '#lib/programs/programs.js';
+import { planRows, readPlans, type CommandResult, type PlanRow } from '#lib/programs/programs.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import {
-	PLANNED_EXERCISE,
-	readPlannedIn,
-	readSkips,
-	SKIPPED_CYCLE_DAY,
-	type CycleDayPlace
-} from './records.js';
-import { readRunning } from './running.js';
-import { samePlace, type CycleDay, type PlacedDay } from './state.js';
+import { PLANNED_EXERCISE, readSkips, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
+import { readPlansOf, readRunning } from './running.js';
+import { samePlace, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
@@ -35,15 +23,6 @@ export interface CycleDayPage {
 	canSkip: boolean;
 }
 
-async function readPlan(read: ReadRecords, { skip, workoutDay }: PlacedDay): Promise<PlanRow[]> {
-	if (!skip) return workoutDay ? readDayPlan(read, workoutDay.id) : [];
-	const [planned, exercises] = await Promise.all([
-		readPlannedIn(read, new Set([skip.id])),
-		read(EXERCISE.name)
-	]);
-	return planRows(planned, exercises);
-}
-
 export async function readCycleDay(
 	read: ReadRecords,
 	place: CycleDayPlace
@@ -54,14 +33,15 @@ export async function readCycleDay(
 		({ week, day }) => cycleId !== undefined && samePlace({ cycleId, week, day }, place)
 	);
 	if (!running || !placed) return null;
-	const { week, day, state, skip, workoutDay } = placed;
-	const exercises = await readPlan(read, placed);
+	const { week, day, name, workoutDayId, state } = placed;
+	const [[held], known] = await Promise.all([readPlansOf(read, [placed]), read(EXERCISE.name)]);
+	const exercises = planRows(held, known);
 	const canSkip = state !== 'skipped' && week === running.currentWeek;
 	return {
 		week,
 		day,
-		name: (skip ?? workoutDay)?.name ?? '',
-		workoutDayId: skip?.workoutDayId ?? workoutDay?.id ?? '',
+		name,
+		workoutDayId,
 		state,
 		exercises,
 		empty: exercises.length ? undefined : NO_EXERCISES,

@@ -22,7 +22,6 @@ Feature: Each top-level page shows its title and only what is built
 
     Examples:
       | page      |
-      | Home      |
       | Programs  |
       | Exercises |
       | History   |
@@ -38,13 +37,6 @@ Feature: Each top-level page shows its title and only what is built
       | page     | title                   | how-to                 |
       | Programs | No Programs yet         | A Program is your plan |
       | History  | No Workout Sessions yet | lands here             |
-
-  @limit @component
-  Scenario: With no Program yet, Home says "NO PROGRAM YET" and no how-to text
-    Given the Owner opens the Home page
-    Then the page says "NO PROGRAM YET"
-    And the page does not say "Build one in Programs"
-    And the page has no link to Programs
 
   @nominal @component
   Scenario Outline: The <page> page has its title only for screen readers

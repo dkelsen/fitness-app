@@ -1,10 +1,10 @@
 # Slice 4 gaps: open UI designs
 
-## Notes: choose one
+## Notes: A is chosen
 
 ![](6-all-notes.png)
 
-The Owner rejected 4a (the Exercise Note on its own line with a pin icon). Two notes, now named "Exercise Note" (permanent) and "Session Note" (today). In all six, the Session Note is behind the note button and last session's note is under the Set boxes.
+**The Owner chose A.** The Owner rejected 4a (the Exercise Note on its own line with a pin icon). Two notes, now named "Exercise Note" (permanent) and "Session Note" (today). In all six, the Session Note is behind the note button and last session's note is under the Set boxes.
 
 | Version | Where the Exercise Note is                                          | 48px tap areas, 8px apart                         |
 | ------- | ------------------------------------------------------------------- | ------------------------------------------------- |
@@ -24,7 +24,7 @@ Still images so the Owner can choose.
 - **3. "Finish first" dialog:** 3d is chosen.
 - **Program note:** the Prescription Note is removed completely (logging page, Workout Day page, Program page rows, Prescription dialog). Two notes are left: the Exercise Note (permanent, one for each Exercise) and the Lifting Session Note (this session only, shown once more next time as last session's note).
 - **Cycle Day:** one numbered place in a Cycle Week, filled by a Workout Day. "Workout Day" stays where the Program's day is meant.
-- **4. Notes on the logging page:** 4a is rejected. See "Notes: choose one".
+- **4. Notes on the logging page:** version A of `6-all-notes.png` is chosen. 4a, 4b and 4c are dropped.
 
 Phone screenshots at 390×844. The code on this branch is a throwaway and is never merged.
 

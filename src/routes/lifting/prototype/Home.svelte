@@ -113,7 +113,7 @@
 		{#each { length: program.perWeek }, at (at)}
 			{@const number = at + 1}
 			{@const day = shownDay(week, number)}
-			{@const state = cellState(week, number)}
+			{@const state = isRunning(number) ? 'upcoming' : cellState(week, number)}
 			{@const active = running ? isRunning(number) : state === 'next'}
 			<li class={state} class:active>
 				<button class="open state-layer" onclick={() => void show(number)}>

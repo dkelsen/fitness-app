@@ -26,9 +26,9 @@
 
 	const cell = app.cycle ? app.viewing : undefined;
 	const day = $derived(cell && cycleProgram() && shownDay(cell.week, cell.day));
-	const status = $derived(cell && cellState(cell.week, cell.day));
 	const running = $derived(inProgress());
 	const resumes = $derived(!!cell && running?.week === cell.week && running.day === cell.day);
+	const status = $derived(cell && !resumes ? cellState(cell.week, cell.day) : undefined);
 	const past = $derived(status === 'done' || status === 'skipped');
 	const labels = $derived(supersetLabels(day?.rx ?? []));
 	const supersets = $derived.by(() => {

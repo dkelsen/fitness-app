@@ -119,12 +119,17 @@ const copyOf = (day: Day): Day => ({
 });
 
 // What Home and the Workout Day page show: the Lifting Session in progress, the copy of a past
-// Workout Day, or the Workout Day as it is now.
+// Workout Day, or the Workout Day as Start would open it, with a Swap kept from before the first Set.
 export function shownDay(week: number, day: number): Day {
 	const running = inProgress();
 	if (running?.week === week && running.day === day)
 		return { id: running.dayId, name: running.name, rx: running.slots.map((slot) => slot.rx) };
-	return app.cycle?.copies[cellKey(week, day)] ?? dayAt(week, day);
+	const copy = app.cycle?.copies[cellKey(week, day)];
+	if (copy) return copy;
+	const planned = dayAt(week, day);
+	const left = app.unlogged[cellKey(week, day)];
+	if (left?.dayId !== planned.id) return planned;
+	return { ...planned, rx: planned.rx.map((rx) => reopened(left, rx).rx) };
 }
 
 export function nextCell(): { week: number; day: number } | undefined {

@@ -4,10 +4,9 @@
 	import { resolve } from '$app/paths';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { CHECK_ICON } from '#lib/components/icons.js';
 	import { motionMs } from '#lib/components/motion.js';
 	import { snackbarHeight } from '#lib/components/snackbar-height.svelte.js';
-	import { openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import { goToPage, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import BusyDialog from './BusyDialog.svelte';
 	import StartCycleDialog from './StartCycleDialog.svelte';
 	import { bringIntoView, screenMoved } from './tap.js';
@@ -18,7 +17,8 @@
 		inProgress,
 		nextCell,
 		openDay,
-		shownDay
+		shownDay,
+		startablePrograms
 	} from './state.svelte.js';
 
 	const CHEVRON = { d: 'M9 6l6 6-6 6' };
@@ -68,6 +68,12 @@
 		await goto(resolve('/workout-day'));
 	}
 
+	async function newProgram() {
+		screenMoved();
+		await goToPage('programs');
+		await openSheet('program-add');
+	}
+
 	const scroller = () => document.getElementById('page-scroll')!;
 
 	beforeNavigate(({ from, to }) => {
@@ -80,19 +86,25 @@
 	});
 </script>
 
-{#if !app.cycle || !program}
+{#if app.ready && (!app.cycle || !program)}
 	<EmptyCard title="No Cycle running" />
-	<button
-		class="primary filled state-layer"
-		onclick={() => {
-			screenMoved();
-			void openSheet('lifting:start-cycle');
-		}}
-	>
-		Start a Cycle
-	</button>
-{:else}
-	<p class="program">{program.name}</p>
+	{#if startablePrograms().length}
+		<button
+			class="primary filled state-layer"
+			onclick={() => {
+				screenMoved();
+				void openSheet('lifting:start-cycle');
+			}}
+		>
+			Start a Cycle
+		</button>
+	{:else}
+		<button class="primary filled state-layer" onclick={() => void newProgram()}>
+			New Program
+		</button>
+	{/if}
+{:else if app.ready && app.cycle && program}
+	<p class="lead">{program.name}</p>
 	<p class="label weeks-label" id="weeks">Cycle Week</p>
 	<div class="weeks" role="group" aria-labelledby="weeks" bind:this={weeks}>
 		{#each { length: app.cycle.weeks }, at (at)}
@@ -122,10 +134,13 @@
 							{`Workout Day ${number}${active && !running ? ' · Next' : ''}`}
 						</span>
 						<span class="name">{day.name}</span>
-						<span class="count">{day.rx.length} Exercises</span>
+						<span class="count">
+							{day.rx.length}
+							{day.rx.length === 1 ? 'Exercise' : 'Exercises'}
+						</span>
 					</span>
 					{#if state === 'done'}
-						<span class="state"><Icon icon={CHECK_ICON} size={16} /> Done</span>
+						<span class="state">Done</span>
 					{:else if state === 'skipped'}
 						<span class="state">Skipped</span>
 					{:else if !active}
@@ -159,10 +174,6 @@
 <style>
 	.weeks-label {
 		color: var(--accent);
-	}
-	.program {
-		margin: 0 0 24px;
-		color: var(--muted);
 	}
 	.weeks {
 		display: flex;
@@ -240,8 +251,8 @@
 	}
 	.state {
 		display: flex;
-		align-items: center;
-		gap: 4px;
+		justify-content: center;
+		min-width: 88px;
 		font-size: 14px;
 		color: var(--muted);
 	}

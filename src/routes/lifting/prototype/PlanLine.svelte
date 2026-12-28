@@ -2,10 +2,13 @@
 	import type { Rx } from './data.js';
 	import { rangeText } from './state.svelte.js';
 
-	let { rx, timed }: { rx: Rx; timed: boolean } = $props();
+	let { rx, timed, sets = true }: { rx: Rx; timed: boolean; sets?: boolean } = $props();
+
+	const range = $derived(rangeText(rx, timed));
+	const plan = $derived(sets ? `${rx.sets} × ${range}` : timed ? range : `${range} reps`);
 </script>
 
-<p>{rx.sets} × {rangeText(rx, timed)}{rx.note ? ` · ${rx.note}` : ''}</p>
+<p>{plan}{rx.note ? ` · ${rx.note}` : ''}</p>
 
 <style>
 	p {

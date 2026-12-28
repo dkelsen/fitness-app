@@ -26,9 +26,9 @@
 	import { screenMoved } from './prototype/tap.js';
 	import {
 		app,
+		booted,
 		exerciseOf,
 		finish,
-		inProgress,
 		leaveSession,
 		missingCount,
 		rangeFor,
@@ -46,7 +46,9 @@
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
 
 	onMount(() => {
-		if (!app.session) void goto(resolve('/'), { replace: true });
+		void booted.then(() => {
+			if (!app.session) void goto(resolve('/'), { replace: true });
+		});
 		document.getElementById('page-scroll')!.scrollTop = 0;
 		return leaveSession;
 	});
@@ -111,8 +113,7 @@
 
 	function onfinish() {
 		screenMoved();
-		if (!inProgress()) void openSheet('lifting:nothing');
-		else if (missingCount()) void openSheet('lifting:finish');
+		if (missingCount()) void openSheet('lifting:finish');
 		else void done();
 	}
 </script>
@@ -184,7 +185,7 @@
 	<BasicDialog headline="Finish with {missing} {missing === 1 ? 'Set' : 'Sets'} missing?">
 		<button class="btn" onclick={() => void closeSheet()}>Keep logging</button>
 		<button
-			class="btn"
+			class="btn danger"
 			onclick={async () => {
 				screenMoved();
 				await closeSheet();
@@ -193,12 +194,6 @@
 		>
 			Finish
 		</button>
-	</BasicDialog>
-{/if}
-
-{#if openSheetName() === 'lifting:nothing'}
-	<BasicDialog headline="No Sets logged">
-		<button class="btn" onclick={() => void closeSheet()}>Keep logging</button>
 	</BasicDialog>
 {/if}
 

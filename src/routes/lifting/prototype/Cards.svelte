@@ -53,7 +53,7 @@
 								<span class="letter">{labelOf(slot)}</span>
 								{exercise.name}
 							</h2>
-							<PlanLine rx={slot.rx} timed={exercise.timed} />
+							<PlanLine sets={false} rx={slot.rx} timed={exercise.timed} />
 							{#if slot.rx.note}
 								<button
 									class="note state-layer"
@@ -82,9 +82,11 @@
 		</section>
 	{/each}
 </div>
-<button class="finish filled state-layer" class:complete bind:this={end} onclick={onfinish}>
-	Finish
-</button>
+{#if inProgress()}
+	<button class="finish filled state-layer" class:complete bind:this={end} onclick={onfinish}>
+		Finish
+	</button>
+{/if}
 
 <style>
 	.cards {

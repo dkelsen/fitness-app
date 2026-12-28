@@ -24,7 +24,7 @@
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
-		variant?: 'small' | 'medium' | 'search';
+		variant?: 'small' | 'medium' | 'search' | 'bare';
 	} = $props();
 
 	const kind = $derived(variant ?? (search ? 'search' : back ? 'medium' : 'small'));
@@ -60,7 +60,9 @@
 	{#if back}
 		<IconButton label="Back" icon={BACK_ICON} onclick={() => void goBack()} />
 	{/if}
-	{#if kind === 'small'}
+	{#if kind === 'bare'}
+		<h1 class="visually-hidden">{title}</h1>
+	{:else if kind === 'small'}
 		<div class="title" class:after-back={back}>
 			<h1>{title}</h1>
 			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>
@@ -136,6 +138,9 @@
 	}
 	.scrolled .collapsed-title {
 		opacity: 1;
+	}
+	.row.bare {
+		height: calc(var(--safe-top) + 24px);
 	}
 	.row.search {
 		height: auto;

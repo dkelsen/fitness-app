@@ -48,6 +48,7 @@
 	} from '#lib/programs/programs.js';
 	import WorkoutDayDialog from '#lib/programs/WorkoutDayDialog.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { booted } from '../../lifting/prototype/state.svelte.js';
 
 	const LABELS: Record<WorkoutDayAction, string> = {
 		rename: 'Rename',
@@ -66,6 +67,7 @@
 	let exercises = $state<Readable<Exercise[] | undefined>>();
 
 	onMount(async () => {
+		await booted;
 		library = await devicePrograms();
 		all = library.live();
 		exercises = (await deviceExercises()).live();

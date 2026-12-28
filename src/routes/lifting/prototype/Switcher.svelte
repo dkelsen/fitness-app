@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { untrack } from 'svelte';
 	import { goToPage } from '#lib/navigation/navigation.js';
 	import { app, seed, type Seed } from './state.svelte.js';
 
@@ -12,20 +11,8 @@
 	];
 
 	let open = $state(false);
-	let read = false;
-
-	$effect(() => {
-		const params = page.url.searchParams;
-		const state = params.get('seed');
-		if (read || !state) return;
-		read = true;
-		untrack(() => {
-			if (SEEDS.some(([key]) => key === state) && state !== app.seed) seed(state as Seed);
-		});
-	});
 
 	function writeUrl() {
-		read = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- only the query changes
 		void goto(`?seed=${app.seed}`, {
 			shallow: true,
@@ -36,7 +23,7 @@
 
 	async function pickSeed(name: Seed) {
 		await goToPage('home');
-		seed(name);
+		await seed(name);
 		open = false;
 		writeUrl();
 	}
@@ -44,7 +31,7 @@
 
 <div class="proto">
 	<button class="toggle" aria-expanded={open} onclick={() => (open = !open)}>
-		PROTOTYPE · round 5
+		PROTOTYPE · round 6
 		{open ? '▴' : '▾'}
 	</button>
 	{#if open}

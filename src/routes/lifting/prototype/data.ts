@@ -21,6 +21,7 @@ export interface Program {
 	id: string;
 	name: string;
 	perWeek: number;
+	archived?: boolean;
 	days: Day[];
 }
 
@@ -38,11 +39,33 @@ export interface Past {
 	note?: string;
 }
 
-function exercise(id: string, name: string, primaryMuscle: MuscleKey, timed = false): Exercise {
+const STARTERS: Record<string, string> = {
+	bench: 'e51438cc-c0db-49d9-b39d-3b27d46a2225',
+	shoulder: 'b857c08b-3d0d-4143-b95d-4cd3c052c3af',
+	lateral: '7d2fadcc-e429-4965-a973-84163850a1c6',
+	plank: '387fae34-1304-4d78-a906-e16770b4642d',
+	'machine-press': '969e0e4f-1972-4a7f-8c86-6fe86d055572',
+	'db-bench': '0036e8b3-cd46-484a-b9b7-a720eaa0f811',
+	pushdown: '869e5321-32dc-4ade-9d17-e12950e09da8',
+	'db-lateral': 'f5772284-b142-40c6-91f7-d82c180e89bb',
+	'side-plank': 'f54303eb-0837-42f4-9ca3-2a10801dec92',
+	pullup: '0d144f7b-e660-45a3-8710-e3d92004c21a',
+	curl: '450114ea-aa66-4329-a605-629a33623e3f',
+	squat: '4bcb3e5c-595f-45a0-9f9c-cb583c6ec53f',
+	'leg-press': '90a7ce1d-9392-4d9c-b91d-8371e2a61814',
+	calf: '39a1c35b-5277-4577-a8fc-f824a81ecaef'
+};
+
+const exerciseId = (key: string) => STARTERS[key] ?? `prototype-${key}`;
+
+export const isStarter = (id: string) => Object.values(STARTERS).includes(id);
+
+function exercise(key: string, name: string, primaryMuscle: MuscleKey, timed = false): Exercise {
+	const id = exerciseId(key);
 	return { id, name, primaryMuscle, secondaryMuscles: [], timed, archived: false };
 }
 
-export const LONG = 'long-triceps';
+const LONG = 'long-triceps';
 
 export const exercises = (): Exercise[] => [
 	exercise('bench', 'Barbell Bench Press', 'chest'),
@@ -73,14 +96,14 @@ export const exercises = (): Exercise[] => [
 
 function rx(
 	id: string,
-	exerciseId: string,
+	key: string,
 	sets: number,
 	from: number,
 	to: number,
 	note = '',
 	supersetWithNext = false
 ): Rx {
-	return { id, exerciseId, sets, from, to, note, supersetWithNext };
+	return { id, exerciseId: exerciseId(key), sets, from, to, note, supersetWithNext };
 }
 
 export const programs = (): Program[] => [
@@ -148,25 +171,26 @@ const at = (weight: number | undefined, ...reps: number[]) =>
 
 export const past = (): Past[] => [
 	{
-		exerciseId: 'bench',
+		exerciseId: exerciseId('bench'),
 		from: 6,
 		to: 8,
 		sets: at(80, 8, 7, 6),
 		note: 'Last Set was a grinder. Stay at 80.'
 	},
-	{ exerciseId: 'incline', from: 8, to: 10, sets: at(28, 10, 9, 8) },
-	{ exerciseId: 'lateral', from: 12, to: 15, sets: at(7.5, 15, 13, 12) },
-	{ exerciseId: 'shoulder', from: 8, to: 10, free: true, sets: at(22.5, 10, 10, 9) },
-	{ exerciseId: 'dip', from: 8, to: 12, sets: at(undefined, 12, 10, 9) },
-	{ exerciseId: 'plank', from: 30, to: 45, sets: at(undefined, 45, 35) },
-	{ exerciseId: 'machine-press', from: 6, to: 8, free: true, sets: at(60, 8, 8, 8) },
-	{ exerciseId: 'pullup', from: 6, to: 10, sets: at(undefined, 9, 8, 7) },
-	{ exerciseId: 'row', from: 8, to: 10, sets: at(70, 10, 9, 9) },
-	{ exerciseId: 'squat', from: 5, to: 5, sets: at(110, 5, 5, 5) }
+	{ exerciseId: exerciseId('incline'), from: 8, to: 10, sets: at(28, 10, 9, 8) },
+	{ exerciseId: exerciseId('lateral'), from: 12, to: 15, sets: at(7.5, 15, 13, 12) },
+	{ exerciseId: exerciseId('shoulder'), from: 8, to: 10, free: true, sets: at(22.5, 10, 10, 9) },
+	{ exerciseId: exerciseId('dip'), from: 8, to: 12, sets: at(undefined, 12, 10, 9) },
+	{ exerciseId: exerciseId('plank'), from: 30, to: 45, sets: at(undefined, 45, 35) },
+	{ exerciseId: exerciseId('machine-press'), from: 6, to: 8, free: true, sets: at(60, 8, 8, 8) },
+	{ exerciseId: exerciseId('pullup'), from: 6, to: 10, sets: at(undefined, 9, 8, 7) },
+	{ exerciseId: exerciseId('row'), from: 8, to: 10, sets: at(70, 10, 9, 9) },
+	{ exerciseId: exerciseId('squat'), from: 5, to: 5, sets: at(110, 5, 5, 5) }
 ];
 
 export const exerciseNotes = (): Record<string, string> => ({
-	bench: 'Grip: ring finger on the knurl.',
-	shoulder: 'Bench one notch below upright.',
-	dip: 'Lean forward a little, elbows close to the body. Go down until the upper arm is level with the floor, no deeper, because the right shoulder hurts below that. Lock out softly at the top. Use the belt from 12 clean reps and add 2.5 kg at a time, not 5 kg.'
+	[exerciseId('bench')]: 'Grip: ring finger on the knurl.',
+	[exerciseId('shoulder')]: 'Bench one notch below upright.',
+	[exerciseId('dip')]:
+		'Lean forward a little, elbows close to the body. Go down until the upper arm is level with the floor, no deeper, because the right shoulder hurts below that. Lock out softly at the top. Use the belt from 12 clean reps and add 2.5 kg at a time, not 5 kg.'
 });

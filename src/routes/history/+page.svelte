@@ -3,6 +3,6 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 </script>
 
-<Scaffold title="History">
+<Scaffold title="History" variant="bare">
 	<EmptyCard title="No Workout Sessions yet" />
 </Scaffold>

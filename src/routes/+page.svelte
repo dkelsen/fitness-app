@@ -3,6 +3,6 @@
 	import Home from './lifting/prototype/Home.svelte';
 </script>
 
-<Scaffold title="Home">
+<Scaffold title="Home" variant="bare">
 	<Home />
 </Scaffold>

@@ -1,9 +1,12 @@
 /* eslint-disable local/no-comments -- the PROTOTYPE marker of a throwaway module */
-// PROTOTYPE (throwaway, never merged). In memory only: no Dexie, no sync, no server.
+// PROTOTYPE (throwaway, never merged). Programs and Exercises are on the Device (see store.ts).
+// The Cycle, the Lifting Session and History are in memory only.
 // Question: how does the Owner log a Lifting Session? Round 5: one version. See issue #14.
 // All logic lives here, so that the components only do layout.
 import { SvelteMap } from 'svelte/reactivity';
+import { programSources } from '#lib/programs/sources.js';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+import { putSeeds, readDevice, watchDevice, writeRx } from './store.js';
 import {
 	exerciseNotes,
 	exercises,
@@ -83,6 +86,7 @@ interface Draft {
 const noSessions = (): Record<string, Session> => ({});
 
 export const app = $state({
+	ready: false,
 	seed: 'mid',
 	exercises: exercises(),
 	programs: programs(),
@@ -105,6 +109,23 @@ export const exerciseOf = (id: string) => app.exercises.find((exercise) => exerc
 export const programOf = (id: string): Program | undefined =>
 	app.programs.find((program) => program.id === id);
 export const cycleProgram = () => programOf(app.cycle?.programId ?? '');
+export const startablePrograms = () =>
+	app.programs.filter((program) => !program.archived && program.days.some((day) => day.rx.length));
+
+programSources.isCycleRunning = programSources.hasLoggedData = (id) => app.cycle?.programId === id;
+
+async function refresh(): Promise<void> {
+	const turn = ++reads;
+	const device = await readDevice();
+	if (turn !== reads) return;
+	app.programs = device.programs;
+	const found = new Set(device.exercises.map((exercise) => exercise.id));
+	app.exercises = [
+		...device.exercises,
+		...app.exercises.filter((exercise) => !found.has(exercise.id))
+	];
+}
+let reads = 0;
 export const keyOf = (slot: Slot, index: number) => `${slot.id}:${index}`;
 const cellKey = (week: number, day: number) => `${week}-${day}`;
 
@@ -492,28 +513,32 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 	const session = app.session!;
 	const before = $state.snapshot(slot.rx);
 	const typed = [...drafts].filter(([key]) => key.startsWith(`${slot.id}:`));
-	const planned = update
-		? programOf(app.cycle!.programId)!
-				.days.find((day) => day.id === session.dayId)!
-				.rx.find((rx) => rx.id === slot.id)
-		: undefined;
+	const plannedRx = () =>
+		cycleProgram()
+			?.days.find((day) => day.id === session.dayId)
+			?.rx.find((rx) => rx.id === slot.id);
+	const planned = update ? plannedRx() : undefined;
 	const plannedBefore = planned && $state.snapshot(planned);
 	const madeFrom = $state.snapshot(slot.planned);
 	for (const [key] of typed) drafts.delete(key);
 	exchange(slot, exerciseId);
 	if (planned) {
 		Object.assign(planned, update, { exerciseId });
+		void writeRx(slot.id, planned);
 		Object.assign(slot.rx, update);
 		slot.planned = { ...$state.snapshot(planned) };
 	}
 	offerUndo(`Swapped to ${exerciseOf(exerciseId).name}`, () => {
-		if (planned) Object.assign(planned, plannedBefore);
+		if (plannedBefore) {
+			Object.assign(plannedRx() ?? {}, plannedBefore);
+			void writeRx(slot.id, plannedBefore);
+		}
 		const cell = cellKey(session.week, session.day);
 		if (app.session !== session && app.unlogged[cell] !== session) {
 			const shown =
 				app.session?.dayId === session.dayId &&
 				app.session.slots.find((other) => other.id === slot.id);
-			if (planned && shown) shown.rx = { ...plannedBefore! };
+			if (plannedBefore && shown) shown.rx = { ...plannedBefore };
 			return;
 		}
 		exchange(slot, before.exerciseId);
@@ -524,10 +549,10 @@ export function swap(slot: Slot, exerciseId: string, update?: Omit<Rx, 'id' | 'e
 	});
 }
 
-export function seed(name: Seed): void {
+export async function seed(name: Seed, reset = true): Promise<void> {
 	app.seed = name;
-	app.exercises = exercises();
-	app.programs = programs();
+	await putSeeds(reset);
+	await refresh();
 	app.history = past();
 	app.exerciseNotes = exerciseNotes();
 	app.session = undefined;
@@ -541,6 +566,8 @@ export function seed(name: Seed): void {
 		app.cycle = undefined;
 		return;
 	}
+	app.cycle = undefined;
+	if (!startablePrograms().some((program) => program.id === 'ppl')) return;
 	app.cycle = { programId: 'ppl', weeks: 10, status: {}, copies: {} };
 	for (let week = 1; week <= 2; week++)
 		for (let day = 1; day <= 4; day++) app.cycle.status[cellKey(week, day)] = 'done';
@@ -568,4 +595,13 @@ export function seed(name: Seed): void {
 	}
 }
 
-seed('mid');
+async function boot(): Promise<void> {
+	const [loaded] = performance.getEntriesByType('navigation');
+	const asked = new URL(loaded.name).searchParams.get('seed');
+	const known = asked === 'none' || asked === 'mid' || asked === 'progress';
+	await seed(known ? asked : 'mid', known);
+	app.ready = true;
+	await watchDevice(() => void refresh());
+}
+
+export const booted = boot();

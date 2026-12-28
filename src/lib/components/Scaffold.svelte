@@ -25,7 +25,7 @@
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
-		variant?: 'small' | 'medium' | 'search';
+		variant?: 'small' | 'medium' | 'search' | 'bare';
 		fab?: Snippet;
 		inert?: boolean;
 		children: Snippet;

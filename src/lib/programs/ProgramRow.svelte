@@ -14,7 +14,11 @@
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { daysLine, type Program, type ProgramLibrary } from './programs.js';
 
-	let { program, dim = false }: { program: Program; dim?: boolean } = $props();
+	let {
+		program,
+		dim = false,
+		start
+	}: { program: Program; dim?: boolean; start?: () => void } = $props();
 
 	let library = $state<ProgramLibrary>();
 	onMount(async () => {
@@ -94,6 +98,7 @@
 					name={`row-menu:${program.id}`}
 					label={`More actions for ${program.name}`}
 					items={[
+						...(start ? [{ label: 'Start a Cycle', run: start }] : []),
 						{ label: 'Duplicate', run: duplicate },
 						{ label: action.label, danger: action.danger, run: keepFocus(action.run) }
 					]}

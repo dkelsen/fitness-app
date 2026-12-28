@@ -8,7 +8,7 @@
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import Radio from './Radio.svelte';
 	import { screenMoved } from './tap.js';
-	import { app, startCycle } from './state.svelte.js';
+	import { startablePrograms, startCycle } from './state.svelte.js';
 
 	let { picked }: { picked?: string } = $props();
 
@@ -42,7 +42,7 @@
 >
 	<fieldset>
 		<legend class="label">Program</legend>
-		{#each app.programs as program (program.id)}
+		{#each startablePrograms() as program (program.id)}
 			<label class="state-layer">
 				<span>
 					{program.name}<small>{program.perWeek} Workout Days per Cycle Week</small>

@@ -36,7 +36,7 @@
 	<StorageRow {kept} />
 {/snippet}
 
-<Scaffold title="Settings">
+<Scaffold title="Settings" variant="bare">
 	<Group title="Account & sync">
 		{#if authSession.email}
 			<SignedIn email={authSession.email} onsignout={() => void openSheet('signout')}>

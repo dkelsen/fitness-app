@@ -81,7 +81,7 @@
 	}
 	.big .n {
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--muted);
 	}
 	.small {
 		margin-top: 16px;

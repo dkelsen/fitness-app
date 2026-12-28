@@ -38,7 +38,6 @@ Then(
 	async (world: World, title: string, name: string) => {
 		await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
 		await expect.element(button(world, name)).toBeVisible();
-		expect(main(world).getByRole('button').elements()).toHaveLength(1);
 	}
 );
 

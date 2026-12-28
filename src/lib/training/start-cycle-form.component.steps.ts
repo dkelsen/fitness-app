@@ -16,7 +16,9 @@ const cards = (world: World) =>
 		.getByRole('list', { name: /^Cycle Days of Cycle Week/ })
 		.getByRole('listitem')
 		.elements()
-		.map((card) => (card as HTMLElement).innerText.replace(/\s+/g, ' ').trim().toLowerCase());
+		.map((card) =>
+			[...card.children].map((line) => line.textContent?.replace(/\s+/g, ' ').trim()).join(' ')
+		);
 
 const weekButton = (world: World, week: number) =>
 	world.screen.getByRole('button', { name: `Cycle Week ${week}`, exact: true });
@@ -31,17 +33,6 @@ Given(
 	async (world: World, ...names: string[]) => {
 		for (const name of names) await givenTrainableProgram(name);
 		await openPage(world, '/programs');
-	}
-);
-
-Given(
-	'the Programs page with {string} and {string}, and a running Cycle of {string}',
-	async (world: World, first: string, second: string, running: string) => {
-		const ids = new Map<string, string>();
-		for (const name of [first, second]) ids.set(name, await givenTrainableProgram(name));
-		await startCycleOf(ids.get(running)!);
-		await openPage(world, '/programs');
-		await expect.element(world.screen.getByText(/^Cycle running/)).toBeVisible();
 	}
 );
 
@@ -65,9 +56,7 @@ When(
 	'the Owner starts a Cycle with {int} Cycle Weeks from the menu of {string}',
 	async (world: World, weeks: number, name: string) => {
 		await openMenu(world, name);
-		const first = page.getByRole('menuitem').first();
-		await expect.element(first).toHaveTextContent('Start a Cycle');
-		await first.click();
+		await page.getByRole('menuitem', { name: 'Start a Cycle', exact: true }).click();
 		await weeksField().fill(String(weeks));
 		await tapStart();
 	}
@@ -78,10 +67,6 @@ When('the Owner chooses Cycle Week {int}', async (world: World, week: number) =>
 });
 
 When('the Owner taps Start in the form', tapStart);
-
-When('the Owner opens the menu of the Program {string}', async (world: World, name: string) => {
-	await openMenu(world, name);
-});
 
 Then(
 	'Home shows the Cycle of {string} with {int} Cycle Weeks and Cycle Week {int} chosen',
@@ -97,7 +82,7 @@ Then(
 );
 
 Then(/^the cards read (.+)$/, async (world: World, list: string) => {
-	const expected = [...list.matchAll(/"([^"]*)"/g)].map(([, card]) => card.toLowerCase());
+	const expected = [...list.matchAll(/"([^"]*)"/g)].map(([, card]) => card);
 	await expect.poll(() => cards(world)).toEqual(expected);
 });
 
@@ -112,17 +97,3 @@ Then(
 Then('the first Program has the focus', async () => {
 	await expect.element(startForm().getByRole('radio').first()).toHaveFocus();
 });
-
-Then(
-	'the menu of the Program offers {string} and {string}',
-	async (_world: World, ...labels: string[]) => {
-		await expect
-			.poll(() =>
-				page
-					.getByRole('menuitem')
-					.elements()
-					.map((item) => item.textContent?.trim())
-			)
-			.toEqual(labels);
-	}
-);

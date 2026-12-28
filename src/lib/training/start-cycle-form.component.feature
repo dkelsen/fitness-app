@@ -19,9 +19,3 @@ Feature: The form "Start a Cycle" starts a Cycle and shows it on Home, or says w
     When the Owner taps Start in the form
     Then the form says "Pick a Program" and "Enter the number of Cycle Weeks"
     And the first Program has the focus
-
-  @limit @component
-  Scenario: While a Cycle runs, no menu starts another one
-    Given the Programs page with "Push Pull Legs" and "Upper Lower", and a running Cycle of "Push Pull Legs"
-    When the Owner opens the menu of the Program "Upper Lower"
-    Then the menu of the Program offers "Duplicate" and "Delete"

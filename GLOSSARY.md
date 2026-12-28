@@ -91,7 +91,7 @@ A **Workout Session** of cardio, such as running or spinning. It is never part o
 _Avoid_: Cardio workout, activity
 
 **Set**:
-One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only; a negative weight is assistance.
+One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only.
 _Avoid_: Entry, rep
 
 **Swap**:

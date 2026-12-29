@@ -1,4 +1,3 @@
-import type { SetPlace } from './clear-set.js';
 import { noteOf } from '#lib/exercises/exercises.js';
 import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
@@ -21,16 +20,29 @@ import {
 	SET,
 	setsIn,
 	type CycleDayPlace,
+	type LoggedSet,
 	type LoggingPlace
 } from './records.js';
 import { readRefusal, readSessions } from './running.js';
-import { loggingBoxesOf, readLoggedRows, type LoggingBox } from './set-boxes.js';
+import {
+	loggingBoxesOf,
+	readLoggedRows,
+	typedAs,
+	type LoggingBox,
+	type SetPlace
+} from './set-boxes.js';
 import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
-export const CANT_LOG = "This Cycle Day can't be logged.";
+const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
+export const NOT_LOGGED = 'This Set is not logged any more.';
+const OPEN_AGAIN = 'Close this and open the Set again.';
+const LOGGED_MEANWHILE = `This Set was logged in the meantime. ${OPEN_AGAIN}`;
+const CHANGED_MEANWHILE = `This Set was changed in the meantime. ${OPEN_AGAIN}`;
+const CLEARED_MEANWHILE = `${NOT_LOGGED} ${OPEN_AGAIN}`;
+const CLOSED = 'This Lifting Session is not in progress any more.';
 export const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
 export interface LoggingExercise {
@@ -51,6 +63,7 @@ export interface LoggingPage {
 	day: number;
 	name: string;
 	inProgress: boolean;
+	sessionId: string | undefined;
 	missing: number;
 	exercises: LoggingExercise[];
 }
@@ -65,7 +78,7 @@ function dayToLog({ page, redo }: DayInCycle, place: LoggingPlace): CycleDayPage
 	return page.canRedo && place.redoOf === page.redoOf ? { ...page, ...redo } : null;
 }
 
-export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
+async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
@@ -93,6 +106,7 @@ export async function readLogging(
 	const { week, day, name, inProgress } = found.page;
 	const lastTime = await readLastTime(read, found.rows, found.running.finished);
 	const known = new Map(found.known.map((record) => [record.id, record]));
+	const sessionId = inProgress ? found.running.session?.id : undefined;
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
@@ -103,10 +117,10 @@ export async function readLogging(
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),
-		boxes: loggingBoxesOf(row, lastTime[at])
+		boxes: loggingBoxesOf(row, lastTime[at], sessionId)
 	}));
 	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
-	return { week, day, name, inProgress, missing, exercises };
+	return { week, day, name, inProgress, sessionId, missing, exercises };
 }
 
 export const refused = (problem: string): Refused => ({ ok: false, problem });
@@ -115,25 +129,48 @@ async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
 }
 
+function whyChanged(current: LoggedSet | undefined, { shown }: SetPlace): string | undefined {
+	if (!current) return shown && CLEARED_MEANWHILE;
+	if (!shown) return LOGGED_MEANWHILE;
+	const { weight, count } = typedAs(current);
+	return weight === shown.weight && count === shown.count ? undefined : CHANGED_MEANWHILE;
+}
+
+export async function readOpenDay(read: ReadRecords, place: LoggingPlace, whyNot = CANT_LOG) {
+	const found = await readDayToLog(read, place);
+	if (!found) return refused(await readRefusal(read, place.cycleId, whyNot));
+	return { ok: true as const, ...found };
+}
+
+export async function readShownSet(read: ReadRecords, place: LoggingPlace, set: SetPlace) {
+	const { sessionId, prescriptionId, exerciseId } = set;
+	const found = await readOpenDay(read, place, sessionId === undefined ? CANT_LOG : CLOSED);
+	if (!found.ok) return found;
+	if (sessionId !== undefined && found.running.session?.id !== sessionId) return refused(CLOSED);
+	const row = found.rows.find(
+		(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
+	);
+	const current = row?.logged[set.number - 1];
+	const changed = row && whyChanged(current, set);
+	return changed ? refused(changed) : { ...found, row, current };
+}
+
 export function logSet(
 	store: TrainingStore,
 	now: () => number,
 	place: LoggingPlace,
-	{ prescriptionId, exerciseId, number, ...typed }: SetDraft
+	set: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
 		const [found, starts] = await store.snapshot((read) =>
-			Promise.all([readDayToLog(read, place), readSessionStarts(read)])
+			Promise.all([readShownSet(read, place, set), readSessionStarts(read)])
 		);
-		if (!found)
-			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
-		const { page, running, rows, slots } = found;
+		if (!found.ok) return found;
+		const { page, running, slots, row, current } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
-		const row = rows.find(
-			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
-		);
+		const { exerciseId, number } = set;
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
-		const checked = checkSet(typed, row.timed);
+		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
 		const setOf = (plannedExerciseId: string, savedAt: number, id = newId()): RecordWrite => ({
 			recordType: SET.name,
@@ -141,9 +178,8 @@ export function logSet(
 			fields: { plannedExerciseId, number, ...checked.values, savedAt, deleted: false }
 		});
 		if (page.inProgress) {
-			const shown = row.logged[number - 1];
-			const savedAt = laterThan(shown ? [shown.savedAt] : [], now());
-			await store.writeMany([setOf(row.id, savedAt, shown?.id)]);
+			const savedAt = laterThan(current ? [current.savedAt] : [], now());
+			await store.writeMany([setOf(row.id, savedAt, current?.id)]);
 			return { ok: true };
 		}
 		const sessionId = newId();
@@ -192,12 +228,15 @@ async function readSessionToFinish(read: ReadRecords, place: CycleDayPlace) {
 export function finishSession(
 	store: TrainingStore,
 	now: () => number,
-	place: CycleDayPlace
+	place: CycleDayPlace,
+	sessionId: string | undefined
 ): Promise<CommandResult> {
 	return stored(async () => {
 		const found = await store.snapshot((read) => readSessionToFinish(read, place));
-		if (!found)
-			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_FINISH)));
+		if (!found || found.id !== sessionId) {
+			const problem = sessionId === undefined ? CANT_FINISH : CLOSED;
+			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, problem)));
+		}
 		const { id, times } = found;
 		await store.writeMany([
 			{ recordType: LIFTING_SESSION.name, id, fields: { finishedAt: laterThan(times, now()) } }

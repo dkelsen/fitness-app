@@ -83,19 +83,13 @@
 		saving = false;
 	}
 
-	const place = () => ({
-		prescriptionId: exercise.id,
-		exerciseId: exercise.exerciseId,
-		number: box.number
-	});
-
 	function log(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
-		void save(event.currentTarget, () => onlog({ ...place(), weight, count }));
+		void save(event.currentTarget, () => onlog({ ...box.place, weight, count }));
 	}
 
 	function clear() {
-		if (form) void save(form, () => onclear(place()));
+		if (form) void save(form, () => onclear(box.place));
 	}
 </script>
 

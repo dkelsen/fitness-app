@@ -1,5 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import type { Store } from '#lib/sync/store.js';
 import {
 	givenLoggingPage,
 	logAll,
@@ -23,8 +24,8 @@ async function loggedOn(world: World, day: number, exercise: string) {
 	return shown?.boxes.filter((box) => box.logged).map((box) => box.text);
 }
 
-async function sessionsWithSet(world: World, weight: number, count: number) {
-	const { sets, planned, sessions } = await world.store.snapshot(readLogged);
+async function sessionsWithSet(store: Store, weight: number, count: number) {
+	const { sets, planned, sessions } = await store.snapshot(readLogged);
 	const found = sets.map(loggedSet).filter((set) => set.weight === weight && set.count === count);
 	const parents = found.map(
 		(set) => planned.find(({ id }) => id === set.plannedExerciseId)?.parentId
@@ -120,11 +121,14 @@ Then(
 Then(
 	'the Set {float} × {float} is still saved in its own Lifting Session',
 	async (world: World, weight: number, count: number) => {
-		const kept = await sessionsWithSet(world, weight, count);
-		expect(kept).toHaveLength(1);
-		const { sessions } = await world.store.snapshot(readLogged);
-		const others = sessions.filter(({ id }) => id !== kept[0].id);
-		expect(others.some(({ startedAt }) => startedAt > kept[0].startedAt)).toBe(true);
+		const devices = world.devices ? Object.values(world.devices) : [world];
+		for (const { store } of devices) {
+			const kept = await sessionsWithSet(store, weight, count);
+			expect(kept).toHaveLength(1);
+			const { sessions } = await store.snapshot(readLogged);
+			const others = sessions.filter(({ id }) => id !== kept[0].id);
+			expect(others.some(({ startedAt }) => startedAt > kept[0].startedAt)).toBe(true);
+		}
 	}
 );
 

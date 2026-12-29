@@ -41,13 +41,11 @@ async function bothSync() {
 	for (const { store } of [phone, laptop, phone]) await store.sync();
 }
 
-async function finishes({ training, programs }: Device) {
-	const [day] = await programs.workoutDays(programId);
-	const [{ id, exerciseId }] = await programs.prescriptions(day.id);
-	await must(
-		training.log(lastDay, { prescriptionId: id, exerciseId, number: 1, weight: '20', count: '12' })
-	);
-	await must(training.finish(lastDay));
+async function finishes({ training }: Device) {
+	const page = async () => (await training.logging(lastDay).read())!;
+	const [box] = (await page()).exercises[0].boxes;
+	await must(training.log(lastDay, { ...box.place, weight: '20', count: '12' }));
+	await must(training.finish(lastDay, (await page()).sessionId));
 }
 
 const homes = () => Promise.all([phone, laptop].map(({ training }) => training.home.read()));

@@ -7,18 +7,25 @@ import {
 	type LiftingSession,
 	type LoggedSet
 } from './records.js';
+import { noteOn, notesIn } from './day-notes.js';
 import { readLoggedRows } from './set-boxes.js';
+import { lastTrainedAt, readKeptRows } from './slots.js';
 import { startedLast } from './state.js';
 
 function sameRange(row: PlanRow, copy: Shown): boolean {
 	return copy.from === row.from && copy.to === row.to;
 }
 
+export interface LastTime {
+	logged: (LoggedSet | undefined)[];
+	note: string;
+}
+
 export async function readLastTime(
 	read: ReadRecords,
 	rows: readonly PlanRow[],
 	finished: readonly LiftingSession[]
-): Promise<(LoggedSet | undefined)[][]> {
+): Promise<LastTime[]> {
 	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
 	const withSet = new Set(sets.filter(setArrived).map((set) => set.plannedExerciseId));
 	const lastOf = (copies: readonly Shown[]) => {
@@ -26,12 +33,24 @@ export async function readLastTime(
 		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
 		return copies.filter((copy) => copy.parentId === session?.id).sort(byPlace)[0];
 	};
-	const lastCopyOf = (row: PlanRow): Shown | undefined => {
+	const notesOf = async (sessionId: unknown) => {
+		const session = finished.find(({ id }) => id === sessionId);
+		if (!session) return notesIn([]);
+		const earlier = finished.filter(({ startedAt }) => startedAt < session.startedAt);
+		return notesIn(await readKeptRows(read, session, lastTrainedAt(session, earlier), session));
+	};
+	const lastTimeOf = async (row: PlanRow) => {
 		const same = planned.filter(
 			(copy) => copy.exerciseId === row.exerciseId && withSet.has(copy.id)
 		);
-		return lastOf(same.filter((copy) => sameRange(row, copy))) ?? lastOf(same);
+		const latest = lastOf(same);
+		const copy = lastOf(same.filter((one) => sameRange(row, one))) ?? latest;
+		if (!copy || copy.parentId !== latest.parentId) return { id: copy?.id ?? '', note: '' };
+		return { id: copy.id, note: noteOn(await notesOf(copy.parentId), row.exerciseId) };
 	};
-	const last = rows.map((row) => ({ ...row, id: lastCopyOf(row)?.id ?? '' }));
-	return (await readLoggedRows(read, last)).map((row) => row.logged);
+	const last = await Promise.all(rows.map(async (row) => ({ ...row, ...(await lastTimeOf(row)) })));
+	return (await readLoggedRows(read, last)).map(({ logged }, at) => ({
+		logged,
+		note: last[at].note
+	}));
 }

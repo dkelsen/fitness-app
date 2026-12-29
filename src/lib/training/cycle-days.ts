@@ -17,15 +17,17 @@ import {
 	SKIPPED_CYCLE_DAY,
 	type CycleDayPlace
 } from './records.js';
+import { noteFields, notesIn, type DayNotes } from './day-notes.js';
 import { NOT_RUNNING, readLastCycle, readPlansOf, readRefusal, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
 import {
 	keptParent,
 	lastTrainedAt,
 	planArrived,
-	readKeptSwaps,
+	readKeptRows,
 	rowsInSlots,
 	shownRows,
+	swapsIn,
 	type CopiedRow,
 	type KeptSwap
 } from './slots.js';
@@ -107,6 +109,7 @@ export interface DayInCycle {
 	plan: PlanRow[];
 	slots: CopiedRow[];
 	swaps: KeptSwap[];
+	notes: DayNotes;
 	keptIn: string;
 	known: Shown[];
 }
@@ -130,7 +133,8 @@ export async function readDayInCycle(
 	const { session } = running;
 	const last = lastTrainedAt(place, running.finished);
 	const inProgress = session !== undefined && samePlace(session, place);
-	const swaps = inProgress ? [] : await readKeptSwaps(read, place, last);
+	const kept = await readKeptRows(read, place, last);
+	const swaps = inProgress ? [] : swapsIn(kept);
 	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);
 	const redo = { ...now, exercises: shownRows(slots) };
 	const exercises = placed.copyId === undefined ? redo.exercises : plan;
@@ -154,16 +158,31 @@ export async function readDayInCycle(
 		redoOf: closedBy,
 		blockedBy: blockerOf(place, running.inProgress)
 	};
-	return { page, redo, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
+	return {
+		page,
+		redo,
+		running,
+		plan,
+		slots,
+		swaps,
+		notes: notesIn(kept),
+		keptIn: keptParent(place, last),
+		known
+	};
 }
 
-export function copyOfPlan(parentId: string, rows: readonly CopiedRow[]): RecordWrite[] {
+export function copyOfPlan(
+	parentId: string,
+	rows: readonly CopiedRow[],
+	notes: DayNotes = new Map()
+): RecordWrite[] {
 	const sortKeys = new Map<string, string>();
 	let last: string | undefined;
 	return rows.map(({ id, exerciseId, sets, from, to, supersetId, swappedInAt }) => {
 		const sortKey = sortKeys.get(id) ?? (last = keyBetween(last, undefined));
 		sortKeys.set(id, sortKey);
 		const swapped = swappedInAt === undefined ? {} : { swappedInAt };
+		const written = notes.get(exerciseId);
 		return {
 			recordType: PLANNED_EXERCISE.name,
 			id: newId(),
@@ -176,7 +195,8 @@ export function copyOfPlan(parentId: string, rows: readonly CopiedRow[]): Record
 				to,
 				sortKey,
 				supersetId,
-				...swapped
+				...swapped,
+				...(written?.note ? noteFields(written) : {})
 			}
 		};
 	});

@@ -4,6 +4,7 @@ import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import { saveSessionNote } from './save-session-note.js';
 import type { SetPlace } from './set-boxes.js';
 import { swapExercise, undoSwap, type Swap } from './swaps.js';
 import { readHome } from './home.js';
@@ -57,6 +58,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
 		swap: (place: LoggingPlace, swap: Swap) => swapExercise(store, now, place, swap),
 		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),
+		saveSessionNote: (place: LoggingPlace, exerciseId: string, note: string) =>
+			saveSessionNote(store, now, place, exerciseId, note),
 		finish: (place: CycleDayPlace, sessionId: string | undefined) =>
 			finishSession(store, now, place, sessionId),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),

@@ -1,6 +1,14 @@
 Feature: The logging page shows a card for each Exercise with one box for each Set
 
   @nominal @component
+  Scenario: A new Lifting Session
+    Given "Push" plans "Barbell Bench Press" at 3 × 6–8, last time 80 × 8, 80 × 8, 80 × 7, and "Cable Fly" at 2 × 10–12, never done
+    When the Owner starts "Push"
+    Then "Barbell Bench Press" shows "6–8 reps" and the muted boxes "80 × 8", "80 × 8", "80 × 7"
+    And "Cable Fly" shows the boxes "–" and "–"
+    And the page has no Finish
+
+  @nominal @component
   Scenario: Back leaves without a question, and the bar on the other pages resumes
     Given the Lifting Session "Push" in progress on the logging page
     When the Owner goes Back and opens Programs

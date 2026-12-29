@@ -310,7 +310,7 @@ function text(value: unknown) {
 	return typeof value === 'string' ? value : '';
 }
 
-function byPlace(a: Shown, b: Shown): number {
+export function byPlace(a: Shown, b: Shown): number {
 	const [keyA, keyB] = [text(a.sortKey), text(b.sortKey)];
 	if (keyA !== keyB) return keyA < keyB ? -1 : 1;
 	const [timeA, timeB] = [text(a.placedAt), text(b.placedAt)];

@@ -1,5 +1,5 @@
-<script lang="ts">
-	import type { SetBox } from './training.js';
+<script lang="ts" generics="Box extends SetBox">
+	import { boxName, type SetBox } from './training.js';
 
 	let {
 		exercise,
@@ -7,14 +7,23 @@
 		onopen
 	}: {
 		exercise: string;
-		boxes: SetBox[];
-		onopen?: (box: SetBox) => void;
+		boxes: Box[];
+		onopen?: (box: Box) => void;
 	} = $props();
 
 	const label = $derived(`Sets of ${exercise}`);
-	const nameOf = ({ number, logged, text }: SetBox) =>
-		`Set ${number}, ${logged ? text : 'not logged'}`;
 </script>
+
+{#snippet text(box: Box)}
+	{@const [weight, count] = box.text.split(' × ')}
+	<span>
+		{#if count}
+			<span class="part">{weight} ×</span> <span class="part">{count}</span>
+		{:else}
+			{weight}
+		{/if}
+	</span>
+{/snippet}
 
 {#if onopen}
 	<div class="boxes" role="group" aria-label={label}>
@@ -22,17 +31,17 @@
 			<button
 				class="box state-layer"
 				class:logged={box.logged}
-				aria-label={nameOf(box)}
+				aria-label={boxName(box)}
 				onclick={() => onopen(box)}
 			>
-				{box.text}
+				{@render text(box)}
 			</button>
 		{/each}
 	</div>
 {:else}
 	<ul class="boxes" aria-label={label}>
 		{#each boxes as box (box.number)}
-			<li class="box" class:logged={box.logged} aria-label={nameOf(box)}>{box.text}</li>
+			<li class="box" class:logged={box.logged} aria-label={boxName(box)}>{@render text(box)}</li>
 		{/each}
 	</ul>
 {/if}
@@ -51,12 +60,16 @@
 		place-items: center;
 		min-width: 0;
 		min-height: 48px;
-		padding: 4px;
+		padding: 4px 2px;
 		border-radius: var(--radius);
 		background-color: var(--bg);
 		font: 13px/1.3 var(--font-num);
 		text-align: center;
 		color: var(--muted);
+	}
+	.part {
+		display: inline-block;
+		max-width: 100%;
 	}
 	button.box:active {
 		color: var(--ink);

@@ -20,9 +20,9 @@
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
+		LoggingBox,
 		LoggingExercise,
 		LoggingPage,
-		SetBox,
 		SetDraft,
 		TrainingLog
 	} from '#lib/training/training.js';
@@ -40,9 +40,9 @@
 	let leaving = $state<LoggingPage>();
 	const shown = $derived(leaving ?? $live);
 
-	let opened = $state<{ exercise: LoggingExercise; box: SetBox }>();
+	let opened = $state<{ exercise: LoggingExercise; box: LoggingBox }>();
 
-	function open(exercise: LoggingExercise, box: SetBox) {
+	function open(exercise: LoggingExercise, box: LoggingBox) {
 		opened = { exercise, box };
 		void openSheet('log-set');
 	}

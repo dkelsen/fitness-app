@@ -22,7 +22,7 @@ export type { CycleDayPlace } from './records.js';
 export type { Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
-export type { SetBox } from './set-boxes.js';
+export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 

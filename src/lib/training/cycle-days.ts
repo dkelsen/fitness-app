@@ -6,6 +6,7 @@ import {
 	type CommandResult,
 	type PlanRow
 } from '#lib/programs/programs.js';
+import type { InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
@@ -43,6 +44,7 @@ export interface CycleDayPage {
 	canSkip: boolean;
 	canRedo: boolean;
 	redoOf: string | undefined;
+	blockedBy: InProgress | undefined;
 }
 
 export async function readCycleDay(
@@ -97,7 +99,8 @@ export async function readDayInCycle(
 		canStart: canSkip && exercises.length > 0,
 		canSkip,
 		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
-		redoOf: closedBy
+		redoOf: closedBy,
+		blockedBy: inProgress ? undefined : running.inProgress
 	};
 	return { page, redo, running };
 }

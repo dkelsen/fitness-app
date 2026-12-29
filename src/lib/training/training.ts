@@ -22,7 +22,7 @@ export type { ClearedSet, ClearResult, SetPlace, UndoResult } from './clear-set.
 export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
-export type { InProgress } from './running.js';
+export type { InProgress } from '#lib/problem/finish-first.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
 export type { SetProblems } from './set-values.js';

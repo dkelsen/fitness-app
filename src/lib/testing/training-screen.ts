@@ -103,6 +103,7 @@ export async function archiveTrained(programId: string) {
 	const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
 	const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
 	if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+	await finishDay(await placeOf(1, 1));
 	const archived = await (await devicePrograms()).archive(programId);
 	if (!archived.ok) throw new Error(`could not archive the Program: ${archived.problem}`);
 }

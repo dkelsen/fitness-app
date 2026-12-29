@@ -170,7 +170,8 @@ describe('a redo', () => {
 		await openRedo(world, 1);
 		expect(await log('25')).toEqual({
 			ok: false,
-			problem: 'Pull is still in progress. Finish it before you start Push.'
+			problem: 'Pull is still in progress. Finish it before you start Push.',
+			inProgress: { ...(await cycleDayPlace(world, 2)), name: 'Pull' }
 		});
 	});
 

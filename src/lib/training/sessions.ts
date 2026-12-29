@@ -1,6 +1,7 @@
 import { EXERCISE, noteOf } from '#lib/exercises/exercises.js';
 import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
+import { finishFirst, type FinishFirst } from '#lib/problem/finish-first.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import {
@@ -58,7 +59,8 @@ export interface SetDraft extends TypedSet {
 	number: number;
 }
 
-export type LogResult = { ok: true } | { ok: false; problem: string; problems?: SetProblems };
+export type LogResult =
+	{ ok: true } | { ok: false; problem: string; problems?: SetProblems } | FinishFirst;
 
 function dayToLog({ page, redo }: DayInCycle, place: LoggingPlace): CycleDayPage | null {
 	if (page.canStart || page.inProgress) return page;
@@ -128,11 +130,7 @@ export function logSet(
 		if (!found)
 			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
 		const { page, running, rows } = found;
-		if (running.session && !page.inProgress) {
-			return refused(
-				`${running.session.name} is still in progress. Finish it before you start ${page.name}.`
-			);
-		}
+		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
 		const row = rows.find((one) => one.prescriptionId === prescriptionId);
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
 		const checked = checkSet(typed, row.timed);

@@ -250,7 +250,7 @@ it('a sync that stops after each change goes straight from the old Set to the ne
 	expect(await firstBoxes()).toEqual(['–', '22.5 × 9']);
 });
 
-it('an Undo that arrives one change at a time shows the later correction, also when its Set was saved first', async () => {
+it('an Undo that arrives one change at a time shows the later correction, also when the other device logged it first', async () => {
 	const { phone, laptop, sync } = await shared();
 	await log(laptop, '10:10:05', 1, '25 × 8');
 	await log(phone, '10:10:00', 1, '22.5 × 9');

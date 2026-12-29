@@ -229,7 +229,7 @@ describe('Undo of a clear', () => {
 		['later', 'zz', NEWER, 'Pull'],
 		['earlier', '0', { ok: true }, 'Push']
 	])(
-		'beside one that started at the same time, with the %s id, goes by the id',
+		'beside a Lifting Session that started at the same time, with the %s id, goes by the id',
 		async (_which, id, result, name) => {
 			const { world, clear } = await pushLogged(1);
 			const [session] = await world.store.read(LIFTING_SESSION.name);

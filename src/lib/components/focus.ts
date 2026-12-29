@@ -205,10 +205,9 @@ export function focusWhenOpen(field: HTMLElement, open: () => boolean = () => tr
 
 const WAIT_FOR_LIST_MS = 1000;
 
-export function focusAfterBack(
-	left: string,
-	root = document.querySelector<HTMLElement>('main') ?? undefined
-): void {
+const pageRegion = () => document.querySelector<HTMLElement>('main');
+
+export function focusAfterBack(left: string, root = pageRegion() ?? undefined): void {
 	if (!root) return;
 	const hrefs = [left, ...(rowsNearLeft.get(left) ?? [])];
 	let given: HTMLElement | undefined;
@@ -262,4 +261,8 @@ export function refocusWhenLost(
 	addEventListener('pointerdown', stop, true);
 	addEventListener('keydown', stop, true);
 	focus();
+}
+
+export function refocusPageWhenLost(find?: () => HTMLElement | null | undefined): void {
+	refocusWhenLost(document.body, () => find?.() ?? pageRegion());
 }

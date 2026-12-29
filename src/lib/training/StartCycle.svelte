@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
-	import { refocusWhenLost } from '#lib/components/focus.js';
+	import { refocusPageWhenLost } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import NumberField from '#lib/components/NumberField.svelte';
 	import Radio from '#lib/components/Radio.svelte';
@@ -72,7 +72,7 @@
 		await closeSpentSnackbar();
 		await closeSheet();
 		await goToPage('home');
-		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+		refocusPageWhenLost();
 	}
 </script>
 

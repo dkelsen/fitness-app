@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
-	import { refocusWhenLost } from '#lib/components/focus.js';
+	import { refocusPageWhenLost } from '#lib/components/focus.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
@@ -20,12 +20,10 @@
 	import { closeSpentSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
-	import CardNote from '#lib/training/CardNote.svelte';
-	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
+	import type { CardAction, NoteAction } from '#lib/training/exercise-menu.js';
+	import ExerciseNotes from '#lib/training/ExerciseNotes.svelte';
 	import { finishQuestion } from '#lib/training/finish-question.js';
-	import { asShownNow } from '#lib/training/opened-exercise.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
-	import NoteSheet from '#lib/training/NoteSheet.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import SwapExercise from '#lib/training/SwapExercise.svelte';
 	import type {
@@ -59,9 +57,6 @@
 		void openSheet('log-set');
 	}
 
-	const focusMainWhenLost = () =>
-		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
-
 	async function save(log: TrainingLog, draft: SetDraft) {
 		const result = await log.log(place, draft);
 		if (result.ok) await closeSpentSnackbar();
@@ -72,7 +67,7 @@
 		const result = await log.clear(place, set);
 		if (result.ok) {
 			offerUndoClear(log, exercise.exercise, result.cleared);
-			focusMainWhenLost();
+			refocusPageWhenLost();
 		}
 		return result;
 	}
@@ -81,68 +76,15 @@
 	let cards = $state<{
 		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
 	}>();
-	type NoteName = 'exercise-note' | 'session-note';
-	let cardNote = $state<Record<'read' | 'edit', () => void>>();
-	let noteName = $state<NoteName>('exercise-note');
-	let openedNote = $state<LoggingExercise>();
-	const noted = $derived(asShownNow(openedNote, shown?.exercises));
+	let notes = $state<{ start: (exercise: LoggingExercise, action: NoteAction) => void }>();
+	const focusTarget = (exercise: LoggingExercise) => cards?.focusTarget(exercise);
 
-	async function openNote(exercise: LoggingExercise, name: NoteName, how: 'read' | 'edit') {
-		openedNote = exercise;
-		noteName = name;
-		await tick();
-		cardNote?.[how]();
+	function act(exercise: LoggingExercise, action: CardAction) {
+		if (action === 'swap-exercise') swap?.start(exercise);
+		else notes?.start(exercise, action);
 	}
 
-	function openLastNote(exercise: LoggingExercise) {
-		openedNote = exercise;
-		void openSheet('last-note');
-	}
-
-	const actions: Record<CardAction, (exercise: LoggingExercise) => unknown> = {
-		'read-exercise-note': (exercise) => openNote(exercise, 'exercise-note', 'read'),
-		'add-exercise-note': (exercise) => openNote(exercise, 'exercise-note', 'edit'),
-		'read-session-note': (exercise) => openNote(exercise, 'session-note', 'read'),
-		'add-session-note': (exercise) => openNote(exercise, 'session-note', 'edit'),
-		'read-last-note': openLastNote,
-		'swap-exercise': (exercise) => swap?.start(exercise)
-	};
-
-	async function saveExerciseNote(exerciseId: string, note: string) {
-		const saved = await (await deviceExercises()).saveNote(exerciseId, note);
-		return saved.ok ? undefined : saved.problem;
-	}
-
-	async function saveSessionNote(exerciseId: string, note: string) {
-		const saved = await (await deviceTraining()).saveSessionNote(place, exerciseId, note);
-		return saved.ok ? undefined : saved.problem;
-	}
-
-	const NOTE_LAYERS = [
-		'exercise-note',
-		'exercise-note-edit',
-		'session-note',
-		'session-note-edit',
-		'last-note'
-	] as const;
-	const noteLayer = $derived(NOTE_LAYERS.find((name) => isSheetOpen(name)));
-	let noteWasOpen = false;
-
-	$effect(() => {
-		closeEmptySheets({ 'log-set': !!opened });
-		if (!openedNote) for (const name of NOTE_LAYERS) closeEmptySheets({ [name]: false });
-	});
-
-	$effect(() => {
-		const exercise = openedNote;
-		if (noteWasOpen && !noteLayer && exercise) {
-			refocusWhenLost(
-				document.body,
-				() => cards?.focusTarget(exercise) ?? document.querySelector<HTMLElement>('main')
-			);
-		}
-		noteWasOpen = !!noteLayer;
-	});
+	$effect(() => closeEmptySheets({ 'log-set': !!opened }));
 
 	const question = $derived(shown && finishQuestion(shown));
 
@@ -156,7 +98,7 @@
 
 	$effect(() => {
 		if (shown === undefined || question || !isSheetOpen('finish')) return;
-		void closeSheetIfOnTop('finish').then(focusMainWhenLost);
+		void closeSheetIfOnTop('finish').then(() => refocusPageWhenLost());
 	});
 
 	async function finish() {
@@ -182,12 +124,7 @@
 	back
 >
 	{#if shown}
-		<LoggingCards
-			bind:this={cards}
-			exercises={shown.exercises}
-			onopen={open}
-			onaction={(exercise: LoggingExercise, action: CardAction) => actions[action](exercise)}
-		/>
+		<LoggingCards bind:this={cards} exercises={shown.exercises} onopen={open} onaction={act} />
 		{#if shown.inProgress}
 			<div class="finish">
 				<WideButton variant={shown.missing ? 'surface' : 'primary'} onclick={askToFinish}>
@@ -217,32 +154,11 @@
 		{place}
 		page={shown}
 		exercises={$exercises ?? []}
-		focusTarget={(exercise: LoggingExercise) => cards?.focusTarget(exercise)}
+		{focusTarget}
 	/>
 {/if}
 
-{#if noted}
-	{@const { exerciseId } = noted}
-	{@const isSession = noteName === 'session-note'}
-	<CardNote
-		bind:this={cardNote}
-		name={noteName}
-		title={isSession ? 'Session Note' : 'Exercise Note'}
-		exercise={noted.exercise}
-		note={isSession ? noted.sessionNote : noted.exerciseNote}
-		editable={isSession || canEditExerciseNote(noted)}
-		onsave={(note: string) =>
-			isSession ? saveSessionNote(exerciseId, note) : saveExerciseNote(exerciseId, note)}
-	/>
-	{#if isSheetOpen('last-note')}
-		<NoteSheet
-			name="last-note"
-			title="Last session's note"
-			exercise={noted.exercise}
-			note={noted.lastNote}
-		/>
-	{/if}
-{/if}
+<ExerciseNotes bind:this={notes} {place} exercises={shown?.exercises} {focusTarget} />
 
 {#if question && isSheetOpen('finish')}
 	<BasicDialog headline={question}>

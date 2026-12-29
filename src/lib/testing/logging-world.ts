@@ -41,7 +41,7 @@ export async function openRedo(world: LoggingWorld, day: number, week?: number) 
 	await showLogging(world);
 }
 
-async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
+export async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
 	return world.redo ?? cycleDayPlace(world, world.loggingDay);
 }
 
@@ -77,7 +77,7 @@ export interface TypedSet {
 async function plannedAs(world: LoggingWorld, exercise: string) {
 	const planned = (await loggingPage(world)).exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
-	return planned.id;
+	return { prescriptionId: planned.id, exerciseId: planned.exerciseId };
 }
 
 export async function logSet(
@@ -86,7 +86,7 @@ export async function logSet(
 ) {
 	const place = await loggingPlace(world);
 	world.result = await world.training.log(place, {
-		prescriptionId: await plannedAs(world, exercise),
+		...(await plannedAs(world, exercise)),
 		number,
 		weight,
 		count
@@ -107,8 +107,8 @@ export async function mustLog(world: LoggingWorld, set: TypedSet) {
 
 export async function clearSet(world: LoggingWorld, exercise: string, number: number) {
 	const place = await loggingPlace(world);
-	const prescriptionId = await plannedAs(world, exercise);
-	const cleared = await world.training.clear(place, { prescriptionId, number });
+	const planned = await plannedAs(world, exercise);
+	const cleared = await world.training.clear(place, { ...planned, number });
 	world.result = cleared;
 	if (cleared.ok) world.undo = () => world.training.undoClear(cleared.cleared);
 	return cleared;

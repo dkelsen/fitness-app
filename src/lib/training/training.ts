@@ -4,6 +4,7 @@ import { canUndoClear, clearSet, undoClear, type ClearedSet, type SetPlace } fro
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import { swapExercise, undoSwap, type Swap } from './swaps.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
@@ -19,12 +20,13 @@ export {
 	type StartResult
 } from './cycles.js';
 export type { ClearedSet, ClearResult, SetPlace, UndoResult } from './clear-set.js';
-export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
+export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
+export type { Swap } from './swaps.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -52,6 +54,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		clear: (place: LoggingPlace, set: SetPlace) => clearSet(store, place, set),
 		canUndoClear: (cleared: ClearedSet) => canUndoClear(store, cleared),
 		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
+		swap: (place: LoggingPlace, swap: Swap) => swapExercise(store, now, place, swap),
+		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),
 		finish: (place: CycleDayPlace) => finishSession(store, now, place),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),

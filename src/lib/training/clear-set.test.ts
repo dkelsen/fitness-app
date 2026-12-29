@@ -99,11 +99,13 @@ describe('clearing a Set', () => {
 
 	it('is refused for a finished Lifting Session', async () => {
 		const { world } = await pushLogged(1);
-		const [{ id }] = (await loggingPage(world)).exercises;
+		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 		const { cycleId } = (await world.training.inProgress.read())!;
 		await mustFinish(world);
 		const place = { cycleId, week: 1, day: 1 };
-		expect(await world.training.clear(place, { prescriptionId: id, number: 1 })).toEqual({
+		expect(
+			await world.training.clear(place, { prescriptionId: id, exerciseId, number: 1 })
+		).toEqual({
 			ok: false,
 			problem: "This Cycle Day can't be logged."
 		});

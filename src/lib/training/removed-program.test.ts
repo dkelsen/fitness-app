@@ -61,8 +61,8 @@ async function archivedWhileLogging() {
 	await givenInProgress(world, 'Push');
 	const { id: cycleId, programId } = await runningCycle(world);
 	const place = { cycleId, week: 1, day: 1 };
-	const [{ id: prescriptionId }] = (await loggingPage(world)).exercises;
-	const set = { prescriptionId, number: 2, weight: '25', count: '10' };
+	const [{ id: prescriptionId, exerciseId }] = (await loggingPage(world)).exercises;
+	const set = { prescriptionId, exerciseId, number: 2, weight: '25', count: '10' };
 	await world.store.write('program', programId, { archived: true });
 	return { world, programId, place, set };
 }
@@ -99,11 +99,11 @@ describe.each<Removal>(['deleted', 'Archived'])('a Cycle whose Program is %s', (
 		await givenSkipped(world, 2);
 		const [skipped, open] = [await cycleDayPlace(world, 2), await cycleDayPlace(world, 3)];
 		await openLogging(world, 3);
-		const [{ id }] = (await loggingPage(world)).exercises;
+		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 		const before = await runningCycle(world);
 		await remove();
 		const { training } = world;
-		const set = { prescriptionId: id, number: 1, weight: '20', count: '12' };
+		const set = { prescriptionId: id, exerciseId, number: 1, weight: '20', count: '12' };
 		expect(await training.log(open, set)).toEqual(REFUSED);
 		expect(await training.finish(open)).toEqual(REFUSED);
 		expect(await training.skip(open)).toEqual(REFUSED);

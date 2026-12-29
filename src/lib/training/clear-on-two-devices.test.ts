@@ -42,13 +42,15 @@ async function trainedOnBoth(weeks: number) {
 	const started = await phone.training.start({ programId: created.id, weeks });
 	if (!started.ok) throw new Error(started.problem);
 	const place = { cycleId: started.id, week: 1, day: 1 };
-	const [{ id: prescriptionId }] = await phone.programs.prescriptions(push.id);
+	const [{ id: prescriptionId, exerciseId }] = await phone.programs.prescriptions(push.id);
 	const log = async ({ training }: typeof phone, number: number, count: string) =>
-		expect(await training.log(place, { prescriptionId, number, weight: '20', count })).toEqual({
+		expect(
+			await training.log(place, { prescriptionId, exerciseId, number, weight: '20', count })
+		).toEqual({
 			ok: true
 		});
 	const clear = async ({ training }: typeof phone, number: number) => {
-		const cleared = await training.clear(place, { prescriptionId, number });
+		const cleared = await training.clear(place, { prescriptionId, exerciseId, number });
 		if (!cleared.ok) throw new Error(cleared.problem);
 		return cleared.cleared;
 	};

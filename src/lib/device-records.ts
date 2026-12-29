@@ -28,7 +28,7 @@ export const recordTypes: RecordType[] = [
 	LIFTING_SESSION,
 	SET
 ];
-export const schemaVersion = 11;
+export const schemaVersion = 12;
 
 async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
 	const [prescribed, trained] = await Promise.all([

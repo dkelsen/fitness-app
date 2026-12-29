@@ -43,8 +43,10 @@ async function bothSync() {
 
 async function finishes({ training, programs }: Device) {
 	const [day] = await programs.workoutDays(programId);
-	const [{ id }] = await programs.prescriptions(day.id);
-	await must(training.log(lastDay, { prescriptionId: id, number: 1, weight: '20', count: '12' }));
+	const [{ id, exerciseId }] = await programs.prescriptions(day.id);
+	await must(
+		training.log(lastDay, { prescriptionId: id, exerciseId, number: 1, weight: '20', count: '12' })
+	);
 	await must(training.finish(lastDay));
 }
 

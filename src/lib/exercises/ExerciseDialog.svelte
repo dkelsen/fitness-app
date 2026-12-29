@@ -19,6 +19,7 @@
 	} from './exercises.js';
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
+	import NoteField from './NoteField.svelte';
 	import { closeMatchTag, closeMatches } from './search.js';
 
 	const LOGGED_AS_OPTIONS = [
@@ -256,16 +257,7 @@
 			</button>
 		</div>
 		{#if editing}
-			<div class="text-field">
-				<label class="label" for="exercise-note">Exercise Note</label>
-				<textarea
-					id="exercise-note"
-					class="note"
-					rows="1"
-					bind:value={note}
-					autocomplete="off"
-					enterkeyhint="enter"></textarea>
-			</div>
+			<NoteField label="Exercise Note" bind:value={note} />
 		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
@@ -511,14 +503,6 @@
 	}
 	input.name[aria-invalid='true']:focus {
 		border-width: 2px;
-	}
-	.note {
-		field-sizing: content;
-		padding-block: 15px;
-		max-height: calc(4lh + 32px);
-		resize: none;
-		font-size: 17px;
-		line-height: 24px;
 	}
 	.hint {
 		margin: 0;

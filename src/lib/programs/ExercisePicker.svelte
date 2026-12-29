@@ -175,7 +175,7 @@
 	>
 		<SearchBar {hint} bind:query={picks.query} bind:field />
 		{#if single && asked && !picks.ids.length}
-			<p class="warn" role="alert">Pick an Exercise</p>
+			<p class="warn" role="alert">Pick an Exercise.</p>
 		{/if}
 	</div>
 	{#key group}

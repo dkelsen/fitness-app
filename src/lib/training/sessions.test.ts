@@ -126,12 +126,15 @@ describe('logging a Set', () => {
 		expect(await world.store.read(SET.name)).toEqual([]);
 	});
 
-	it('is refused for another Cycle Day while a Lifting Session is in progress', async () => {
+	it.each([
+		['good', '12'],
+		['bad', '']
+	])('is refused for another Cycle Day in progress, with a %s value', async (_what, count) => {
 		const { world, log } = await pushOpen();
 		await holds(world, 'Pull', ['Dips']);
 		await log(1);
 		await openLogging(world, 2);
-		expect(await log(1, 'Dips')).toEqual({
+		expect(await log(1, 'Dips', '20', count)).toEqual({
 			ok: false,
 			problem: 'Push is still in progress. Finish it before you start Pull.'
 		});
@@ -154,15 +157,21 @@ describe('logging a Set', () => {
 		expect((await boxesOf(world))[0].logged).toEqual({ weight: '1000.125', count: '8.3' });
 	});
 
-	it('is refused when the Cycle Day was skipped in the meantime', async () => {
-		const { world } = await pushOpen();
-		const place = await cycleDayPlace(world, 1);
-		const [{ id }] = (await loggingPage(world)).exercises;
-		await skipCycleDay(world, 1);
-		expect(
-			await world.training.log(place, { prescriptionId: id, number: 1, weight: '', count: '5' })
-		).toEqual({ ok: false, problem: "This Cycle Day can't be logged." });
-	});
+	it.each([
+		['good', '5'],
+		['bad', '']
+	])(
+		'is refused for a Cycle Day skipped in the meantime, with a %s value',
+		async (_what, count) => {
+			const { world } = await pushOpen();
+			const place = await cycleDayPlace(world, 1);
+			const [{ id }] = (await loggingPage(world)).exercises;
+			await skipCycleDay(world, 1);
+			expect(
+				await world.training.log(place, { prescriptionId: id, number: 1, weight: '', count })
+			).toEqual({ ok: false, problem: "This Cycle Day can't be logged." });
+		}
+	);
 
 	it('leaves the Set as it was when the Device could not save a change', async () => {
 		const { log, texts } = await pushOpen();

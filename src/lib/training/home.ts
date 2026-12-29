@@ -10,6 +10,7 @@ export interface RunningCycle {
 	program: string;
 	currentWeek: number;
 	weeks: CycleDay[][];
+	inProgress: { week: number; day: number; name: string } | undefined;
 }
 
 export interface Home {
@@ -22,7 +23,7 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 	const startable = startableOf(plans);
 	const running = await readRunning(read, plans);
 	if (!running) return { cycle: undefined, startable };
-	const { cycle, plan, days, currentWeek } = running;
+	const { cycle, plan, days, currentWeek, session } = running;
 	const held = await readPlansOf(read, days);
 	const shown = days.map(({ week, day, name, state }, at): CycleDay => ({
 		week,
@@ -39,7 +40,8 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 			currentWeek,
 			weeks: Array.from({ length: cycle.weeks }, (_, at) =>
 				shown.filter((day) => day.week === at + 1)
-			)
+			),
+			inProgress: session && { week: session.week, day: session.day, name: session.name }
 		},
 		startable
 	};

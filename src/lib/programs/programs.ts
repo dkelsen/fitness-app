@@ -208,9 +208,17 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 }
 
 export function planOf(prescription: Pick<PlanRow, 'sets' | 'from' | 'to' | 'timed'>): string {
-	const { sets, from, to, timed } = prescription;
-	const range = from === to ? `${from}` : `${from}–${to}`;
-	return `${sets} × ${range}${timed ? ' s' : ''}`;
+	return `${prescription.sets} × ${numbersOf(prescription)}${prescription.timed ? ' s' : ''}`;
+}
+
+type Range = Pick<PlanRow, 'from' | 'to' | 'timed'>;
+
+function numbersOf({ from, to }: Range): string {
+	return from === to ? `${from}` : `${from}–${to}`;
+}
+
+export function rangeOf(range: Range): string {
+	return `${numbersOf(range)} ${range.timed ? 's' : 'reps'}`;
 }
 
 function within(value: number | undefined, top: number) {

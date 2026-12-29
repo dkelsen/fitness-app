@@ -27,7 +27,6 @@ ts.run('no-comments in TypeScript', rule, {
 		'// Stryker disable next-line all\nconst a = 1;',
 		'/* v8 ignore next */\nconst a = 1;',
 		'const a = /* @__PURE__ */ f();',
-		'// PLACEHOLDER(Program): shows 0 until Programs exist.\nconst count = 0;',
 		'#!/usr/bin/env node\nconst a = 1;'
 	],
 	invalid: [
@@ -36,8 +35,7 @@ ts.run('no-comments in TypeScript', rule, {
 		{ code: '/* block */\nconst a = 1;', errors: [error] },
 		{ code: '/**\n * JSDoc\n */\nfunction f() {}', errors: [error] },
 		{ code: '// one\n// two\nconst a = 1;', errors: [error, error] },
-		{ code: '// TODO: eslint-disable this later\nconst a = 1;', errors: [error] },
-		{ code: '// a PLACEHOLDER(Program): in the middle\nconst a = 1;', errors: [error] }
+		{ code: '// TODO: eslint-disable this later\nconst a = 1;', errors: [error] }
 	]
 });
 

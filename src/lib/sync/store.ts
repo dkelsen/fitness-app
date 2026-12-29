@@ -132,7 +132,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 					stored = { ...(await db.records(recordType).get(id))?.fields };
 					pending.set(key, stored);
 				}
-				for (const [field, value] of Object.entries(fields)) {
+				for (const [field, given] of Object.entries(fields)) {
+					const value = typeof given === 'object' ? structuredClone(given) : given;
 					if (unchanged(stored, field, value)) continue;
 					clock = nextClock(clock, now(), deviceId);
 					put(stored, field, { value, clock });
@@ -155,6 +156,19 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 	}
 
+	const shownOf = new WeakMap<StoredRecord, Shown>();
+
+	function show(row: StoredRecord): Shown {
+		const known = shownOf.get(row);
+		if (known) return known;
+		const record: Shown = { id: row.id };
+		for (const [field, { value }] of Object.entries(row.fields)) {
+			put(record, field, frozen(value));
+		}
+		shownOf.set(row, Object.freeze(record));
+		return record;
+	}
+
 	const reachedByRules = new Map<string, Set<string>>();
 
 	function noteReached(reading: readonly string[], recordType: string) {
@@ -175,18 +189,15 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			}
 			noteReached(reading, recordType);
 			const rows = loaded.get(recordType) ?? (await askFor(recordType));
-			const byId = new Map(rows.map((row) => [row.id, row.fields]));
-			const clockOf: ClockOf = (id, field) => {
-				const fields = byId.get(id);
-				return fields && own(fields, field)?.clock;
-			};
-			const shown = rows.map(({ id, fields }) => {
-				const record: Shown = { id };
-				for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
-				return record;
-			});
 			const rule = own(options.safetyRules ?? {}, recordType);
-			const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
+			const shown = rows.map(show);
+			const kept = rule
+				? await rule(
+						shown.map((record) => ({ ...record })),
+						clocksIn(rows),
+						(other) => read(other, chain)
+					)
+				: shown;
 			return kept.filter((record) => own(record, DELETED) !== true);
 		}
 		return (recordType) => read(recordType, []);
@@ -260,6 +271,20 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			}
 		},
 		close: () => db.close()
+	};
+}
+
+function frozen<T>(value: T): T {
+	if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
+	Object.values(value).forEach(frozen);
+	return Object.freeze(value);
+}
+
+function clocksIn(rows: readonly StoredRecord[]): ClockOf {
+	const byId = new Map(rows.map((row) => [row.id, row.fields]));
+	return (id, field) => {
+		const fields = byId.get(id);
+		return fields && own(fields, field)?.clock;
 	};
 }
 

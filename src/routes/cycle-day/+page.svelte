@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
@@ -9,8 +10,9 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { placeIn } from '#lib/training/cycle-day-address.js';
+	import { pathTo, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
+	import { labelOnPage } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const place = placeIn(page.url.searchParams);
@@ -25,6 +27,8 @@
 
 	let leaving = $state<CycleDayPage>();
 	const cycleDay = $derived(leaving ?? $live);
+
+	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state }: CycleDayPage) =>
 		`Cycle Day ${day}${state === 'skipped' ? ' · Skipped' : ''}`;
@@ -58,12 +62,23 @@
 	<OverflowMenu name="row-menu:cycle-day" items={[{ label: 'Skip this Cycle Day', run: skip }]} />
 {/snippet}
 
+{#snippet startButton()}
+	<a
+		class="start state-layer"
+		href={resolve(pathTo('/logging', place))}
+		data-sveltekit-replacestate
+	>
+		{start}
+	</a>
+{/snippet}
+
 <Scaffold
 	title={cycleDay?.name ?? (cycleDay === null ? 'Nothing here' : '')}
 	subtitleLead={cycleDay ? `Cycle Week ${cycleDay.week}` : undefined}
 	subtitle={cycleDay ? subtitleOf(cycleDay) : undefined}
 	back
 	actions={cycleDay?.canSkip ? actions : undefined}
+	footer={start ? startButton : undefined}
 >
 	{#if cycleDay?.empty}
 		<EmptyCard title={cycleDay.empty} />
@@ -73,3 +88,20 @@
 		<p class="lead">This Cycle Day is not in the running Cycle.</p>
 	{/if}
 </Scaffold>
+
+<style>
+	.start {
+		display: block;
+		padding: 16px;
+		border-radius: var(--radius);
+		background-color: var(--accent);
+		font-size: 16px;
+		font-weight: 700;
+		text-align: center;
+		text-decoration: none;
+		color: var(--accent-ink);
+	}
+	.start:active {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
+</style>

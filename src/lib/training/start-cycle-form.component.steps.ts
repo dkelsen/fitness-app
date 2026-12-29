@@ -16,9 +16,7 @@ const cards = (world: World) =>
 		.getByRole('list', { name: /^Cycle Days of Cycle Week/ })
 		.getByRole('listitem')
 		.elements()
-		.map((card) =>
-			[...card.children].map((line) => line.textContent?.replace(/\s+/g, ' ').trim()).join(' ')
-		);
+		.map((card) => card.querySelector('a')?.textContent?.replace(/\s+/g, ' ').trim());
 
 const weekButton = (world: World, week: number) =>
 	world.screen.getByRole('button', { name: `Cycle Week ${week}`, exact: true });

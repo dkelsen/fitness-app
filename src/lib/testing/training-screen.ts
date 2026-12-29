@@ -4,8 +4,12 @@ import { page as browser } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
+import type { PrescriptionDraft } from '#lib/programs/programs.js';
+import { searchOf } from '#lib/training/cycle-day-address.js';
+import type { CycleDayPlace } from '#lib/training/training.js';
 import HomePage from '../../routes/+page.svelte';
 import CycleDayPage from '../../routes/cycle-day/+page.svelte';
+import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import { goto, resetRouter } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
@@ -13,11 +17,13 @@ import RoutedPages from './RoutedPages.svelte';
 
 export interface TrainingScreen {
 	screen: RenderResult<Component, typeof AppShell>;
+	opens?: () => Promise<void>;
 }
 
 const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
+	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };
 
@@ -68,6 +74,67 @@ export async function startCycleOf(programId: string, weeks = 10) {
 	const started = await (await deviceTraining()).start({ programId, weeks });
 	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
 }
+
+export async function archiveTrained(programId: string) {
+	await startCycleOf(programId);
+	const [day] = await (await devicePrograms()).workoutDays(programId);
+	const [planned] = await (await devicePrograms()).prescriptions(day.id);
+	const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
+	const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
+	if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+	const archived = await (await devicePrograms()).archive(programId);
+	if (!archived.ok) throw new Error(`could not archive the Program: ${archived.problem}`);
+}
+
+export interface Planned {
+	exercise: string;
+	plan?: PrescriptionDraft;
+}
+
+export async function givenDayPlanned(name: string, held: readonly Planned[]) {
+	const programs = await devicePrograms();
+	const programId = await givenProgramOnDevice('Push Pull Legs');
+	const day = (await programs.workoutDays(programId)).find((one) => one.name === name);
+	if (!day) throw new Error(`Push Pull Legs has no Workout Day ${name}`);
+	const ids = await Promise.all(held.map(({ exercise }) => exerciseId(exercise)));
+	const added = await programs.addPrescriptions(day, ids);
+	if (!added.ok) throw new Error(`could not add to ${name}: ${added.problem}`);
+	const prescriptions = await programs.prescriptions(day.id);
+	for (const [at, { plan }] of held.entries()) {
+		if (!plan) continue;
+		const edited = await programs.editPrescription(prescriptions[at].id, plan);
+		if (!edited.ok) throw new Error(`could not plan ${held[at].exercise}: ${edited.problem}`);
+	}
+	await startCycleOf(programId);
+	return prescriptions;
+}
+
+export async function placeOf(week: number, day: number): Promise<CycleDayPlace> {
+	const { cycle } = await (await deviceTraining()).home.read();
+	if (!cycle) throw new Error('no Cycle runs');
+	return { cycleId: cycle.id, week, day };
+}
+
+export async function skipUntil(week: number, day: number) {
+	const training = await deviceTraining();
+	const { cycle } = await training.home.read();
+	for (const before of cycle?.weeks.flat() ?? []) {
+		if (before.week === week && before.day === day) return;
+		const skipped = await training.skip(await placeOf(before.week, before.day));
+		if (!skipped.ok) throw new Error(`could not skip a Cycle Day: ${skipped.problem}`);
+	}
+}
+
+export async function openCycleDayPage(world: TrainingScreen, week: number, day: number) {
+	await openPage(world, `/cycle-day?${searchOf(await placeOf(week, day))}`);
+}
+
+export async function openLoggingPage(world: TrainingScreen) {
+	await openPage(world, `/logging?${searchOf(await placeOf(1, 1))}`);
+}
+
+export const setBox = (world: TrainingScreen, number: number) =>
+	world.screen.getByRole('main').getByRole('button', { name: new RegExp(`^Set ${number}\\b`) });
 
 export const startForm = () => browser.getByRole('dialog', { name: 'Start a Cycle', exact: true });
 

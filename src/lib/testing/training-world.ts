@@ -12,6 +12,7 @@ import {
 	givenWorkoutDays,
 	idOfProgram,
 	openPrograms,
+	workoutDayNamed,
 	type ProgramWorld
 } from './program-world.js';
 import { catalogueId } from './exercise-catalogue.js';
@@ -50,6 +51,14 @@ export async function holds(world: TrainingWorld, day: string, exercises: string
 	if (!found) throw new Error(`no Workout Day is shown as ${day}`);
 	const added = await world.programs.addPrescriptions(found.day, exercises.map(catalogueId));
 	if (!added.ok) throw new Error(`could not add to ${day}: ${added.problem}`);
+}
+
+export async function prescriptionIn(world: TrainingWorld, day: string, exercise: string) {
+	const { id } = (await workoutDayNamed(world, day)).day;
+	const held = await world.programs.prescriptions(id);
+	const found = held.find((prescription) => prescription.exercise === exercise);
+	if (!found) throw new Error(`${day} does not hold ${exercise}`);
+	return found;
 }
 
 export async function givenRotation(world: TrainingWorld, name: string, days = ROTATIONS[name]) {

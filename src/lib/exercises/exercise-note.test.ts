@@ -3,6 +3,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { openStore, type Store } from '#lib/sync/store.js';
 import { draftOf, EXERCISE, exerciseLibrary } from './exercises.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -32,7 +33,7 @@ async function exerciseWithoutNote() {
 		IDBKeyRange,
 		recordTypes: [{ ...EXERCISE, starting: [] }]
 	});
-	const exercises = exerciseLibrary(store);
+	const exercises = exerciseLibrary(store, nothingLogged);
 	const added = await exercises.add(DRAFT);
 	if (!added.ok) throw new Error(added.problem);
 	const read = async () => (await exercises.find(added.id))!;

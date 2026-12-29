@@ -14,7 +14,8 @@ import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js'
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import { openStore } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { programSources } from './sources.js';
+import { CYCLE } from './records.js';
+import { exerciseSources, programSources } from './sources.js';
 import {
 	startProblems,
 	trainingLog,
@@ -532,7 +533,7 @@ describe('a Cycle Day that two Devices skipped', () => {
 		expect(page?.name).toBe('Push A');
 		expect(planLines(page)).toEqual(['A Dips 3 × 8–12']);
 		const offers = async (name: string) => {
-			const library = exerciseLibrary(store);
+			const library = exerciseLibrary(store, exerciseSources(store));
 			const found = (await library.list()).find((exercise) => exercise.name === name);
 			return found && library.actionFor(found);
 		};
@@ -567,7 +568,9 @@ describe('the Exercise library, asked by the real sources', () => {
 		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
 		await store.remove(EXERCISE.name, catalogueId('Cable Fly'));
 		const fly = async () =>
-			(await exerciseLibrary(store).list()).find((exercise) => exercise.name === 'Cable Fly');
+			(await exerciseLibrary(store, exerciseSources(store)).list()).find(
+				(exercise) => exercise.name === 'Cable Fly'
+			);
 
 		expect(await fly()).toMatchObject({ archived: true });
 		expect(planLines(await training.cycleDay(place(1, 1)).read())).toEqual([
@@ -600,4 +603,29 @@ describe('the Program library, asked by the real sources', () => {
 		await expect.poll(() => running).toBe(true);
 		stop();
 	});
+});
+
+describe('a Cycle that arrived in part, because a pull stopped midway', () => {
+	it.each(['weeks', 'perWeek', 'startedAt'] as const)(
+		'is not shown without its "%s", and a new Cycle still starts and runs',
+		async (missing) => {
+			const { store, clock, training, running } = await open();
+			const { programId } = await running();
+			const [earlier] = await store.read(CYCLE.name);
+			await store.write(CYCLE.name, earlier.id, { endedEarlyInWeek: 1 });
+			const whole = { programId, weeks: 6, perWeek: 4, startedAt: 2000 };
+			const half = Object.fromEntries(Object.entries(whole).filter(([field]) => field !== missing));
+			await store.write(CYCLE.name, 'half', half);
+			expect((await training.home.read()).cycle).toBeUndefined();
+
+			clock.time = 3000;
+			const started = await training.start({ programId, weeks: 3 });
+			if (!started.ok) throw new Error(started.problem);
+			await store.write(CYCLE.name, 'half', whole);
+			const cycles = new Map((await store.read(CYCLE.name)).map((one) => [one.id, one]));
+			expect(cycles.get(started.id)?.startedAt).toBe(3000);
+			expect(cycles.get('half')?.endedEarlyInWeek).toBeUndefined();
+			expect((await training.home.read()).cycle?.id).toBe(started.id);
+		}
+	);
 });

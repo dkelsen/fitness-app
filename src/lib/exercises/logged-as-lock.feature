@@ -53,7 +53,7 @@ Feature: Logged as can't change once the Exercise has logged Sets
     And "Belt Squat" counts as having no logged Sets
 
   @limit @domain
-  Scenario: Until Workouts exist, no Exercise has logged Sets, so Logged as can always change
+  Scenario: With nothing logged, Logged as can change
     Given the app's library, where nothing uses an Exercise yet
     And the library holds:
       | name       | primary Muscle | Logged as     |

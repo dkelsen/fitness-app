@@ -1,7 +1,8 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { SAVE_FAILED } from '../exercises/exercises.js';
-import { planOf, PROGRAM } from '../programs/programs.js';
+import { planOf } from '../programs/programs.js';
+import { logSet, openLogging, type LoggingWorld } from '../testing/logging-world.js';
 import { programNamed, workoutDayNamed } from '../testing/program-world.js';
 import {
 	endCycle,
@@ -13,6 +14,7 @@ import {
 	givenTrainableProgram,
 	holds,
 	openCycleDay,
+	prescriptionIn,
 	skipCycleDay,
 	trainingOf,
 	runningCycle,
@@ -31,14 +33,6 @@ async function givenSkippedDay(world: World, number: number, day: string, exerci
 	await holds(world, day, exercises);
 	mustSucceed(await startCycle(world, 'Push Pull Legs', 10));
 	await givenSkipped(world, number);
-}
-
-async function prescriptionIn(world: World, day: string, exercise: string) {
-	const { id } = (await workoutDayNamed(world, day)).day;
-	const held = await world.programs.prescriptions(id);
-	const found = held.find((prescription) => prescription.exercise === exercise);
-	if (!found) throw new Error(`${day} does not hold ${exercise}`);
-	return found;
 }
 
 const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
@@ -70,10 +64,13 @@ Given(
 
 Given(
 	'the Program {string} with {string} in {string}, Archived',
-	async (world: World, name: string, exercise: string, day: string) => {
+	async (world: LoggingWorld, name: string, exercise: string, day: string) => {
 		const id = await givenRotation(world, name, [day]);
 		await holds(world, day, [exercise]);
-		await world.store.write(PROGRAM.name, id, { archived: true });
+		mustSucceed(await startCycle(world, name, 10));
+		await openLogging(world, 1);
+		mustSucceed(await logSet(world, { exercise, number: 1 }));
+		mustSucceed(await world.programs.archive(id));
 	}
 );
 

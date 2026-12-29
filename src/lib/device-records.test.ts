@@ -98,7 +98,7 @@ describe('the schema version', () => {
 		const shape = recordTypes.map(({ name, fields }) => ({ name, fields }));
 
 		expect({ schemaVersion, recordTypes: shape }).toEqual({
-			schemaVersion: 10,
+			schemaVersion: 11,
 			recordTypes: [
 				{
 					name: 'exercise',
@@ -139,7 +139,21 @@ describe('the schema version', () => {
 						'sortKey',
 						'supersetId'
 					]
-				}
+				},
+				{
+					name: 'liftingSession',
+					fields: [
+						'cycleId',
+						'week',
+						'day',
+						'programId',
+						'workoutDayId',
+						'name',
+						'startedAt',
+						'finishedAt'
+					]
+				},
+				{ name: 'set', fields: ['plannedExerciseId', 'number', 'weight', 'count', 'savedAt'] }
 			]
 		});
 	});

@@ -7,6 +7,7 @@ import type { Change, SyncRequest } from '#lib/sync/protocol.js';
 import { openStore, type RecordType, type StartingRecord, type Store } from '#lib/sync/store.js';
 import type { Fetch } from '../testing/sync-world.js';
 import { EXERCISE, exerciseLibrary } from './exercises.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 interface World {
 	indexedDB: IDBFactory;
@@ -38,7 +39,7 @@ function open(world: World, recordType: RecordType, appVersion: string) {
 }
 
 async function shownNames(store: Store): Promise<string[]> {
-	return (await exerciseLibrary(store).list()).map((exercise) => exercise.name);
+	return (await exerciseLibrary(store, nothingLogged).list()).map((exercise) => exercise.name);
 }
 
 async function changesTheDeviceSends(world: World): Promise<Change[]> {
@@ -80,8 +81,8 @@ Given(
 	'a Device where the Owner renamed the starter {string} to {string}',
 	async (world: World, starter: string, rename: string) => {
 		await deviceOnAnEarlierVersion(world, starter);
-		const shown = await exerciseLibrary(world.store).find(world.id);
-		const result = await exerciseLibrary(world.store).edit(world.id, {
+		const shown = await exerciseLibrary(world.store, nothingLogged).find(world.id);
+		const result = await exerciseLibrary(world.store, nothingLogged).edit(world.id, {
 			name: rename,
 			primaryMuscle: shown!.primaryMuscle,
 			secondaryMuscles: shown!.secondaryMuscles,

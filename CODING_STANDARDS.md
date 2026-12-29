@@ -13,7 +13,7 @@ Do not write comments. A comment goes out of date, and it can excuse code that s
 
 Don't swallow an error with an empty `catch`. Turn an expected failure into a value the caller handles, such as `false` or `null`. ESLint's `no-empty` rule reports an empty `catch`.
 
-Tool directives are allowed, because a tool reads them: `eslint-disable` (with a `--` reason), `@ts-expect-error`, `/// <reference>`, `svelte-ignore`, `prettier-ignore`, `Stryker disable`, `# shellcheck`, `# syntax=` and the `PLACEHOLDER(Term):` marker below.
+Tool directives are allowed, because a tool reads them: `eslint-disable` (with a `--` reason), `@ts-expect-error`, `/// <reference>`, `svelte-ignore`, `prettier-ignore`, `Stryker disable`, `# shellcheck` and `# syntax=`.
 
 Two checks enforce this in `pnpm lint`. Both are ratchets: old comments are allowed until someone deletes them, and the allowance only goes down.
 
@@ -40,22 +40,3 @@ The sync log keeps every change forever, and old app versions keep running for a
 1. **Only add.** A new field or a new kind of record is always safe.
 2. **Never rename a field, and never give a field a new meaning.** To change a field, add a new field and stop writing the old one.
 3. **Keep reading old fields.** The app can stop writing a field, but it must still read it, or turn it into the new field when it reads the log. Never edit the log.
-
-## Placeholders
-
-A placeholder is a fixed value that the app shows until the real data exists. For example, the menu shows `0` next to Programs, because the app cannot store Programs yet.
-
-Mark each placeholder with a comment that names the Glossary term it waits for:
-
-```ts
-// PLACEHOLDER(Program): shows 0 until Programs exist.
-```
-
-The reviewer checks two things:
-
-- If the diff adds a placeholder without this comment, that is a hard finding.
-- If the spec adds a Glossary term to the app (for example, Programs), search the code for its placeholders: `grep -rn "PLACEHOLDER(Program)" src`. Any placeholder that is still there after the diff is a hard finding, because the real data should replace it.
-
-This happened in PR #63: the spec added Exercises, but the menu still showed the placeholder `0` for Exercises.
-
-Delete this section when `grep -rn PLACEHOLDER src` finds nothing.

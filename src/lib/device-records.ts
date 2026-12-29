@@ -8,8 +8,14 @@ import {
 } from '#lib/programs/programs.js';
 import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
 import type { ReadRecords, RecordType, SafetyRule } from '#lib/sync/store.js';
-import { CYCLE, PLANNED_EXERCISE, SKIPPED_CYCLE_DAY } from '#lib/training/records.js';
-import { programSources, skippedExerciseIds } from '#lib/training/sources.js';
+import {
+	CYCLE,
+	LIFTING_SESSION,
+	PLANNED_EXERCISE,
+	SET,
+	SKIPPED_CYCLE_DAY
+} from '#lib/training/records.js';
+import { programSources, trainedExerciseIds } from '#lib/training/sources.js';
 
 export const recordTypes: RecordType[] = [
 	EXERCISE,
@@ -18,16 +24,18 @@ export const recordTypes: RecordType[] = [
 	PRESCRIPTION,
 	CYCLE,
 	SKIPPED_CYCLE_DAY,
-	PLANNED_EXERCISE
+	PLANNED_EXERCISE,
+	LIFTING_SESSION,
+	SET
 ];
-export const schemaVersion = 10;
+export const schemaVersion = 11;
 
 async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
-	const [prescribed, skipped] = await Promise.all([
+	const [prescribed, trained] = await Promise.all([
 		prescribedExerciseIds(read),
-		skippedExerciseIds(read)
+		trainedExerciseIds(read)
 	]);
-	return new Set([...prescribed, ...skipped]);
+	return new Set([...prescribed, ...trained]);
 }
 
 export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {

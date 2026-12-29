@@ -4,7 +4,7 @@ import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { PLANNED_EXERCISE, readSkips, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
-import { readPlansOf, readRunning } from './running.js';
+import { readPlansOf, readRunning, type Running } from './running.js';
 import { samePlace, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -19,6 +19,7 @@ export interface CycleDayPage {
 	state: CycleDay['state'];
 	exercises: PlanRow[];
 	empty: string | undefined;
+	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
 }
@@ -27,6 +28,13 @@ export async function readCycleDay(
 	read: ReadRecords,
 	place: CycleDayPlace
 ): Promise<CycleDayPage | null> {
+	return (await readDayInCycle(read, place))?.page ?? null;
+}
+
+export async function readDayInCycle(
+	read: ReadRecords,
+	place: CycleDayPlace
+): Promise<{ page: CycleDayPage; running: Running } | null> {
 	const running = await readRunning(read, await readPlans(read));
 	const cycleId = running?.cycle.id;
 	const placed = running?.days.find(
@@ -36,8 +44,10 @@ export async function readCycleDay(
 	const { week, day, name, workoutDayId, state } = placed;
 	const [[held], known] = await Promise.all([readPlansOf(read, [placed]), read(EXERCISE.name)]);
 	const exercises = planRows(held, known);
-	const canSkip = state !== 'skipped' && week === running.currentWeek;
-	return {
+	const { session } = running;
+	const inProgress = session !== undefined && samePlace(session, place);
+	const canSkip = !inProgress && state !== 'skipped' && week === running.currentWeek;
+	const page = {
 		week,
 		day,
 		name,
@@ -45,12 +55,14 @@ export async function readCycleDay(
 		state,
 		exercises,
 		empty: exercises.length ? undefined : NO_EXERCISES,
+		inProgress,
 		canStart: canSkip && exercises.length > 0,
 		canSkip
 	};
+	return { page, running };
 }
 
-function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWrite[] {
+export function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWrite[] {
 	let sortKey: string | undefined;
 	return rows.map(({ id, exerciseId, sets, from, to, supersetId }) => {
 		sortKey = keyBetween(sortKey, undefined);
@@ -62,7 +74,7 @@ function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWrite[] {
 	});
 }
 
-async function stored(run: () => Promise<CommandResult>): Promise<CommandResult> {
+export async function stored(run: () => Promise<CommandResult>): Promise<CommandResult> {
 	try {
 		return await run();
 	} catch {

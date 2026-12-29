@@ -40,7 +40,8 @@ it.each([
 	['/', true],
 	['/programs', true],
 	['/programs/0193b3a0-0000-7000-8000-000000000001', true],
-	['/cycle-day', false]
+	['/cycle-day', false],
+	['/logging', false]
 ])('%s shows the navigation bar: %s', (path, shown) => {
 	expect(showsNavBar(path)).toBe(shown);
 });

@@ -229,10 +229,8 @@ export interface LoggedSet {
 }
 
 export interface ExerciseSources {
-	loggedSets?: () => Promise<readonly LoggedSet[]>;
+	loggedSets: () => Promise<readonly LoggedSet[]>;
 }
-
-const noSets = (): Promise<readonly LoggedSet[]> => Promise.resolve([]);
 
 export function loggedAs(timed: boolean): string {
 	return timed ? 'Seconds held' : 'Weight × reps';
@@ -251,10 +249,7 @@ async function written(write: () => Promise<unknown>): Promise<boolean> {
 
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
-export function exerciseLibrary(
-	store: ExerciseStore,
-	{ loggedSets = noSets }: ExerciseSources = {}
-) {
+export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSources) {
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
 	}

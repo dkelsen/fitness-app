@@ -3,7 +3,7 @@ import { readPlans, type CommandResult, type ProgramPlan } from '#lib/programs/p
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { CYCLE, readCycles, readSkips, type Cycle } from './records.js';
-import { endedEarly, startedLast, weekReached } from './state.js';
+import { endedEarly, laterThan, startedLast, weekReached } from './state.js';
 import type { TrainingStore } from './training.js';
 
 export const STARTING_CYCLE_WEEKS = 10;
@@ -95,7 +95,7 @@ export async function startCycle(
 			programId: program.id,
 			weeks: draft.weeks,
 			perWeek: program.perWeek,
-			startedAt: Math.max(now(), latest ? latest.cycle.startedAt + 1 : 0)
+			startedAt: laterThan(latest ? [latest.cycle.startedAt] : [], now())
 		};
 		await store.writeMany([...(latest?.end ?? []), { recordType: CYCLE.name, id, fields }]);
 		return { ok: true, id };

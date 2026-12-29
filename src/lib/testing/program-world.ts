@@ -13,7 +13,14 @@ import {
 	type ProgramLibrary,
 	type ProgramSources
 } from '#lib/programs/programs.js';
-import { CYCLE, PLANNED_EXERCISE, SKIPPED_CYCLE_DAY } from '#lib/training/records.js';
+import {
+	CYCLE,
+	LIFTING_SESSION,
+	PLANNED_EXERCISE,
+	SET,
+	SKIPPED_CYCLE_DAY
+} from '#lib/training/records.js';
+import { exerciseSources } from '#lib/training/sources.js';
 import type { Change } from '#lib/sync/protocol.js';
 import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
 import { changeLog, changesSince } from './change-log.js';
@@ -27,7 +34,9 @@ export const PROGRAM_RECORD_TYPES = [
 	PRESCRIPTION,
 	CYCLE,
 	SKIPPED_CYCLE_DAY,
-	PLANNED_EXERCISE
+	PLANNED_EXERCISE,
+	LIFTING_SESSION,
+	SET
 ];
 
 export interface ProgramDevice extends Device {
@@ -101,7 +110,7 @@ export async function openPrograms(
 		safetyRules: deviceSafetyRules(sources)
 	});
 	world.programs = programLibrary(world.store);
-	world.exercises = exerciseLibrary(world.store);
+	world.exercises = exerciseLibrary(world.store, exerciseSources(world.store));
 	return world.programs;
 }
 
@@ -223,7 +232,7 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store),
+		exercises: exerciseLibrary(store, exerciseSources(store)),
 		programs: programLibrary(counting(store, written)),
 		loggedPrograms,
 		referred: new Set(),

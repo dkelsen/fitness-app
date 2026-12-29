@@ -3,13 +3,19 @@
 
 	let {
 		variant,
+		type = 'button',
 		onclick,
 		children
-	}: { variant: 'primary' | 'outlined'; onclick?: () => void; children: Snippet } = $props();
+	}: {
+		variant: 'primary' | 'outlined';
+		type?: 'button' | 'submit';
+		onclick?: () => void;
+		children: Snippet;
+	} = $props();
 </script>
 
 <div class="wrap">
-	<button class={variant} {onclick}>{@render children()}</button>
+	<button class={variant} {type} {onclick}>{@render children()}</button>
 </div>
 
 <style>

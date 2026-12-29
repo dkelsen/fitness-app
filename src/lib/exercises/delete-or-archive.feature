@@ -139,7 +139,7 @@ Feature: An Exercise that nothing uses is deleted, and one that something uses i
       | Belt Squat | yes      |
 
   @limit @domain
-  Scenario: Until Workouts exist, nothing uses an Exercise, so each offers Delete
+  Scenario: With nothing logged or planned, an Exercise offers Delete
     Given the app's library, where nothing uses an Exercise yet
     When the Owner adds an Exercise:
       | name              | Belt Squat    |

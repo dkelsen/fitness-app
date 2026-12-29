@@ -6,6 +6,7 @@ import { alias, deviceOf, update, type DeviceWorld } from '../testing/device-wor
 import { deviceSafetyRules } from '#lib/device-records.js';
 import { PROGRAM_RECORD_TYPES, sourcesOf } from '../testing/program-world.js';
 import { planOf, programLibrary } from './programs.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 const withPrograms = () => ({
 	recordTypes: PROGRAM_RECORD_TYPES,
@@ -56,7 +57,7 @@ Then(
 );
 
 const exercisesOn = async (world: DeviceWorld, device: string) =>
-	exerciseLibrary((await deviceOf(world, device)).store);
+	exerciseLibrary((await deviceOf(world, device)).store, nothingLogged);
 
 Given(
 	'the laptop runs the app with Programs, and the phone runs the app from before Programs',

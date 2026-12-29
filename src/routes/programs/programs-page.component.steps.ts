@@ -7,10 +7,9 @@ import { swipeFullyLeft } from '#lib/testing/press.js';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
-import { programSources } from '#lib/training/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
-import { startCycleOf } from '#lib/testing/training-screen.js';
+import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
 import ProgramsPage from './+page.svelte';
 import ProgramPage from './[program]/+page.svelte';
 import ArchivedPage from './archived/+page.svelte';
@@ -19,11 +18,8 @@ interface World {
 	screen: RenderResult<Component, typeof AppShell>;
 }
 
-const NOT_ANSWERED = { ...programSources };
-
 After(() => {
 	vi.useRealTimers();
-	Object.assign(programSources, NOT_ANSWERED);
 	return Promise.resolve();
 });
 
@@ -148,9 +144,7 @@ Given(
 	async (_world: World, name: string, archived: string) => {
 		await addProgram(name, 1, 4);
 		const id = await addProgram(archived, 1, 4);
-		programSources.loggedProgramIds = () => Promise.resolve(new Set([id]));
-		const done = await (await devicePrograms()).archive(id);
-		if (!done.ok) throw new Error(`could not archive ${archived}: ${done.problem}`);
+		await archiveTrained(id);
 	}
 );
 

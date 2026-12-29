@@ -74,7 +74,7 @@ export interface TypedSet {
 	count?: string;
 }
 
-export const NOTHING_SHOWN = { sessionId: undefined, setId: undefined, setSavedAt: undefined };
+export const NOTHING_SHOWN = { sessionId: undefined, shown: undefined };
 
 export async function setPlace(world: LoggingWorld, exercise: string, number: number) {
 	const { exercises, sessionId } = await loggingPage(world);

@@ -13,8 +13,7 @@ export interface SetBox {
 
 export interface SetPlace {
 	sessionId: string | undefined;
-	setId: string | undefined;
-	setSavedAt: number | undefined;
+	shown: TypedSet | undefined;
 	prescriptionId: string;
 	number: number;
 }
@@ -42,10 +41,13 @@ export async function readLoggedRows(
 	}));
 }
 
+export function typedAs({ weight, count }: LoggedSet): TypedSet {
+	return { weight: String(weight ?? ''), count: String(count) };
+}
+
 function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
 	if (!set) return { number, logged: undefined, text: '–' };
-	const typed = { weight: String(set.weight ?? ''), count: String(set.count) };
-	return { number, logged: typed, text: setText(set, timed) };
+	return { number, logged: typedAs(set), text: setText(set, timed) };
 }
 
 export function boxesOf({ logged, timed }: LoggedRow): SetBox[] {
@@ -65,8 +67,7 @@ export function loggingBoxesOf(
 			...box,
 			place: {
 				sessionId,
-				setId: row.logged[at]?.id,
-				setSavedAt: row.logged[at]?.savedAt,
+				shown: box.logged,
 				prescriptionId: row.prescriptionId,
 				number: box.number
 			},

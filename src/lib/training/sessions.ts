@@ -23,7 +23,13 @@ import {
 	type LoggingPlace
 } from './records.js';
 import { readRefusal, readSessions } from './running.js';
-import { loggingBoxesOf, readLoggedRows, type LoggingBox, type SetPlace } from './set-boxes.js';
+import {
+	loggingBoxesOf,
+	readLoggedRows,
+	typedAs,
+	type LoggingBox,
+	type SetPlace
+} from './set-boxes.js';
 import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -31,8 +37,10 @@ import type { TrainingStore } from './training.js';
 const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
 export const NOT_LOGGED = 'This Set is not logged any more.';
-const LOGGED_MEANWHILE = 'This Set was logged in the meantime.';
-const CHANGED_MEANWHILE = 'This Set was changed in the meantime.';
+const OPEN_AGAIN = 'Close this and open the Set again.';
+const LOGGED_MEANWHILE = `This Set was logged in the meantime. ${OPEN_AGAIN}`;
+const CHANGED_MEANWHILE = `This Set was changed in the meantime. ${OPEN_AGAIN}`;
+const CLEARED_MEANWHILE = `${NOT_LOGGED} ${OPEN_AGAIN}`;
 const CLOSED = 'This Lifting Session is not in progress any more.';
 export const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
@@ -119,13 +127,11 @@ async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
 }
 
-function whyChanged(
-	current: LoggedSet | undefined,
-	{ setId, setSavedAt }: SetPlace
-): string | undefined {
-	if (!current) return setId === undefined ? undefined : NOT_LOGGED;
-	if (setId === undefined) return LOGGED_MEANWHILE;
-	return current.id === setId && current.savedAt === setSavedAt ? undefined : CHANGED_MEANWHILE;
+function whyChanged(current: LoggedSet | undefined, { shown }: SetPlace): string | undefined {
+	if (!current) return shown && CLEARED_MEANWHILE;
+	if (!shown) return LOGGED_MEANWHILE;
+	const { weight, count } = typedAs(current);
+	return weight === shown.weight && count === shown.count ? undefined : CHANGED_MEANWHILE;
 }
 
 export async function readShownSet(read: ReadRecords, place: LoggingPlace, set: SetPlace) {

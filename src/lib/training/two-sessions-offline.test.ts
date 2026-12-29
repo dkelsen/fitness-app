@@ -28,9 +28,9 @@ afterAll(closeSyncWorld);
 
 const refusal = (problem: string) => ({ ok: false, problem });
 const CLOSED = refusal('This Lifting Session is not in progress any more.');
-const LOGGED = refusal('This Set was logged in the meantime.');
-const CHANGED = refusal('This Set was changed in the meantime.');
-const NOT_LOGGED = refusal('This Set is not logged any more.');
+const LOGGED = refusal('This Set was logged in the meantime. Close this and open the Set again.');
+const CHANGED = refusal('This Set was changed in the meantime. Close this and open the Set again.');
+const NOT_LOGGED = refusal('This Set is not logged any more. Close this and open the Set again.');
 const PHONE = { weight: 20, count: 12 };
 const LAPTOP = { weight: 25, count: 8 };
 

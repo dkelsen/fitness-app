@@ -8,7 +8,13 @@
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import type { LoggingExercise, LogResult, SetBox, SetDraft, SetProblems } from './training.js';
+	import type {
+		LoggingBox,
+		LoggingExercise,
+		LogResult,
+		SetDraft,
+		SetProblems
+	} from './training.js';
 
 	let {
 		exercise,
@@ -16,16 +22,19 @@
 		onlog
 	}: {
 		exercise: LoggingExercise;
-		box: SetBox;
+		box: LoggingBox;
 		onlog: (set: SetDraft) => Promise<LogResult>;
 	} = $props();
 
 	const id = $props.id();
 
 	// svelte-ignore state_referenced_locally
-	let weight = $state(box.logged?.weight ?? '');
+	let weight = $state(box.start.weight);
 	// svelte-ignore state_referenced_locally
-	let count = $state(box.logged?.count ?? '');
+	let count = $state(box.start.count);
+	// svelte-ignore state_referenced_locally
+	const weightKnown =
+		!!box.last || exercise.boxes.slice(0, box.number).some((one) => one.logged !== undefined);
 	let errors = $state<SetProblems>({});
 	let problem = $state<string>();
 	let saving = false;
@@ -91,10 +100,11 @@
 						bind:value={weight}
 						bind:this={weightField}
 						oninput={() => (errors.weight = undefined)}
+						onfocus={(event) => event.currentTarget.select()}
 						aria-invalid={!!errors.weight}
 						aria-describedby={errors.weight ? `${id}-weight-error` : undefined}
 						{@attach decimalOnly}
-						{@attach (field: HTMLElement) => focusWhenOpen(field)}
+						{@attach (field: HTMLElement) => focusWhenOpen(field, () => !weightKnown)}
 					/>
 					<span class="unit" aria-hidden="true">kg</span>
 				</span>
@@ -106,9 +116,11 @@
 					bind:value={count}
 					bind:this={countField}
 					oninput={() => (errors.count = undefined)}
+					onfocus={(event) => event.currentTarget.select()}
 					aria-invalid={!!errors.count}
 					aria-describedby={errors.count ? `${id}-count-error` : undefined}
 					{@attach decimalOnly}
+					{@attach (field: HTMLElement) => focusWhenOpen(field, () => weightKnown)}
 				/>
 			</label>
 		</div>

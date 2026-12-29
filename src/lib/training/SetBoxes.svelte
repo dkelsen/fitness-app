@@ -1,5 +1,5 @@
-<script lang="ts">
-	import type { SetBox } from './training.js';
+<script lang="ts" generics="Box extends SetBox">
+	import { boxName, type SetBox } from './training.js';
 
 	let {
 		exercise,
@@ -7,13 +7,11 @@
 		onopen
 	}: {
 		exercise: string;
-		boxes: SetBox[];
-		onopen?: (box: SetBox) => void;
+		boxes: Box[];
+		onopen?: (box: Box) => void;
 	} = $props();
 
 	const label = $derived(`Sets of ${exercise}`);
-	const nameOf = ({ number, logged, text }: SetBox) =>
-		`Set ${number}, ${logged ? text : 'not logged'}`;
 </script>
 
 {#if onopen}
@@ -22,7 +20,7 @@
 			<button
 				class="box state-layer"
 				class:logged={box.logged}
-				aria-label={nameOf(box)}
+				aria-label={boxName(box)}
 				onclick={() => onopen(box)}
 			>
 				{box.text}
@@ -32,7 +30,7 @@
 {:else}
 	<ul class="boxes" aria-label={label}>
 		{#each boxes as box (box.number)}
-			<li class="box" class:logged={box.logged} aria-label={nameOf(box)}>{box.text}</li>
+			<li class="box" class:logged={box.logged} aria-label={boxName(box)}>{box.text}</li>
 		{/each}
 	</ul>
 {/if}

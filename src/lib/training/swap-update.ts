@@ -2,13 +2,14 @@ import { finalUnlessUnsaved, orSaveFailed, refused, type UndoResult } from '#lib
 import {
 	alreadyInProblem,
 	PRESCRIPTION,
+	sameNumbers,
 	WORKOUT_DAY,
 	type PrescriptionDraft,
 	type PrescriptionProblems
 } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { PRESCRIPTION_COPY, type LoggingPlace } from './records.js';
-import { planNumbers, planArrived, sameNumbers, type Numbers } from './swapped-rows.js';
+import { planNumbers, planArrived, type Numbers } from './swapped-rows.js';
 import { NO_SUCH_EXERCISE, readSwapFacts, type Swap, type SwapFacts } from './swap-facts.js';
 import { checkPlan, swapWrites, whyArchived } from './swaps.js';
 import type { TrainingStore } from './training.js';

@@ -27,10 +27,6 @@ export function planNumbers({ sets, from, to }: Shown | Numbers): Numbers {
 	return { sets: Number(sets), from: Number(from), to: Number(to) };
 }
 
-export function sameNumbers(a: Numbers, b: Numbers): boolean {
-	return a.sets === b.sets && a.from === b.from && a.to === b.to;
-}
-
 export interface KeptSwap {
 	prescriptionId: string;
 	exerciseId: string;

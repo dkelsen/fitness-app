@@ -162,14 +162,11 @@
 		color: var(--muted);
 	}
 	.plan {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
 		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		font-size: 14px;
 		color: var(--muted);
-		overflow-wrap: anywhere;
 	}
 	.grip {
 		flex: none;

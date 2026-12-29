@@ -1,10 +1,13 @@
 import { derived, type Readable } from 'svelte/store';
-import { refused, save, SAVE_FAILED, type CommandResult } from '#lib/commands.js';
+import { orSaveFailed, refused, save, SAVE_FAILED, type CommandResult } from '#lib/commands.js';
 import {
+	ARCHIVED,
+	changedNote,
 	EXERCISE,
 	librarySafetyRule,
 	nameTaken,
 	normalizeName,
+	noteOf,
 	sameName
 } from '#lib/exercises/exercises.js';
 import { finishFirst, type FinishFirst, type InProgress } from '#lib/problem/finish-first.js';
@@ -53,6 +56,7 @@ export interface PlanRow {
 
 export interface Prescription extends PlanRow {
 	workoutDayId: string;
+	exerciseNote?: string;
 }
 
 export interface Program {
@@ -77,6 +81,10 @@ export interface PrescriptionDraft {
 	sets: number | undefined;
 	from: number | undefined;
 	to: number | undefined;
+}
+
+export interface PrescriptionForm extends PrescriptionDraft {
+	exerciseNote?: string;
 }
 
 export interface PrescriptionProblems {
@@ -212,6 +220,10 @@ export function rangeOf(range: Range): string {
 
 function within(value: number | undefined, top: number) {
 	return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= top;
+}
+
+export function sameNumbers(a: PrescriptionDraft, b: PrescriptionDraft): boolean {
+	return a.sets === b.sets && a.from === b.from && a.to === b.to;
 }
 
 export function prescriptionProblems(
@@ -394,7 +406,12 @@ function prescriptionsOf(
 	workoutDayId: string
 ): Prescription[] {
 	const held = records.filter((record) => record.workoutDayId === workoutDayId);
-	return planRows(held, exercises).map((row) => ({ ...row, workoutDayId }));
+	const noteById = new Map(exercises.map((exercise) => [exercise.id, noteOf(exercise)]));
+	return planRows(held, exercises).map((row) => ({
+		...row,
+		workoutDayId,
+		exerciseNote: noteById.get(row.exerciseId) ?? ''
+	}));
 }
 
 function rotationOf(days: Shown[], programId: string): Shown[] {
@@ -703,23 +720,36 @@ export function programLibrary(store: ProgramStore) {
 			return save(() => store.writeMany(writes));
 		},
 
-		async editPrescription(id: string, draft: PrescriptionDraft): Promise<EditResult> {
-			const found = await prescriptionInDay(id);
-			if (!found.ok) return found;
-			const { shown } = found;
-			const exercise = (await store.read(EXERCISE.name)).find(
-				(record) => record.id === shown.exerciseId
-			);
-			const problems = prescriptionProblems(draft, exercise?.timed === true);
-			const problem = problems.sets ?? problems.from ?? problems.to;
-			if (problem) return { ok: false, problem, problems };
-			return save(() =>
-				store.write(PRESCRIPTION.name, id, {
-					sets: draft.sets,
-					from: draft.from,
-					to: draft.to
-				})
-			);
+		editPrescription(
+			id: string,
+			draft: PrescriptionForm,
+			opened?: Prescription
+		): Promise<EditResult> {
+			return orSaveFailed(async (): Promise<EditResult> => {
+				const found = await prescriptionInDay(id);
+				if (!found.ok) return found;
+				const exercises = await store.read(EXERCISE.name);
+				const exerciseOf = (id: unknown) => exercises.find((record) => record.id === id);
+				const planned = exerciseOf(found.shown.exerciseId);
+				const writes: RecordWrite[] = [];
+				if (!opened || !sameNumbers(draft, opened)) {
+					const problems = prescriptionProblems(draft, planned?.timed === true);
+					const problem = problems.sets ?? problems.from ?? problems.to;
+					if (problem) return { ok: false, problem, problems };
+					const { sets, from, to } = draft;
+					writes.push({ recordType: PRESCRIPTION.name, id, fields: { sets, from, to } });
+				}
+				const exercise = opened ? exerciseOf(opened.exerciseId) : planned;
+				const before = opened?.exerciseNote ?? noteOf(exercise);
+				const note = changedNote({ note: before }, draft.exerciseNote);
+				if ('note' in note) {
+					if (!exercise) return refused(EXERCISE_NOT_HERE);
+					if (exercise.archived === true) return refused(ARCHIVED);
+					writes.push({ recordType: EXERCISE.name, id: exercise.id, fields: note });
+				}
+				if (writes.length) await store.writeMany(writes);
+				return saved;
+			});
 		},
 
 		async joinSuperset(above: string, below: string): Promise<CommandResult> {

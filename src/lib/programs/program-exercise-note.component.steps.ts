@@ -127,8 +127,8 @@ When('the Owner opens its row', openRow);
 Then('the row shows {int} Sets and {string}', async (world: World, sets: number, note: string) => {
 	await expect.element(dialog(world)).not.toBeInTheDocument();
 	const row = rowOf(world, world.exercise);
-	await expect.element(row).toHaveTextContent(`${sets} × `);
-	await expect.element(row).toHaveTextContent(note);
+	await expect.poll(() => row.element().textContent).toContain(`${sets} × `);
+	await expect.poll(() => row.element().textContent).toContain(note);
 });
 
 Then(

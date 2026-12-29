@@ -8,6 +8,7 @@ import {
 import { ARCHIVED } from '#lib/exercises/exercises.js';
 import {
 	prescriptionProblems,
+	sameNumbers,
 	type PrescriptionDraft,
 	type PrescriptionProblems
 } from '#lib/programs/programs.js';
@@ -16,7 +17,7 @@ import { derivedId } from '#lib/sync/uuid.js';
 import { PRESCRIPTION_COPY, type LoggingPlace } from './records.js';
 import { laterThan } from './state.js';
 import { readSwapFacts, type Swap, type SwapFacts } from './swap-facts.js';
-import { FOLLOWS_WORKOUT_DAY, sameNumbers, type Numbers } from './swapped-rows.js';
+import { FOLLOWS_WORKOUT_DAY, type Numbers } from './swapped-rows.js';
 import type { TrainingStore } from './training.js';
 
 const NOT_CHOSEN = { sets: null, from: null, to: null };

@@ -1,9 +1,15 @@
-import { Given, Then } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
-import { page } from 'vitest/browser';
+import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import BasicDialog from './BasicDialog.svelte';
+import { holdOpeningAt } from '#lib/testing/hold-opening.js';
+import { twoFrames } from '#lib/testing/measure.js';
+
+interface World {
+	saves: number;
+}
 
 const box = () => document.querySelector<HTMLElement>('[role=alertdialog]')!;
 const scrolls = (element: HTMLElement) => element.scrollHeight > element.clientHeight;
@@ -111,4 +117,31 @@ Then(
 
 Then('the dialog shows no field', () => {
 	expect(box().querySelectorAll('input, textarea, select')).toHaveLength(0);
+});
+
+Given('a basic dialog {string} that starts to open', async (world: World, headline: string) => {
+	world.saves = 0;
+	await page.viewport(412, 915);
+	await render(BasicDialog, {
+		headline,
+		field: createRawSnippet(() => ({ render: () => '<input aria-label="Name" />' })),
+		children: createRawSnippet(() => ({
+			render: () => '<button class="btn">Save</button>',
+			setup: (button) => button.addEventListener('click', () => world.saves++)
+		}))
+	});
+	await holdOpeningAt(0, box);
+});
+
+When(
+	'{int} ms later the Owner taps {string} with a finger',
+	async (_world: World, ms: number, name: string) => {
+		await holdOpeningAt(ms, box);
+		await commands.tap(page.getByRole('button', { name, exact: true }).selector);
+		await twoFrames();
+	}
+);
+
+Then('Save ran once', (world: World) => {
+	expect(world.saves).toBe(1);
 });

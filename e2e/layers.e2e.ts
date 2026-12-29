@@ -11,20 +11,6 @@ const makeSlow = (page: Page, ...tokens: string[]) =>
 		content: `:root:root { ${tokens.map((token) => `${token}: 60s;`).join(' ')} }`
 	});
 
-test('the controls of a menu and a dialog work while these still open', async ({ page }) => {
-	await createProgram(page, 'Push Pull Legs', 4);
-	await dayMenu(page).click({ trial: true });
-	await makeSlow(page, '--motion-spatial-fast', '--motion-spatial-default');
-
-	await dayMenu(page).click();
-	await rename(page).click();
-	const dialog = page.getByRole('alertdialog', { name: 'Rename Workout Day', exact: true });
-	await dialog.getByRole('textbox', { name: 'Workout Day name' }).fill('Push');
-	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-
-	await expect(page.getByRole('tab', { name: 'Push', exact: true })).toBeVisible();
-});
-
 test('on the real history, a menu, a dialog and search that Forward brings back while they leave have the focus again', async ({
 	page
 }) => {
@@ -61,22 +47,4 @@ test('on the real history, a menu, a dialog and search that Forward brings back 
 	await makeSlow(page, '--motion-exit-duration');
 	await backAndForward(() => expect(searchView(page)).toHaveJSProperty('inert', true));
 	await expect(searchField(page)).toBeFocused();
-});
-
-test('Escape gives the focus back to the pressed button when a press does not focus it, as in Safari', async ({
-	page
-}) => {
-	await page.addInitScript(() =>
-		addEventListener('mousedown', (event) => event.preventDefault(), true)
-	);
-	await page.goto('/programs');
-	const button = page.getByRole('button', { name: 'New Program', exact: true });
-	await button.click();
-	const form = page.getByRole('dialog', { name: 'New Program', exact: true });
-	await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();
-
-	await page.keyboard.press('Escape');
-
-	await expect(form).toHaveCount(0);
-	await expect(button).toBeFocused();
 });

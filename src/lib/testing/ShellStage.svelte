@@ -10,12 +10,14 @@
 		searching = false,
 		dialog = false,
 		onsearchclose = () => {},
-		onrowopen = () => {}
+		onrowopen = () => {},
+		onlastitem = () => {}
 	}: {
 		searching?: boolean;
 		dialog?: boolean;
 		onsearchclose?: () => void;
 		onrowopen?: () => void;
+		onlastitem?: () => void;
 	} = $props();
 </script>
 
@@ -42,7 +44,11 @@
 		<OverflowMenu
 			name="row-menu:one"
 			label="More actions for Row One"
-			items={[{ label: 'Delete', run: () => {} }]}
+			items={[
+				{ label: 'Edit', run: () => {} },
+				{ label: 'Archive', run: () => {} },
+				{ label: 'Delete', run: onlastitem }
+			]}
 		/>
 	</div>
 {/snippet}

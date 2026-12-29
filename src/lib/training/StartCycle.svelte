@@ -107,7 +107,7 @@
 					<p class="warn" id="cycle-program-error" role="alert">{errors.program}</p>
 				{/if}
 				{#each programs as program (program.id)}
-					<label>
+					<label class="state-layer">
 						<span class="text">
 							<span>{program.name}</span>
 							<span class="support">
@@ -168,6 +168,8 @@
 		align-items: center;
 		gap: 16px;
 		min-height: 64px;
+		margin: 0 calc(-1 * var(--page-margin));
+		padding: 8px var(--page-margin);
 		scroll-margin-block-end: calc(16px + var(--safe-bottom));
 		cursor: pointer;
 	}

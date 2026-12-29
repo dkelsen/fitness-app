@@ -1,5 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
+import { commands, page as browser } from 'vitest/browser';
+import { boxOf, middleOf, twoFrames } from '#lib/testing/measure.js';
 import {
 	chooseInMenu,
 	finishDay,
@@ -18,15 +20,63 @@ const ABOVE_SHARED_STEP = 1;
 
 const main = (world: World) => world.screen.getByRole('main');
 
-Given('the page of the next Cycle Day, {string}', async (world: World, name: string) => {
-	await startCycleOf(await givenTrainableProgram('Push Pull Legs'));
+async function openNextDay(world: World, name: string) {
 	await openPage(world, '/');
 	const next = main(world)
 		.getByRole('listitem')
 		.filter({ hasText: 'Next' })
 		.filter({ hasText: name });
 	await next.getByText(name, { exact: true }).click();
+}
+
+Given('the page of the next Cycle Day, {string}', async (world: World, name: string) => {
+	await startCycleOf(await givenTrainableProgram('Push Pull Legs'));
+	await openNextDay(world, name);
 });
+
+const SIX_EXERCISES = [
+	'Barbell Bench Press',
+	'Dumbbell Shoulder Press',
+	'Cable Fly',
+	'Dumbbell Fly',
+	'Push-Up',
+	'Pec Deck'
+];
+
+Given(
+	'the page of the next Cycle Day, {string}, with {int} Exercises',
+	async (world: World, name: string, count: number) => {
+		await browser.viewport(412, 892);
+		const held = SIX_EXERCISES.slice(0, count).map((exercise) => ({ exercise }));
+		if (held.length !== count) throw new Error(`This step knows no ${count} Exercises`);
+		await givenDayPlanned(name, held);
+		await openNextDay(world, name);
+	}
+);
+
+function isOverASet(world: World, place: DOMRect) {
+	const x = place.x + place.width / 2;
+	const y = middleOf(place);
+	return main(world)
+		.getByRole('button', { name: /^Set \d+\b/, includeHidden: true })
+		.elements()
+		.map(boxOf)
+		.some((set) => x > set.left && x < set.right && y > set.top && y < set.bottom);
+}
+
+When(
+	'the Owner taps Start twice at the same place, {int} ms apart',
+	async (world: World, ms: number) => {
+		const start = main(world).getByRole('link', { name: 'Start', exact: true });
+		await expect.element(start).toBeVisible();
+		const place = boxOf(start.element());
+		await commands.doubleTap(start.selector, ms);
+		await twoFrames();
+		await vi.waitFor(() => {
+			if (!isOverASet(world, place)) throw new Error('No Set is where Start was');
+		});
+	}
+);
 
 Given(
 	'Cycle Day {int} of Cycle Week {int}, {string}, is next, with {string} at {int} × {int}–{int}',

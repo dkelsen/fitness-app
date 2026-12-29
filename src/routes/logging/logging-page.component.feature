@@ -52,3 +52,21 @@ Feature: The logging page shows a card for each Exercise with one box for each S
     Given a screen 320 pixels wide and "Push" with the Set "102.5 × 12.5" logged
     When the Owner opens the logging page
     Then the page doesn't scroll sideways and "102.5 × 12.5" is not cut off
+
+  @violation @component
+  Scenario: The Device can't save the finish
+    Given the Lifting Session "Push" in progress with 5 Sets missing
+    And the Device can't save
+    When the Owner taps Finish and confirms it
+    Then the dialog says "Couldn't finish" and "This Device could not save it. Try again."
+    When the Device can save again
+    And the Owner taps "OK"
+    Then the dialog asks "Finish with 5 Sets missing?" with "Keep logging" and "Finish"
+    And "Finish" opens Home with that Cycle Day done
+
+  @limit @component
+  Scenario: A double tap on Finish finishes once
+    Given the Lifting Session "Push" in progress with 5 Sets missing
+    When the Owner taps Finish and confirms it with a double tap
+    Then Home shows that Cycle Day as done
+    And no dialog is open

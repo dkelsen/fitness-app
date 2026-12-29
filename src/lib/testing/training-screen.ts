@@ -12,7 +12,7 @@ import CycleDayPage from '../../routes/cycle-day/+page.svelte';
 import HistoryPage from '../../routes/history/+page.svelte';
 import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
-import { goto, resetRouter } from './fake-router.svelte.js';
+import { goto, openAppFromElsewhere } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
 import RoutedPages from './RoutedPages.svelte';
 
@@ -35,7 +35,7 @@ const ROTATIONS: Record<string, string[]> = {
 };
 
 export async function openPage(world: TrainingScreen, path: string) {
-	await resetRouter('/');
+	await openAppFromElsewhere('/');
 	if (path !== '/') await goto(path);
 	world.screen = await render(RoutedPages, { pages: PAGES }, { wrapper: AppShell });
 	await expect.element(world.screen.getByRole('main')).toBeVisible();

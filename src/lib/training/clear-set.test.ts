@@ -2,6 +2,7 @@ import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { SAVE_FAILED } from '#lib/commands.js';
+import type { Shown } from '#lib/sync/store.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
 	boxesOf,
@@ -25,7 +26,7 @@ import {
 	openCycleDay,
 	prescriptionIn
 } from '#lib/testing/training-world.js';
-import { LIFTING_SESSION, PRESCRIPTION_COPY, SET } from './records.js';
+import { LIFTING_SESSION, PRESCRIPTION_COPY, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -34,6 +35,9 @@ const HOUR = 3_600_000;
 const NOT_LOGGED = { ok: false, problem: 'This Set is not logged any more.' };
 const refusedFor = (problem: string) => ({ ok: false, problem, final: true });
 const NEWER = refusedFor('A newer Lifting Session has started.');
+
+const fieldsOf = (record: Shown) =>
+	Object.fromEntries(Object.entries(record).filter(([field]) => field !== 'id'));
 
 async function pushLogged(...numbers: number[]) {
 	const world = {} as LoggingWorld;
@@ -221,6 +225,31 @@ describe('Undo of a clear', () => {
 		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'next' });
 	});
 
+	it.each([
+		['later', 'zz', NEWER, 'Pull'],
+		['earlier', '0', { ok: true }, 'Push']
+	])(
+		'beside one that started at the same time, with the %s id, goes by the id',
+		async (_which, id, result, name) => {
+			const { world, clear } = await pushLogged(1);
+			const [session] = await world.store.read(LIFTING_SESSION.name);
+			const [copy] = await world.store.read(PRESCRIPTION_COPY.name);
+			const [set] = await world.store.read(SET.name);
+			await clear(1);
+			await world.store.writeMany([
+				{
+					recordType: LIFTING_SESSION.name,
+					id,
+					fields: { ...fieldsOf(session), day: 2, name: 'Pull' }
+				},
+				{ recordType: PRESCRIPTION_COPY.name, id, fields: { ...fieldsOf(copy), parentId: id } },
+				{ recordType: SET.name, id, fields: { ...fieldsOf(set), prescriptionCopyId: id } }
+			]);
+			expect(await world.undo()).toEqual(result);
+			expect(await inProgress(world)).toEqual([name]);
+		}
+	);
+
 	it('leaves a later Cycle Day with the same Workout Day as it is', async () => {
 		const { world, log, clear, texts } = await pushLogged(1);
 		await clear(1);
@@ -317,6 +346,17 @@ describe('clearing the only Set of a redo', () => {
 		expect(await cycleFinished()).toBe(true);
 		expect(await undo()).toEqual({ ok: true });
 		expect(await cycleFinished()).toBe(false);
+		expect(await redone()).toBe(1);
+	});
+
+	it('can finish the Cycle, and Undo still works when a skip of an older Cycle is gone', async () => {
+		const { world, clear, redone } = await redoing(1);
+		await givenSkipped(world, 4);
+		const older = { cycleId: 'older', week: 1, day: 1, workoutDayId: 'push', name: 'Push' };
+		await world.store.write(SKIPPED_CYCLE_DAY.name, 'older-skip', older);
+		const undo = await clear();
+		await world.store.remove(SKIPPED_CYCLE_DAY.name, 'older-skip');
+		expect(await undo()).toEqual({ ok: true });
 		expect(await redone()).toBe(1);
 	});
 

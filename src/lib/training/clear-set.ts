@@ -73,11 +73,16 @@ export function clearSet(
 		const inShownRow = (set: Shown) => Number(set.plannedExerciseId === shownIn);
 		const shownLast = [...sets].sort((a, b) => inShownRow(a) - inShownRow(b));
 		await store.removeMany(shownLast.map(({ id }) => ({ recordType: SET.name, id })));
-		const { session } = trained;
-		const goesOn = session && setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
+		const keepsSet = (session: LiftingSession) =>
+			setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
+		const { session, finished } = trained;
+		const left = {
+			...trained,
+			session: session && keepsSet(session) ? session : undefined,
+			finished: finished.filter(keepsSet)
+		};
 		const { cycle } = found.running;
-		const finished = !goesOn && isFinished(cycle, { ...trained, session: undefined });
-		const cycleClosedBy = finished ? closersOf(cycle, trained) : undefined;
+		const cycleClosedBy = isFinished(cycle, left) ? closersOf(cycle, left) : undefined;
 		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, cycleClosedBy } };
 	});
 }

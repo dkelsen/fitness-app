@@ -1,11 +1,10 @@
-import type { CommandResult } from '#lib/programs/programs.js';
+import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
 import type { RecordWrite } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
-import { stored } from './cycle-days.js';
 import { noteFields, noteOn } from './day-notes.js';
 import { PLANNED_EXERCISE, readPlannedIn, type LoggingPlace } from './records.js';
-import { readOpenDay, refused } from './sessions.js';
-import { NOT_PLANNED } from './slots.js';
+import { readOpenDay } from './open-day.js';
+import { NOT_PLANNED } from './swapped-rows.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -16,15 +15,15 @@ export function saveSessionNote(
 	exerciseId: string,
 	typed: string
 ): Promise<CommandResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const [found, planned] = await store.snapshot(async (read) => {
 			const day = await readOpenDay(read, place);
 			const session = day.ok && day.page.inProgress ? day.running.session : undefined;
 			return [day, session && (await readPlannedIn(read, new Set([session.id])))] as const;
 		});
 		if (!found.ok) return found;
-		const { rows, slots, notes, keptIn } = found;
-		const held = [...rows, ...(planned ?? slots)].find((row) => row.exerciseId === exerciseId);
+		const { rows, rowsToday, notes, keptIn } = found;
+		const held = [...rows, ...(planned ?? rowsToday)].find((row) => row.exerciseId === exerciseId);
 		if (!held) return refused(NOT_PLANNED);
 		const note = typed.trim();
 		if (note === noteOn(notes, exerciseId)) return { ok: true };

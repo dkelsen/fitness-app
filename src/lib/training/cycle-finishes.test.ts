@@ -106,7 +106,8 @@ describe('a finished Cycle', () => {
 		await startCycle(world, PROGRAM_NAME, 10);
 		expect(await world.training.undoSkip({ cycleId, week: 1, day: 4 })).toEqual({
 			ok: false,
-			problem: 'Another Cycle started after this one.'
+			problem: 'Another Cycle started after this one.',
+			final: true
 		});
 		expect(await endedInWeeks()).toEqual([]);
 	});

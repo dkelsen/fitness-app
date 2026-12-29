@@ -1,7 +1,8 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
+import { SAVE_FAILED } from '#lib/commands.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
 import { PRESCRIPTION, PROGRAM } from '#lib/programs/programs.js';
 import type { RecordType, Shown } from '#lib/sync/store.js';
 import { catalogueId } from '#lib/testing/exercise-catalogue.js';

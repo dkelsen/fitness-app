@@ -11,14 +11,14 @@ import { noteOn, notesIn } from './day-notes.js';
 import { readJoined } from './joined.js';
 import { readPlansOf } from './running.js';
 import { readLoggedRows } from './set-boxes.js';
-import { lastTrainedAt, readKeptRows } from './slots.js';
+import { lastTrainedAt, readKeptRows } from './swapped-rows.js';
 import { startedLast } from './state.js';
 
 function sameRange(row: PlanRow, copy: Shown): boolean {
 	return copy.from === row.from && copy.to === row.to;
 }
 
-export interface LastTime {
+interface LastTime {
 	logged: (LoggedSet | undefined)[];
 	note: string;
 }
@@ -30,7 +30,7 @@ export async function readLastTime(
 ): Promise<LastTime[]> {
 	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
 	const withSet = new Set(loggedSets(sets).map((set) => set.plannedExerciseId));
-	const { trainingOf, slotOf, without } = await readJoined(read);
+	const { trainingOf, rowKeyOf, without } = await readJoined(read);
 	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));
 		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
@@ -42,8 +42,8 @@ export async function readLastTime(
 			.sort((a, b) => isJoined(a) - isJoined(b) || byPlace(a, b));
 		if (held.length < 2) return held[0];
 		const [plan] = await readPlansOf(read, [{ copyId: trainingOf(held[0]), workoutDayId: '' }]);
-		const shown = new Set(plan.map(slotOf));
-		return held.find((copy) => shown.has(slotOf(copy))) ?? held[0];
+		const shown = new Set(plan.map(rowKeyOf));
+		return held.find((copy) => shown.has(rowKeyOf(copy))) ?? held[0];
 	};
 	const notesOf = async (sessionId: string) => {
 		const session = finished.find(({ id }) => id === sessionId);

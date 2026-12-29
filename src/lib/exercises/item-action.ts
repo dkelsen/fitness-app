@@ -3,7 +3,8 @@ import type { FinishFirst } from '#lib/problem/finish-first.js';
 import { showRefused } from '#lib/problem/problem.svelte.js';
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { markReturning } from './row-motion.js';
-import type { CommandResult, ExerciseAction } from './exercises.js';
+import type { CommandResult } from '#lib/commands.js';
+import type { ExerciseAction } from './exercises.js';
 
 export interface ItemAction {
 	kind: ExerciseAction;

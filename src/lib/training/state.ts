@@ -88,7 +88,7 @@ export function runningCycle(
 	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
-export type JoinedSet = LoggedSet & { joined?: boolean };
+type JoinedSet = LoggedSet & { joined?: boolean };
 
 export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
 	const byAge = [...sets].sort(
@@ -165,7 +165,20 @@ export function endedEarly(trained: Trained): Cycle[] {
 	);
 }
 
-export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
+export function latestByKey<T>(
+	all: readonly T[],
+	keyOf: (one: T) => string,
+	isLater: (a: T, b: T) => boolean
+): Map<string, T> {
+	const latest = new Map<string, T>();
+	for (const one of all) {
+		const other = latest.get(keyOf(one));
+		if (!other || isLater(one, other)) latest.set(keyOf(one), one);
+	}
+	return latest;
+}
+
+export function samePlace(a: CycleDayPlace | Shown, b: CycleDayPlace): boolean {
 	return a.cycleId === b.cycleId && a.week === b.week && a.day === b.day;
 }
 

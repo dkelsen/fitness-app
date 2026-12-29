@@ -2,8 +2,10 @@ import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
 import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
-import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
-import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import { readCycleDay } from './cycle-days.js';
+import { skipCycleDay, undoSkip } from './skip-cycle-day.js';
+import { readLogging } from './logging-page.js';
+import { finishSession, logSet, type SetDraft } from './sessions.js';
 import { saveSessionNote } from './save-session-note.js';
 import type { SetPlace } from './set-boxes.js';
 import {
@@ -12,7 +14,8 @@ import {
 	undoSwapAndUpdate,
 	type SwappedInWorkoutDay
 } from './swap-update.js';
-import { swapExercise, undoSwap, type Swap } from './swaps.js';
+import type { Swap } from './swap-facts.js';
+import { swapExercise, undoSwap } from './swaps.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
@@ -28,14 +31,16 @@ export {
 	type StartableProgram,
 	type StartResult
 } from './cycles.js';
-export type { ClearedSet, ClearResult, UndoResult } from './clear-set.js';
+export type { UndoResult } from '#lib/commands.js';
+export type { ClearedSet, ClearResult } from './clear-set.js';
 export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from '#lib/problem/finish-first.js';
-export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
+export type { LoggingExercise, LoggingPage } from './logging-page.js';
+export type { LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxes.js';
-export type { Swap } from './swaps.js';
+export type { Swap } from './swap-facts.js';
 export type {
 	NoWorkoutDayUpdate,
 	PlanForm,
@@ -48,7 +53,7 @@ export type { CycleDay } from './state.js';
 
 export type TrainingStore = Pick<Store, 'writeMany' | 'removeMany' | 'snapshot' | 'watch'>;
 
-export interface View<T> {
+interface View<T> {
 	read(): Promise<T>;
 	live(): Readable<T | undefined>;
 }

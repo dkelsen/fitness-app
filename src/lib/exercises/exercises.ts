@@ -1,4 +1,5 @@
 import { derived, type Readable } from 'svelte/store';
+import { orSaveFailed, refused, save, type CommandResult } from '#lib/commands.js';
 import type {
 	ClockOf,
 	ReadRecords,
@@ -41,7 +42,6 @@ export interface ExerciseEdit extends ExerciseDraft {
 }
 
 export type AddResult = { ok: true; id: string } | { ok: false; problem: string };
-export type CommandResult = { ok: true } | { ok: false; problem: string };
 
 export type ExerciseStore = Pick<Store, 'write' | 'remove' | 'read' | 'live'>;
 
@@ -234,32 +234,17 @@ export function nameContains(list: readonly Exercise[], query: string): Exercise
 	return list.filter((exercise) => nameKey(exercise.name).includes(key));
 }
 
-export interface LoggedSet {
-	exerciseId: string;
-}
-
 export interface ExerciseSources {
-	loggedSets: () => Promise<readonly LoggedSet[]>;
+	loggedExerciseIds: () => Promise<ReadonlySet<string>>;
 }
 
 export function loggedAs(timed: boolean): string {
 	return timed ? 'Seconds held' : 'Weight × reps';
 }
 
-export const SAVE_FAILED = 'This Device could not save it. Try again.';
-
-async function written(write: () => Promise<unknown>): Promise<boolean> {
-	try {
-		await write();
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
-export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSources) {
+export function exerciseLibrary(store: ExerciseStore, { loggedExerciseIds }: ExerciseSources) {
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
 	}
@@ -269,7 +254,7 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 	}
 
 	async function hasLoggedSets(id: string): Promise<boolean> {
-		return (await loggedSets()).some((set) => set.exerciseId === id);
+		return (await loggedExerciseIds()).has(id);
 	}
 
 	return {
@@ -284,44 +269,41 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 
 		async add(draft: ExerciseDraft): Promise<AddResult> {
 			const problem = draftProblem(draft, await list());
-			if (problem) return { ok: false, problem };
+			if (problem) return refused(problem);
 			const id = newId();
-			const added = await written(() =>
+			const added = await save(() =>
 				store.write(EXERCISE.name, id, { ...fieldsOf(draft), archived: false })
 			);
-			return added ? { ok: true, id } : { ok: false, problem: SAVE_FAILED };
+			return added.ok ? { ok: true, id } : added;
 		},
 
 		async edit(id: string, draft: ExerciseEdit): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
-			if (!before) return { ok: false, problem: NOT_HERE };
-			if (before.archived) return { ok: false, problem: ARCHIVED };
+			if (!before) return refused(NOT_HERE);
+			if (before.archived) return refused(ARCHIVED);
 			const problem = draftProblem(draft, all, before);
-			if (problem) return { ok: false, problem };
+			if (problem) return refused(problem);
 			if (draft.timed !== before.timed && (await hasLoggedSets(id))) {
-				return { ok: false, problem: LOGGED_AS_FIXED };
+				return refused(LOGGED_AS_FIXED);
 			}
 			const after = fieldsOf(draft);
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
 			const changed = { ...after, ...changedNote(before, draft.note) };
-			const edited = await written(() => store.write(EXERCISE.name, id, changed));
-			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
+			return save(() => store.write(EXERCISE.name, id, changed));
 		},
 
-		async saveNote(id: string, typed: string): Promise<CommandResult> {
-			try {
+		saveNote(id: string, typed: string): Promise<CommandResult> {
+			return orSaveFailed(async () => {
 				const before = await find(id);
-				if (!before) return { ok: false, problem: NOT_HERE };
-				if (before.archived) return { ok: false, problem: ARCHIVED };
+				if (!before) return refused(NOT_HERE);
+				if (before.archived) return refused(ARCHIVED);
 				const changed = changedNote(before, typed);
 				if ('note' in changed) await store.write(EXERCISE.name, id, changed);
 				return { ok: true };
-			} catch {
-				return { ok: false, problem: SAVE_FAILED };
-			}
+			});
 		},
 
 		actionFor(exercise: Exercise): ExerciseAction {
@@ -331,14 +313,14 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 
 		async remove(id: string): Promise<CommandResult> {
 			const exercise = await find(id);
-			if (exercise?.archived) return { ok: false, problem: ARCHIVED };
-			if (exercise?.referred) return { ok: false, problem: REFERRED };
+			if (exercise?.archived) return refused(ARCHIVED);
+			if (exercise?.referred) return refused(REFERRED);
 			await store.remove(EXERCISE.name, id);
 			return { ok: true };
 		},
 
 		async archive(id: string): Promise<CommandResult> {
-			if (!(await find(id))?.referred) return { ok: false, problem: NOT_REFERRED };
+			if (!(await find(id))?.referred) return refused(NOT_REFERRED);
 			await store.write(EXERCISE.name, id, { archived: true });
 			return { ok: true };
 		},
@@ -350,7 +332,7 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 
 		async restore(id: string): Promise<CommandResult> {
 			const exercise = await find(id);
-			if (exercise && !exercise.archived) return { ok: false, problem: NOT_ARCHIVED };
+			if (exercise && !exercise.archived) return refused(NOT_ARCHIVED);
 			await store.write(EXERCISE.name, id, { archived: false, deleted: false });
 			return { ok: true };
 		}

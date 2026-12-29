@@ -12,7 +12,7 @@ import {
 	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
-import { sameTraining, samePlace, startedLast } from './state.js';
+import { latestByKey, sameTraining, samePlace, startedLast } from './state.js';
 
 export const FOLLOWS_WORKOUT_DAY = '';
 export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
@@ -23,7 +23,7 @@ export interface Numbers {
 	to: number;
 }
 
-export function numbersOf({ sets, from, to }: Shown | Numbers): Numbers {
+export function planNumbers({ sets, from, to }: Shown | Numbers): Numbers {
 	return { sets: Number(sets), from: Number(from), to: Number(to) };
 }
 
@@ -47,39 +47,30 @@ export function planArrived(record: Shown): boolean {
 	);
 }
 
-export function swapTime({ swappedInAt }: Pick<InSlot, 'swappedInAt'> | Shown): number {
+export function swapTime({ swappedInAt }: Pick<MaybeSwappedIn, 'swappedInAt'> | Shown): number {
 	return typeof swappedInAt === 'number' ? swappedInAt : -Infinity;
 }
 
-interface InSlot {
+interface MaybeSwappedIn {
 	id: string;
 	exerciseId?: unknown;
 	swappedInAt?: unknown;
 }
 
-function isLater(a: InSlot, b: InSlot): boolean {
+function isLater(a: MaybeSwappedIn, b: MaybeSwappedIn): boolean {
 	if (swapTime(a) !== swapTime(b)) return swapTime(a) > swapTime(b);
 	const [exerciseA, exerciseB] = [String(a.exerciseId), String(b.exerciseId)];
 	return exerciseA === exerciseB ? a.id > b.id : exerciseA > exerciseB;
 }
 
-function latestInSlots<T extends InSlot>(rows: readonly T[], slotOf: (row: T) => string): T[] {
-	const latest = new Map<string, T>();
-	for (const row of rows) {
-		const other = latest.get(slotOf(row));
-		if (!other || isLater(row, other)) latest.set(slotOf(row), row);
-	}
-	return [...latest.values()];
-}
-
-export function shownInSlots(copied: readonly Shown[]): Shown[] {
-	return latestInSlots(copied, ({ id, parentId, prescriptionId }) =>
-		typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id
-	);
+export function shownCopies(copied: readonly Shown[]): Shown[] {
+	const keyOf = ({ id, parentId, prescriptionId }: Shown) =>
+		typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id;
+	return [...latestByKey(copied, keyOf, isLater).values()];
 }
 
 export function shownRows(rows: readonly CopiedRow[]): CopiedRow[] {
-	return latestInSlots(rows, ({ id }) => id);
+	return [...latestByKey(rows, ({ id }) => id, isLater).values()];
 }
 
 export function keptParent({ cycleId, week, day }: CycleDayPlace, last?: LiftingSession): string {
@@ -104,12 +95,12 @@ export async function readKeptRows(
 		read(LIFTING_SESSION.name)
 	]);
 	const sinceLast = sessions.filter(
-		({ id, cycleId, week, day, startedAt }) =>
-			cycleId === place.cycleId &&
-			week === place.week &&
-			day === place.day &&
-			Number(startedAt) > (last?.startedAt ?? -Infinity) &&
-			(!upTo || id === upTo.id || sameTraining(upTo, { startedAt: Number(startedAt) }))
+		(session) =>
+			samePlace(session, place) &&
+			Number(session.startedAt) > (last?.startedAt ?? -Infinity) &&
+			(!upTo ||
+				session.id === upTo.id ||
+				sameTraining(upTo, { startedAt: Number(session.startedAt) }))
 	);
 	const parents = new Set<unknown>([keptParent(place, last), ...sinceLast.map(({ id }) => id)]);
 	return planned.filter((record) => parents.has(record.parentId));
@@ -123,7 +114,7 @@ export function swapsIn(kept: readonly Shown[], keptIn: string): KeptSwap[] {
 			exerciseId: String(record.exerciseId),
 			swappedInAt: Number(record.swappedInAt),
 			...(record.parentId === keptIn && hasNumbers(record, 'sets', 'from', 'to')
-				? { chosen: numbersOf(record) }
+				? { chosen: planNumbers(record) }
 				: {})
 		}))
 		.sort((a, b) => a.swappedInAt - b.swappedInAt || Number(!!a.chosen) - Number(!!b.chosen));
@@ -133,7 +124,7 @@ export function startingRange(timed: boolean): Range {
 	return { ...(timed ? STARTING_SECONDS : STARTING_REPS), timed };
 }
 
-export function planFor(row: PlanRow, exercise: Shown): PlanRow {
+function planFor(row: PlanRow, exercise: Shown): PlanRow {
 	const timed = exercise.timed === true;
 	return {
 		...row,
@@ -149,7 +140,7 @@ export interface CopiedRow extends PlanRow {
 	chosen?: boolean;
 }
 
-function rowsInSlot(
+function rowsOfPrescription(
 	row: PlanRow,
 	swaps: readonly KeptSwap[],
 	exercises: ReadonlyMap<string, Shown>
@@ -172,13 +163,13 @@ function rowsInSlot(
 	return latest.has(row.exerciseId) ? visited : [{ ...row, swappedInAt: follows }, ...visited];
 }
 
-export function rowsInSlots(
+export function rowsWithSwaps(
 	plan: readonly PlanRow[],
 	swaps: readonly KeptSwap[],
 	exercises: readonly Shown[]
 ): CopiedRow[] {
 	const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-	const rows = plan.flatMap((row) => rowsInSlot(row, swaps, byId));
+	const rows = plan.flatMap((row) => rowsOfPrescription(row, swaps, byId));
 	const shown = shownRows(rows);
 	const unswapped = new Set(
 		shown.filter((row, at) => row.exerciseId === plan[at].exerciseId).map((row) => row.exerciseId)
@@ -187,7 +178,7 @@ export function rowsInSlots(
 		(row, at) => row.exerciseId !== plan[at].exerciseId && unswapped.has(row.exerciseId)
 	);
 	if (!doubled) return rows;
-	return rowsInSlots(
+	return rowsWithSwaps(
 		plan,
 		swaps.filter(({ prescriptionId }) => prescriptionId !== doubled.id),
 		exercises

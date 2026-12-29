@@ -1,6 +1,6 @@
 import type { CycleDay, CycleDayPage, RunningCycle } from './training.js';
 
-export type StartLabel = 'Start' | 'Resume';
+type StartLabel = 'Start' | 'Resume';
 
 export function isInProgress(
 	{ week, day }: Pick<CycleDay, 'week' | 'day'>,

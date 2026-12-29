@@ -1,4 +1,4 @@
-import type { LoggingExercise } from './sessions.js';
+import type { LoggingExercise } from './training.js';
 
 export type CardAction =
 	| 'read-exercise-note'
@@ -8,7 +8,7 @@ export type CardAction =
 	| 'read-last-note'
 	| 'swap-exercise';
 
-export interface CardMenuItem {
+interface CardMenuItem {
 	label: string;
 	action: CardAction;
 }

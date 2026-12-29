@@ -9,6 +9,7 @@ import {
 } from './records.js';
 import { noteOn, notesIn } from './day-notes.js';
 import { readJoined } from './joined.js';
+import { readPlansOf } from './running.js';
 import { readLoggedRows } from './set-boxes.js';
 import { lastTrainedAt, readKeptRows } from './slots.js';
 import { startedLast } from './state.js';
@@ -29,12 +30,16 @@ export async function readLastTime(
 ): Promise<LastTime[]> {
 	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
 	const withSet = new Set(sets.filter(setArrived).map((set) => set.plannedExerciseId));
-	const lastOf = (copies: readonly Shown[]) => {
+	const { trainingOf, slotOf, without } = await readJoined(read);
+	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));
 		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
-		return copies.filter((copy) => copy.parentId === session?.id).sort(byPlace)[0];
+		const held = copies.filter((copy) => copy.parentId === session?.id).sort(byPlace);
+		if (held.length < 2) return held[0];
+		const [plan] = await readPlansOf(read, [{ copyId: trainingOf(held[0]), workoutDayId: '' }]);
+		const shown = new Set(plan.map(slotOf));
+		return held.find((copy) => shown.has(slotOf(copy))) ?? held[0];
 	};
-	const { trainingOf, without } = await readJoined(read);
 	const notesOf = async (sessionId: string) => {
 		const session = finished.find(({ id }) => id === sessionId);
 		if (!session) return notesIn([]);
@@ -47,8 +52,8 @@ export async function readLastTime(
 		const same = planned.filter(
 			(copy) => copy.exerciseId === row.exerciseId && withSet.has(copy.id)
 		);
-		const latest = lastOf(same);
-		const copy = lastOf(same.filter((one) => sameRange(row, one))) ?? latest;
+		const latest = await lastOf(same);
+		const copy = (await lastOf(same.filter((one) => sameRange(row, one)))) ?? latest;
 		if (!copy || trainingOf(copy) !== trainingOf(latest)) return { id: copy?.id ?? '', note: '' };
 		return { id: copy.id, note: noteOn(await notesOf(trainingOf(copy)), row.exerciseId) };
 	};

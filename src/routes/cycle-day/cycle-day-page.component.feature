@@ -12,6 +12,7 @@ Feature: The Cycle Day page shows the plan before the Cycle Day is done, and the
     Given Cycle Day 1 is done with "Barbell Bench Press" at 80 × 8 and 80 × 7, and Set 3 not logged
     When the Owner opens it
     Then the page shows "Done" and "80 × 8", "80 × 7", "–" for "Barbell Bench Press"
+    And its menu offers "Redo this Cycle Day"
     And no Set can be tapped
 
   @nominal @component

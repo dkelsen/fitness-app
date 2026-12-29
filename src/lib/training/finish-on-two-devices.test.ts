@@ -55,7 +55,7 @@ beforeEach(async () => {
 describe('the phone finishes the last Cycle Day offline', () => {
 	it('while the laptop skips it: the Cycle is finished on both, also after Undo of the skip', async () => {
 		await finishes(phone);
-		await must(laptop.training.skip(lastDay));
+		await must(laptop.training.skipCycleDay(lastDay));
 		await bothSync();
 		const both = [{ finished: { pick: programId } }, { finished: { pick: programId } }];
 		expect(await homes()).toMatchObject(both);

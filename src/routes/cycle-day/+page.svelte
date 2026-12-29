@@ -57,7 +57,7 @@
 		const log = training;
 		const { name } = cycleDay;
 		leaving = cycleDay;
-		const left = await leaveAfter(() => log.skip(place), {
+		const left = await leaveAfter(() => log.skipCycleDay(place), {
 			headline: "Couldn't skip",
 			beforeBack: () =>
 				offerUndo(

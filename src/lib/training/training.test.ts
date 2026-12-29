@@ -173,7 +173,7 @@ describe('starting a Cycle while another one runs', () => {
 	it('keeps the Cycle Week in which each earlier one ended', async () => {
 		const { training, running } = await open();
 		const { programId, place } = await running(undefined, 1, 3);
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		const { cycleId: first } = place(1, 1);
 		const second = await training.start({ programId, weeks: 2 });
 		if (!second.ok) throw new Error(second.problem);
@@ -348,7 +348,7 @@ describe('opening a Cycle Day', () => {
 	it('offers Start and Skip on each open one of the current Cycle Week only', async () => {
 		const { training, running } = await open();
 		const { place } = await running(['Cable Fly'], 3);
-		await training.skip(place(1, 2));
+		await training.skipCycleDay(place(1, 2));
 		const offers = async (week: number, day: number) => {
 			const page = await training.cycleDay(place(week, day)).read();
 			return [page?.state, page?.canStart, page?.canSkip];
@@ -397,7 +397,7 @@ describe('opening a Cycle Day', () => {
 		const [held] = await programs.prescriptions(workoutDay.id);
 		await programs.editPrescription(held.id, { sets: 4, from: 6, to: 8 });
 		await expect.poll(() => planLines(page ?? null)).toEqual(['A Cable Fly 4 × 6–8']);
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		await expect.poll(() => page?.state).toBe('skipped');
 		stop();
 	});
@@ -411,7 +411,7 @@ describe('skipping a Cycle Day', () => {
 		await programs.joinSuperset(fly.id, pushUp.id);
 		await programs.editPrescription(fly.id, { sets: 4, from: 6, to: 8 });
 		const plan = ['A1 Cable Fly 4 × 6–8', 'A2 Push-Up 3 × 8–12', 'B Plank 3 × 30–45 s'];
-		expect(await training.skip(place(1, 1))).toEqual({ ok: true });
+		expect(await training.skipCycleDay(place(1, 1))).toEqual({ ok: true });
 
 		await programs.editPrescription(fly.id, { sets: 2, from: 10, to: 12 });
 		await programs.splitSuperset(fly.id, pushUp.id);
@@ -428,7 +428,7 @@ describe('skipping a Cycle Day', () => {
 	it('shows on Home with the name and the number of Exercises of the copy', async () => {
 		const { training, programs, running } = await open();
 		const { workoutDay, place } = await running(['Cable Fly', 'Push-Up'], 1, 2);
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		await programs.renameWorkoutDay(workoutDay.id, 'Push A');
 		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
 
@@ -445,13 +445,13 @@ describe('skipping a Cycle Day', () => {
 		const { training, running, states } = await open();
 		const { place } = await running(['Cable Fly'], 2, 2);
 		const week = async () => (await training.home.read()).cycle?.currentWeek;
-		await training.skip(place(1, 2));
+		await training.skipCycleDay(place(1, 2));
 		expect(await states()).toEqual([
 			['next', 'skipped'],
 			['open', 'open']
 		]);
 		expect(await week()).toBe(1);
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		expect(await states()).toEqual([
 			['skipped', 'skipped'],
 			['next', 'open']
@@ -462,10 +462,10 @@ describe('skipping a Cycle Day', () => {
 	it('is refused for one that is skipped, in a later Cycle Week or not there', async () => {
 		const { training, running, states } = await open();
 		const { place } = await running(['Cable Fly'], 2, 2);
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		const before = await states();
 		for (const refused of [place(1, 1), place(2, 1), place(3, 1)])
-			expect(await training.skip(refused)).toEqual({
+			expect(await training.skipCycleDay(refused)).toEqual({
 				ok: false,
 				problem: "This Cycle Day can't be skipped."
 			});
@@ -477,7 +477,7 @@ describe('skipping a Cycle Day', () => {
 		const { place } = await running(['Cable Fly', 'Push-Up'], 1, 1);
 		const restore = failStorageAfterRecords(2);
 		try {
-			expect(await training.skip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+			expect(await training.skipCycleDay(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
 		} finally {
 			restore();
 		}
@@ -488,7 +488,7 @@ describe('skipping a Cycle Day', () => {
 		const { store, training, running } = await open();
 		const { place } = await running();
 		store.close();
-		expect(await training.skip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
+		expect(await training.skipCycleDay(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
 		expect(await training.undoSkip(place(1, 1))).toEqual({ ok: false, problem: SAVE_FAILED });
 	});
 });
@@ -499,7 +499,7 @@ describe('a Cycle Day that two Devices skipped', () => {
 	async function skippedTwice() {
 		const opened = await open();
 		const { place } = await opened.running(['Cable Fly'], 2, 1);
-		const skip = (skipId: string, name: string, exercise: string, copyId: string) => [
+		const skipRecords = (skipId: string, name: string, exercise: string, copyId: string) => [
 			{
 				recordType: 'skippedCycleDay',
 				id: skipId,
@@ -521,8 +521,8 @@ describe('a Cycle Day that two Devices skipped', () => {
 			}
 		];
 		await opened.store.writeMany([
-			...skip(id(2), 'Push B', 'Push-Up', id(4)),
-			...skip(id(1), 'Push A', 'Dips', id(3))
+			...skipRecords(id(2), 'Push B', 'Push-Up', id(4)),
+			...skipRecords(id(1), 'Push A', 'Dips', id(3))
 		]);
 		return { ...opened, place };
 	}
@@ -543,7 +543,7 @@ describe('a Cycle Day that two Devices skipped', () => {
 
 	it('is open again after one Undo, and other skips stay', async () => {
 		const { training, place, states } = await skippedTwice();
-		await training.skip(place(1, 2));
+		await training.skipCycleDay(place(1, 2));
 		expect(await training.undoSkip(place(1, 1))).toEqual({ ok: true });
 		expect(await states()).toEqual([['next', 'skipped']]);
 	});
@@ -564,7 +564,7 @@ describe('the Exercise library, asked by the real sources', () => {
 	it('shows a deleted Exercise as Archived while a skipped Cycle Day has it', async () => {
 		const { store, training, programs, running } = await open();
 		const { workoutDay, place } = await running();
-		await training.skip(place(1, 1));
+		await training.skipCycleDay(place(1, 1));
 		await programs.removePrescription((await programs.prescriptions(workoutDay.id))[0].id);
 		await store.remove(EXERCISE.name, catalogueId('Cable Fly'));
 		const fly = async () =>
@@ -624,7 +624,7 @@ describe('a skip that arrived in part, because a pull stopped midway', () => {
 
 	it('goes with an Undo of the skip of that Cycle Day', async () => {
 		const { training, place, states, arrives } = await half();
-		expect(await training.skip(place)).toEqual({ ok: true });
+		expect(await training.skipCycleDay(place)).toEqual({ ok: true });
 		expect(await training.undoSkip(place)).toEqual({ ok: true });
 		await arrives();
 		expect(await states()).toEqual([['next', 'open']]);

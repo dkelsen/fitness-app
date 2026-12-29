@@ -92,7 +92,7 @@ Given(
 		);
 		await logSets(planned, ['20 × 12'], place);
 		await finishDay(place);
-		const skip = await training.skip(await placeOf(week, skipped));
+		const skip = await training.skipCycleDay(await placeOf(week, skipped));
 		if (!skip.ok) throw new Error(`could not skip Cycle Day ${skipped}: ${skip.problem}`);
 		const { cycle } = await training.home.read();
 		const open = cycle?.weeks[week - 1].find((day) => day.state === 'next');

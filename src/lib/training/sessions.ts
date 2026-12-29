@@ -11,6 +11,7 @@ import {
 	type DayInCycle,
 	type Refused
 } from './cycle-days.js';
+import { readJoined } from './joined.js';
 import { readLastTime } from './last-time.js';
 import {
 	LIFTING_SESSION,
@@ -102,9 +103,13 @@ export async function readLogging(
 	const found = await readDayToLog(read, place);
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
-	const lastTime = await readLastTime(read, found.rows, found.running.finished);
 	const known = new Map(found.known.map((record) => [record.id, record]));
 	const sessionId = inProgress ? found.running.session?.id : undefined;
+	const { isPartOf } = await readJoined(read);
+	const before = found.running.finished.filter(
+		({ id }) => sessionId === undefined || !isPartOf(id, sessionId)
+	);
+	const lastTime = await readLastTime(read, found.rows, before);
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
@@ -180,7 +185,7 @@ export function logSet(
 		const setOf = (plannedExerciseId: string, savedAt: number): RecordWrite => ({
 			recordType: SET.name,
 			id: newId(),
-			fields: { plannedExerciseId, number, ...checked.values, savedAt, deleted: false }
+			fields: { plannedExerciseId, number, ...checked.values, savedAt }
 		});
 		if (page.inProgress) {
 			const savedAt = laterThan(current ? [current.savedAt] : [], now());

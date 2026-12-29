@@ -1,27 +1,46 @@
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { PLANNED_EXERCISE, readLogged } from './records.js';
+import { loggedSet, PLANNED_EXERCISE, readLogged, setArrived } from './records.js';
 import { joinedInto } from './state.js';
 
-export async function readJoined(read: ReadRecords) {
-	const { planned, sessions } = await readLogged(read);
+async function join(read: ReadRecords) {
+	const { sets, planned, sessions } = await readLogged(read);
 	const joined = joinedInto(sessions);
 	const trainingOf = ({ parentId }: Shown) => joined.get(String(parentId)) ?? String(parentId);
 	const addedTo = (sessionId: string) =>
 		planned.filter((record) => joined.get(String(record.parentId)) === sessionId);
-	return { planned, trainingOf, addedTo };
+	const slotOf = (record: Shown) =>
+		[trainingOf(record), record.prescriptionId ?? record.id, record.exerciseId].join(' ');
+	const slots = new Map(planned.map((record) => [record.id, slotOf(record)]));
+	const highest = new Map<string, number>();
+	for (const { plannedExerciseId, number } of sets.filter(setArrived).map(loggedSet)) {
+		const slot = slots.get(plannedExerciseId);
+		if (slot) highest.set(slot, Math.max(number, highest.get(slot) ?? 0));
+	}
+	const withEachSet = (row: Shown): Shown => ({
+		...row,
+		sets: Math.max(Number(row.sets), highest.get(slotOf(row)) ?? 0)
+	});
+	const isPartOf = (id: string, sessionId: string) => joined.get(id) === sessionId;
+	return { planned, slotOf, addedTo, trainingOf, withEachSet, isPartOf };
+}
+
+const joinedIn = new WeakMap<ReadRecords, ReturnType<typeof join>>();
+
+export function readJoined(read: ReadRecords): ReturnType<typeof join> {
+	const known = joinedIn.get(read) ?? join(read);
+	joinedIn.set(read, known);
+	return known;
 }
 
 export async function readRowOf(
 	read: ReadRecords,
 	rowIds: readonly string[]
 ): Promise<Map<string, string>> {
-	const [all, { planned, trainingOf }] = await Promise.all([
+	const [all, { planned, slotOf }] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readJoined(read)
 	]);
 	const ids = new Set(rowIds);
-	const slotOf = (record: Shown) =>
-		[trainingOf(record), record.prescriptionId ?? record.id, record.exerciseId].join(' ');
 	const inSlot = new Map(all.filter(({ id }) => ids.has(id)).map((row) => [slotOf(row), row]));
 	const rowOf = new Map(rowIds.map((id) => [id, id]));
 	for (const record of planned) {

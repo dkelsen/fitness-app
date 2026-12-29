@@ -72,7 +72,7 @@ async function readResults(
 	rows: PlanRow[],
 	known: readonly Shown[]
 ): Promise<CycleDayResult[]> {
-	const [planned, { trainingOf }] = await Promise.all([
+	const [planned, { trainingOf, withEachSet }] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readJoined(read)
 	]);
@@ -92,7 +92,7 @@ async function readResults(
 	const loggedOf = async (held: PlanRow[]): Promise<LoggedExercise[]> =>
 		(await readLoggedRows(read, held)).map((row) => ({ ...row, boxes: boxesOf(row) }));
 	const results = await loggedOf(rows);
-	const swappedOut = await loggedOf(planRows(rows.flatMap(swappedOutOf), known));
+	const swappedOut = await loggedOf(planRows(rows.flatMap(swappedOutOf).map(withEachSet), known));
 	const slotOf = (id: string) => byId.get(id)?.prescriptionId;
 	return results.map((row) => ({
 		...row,

@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { at, closeSyncWorld, sharedSyncWorld } from '#lib/testing/exercise-world.js';
-import { asLastTime, shownAsLastTime, type LastTimeWorld } from '#lib/testing/last-time-world.js';
+import {
+	asLastTime,
+	planIn,
+	shownAsLastTime,
+	type LastTimeWorld
+} from '#lib/testing/last-time-world.js';
 import {
 	boxesOf,
 	loggingPage,
@@ -58,6 +63,20 @@ async function shared(order: readonly [string, string] = ORDERS[0]) {
 		for (const device of both(world)) expect(await texts(device)).toEqual(expected);
 	};
 	return { world, phone, laptop, sync, expectBoth };
+}
+
+async function fewerSetsLater(order: readonly [string, string]) {
+	const world = {} as TwoDevicesWorld;
+	await openOnBoth(world);
+	const { phone, laptop } = world.devices;
+	await openLogging(phone, 1);
+	await log(phone, '10:00:00', 3, '20 × 9');
+	await planIn(laptop, 'Push', FLY, { sets: 2 });
+	await openLogging(laptop, 1);
+	await log(laptop, '10:00:05', 1, '25 × 8');
+	const sync = () => syncFrom(world, order);
+	await sync();
+	return { world, phone, laptop, sync };
 }
 
 describe.each(ORDERS)('when the %s syncs before the %s', (...order) => {
@@ -141,6 +160,35 @@ describe.each(ORDERS)('when the %s syncs before the %s', (...order) => {
 		await expectBoth(['25 × 8', '–', '20 × 10']);
 	});
 
+	it('a Set beyond the plan of the later Lifting Session shows, clears and counts as done', async () => {
+		const { world, laptop, sync } = await fewerSetsLater(order);
+		for (const device of both(world))
+			expect(await texts(device)).toEqual(['25 × 8', '–', '20 × 9']);
+		await clear(laptop, '10:20:00', 3);
+		await sync();
+		for (const device of both(world)) expect((await texts(device))[2] ?? '–').toBe('–');
+		expect(await laptop.undo()).toEqual({ ok: true });
+		await log(laptop, '10:22:00', 3, '30 × 5');
+		await mustFinish(laptop);
+		await sync();
+		for (const device of both(world)) {
+			const { results = [] } = await openCycleDay(device, 1);
+			expect(results[0].boxes.map((box) => box.text)).toEqual(['25 × 8', '–', '30 × 5']);
+		}
+	});
+
+	it('a swapped-out Exercise keeps a Set beyond the plan of the later Lifting Session', async () => {
+		const { world, laptop, sync } = await fewerSetsLater(order);
+		laptop.time = at('10:20:00');
+		await mustSwap(laptop as SwapWorld, FLY, 'Dips');
+		await mustFinish(laptop);
+		await sync();
+		for (const device of both(world)) {
+			const [dips] = (await openCycleDay(device, 1)).results ?? [];
+			expect(dips.swappedOut[0].boxes.map((box) => box.text)).toEqual(['25 × 8', '20 × 9']);
+		}
+	});
+
 	it('an Undo before the sync keeps the Sets of the next Lifting Session in sight', async () => {
 		const { phone, laptop, sync, expectBoth } = await shared(order);
 		await clear(phone, '10:10:00', 1);
@@ -178,6 +226,20 @@ describe('two Lifting Sessions of one Cycle Day that ran at the same time', () =
 		await clear(laptop, '10:20:00', 2);
 		await sync();
 		for (const device of both(world)) expect(await texts(device)).toEqual(['25 × 8', '–', '–']);
+	});
+
+	it('are not each other’s last time', async () => {
+		const { world, phone, laptop, sync } = await twoStarts();
+		const lastOf = async (device: LastTimeWorld) =>
+			(await boxesOf(device, FLY)).map((box) => box.last);
+		await sync();
+		for (const device of both(world))
+			expect(await lastOf(device)).toEqual([undefined, undefined, undefined]);
+		laptop.time = at('10:30:00');
+		await mustFinish(laptop);
+		await sync();
+		await openLogging(phone, 2);
+		expect(await lastOf(phone)).toEqual(['25 × 8', '20 × 11', undefined]);
 	});
 
 	it('show as one when done, and as last time', async () => {

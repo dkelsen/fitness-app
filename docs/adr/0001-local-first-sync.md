@@ -19,6 +19,12 @@ One person, the Owner, uses the app, often in a gym with no signal, on devices s
   - If two devices start the same Workout Day, both Workout Sessions are kept, and the later one is a redo.
 - These rules change only what the app shows and are never saved. All devices apply them to the same log, so all show the same result.
 
+_Added on 2026-12-29, from [Two Devices change the same Lifting Session](https://github.com/dkelsen/fitness-app/issues/217):_
+
+If the later of two Lifting Sessions ("Workout Sessions" above) of one Cycle Day started before the first was finished, the app shows both as one. In each box, the Set saved last shows. Both are still kept as they were saved, and a later one that started after the finish is still a redo. We do this because the Owner trained once, on two Devices, and as a redo the later one would hide the Sets of the first.
+
+Known limit: the app can take a real redo for the same training. Example: the laptop finishes at 10:30 and starts a redo at 10:40, and the offline phone finishes the first Lifting Session at 10:50. The redo then also shows the Sets of the first one. No data is lost. A field that says what a Lifting Session redoes would remove this limit.
+
 ## Rejected alternatives
 
 - **A ready-made sync product.** In December 2026, each one we checked needed extra services, replaced our database with its own, or left the conflict rules to us anyway.
@@ -40,3 +46,4 @@ One person, the Owner, uses the app, often in a gym with no signal, on devices s
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-16: Reworded how deleted records that are still used are shown; same meaning ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-19: Rewritten shorter as one decision in Nygard's format; the decision is unchanged. Starting records moved to [ADR 0002](0002-starting-records.md), and the data-shape rules to [CODING_STANDARDS.md](../../CODING_STANDARDS.md#changing-the-shape-of-synced-data). The secondary Muscles exception and the examples were dropped; tests state them. The old text is in commit 8f24702 ([#85](https://github.com/dkelsen/fitness-app/pull/85)).
+- 2026-12-29: Two Lifting Sessions of one Cycle Day that ran at the same time show as one, with a known limit ([#217](https://github.com/dkelsen/fitness-app/issues/217)).

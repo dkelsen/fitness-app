@@ -1,11 +1,5 @@
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import {
-	loggedSet,
-	PLANNED_EXERCISE,
-	readLogged,
-	setArrived,
-	type LiftingSession
-} from './records.js';
+import { PLANNED_EXERCISE, readLogged, type LiftingSession } from './records.js';
 import { joinedInto } from './state.js';
 
 async function join(read: ReadRecords) {

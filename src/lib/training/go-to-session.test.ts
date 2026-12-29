@@ -45,12 +45,12 @@ beforeEach(async () => {
 
 afterEach(() => resetDeviceStore());
 
-type Refusal = { ok: false; problem: string };
+type Done<Result> = Extract<Result, { ok: true }>;
 
-async function must<Result extends { ok: true } | Refusal>(result: Promise<Result>) {
+async function must<Result extends { ok: boolean }>(result: Promise<Result>) {
 	const done = await result;
-	if (!done.ok) throw new Error((done).problem);
-	return done as Extract<Result, { ok: true }>;
+	if (!done.ok) throw new Error(JSON.stringify(done));
+	return done as unknown as Done<Result>;
 }
 
 async function startCycle(): Promise<InProgress> {

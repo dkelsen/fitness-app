@@ -18,7 +18,7 @@ import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
 import { readJoined } from './joined.js';
 import { PLANNED_EXERCISE, SET, type LoggingPlace } from './records.js';
-import { readOpenDay } from './sessions.js';
+import { readOpenDay } from './open-day.js';
 import {
 	FOLLOWS_WORKOUT_DAY,
 	NOT_PLANNED,

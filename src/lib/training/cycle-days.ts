@@ -1,21 +1,13 @@
-import {
-	finalUnlessUnsaved,
-	orSaveFailed,
-	refused,
-	type CommandResult,
-	type UndoResult
-} from '#lib/commands.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
-import { PROGRAM, planRows, readPlans, type PlanRow } from '#lib/programs/programs.js';
+import { planRows, readPlans, type PlanRow } from '#lib/programs/programs.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
-import { keyBetween } from '#lib/sync/sort-key.js';
-import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
-import { newId } from '#lib/sync/uuid.js';
+import type { ReadRecords, Shown } from '#lib/sync/store.js';
+import { notesIn, type DayNotes } from './day-notes.js';
 import { readJoined } from './joined.js';
-import { PLANNED_EXERCISE, readCycles, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
-import { noteFields, notesIn, type DayNotes } from './day-notes.js';
-import { NOT_RUNNING, readLastCycle, readPlansOf, readRefusal, type Running } from './running.js';
+import { PLANNED_EXERCISE, type CycleDayPlace } from './records.js';
+import { readLastCycle, readPlansOf, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
+import { blockerOf, samePlace, type CycleDay } from './state.js';
 import {
 	keptParent,
 	lastTrainedAt,
@@ -27,12 +19,8 @@ import {
 	type CopiedRow,
 	type KeptSwap
 } from './swapped-rows.js';
-import { blockerOf, hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
-import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
-const CANT_SKIP = "This Cycle Day can't be skipped.";
-const REPLACED = 'Another Cycle started after this one.';
 
 export interface LoggedExercise extends PlanRow {
 	boxes: SetBox[];
@@ -171,75 +159,4 @@ export async function readDayInCycle(
 		keptIn,
 		known
 	};
-}
-
-export function copyOfPlan(
-	parentId: string,
-	rows: readonly CopiedRow[],
-	notes: DayNotes = new Map()
-): RecordWrite[] {
-	const sortKeys = new Map<string, string>();
-	let last: string | undefined;
-	return rows.map(({ id, exerciseId, sets, from, to, supersetId, swappedInAt }) => {
-		const sortKey = sortKeys.get(id) ?? (last = keyBetween(last, undefined));
-		sortKeys.set(id, sortKey);
-		const swapped = swappedInAt === undefined ? {} : { swappedInAt };
-		const written = notes.get(exerciseId);
-		return {
-			recordType: PLANNED_EXERCISE.name,
-			id: newId(),
-			fields: {
-				parentId,
-				prescriptionId: id,
-				exerciseId,
-				sets,
-				from,
-				to,
-				sortKey,
-				supersetId,
-				...swapped,
-				...(written?.note ? noteFields(written) : {})
-			}
-		};
-	});
-}
-
-export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
-	return orSaveFailed(async () => {
-		const shown = await store.snapshot((read) => readDayInCycle(read, place));
-		if (!shown?.page.canSkip) {
-			const problem = await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_SKIP));
-			return refused(problem);
-		}
-		const id = newId();
-		const { cycleId, week, day } = place;
-		const { workoutDayId, name } = shown.page;
-		await store.writeMany([
-			{
-				recordType: SKIPPED_CYCLE_DAY.name,
-				id,
-				fields: { cycleId, week, day, workoutDayId, name }
-			},
-			...copyOfPlan(id, shown.plan)
-		]);
-		return { ok: true };
-	});
-}
-
-export async function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<UndoResult> {
-	const undone = await orSaveFailed(async () => {
-		const [skips, cycles, programs] = await store.snapshot((read) =>
-			Promise.all([read(SKIPPED_CYCLE_DAY.name), readCycles(read), read(PROGRAM.name)])
-		);
-		const last = startedLast(cycles);
-		if (last?.id !== place.cycleId) return refused(REPLACED);
-		if (!hasProgram(last, programs)) return refused(NOT_RUNNING);
-		await store.removeMany(
-			skips
-				.filter((skip) => samePlace(skip, place))
-				.map(({ id }) => ({ recordType: SKIPPED_CYCLE_DAY.name, id }))
-		);
-		return { ok: true } as const;
-	});
-	return finalUnlessUnsaved(undone);
 }

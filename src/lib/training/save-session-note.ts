@@ -3,7 +3,7 @@ import type { RecordWrite } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
 import { noteFields, noteOn } from './day-notes.js';
 import { PLANNED_EXERCISE, readPlannedIn, type LoggingPlace } from './records.js';
-import { readOpenDay } from './sessions.js';
+import { readOpenDay } from './open-day.js';
 import { NOT_PLANNED } from './swapped-rows.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';

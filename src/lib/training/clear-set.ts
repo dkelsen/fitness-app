@@ -16,7 +16,7 @@ import {
 	type LoggingPlace
 } from './records.js';
 import { NOT_RUNNING, readTrained } from './running.js';
-import { NO_SUCH_SET, NOT_LOGGED, readShownSet } from './sessions.js';
+import { NO_SUCH_SET, NOT_LOGGED, readShownSet } from './open-day.js';
 import type { SetPlace } from './set-boxes.js';
 import {
 	planNumbers,

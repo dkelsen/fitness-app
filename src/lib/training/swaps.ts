@@ -6,11 +6,10 @@ import type { UndoResult } from './clear-set.js';
 import { stored } from './cycle-days.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
 import { readOpenDay, refused } from './sessions.js';
-import { planArrived, startingRange, swapTime } from './slots.js';
+import { NOT_PLANNED, planArrived, startingRange, swapTime } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
 
-const NOT_PLANNED = 'This Exercise is not in the plan any more.';
 const NO_SUCH_EXERCISE = 'This Exercise is not in the Exercise library any more.';
 
 export interface Swap {

@@ -12,6 +12,7 @@ import {
 	type DayInCycle,
 	type Refused
 } from './cycle-days.js';
+import { noteOn } from './day-notes.js';
 import { readJoined } from './joined.js';
 import { readLastTime } from './last-time.js';
 import {
@@ -53,6 +54,8 @@ export interface LoggingExercise {
 	exercise: string;
 	exerciseArchived: boolean;
 	exerciseNote: string;
+	sessionNote: string;
+	lastNote: string;
 	timed: boolean;
 	supersetId: string;
 	range: string;
@@ -83,7 +86,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
-	const { running, slots, swaps, keptIn, known } = found;
+	const { running, slots, swaps, notes, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -95,7 +98,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows, slots, swaps, keptIn, known };
+	return { page, running, rows, slots, swaps, notes, keptIn, known };
 }
 
 export async function readLogging(
@@ -119,10 +122,12 @@ export async function readLogging(
 		exercise: row.exercise,
 		exerciseArchived: row.exerciseArchived === true,
 		exerciseNote: noteOf(known.get(row.exerciseId)),
+		sessionNote: noteOn(found.notes, row.exerciseId),
+		lastNote: lastTime[at].note,
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),
-		boxes: loggingBoxesOf(row, lastTime[at], sessionId)
+		boxes: loggingBoxesOf(row, lastTime[at].logged, sessionId)
 	}));
 	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
 	return { week, day, name, inProgress, sessionId, missing, exercises };
@@ -174,7 +179,7 @@ export function logSet(
 			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
 		);
 		if (!found.ok) return found;
-		const { page, running, slots, row, current } = found;
+		const { page, running, slots, notes, row, current } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
 		const { exerciseId, number } = set;
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
@@ -193,7 +198,7 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(times, now());
-		const copy = copyOfPlan(sessionId, slots);
+		const copy = copyOfPlan(sessionId, slots, notes);
 		const planned = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
 		);

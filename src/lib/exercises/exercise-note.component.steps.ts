@@ -102,5 +102,8 @@ Then('{string} shows {string} again', async (world: World, label: string, value:
 	const question = world.screen.getByRole('alertdialog');
 	await question.getByRole('button', { name: label, exact: true }).click();
 	await expect.element(question).not.toBeInTheDocument();
-	await expect.element(noteField(world)).toHaveValue(value);
+	const note = world.screen
+		.getByRole('dialog')
+		.getByRole('textbox', { name: /^(Exercise )?Note$/ });
+	await expect.element(note).toHaveValue(value);
 });

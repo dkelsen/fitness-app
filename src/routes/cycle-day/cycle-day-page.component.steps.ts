@@ -21,6 +21,15 @@ Given('the page of the next Cycle Day, {string}', async (world: World, name: str
 	await next.getByText(name, { exact: true }).click();
 });
 
+When('the Owner opens Cycle Day {int}', async (world: World, day: number) => {
+	await main(world)
+		.getByRole('link', { name: new RegExp(`^Cycle Day ${day}\\b`) })
+		.click();
+	await expect
+		.element(main(world).getByRole('button', { name: 'Back', exact: true }))
+		.toBeVisible();
+});
+
 When(
 	'the Owner taps "Skip this Cycle Day"',
 	async (world: World) => {

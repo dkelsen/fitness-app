@@ -97,9 +97,10 @@ export async function logsOffline(
 	on: string,
 	time: string,
 	set: OfflineSet,
-	exercise?: string
+	exercise?: string,
+	weeks?: number
 ) {
-	await openBoth(world, (phone) => givenRunningCycle(phone, 'Push Pull Legs'));
+	await openBoth(world, (phone) => givenRunningCycle(phone, 'Push Pull Legs', weeks));
 	const device = world.devices[on];
 	device.time = at(time);
 	await logsFirstSet(device, set, exercise);

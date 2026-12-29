@@ -40,16 +40,19 @@
 	let leaving = $state<LoggingPage>();
 	const shown = $derived(leaving ?? $live);
 
-	let opened = $state<{ exercise: LoggingExercise; box: LoggingBox }>();
+	let opened = $state<{ exercise: LoggingExercise; box: LoggingBox; sessionId?: string }>();
 
 	function open(exercise: LoggingExercise, box: LoggingBox) {
-		opened = { exercise, box };
+		opened = { exercise, box, sessionId: shown?.sessionId };
 		void openSheet('log-set');
 	}
 
 	const question = $derived(shown && finishQuestion(shown));
 
+	let sessionToFinish: string | undefined;
+
 	function askToFinish() {
+		sessionToFinish = shown?.sessionId;
 		if (question) void openSheet('finish');
 		else void finish();
 	}
@@ -61,7 +64,7 @@
 	async function finish() {
 		if (!training || !shown || leaving) return;
 		leaving = shown;
-		const finished = await training.finish(place);
+		const finished = await training.finish(place, sessionToFinish);
 		if (!finished.ok) {
 			leaving = undefined;
 			showProblem({ headline: "Couldn't finish", text: finished.problem });
@@ -96,7 +99,8 @@
 
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
-	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+	{@const { exercise, box, sessionId } = opened}
+	<LogSet {exercise} {box} onlog={(set: SetDraft) => log.log(place, { ...set, sessionId })} />
 {/if}
 
 {#if question && isSheetOpen('finish')}

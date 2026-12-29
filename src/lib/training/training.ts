@@ -47,7 +47,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
 		logging: (place: LoggingPlace) => view(store, (read) => readLogging(read, place)),
 		log: (place: LoggingPlace, set: SetDraft) => logSet(store, now, place, set),
-		finish: (place: CycleDayPlace) => finishSession(store, now, place),
+		finish: (place: CycleDayPlace, sessionId?: string) =>
+			finishSession(store, now, place, sessionId),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),

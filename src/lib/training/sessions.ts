@@ -19,7 +19,7 @@ import {
 	type CycleDayPlace,
 	type LoggingPlace
 } from './records.js';
-import { readLastCycle, readSessions } from './running.js';
+import { readLastCycle, readSessions, type Running } from './running.js';
 import { loggingBoxesOf, readLoggedRows, type LoggingBox } from './set-boxes.js';
 import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
@@ -28,6 +28,7 @@ import type { TrainingStore } from './training.js';
 const CANT_LOG = "This Cycle Day can't be logged.";
 const NOT_RUNNING = 'This Cycle is not running any more.';
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
+const CLOSED = 'This Lifting Session is not in progress any more.';
 const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
 export interface LoggingExercise {
@@ -45,6 +46,7 @@ export interface LoggingPage {
 	day: number;
 	name: string;
 	inProgress: boolean;
+	sessionId: string | undefined;
 	missing: number;
 	exercises: LoggingExercise[];
 }
@@ -52,6 +54,7 @@ export interface LoggingPage {
 export interface SetDraft extends TypedSet {
 	prescriptionId: string;
 	number: number;
+	sessionId?: string;
 }
 
 export type LogResult = { ok: true } | { ok: false; problem: string; problems?: SetProblems };
@@ -97,8 +100,9 @@ export async function readLogging(
 		range: rangeOf(row),
 		boxes: loggingBoxesOf(row, lastTime[at])
 	}));
+	const sessionId = inProgress ? found.running.session?.id : undefined;
 	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
-	return { week, day, name, inProgress, missing, exercises };
+	return { week, day, name, inProgress, sessionId, missing, exercises };
 }
 
 const refused = (problem: string): CommandResult => ({ ok: false, problem });
@@ -107,23 +111,33 @@ async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
 }
 
-async function readWhyNot(read: ReadRecords, { cycleId }: LoggingPlace): Promise<string> {
+function isClosed({ finished }: Running, sessionId: string | undefined): boolean {
+	return finished.some(({ id }) => id === sessionId);
+}
+
+async function readWhyNot(
+	read: ReadRecords,
+	{ cycleId }: LoggingPlace,
+	sessionId: string | undefined
+): Promise<string> {
 	const { running } = await readLastCycle(read, await readPlans(read));
-	return running?.cycle.id === cycleId ? CANT_LOG : NOT_RUNNING;
+	if (running?.cycle.id !== cycleId) return NOT_RUNNING;
+	return isClosed(running, sessionId) ? CLOSED : CANT_LOG;
 }
 
 export function logSet(
 	store: TrainingStore,
 	now: () => number,
 	place: LoggingPlace,
-	{ prescriptionId, number, ...typed }: SetDraft
+	{ prescriptionId, number, sessionId: shownId, ...typed }: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
 		const [found, starts] = await store.snapshot((read) =>
 			Promise.all([readDayToLog(read, place), readSessionStarts(read)])
 		);
-		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place)));
+		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place, shownId)));
 		const { page, running, rows } = found;
+		if (isClosed(running, shownId)) return refused(CLOSED);
 		if (running.session && !page.inProgress) {
 			return refused(
 				`${running.session.name} is still in progress. Finish it before you start ${page.name}.`
@@ -188,10 +202,12 @@ async function readSessionToFinish(read: ReadRecords, place: CycleDayPlace) {
 export function finishSession(
 	store: TrainingStore,
 	now: () => number,
-	place: CycleDayPlace
+	place: CycleDayPlace,
+	shownId?: string
 ): Promise<CommandResult> {
 	return stored(async () => {
 		const found = await store.snapshot((read) => readSessionToFinish(read, place));
+		if (shownId && found?.id !== shownId) return refused(CLOSED);
 		if (!found) return refused(CANT_FINISH);
 		const { id, times } = found;
 		await store.writeMany([

@@ -67,10 +67,11 @@ Agents work in Pi, a coding agent for the terminal. Its settings are in `.pi/set
 - **Lint** finds format errors, common mistakes and code comments.
 - **Migration check** finds a schema change without a migration.
 - **End-to-end tests** use the app in a real browser.
-- **Mutation testing** adds small bugs to the changed code and checks that the tests catch them.
 - **Tests kept** finds removed or skipped tests. It then fails until you approve the PR.
 - **Starters frozen** finds a changed starter Exercise that has already shipped.
 - **Owner approval** asks for your review when a PR changes a sensitive file. These files hold the checks, migrations, decisions, agent instructions and dependencies. `.github/CODEOWNERS` lists them. The review blocks the merge only with the GitHub settings in [checks.md](agents/checks.md#owner-approval).
+
+**Mutation testing** is a weekly health check of `main`, not a check of each PR. It adds small bugs to the code and checks that the tests catch them. When too many get through, it opens a GitHub issue.
 
 GitHub lets a change into `main` only through a PR with the required checks passed. The guard in `.pi/extensions/` blocks agents from merging and from pushing to `main`.
 

@@ -34,8 +34,10 @@
 /scripts/design-review-check.sh @dkelsen
 /scripts/ci-changed-code.sh @dkelsen
 /scripts/ci-mutate-files.sh @dkelsen
+/scripts/ci-mutation-issue.sh @dkelsen
+/scripts/ci-mutation-plan.ts @dkelsen
 /scripts/ci-mutation-report.ts @dkelsen
-/scripts/ci-mutation-shards.sh @dkelsen
+/scripts/stryker-no-break.sh @dkelsen
 /scripts/check-starters-frozen.sh @dkelsen
 /scripts/check-comments.ts @dkelsen
 /comments-baseline.json @dkelsen

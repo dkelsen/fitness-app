@@ -7,10 +7,10 @@ Open this file when a check fails, or when you change a check. Find the check, r
 - **Stop checks** (started by `.pi/extensions/`) run when an agent stops.
 - **CI** (`.github/workflows/ci.yml`) runs on each push to `main` and to a PR that is ready for review, and when a PR is marked ready. It skips draft PRs.
 - **Tests kept** (`.github/workflows/tests-kept.yml`) runs on every PR, also on a draft. A skipped job counts as passed on GitHub, so a skip on a draft could let another PR with the same commit merge. It runs the scripts from `main`, so a change to them takes effect after the merge.
-- **Weekly** (`.github/workflows/weekly.yml`) runs full mutation testing and the Chromium end-to-end tests on `main`.
+- **Weekly** (`.github/workflows/weekly.yml`) runs mutation testing and the Chromium end-to-end tests on `main`. PRs don't run mutation tests.
 - When only docs or agent files changed, CI skips the end-to-end tests, and a merge does not deploy (`scripts/ci-changed-code.sh`).
 
-The ruleset for `main` must require these checks: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; Mutation testing (changed files); No tests lost.
+The ruleset for `main` must require these checks: Quick checks; Type check, lint and unit tests; End-to-end tests / firefox; No tests lost.
 
 ## When a check fails
 
@@ -27,7 +27,7 @@ The ruleset for `main` must require these checks: Quick checks; Type check, lint
 | Starters frozen  | `pnpm test:starters`              | See [Starters frozen](#starters-frozen).                                                                                                                                                                              |
 | Owner approval   | None: it is a GitHub review       | See [Owner approval](#owner-approval).                                                                                                                                                                                |
 
-Quick checks is one CI job. It runs Starters frozen, finds out if app code changed, and lists the lines to mutate.
+Quick checks is one CI job. It runs Starters frozen and finds out if app code changed.
 
 ## Stop checks
 
@@ -39,11 +39,14 @@ Quick checks is one CI job. It runs Starters frozen, finds out if app code chang
 Stryker makes small bugs ("mutants") in the code, one at a time, and runs the Vitest tests. A mutant that no test catches "survives". The score is the percentage caught.
 
 - **Scope:** the folders in `mutate` in `stryker.config.json`. Stryker runs only the tests that run in Node (`vitest.mutation.config.ts`), because it does not support Vitest browser mode. Code that only component or end-to-end tests cover scores low.
-- **On a PR:** CI mutates only the added and changed lines. The check fails when the score is below the `break` value in `stryker.config.json`. When there are too few mutants for a reliable score, it only warns (`scripts/ci-mutation-report.ts`).
-- **Read the result:** the summary of the job "Mutation testing (changed files)" has the score and the surviving mutants. Each one is also a warning on its line in the PR diff. For `main`, see the newest weekly run.
-- **Way through:** add a test that catches the mutants that matter. Name the ones you keep in the PR body.
+- **When:** once a week on `main`, as a health check. It blocks no PR. The first run of each month tests every mutant again; the other runs reuse old results for code and tests that did not change.
+- **Parts:** the weekly run splits the files into 12 parts (`scripts/ci-mutation-plan.ts`). A file stays in its part until the next full run, because each part saves its own results. A part that takes too long stops and saves its results, and the next run continues from there. `weekly-keep-cache.yml` reads the saved results in the middle of the week, because GitHub deletes a cache that nothing reads for 7 days.
+- **Read the result:** the job "Mutation testing (result)" has the score and the number of missed mutants for each file. Each `mutation-report-<part>` artifact of the run has the mutants.
+- **When it fails:** the score is below the `break` value in `stryker.config.json`, or a part has no complete report. The run then opens the issue "Weekly mutation testing needs attention", or updates it. The next good run closes it.
+- **Way through:** add tests that catch the mutants that matter. If a part has no complete report, run `weekly.yml` again.
+- **On request:** `pnpm test:mutation:changed` mutates only the lines that your branch changed.
 - **The `break` value only goes up.** Never lower it.
-- **Old results:** Stryker reuses earlier results and can't see changes to dependencies, configs or shared test helpers. After a big change to these, run `weekly.yml` by hand with the `force` input.
+- **Old results:** Stryker can't see changes to dependencies, configs or shared test helpers. After a big change to these, run `weekly.yml` by hand with the `force` input. It tests every mutant again.
 
 ## Tests kept
 

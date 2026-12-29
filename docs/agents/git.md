@@ -8,7 +8,7 @@ Production deploys from `main`, and GitHub blocks direct pushes to it.
 
 **Before you work again in a worktree whose PR is merged**, run `git worktree lock <path>`, and `git worktree unlock <path>` when you finish. The script doesn't see a session that edits files by absolute path.
 
-**After you create a worktree**, run this command in it. It copies the last mutation result, so the first Stryker run tests only the changed code instead of every mutant (12 to 24 minutes). It does nothing when the main checkout has no result.
+**Before a Stryker run in a new worktree**, run this command in it. It copies the last mutation result, so the first Stryker run tests only the changed code. It does nothing when the main checkout has no result.
 
 ```sh
 main="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"

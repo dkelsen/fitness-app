@@ -18,5 +18,4 @@ Read `docs/agents/testing.md`, if it exists, for this project's test helpers, fa
 
 ## CI
 
-- After you mark a PR ready, and after each later push, wait for the whole CI run to end (`gh run watch <run id> --exit-status`) before you report CI. Report CI as passed only when every job passed, mutation testing too.
-- Kill the surviving mutants that matter with a test and push again. Name the ones you keep in the PR body.
+- After you mark a PR ready, and after each later push, wait for the whole CI run to end (`gh run watch <run id> --exit-status`) before you report CI. Report CI as passed only when every job passed.

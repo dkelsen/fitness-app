@@ -54,14 +54,10 @@ function trainableCycle(
 
 function openSession(
 	cycle: Cycle,
-	cycles: readonly Cycle[],
 	sessions: readonly LiftingSession[]
 ): LiftingSession | undefined {
-	const later = new Set(
-		cycles.filter((other) => byStartTime(cycle, other) < 0).map((other) => other.id)
-	);
-	const last = startedLast(sessions.filter(({ cycleId }) => !later.has(cycleId)));
-	return last && last.finishedAt === undefined && last.cycleId === cycle.id ? last : undefined;
+	const last = startedLast(sessions.filter(({ cycleId }) => cycleId === cycle.id));
+	return last?.finishedAt === undefined ? last : undefined;
 }
 
 export function sessionInProgress(
@@ -70,12 +66,12 @@ export function sessionInProgress(
 	sessions: readonly LiftingSession[]
 ): LiftingSession | undefined {
 	const cycle = trainableCycle(cycles, programs);
-	return cycle && openSession(cycle, cycles, sessions);
+	return cycle && openSession(cycle, sessions);
 }
 
 export function isFinished(cycle: Cycle, trained: Trained): boolean {
-	const { cycles, skips, finished, session } = trained;
-	if (openSession(cycle, cycles, session ? [...finished, session] : finished)) return false;
+	const { skips, finished, session } = trained;
+	if (openSession(cycle, session ? [...finished, session] : finished)) return false;
 	const closed = new Set([...skips, ...finished].map(placeKey));
 	return placesIn(cycle).every((place) => closed.has(placeKey(place)));
 }

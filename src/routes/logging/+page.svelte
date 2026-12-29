@@ -155,7 +155,10 @@
 
 	const question = $derived(shown && finishQuestion(shown));
 
+	let sessionToFinish: string | undefined;
+
 	function askToFinish() {
+		sessionToFinish = shown?.sessionId;
 		if (question) void openSheet('finish');
 		else void finish();
 	}
@@ -167,7 +170,7 @@
 	async function finish() {
 		if (!training || !shown || leaving) return;
 		leaving = shown;
-		const finished = await training.finish(place);
+		const finished = await training.finish(place, sessionToFinish);
 		if (!finished.ok) {
 			leaving = undefined;
 			showProblem({ headline: "Couldn't finish", text: finished.problem });

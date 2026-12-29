@@ -9,12 +9,12 @@ import {
 	givenDone,
 	givenLoggingPage,
 	inProgress,
-	loggingPage,
 	logSet,
 	mustFinish,
 	mustLog,
 	openLogging,
 	openRedo,
+	setPlace,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
 import {
@@ -99,15 +99,13 @@ describe('clearing a Set', () => {
 
 	it('is refused for a finished Lifting Session', async () => {
 		const { world } = await pushLogged(1);
-		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
+		const shown = await setPlace(world, 'Cable Fly', 1);
 		const { cycleId } = (await world.training.inProgress.read())!;
 		await mustFinish(world);
 		const place = { cycleId, week: 1, day: 1 };
-		expect(
-			await world.training.clear(place, { prescriptionId: id, exerciseId, number: 1 })
-		).toEqual({
+		expect(await world.training.clear(place, shown)).toEqual({
 			ok: false,
-			problem: "This Cycle Day can't be logged."
+			problem: 'This Lifting Session is not in progress any more.'
 		});
 		const { results } = await openCycleDay(world, 1);
 		expect(results?.[0].boxes[0].text).toBe('20 × 12');

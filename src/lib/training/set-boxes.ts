@@ -11,7 +11,16 @@ export interface SetBox {
 	text: string;
 }
 
+export interface SetPlace {
+	sessionId: string | undefined;
+	shown: TypedSet | undefined;
+	prescriptionId: string;
+	exerciseId: string;
+	number: number;
+}
+
 export interface LoggingBox extends SetBox {
+	place: SetPlace;
 	start: TypedSet;
 	weightKnown: boolean;
 }
@@ -33,10 +42,13 @@ export async function readLoggedRows(
 	}));
 }
 
+export function typedAs({ weight, count }: LoggedSet): TypedSet {
+	return { weight: String(weight ?? ''), count: String(count) };
+}
+
 function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
 	if (!set) return { number, logged: undefined, text: '–' };
-	const typed = { weight: String(set.weight ?? ''), count: String(set.count) };
-	return { number, logged: typed, text: setText(set, timed) };
+	return { number, logged: typedAs(set), text: setText(set, timed) };
 }
 
 export function boxesOf({ logged, timed }: LoggedRow): SetBox[] {
@@ -44,8 +56,9 @@ export function boxesOf({ logged, timed }: LoggedRow): SetBox[] {
 }
 
 export function loggingBoxesOf(
-	row: LoggedRow,
-	lastTime: readonly (LoggedSet | undefined)[]
+	row: LoggedRow & { prescriptionId: string },
+	lastTime: readonly (LoggedSet | undefined)[],
+	sessionId: string | undefined
 ): LoggingBox[] {
 	return boxesOf(row).map((box, at) => {
 		const before = lastTime[at];
@@ -53,6 +66,13 @@ export function loggingBoxesOf(
 		const source = row.logged.slice(0, at + 1).findLast((set) => set) ?? before;
 		return {
 			...box,
+			place: {
+				sessionId,
+				shown: box.logged,
+				prescriptionId: row.prescriptionId,
+				exerciseId: row.exerciseId,
+				number: box.number
+			},
 			last,
 			text: box.logged ? box.text : (last ?? box.text),
 			start: box.logged ?? { weight: String(source?.weight ?? ''), count: '' },

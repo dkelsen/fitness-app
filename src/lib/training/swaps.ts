@@ -5,8 +5,7 @@ import { derivedId } from '#lib/sync/uuid.js';
 import type { UndoResult } from './clear-set.js';
 import { stored } from './cycle-days.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
-import { CANT_LOG, readDayToLog, refused } from './sessions.js';
-import { readRefusal } from './running.js';
+import { readOpenDay, refused } from './sessions.js';
 import { planArrived, startingRange, swapTime } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -36,10 +35,9 @@ function putInPlan(
 ): Promise<CommandResult> {
 	return stored(async () => {
 		const [found, planned] = await store.snapshot((read) =>
-			Promise.all([readDayToLog(read, place), read(PLANNED_EXERCISE.name)])
+			Promise.all([readOpenDay(read, place), read(PLANNED_EXERCISE.name)])
 		);
-		if (!found)
-			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
+		if (!found.ok) return found;
 		const { page, running, rows, keptIn, known } = found;
 		const row = rows.find(
 			(one) => one.prescriptionId === prescriptionId && one.exerciseId === from

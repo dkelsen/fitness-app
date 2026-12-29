@@ -159,7 +159,7 @@ export async function device(world: ExerciseWorld, name: string, time: string) {
 	return world.devices[name];
 }
 
-export async function bothSync(world: ExerciseWorld) {
+export async function bothSync(world: { devices: Record<string, Pick<Device, 'store'>> }) {
 	const { phone, laptop } = world.devices;
 	await phone.store.sync();
 	await laptop.store.sync();

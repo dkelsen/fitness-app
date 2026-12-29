@@ -74,10 +74,22 @@ export interface TypedSet {
 	count?: string;
 }
 
-async function plannedAs(world: LoggingWorld, exercise: string) {
-	const planned = (await loggingPage(world)).exercises.find((one) => one.exercise === exercise);
+export const NOTHING_SHOWN = { sessionId: undefined, shown: undefined };
+
+export async function setPlace(world: LoggingWorld, exercise: string, number: number) {
+	const { exercises, sessionId } = await loggingPage(world);
+	const planned = exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
-	return { prescriptionId: planned.id, exerciseId: planned.exerciseId };
+	const box = planned.boxes.find((one) => one.number === number);
+	return (
+		box?.place ?? {
+			...NOTHING_SHOWN,
+			sessionId,
+			prescriptionId: planned.id,
+			exerciseId: planned.exerciseId,
+			number
+		}
+	);
 }
 
 export async function logSet(
@@ -86,8 +98,7 @@ export async function logSet(
 ) {
 	const place = await loggingPlace(world);
 	world.result = await world.training.log(place, {
-		...(await plannedAs(world, exercise)),
-		number,
+		...(await setPlace(world, exercise, number)),
 		weight,
 		count
 	});
@@ -107,8 +118,7 @@ export async function mustLog(world: LoggingWorld, set: TypedSet) {
 
 export async function clearSet(world: LoggingWorld, exercise: string, number: number) {
 	const place = await loggingPlace(world);
-	const planned = await plannedAs(world, exercise);
-	const cleared = await world.training.clear(place, { ...planned, number });
+	const cleared = await world.training.clear(place, await setPlace(world, exercise, number));
 	world.result = cleared;
 	if (cleared.ok) world.undo = () => world.training.undoClear(cleared.cleared);
 	return cleared;
@@ -129,7 +139,9 @@ export async function givenInProgress(world: LoggingWorld, name: string, day?: n
 }
 
 export async function finish(world: LoggingWorld) {
-	world.result = await world.training.finish(await loggingPlace(world));
+	const place = await loggingPlace(world);
+	const shown = await world.training.logging(place).read();
+	world.result = await world.training.finish(place, shown?.sessionId);
 	return world.result as Awaited<ReturnType<typeof world.training.finish>>;
 }
 

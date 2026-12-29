@@ -101,7 +101,10 @@
 			</label>
 		</div>
 		<p class="problem" role="alert" bind:this={problemLine}>{problem}</p>
-		<div class="log" {@attach (bar) => watchHeight(bar, (height) => (logHeight = height))}>
+		<div
+			class="log"
+			{@attach (bar: HTMLElement) => watchHeight(bar, (height) => (logHeight = height))}
+		>
 			<WideButton variant="primary" type="submit">Log</WideButton>
 		</div>
 	</form>

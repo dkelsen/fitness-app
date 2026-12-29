@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResolvedPathname } from '$app/types';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -10,7 +11,7 @@
 	}: {
 		variant: 'primary' | 'outlined' | 'surface';
 		type?: 'button' | 'submit';
-		href?: string;
+		href?: ResolvedPathname;
 		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
 	} = $props();

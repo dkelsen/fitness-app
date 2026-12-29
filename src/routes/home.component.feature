@@ -1,6 +1,13 @@
 Feature: Home shows the running Cycle, or how to start one
 
   @nominal @component
+  Scenario: A running Cycle
+    Given a running Cycle of "Push Pull Legs" in Cycle Week 3, with Cycle Day 1 done, Cycle Day 2 next and Cycle Day 3 skipped
+    When the Owner opens Home
+    Then Home shows "Push Pull Legs" and Cycle Week 3 is chosen
+    And the cards read "Cycle Day 1 · Legs · Done", "Cycle Day 2 · Next · Push" with Start, "Cycle Day 3 · Pull · Skipped" and "Cycle Day 4 · Legs"
+
+  @nominal @component
   Scenario: Start goes straight to logging, and the card opens the Cycle Day
     Given a running Cycle with "Push" next
     When the Owner taps Start on the card of "Push"

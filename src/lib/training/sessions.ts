@@ -1,29 +1,25 @@
 import type { CommandResult } from '#lib/programs/programs.js';
-import { rangeOf } from '#lib/programs/programs.js';
+import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { copyOfPlan, readDayInCycle, stored } from './cycle-days.js';
 import {
 	LIFTING_SESSION,
-	loggedSet,
 	PLANNED_EXERCISE,
+	readLogged,
 	SET,
-	setArrived,
-	type CycleDayPlace,
-	type LoggedSet
+	setsIn,
+	type CycleDayPlace
 } from './records.js';
-import { checkSet, setText, type SetProblems, type TypedSet } from './set-values.js';
-import { laterThan, setKey, shownSets } from './state.js';
+import { readCycleAndSession } from './running.js';
+import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
+import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
+import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const CANT_LOG = "This Cycle Day can't be logged.";
+const CANT_FINISH = 'There is no Lifting Session to finish here.';
 const NO_SUCH_SET = 'This Set is not in the plan any more.';
-
-export interface SetBox {
-	number: number;
-	logged: { weight: string; count: string } | undefined;
-	text: string;
-}
 
 export interface LoggingExercise {
 	id: string;
@@ -40,6 +36,7 @@ export interface LoggingPage {
 	day: number;
 	name: string;
 	inProgress: boolean;
+	missing: number;
 	exercises: LoggingExercise[];
 }
 
@@ -54,28 +51,18 @@ async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	const found = await readDayInCycle(read, place);
 	if (!found || !(found.page.canStart || found.page.inProgress)) return null;
 	const { page, running } = found;
-	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
+	const [planned, logged] = await Promise.all([
+		read(PLANNED_EXERCISE.name),
+		readLoggedRows(read, page.exercises)
+	]);
 	const prescriptionOf = new Map(
 		planned.map(({ id, prescriptionId }) => [id, String(prescriptionId)])
 	);
-	const onPage = new Set(page.exercises.map((row) => row.id));
-	const logged = shownSets(
-		sets
-			.filter((record) => onPage.has(String(record.plannedExerciseId)) && setArrived(record))
-			.map(loggedSet)
-	);
-	const rows = page.exercises.map((row) => ({
+	const rows = logged.map((row) => ({
 		...row,
-		prescriptionId: prescriptionOf.get(row.id) ?? row.id,
-		logged: Array.from({ length: row.sets }, (_, at) => logged.get(setKey(row.id, at + 1)))
+		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
 	return { page, running, rows };
-}
-
-function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
-	if (!set) return { number, logged: undefined, text: '–' };
-	const typed = { weight: String(set.weight ?? ''), count: String(set.count) };
-	return { number, logged: typed, text: setText(set, timed) };
 }
 
 export async function readLogging(
@@ -92,9 +79,10 @@ export async function readLogging(
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),
-		boxes: row.logged.map((set, at) => boxOf(at + 1, set, row.timed))
+		boxes: boxesOf(row)
 	}));
-	return { week, day, name, inProgress, exercises };
+	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
+	return { week, day, name, inProgress, missing, exercises };
 }
 
 const refused = (problem: string): CommandResult => ({ ok: false, problem });
@@ -158,6 +146,38 @@ export function logSet(
 			},
 			...copy,
 			setOf(planned.id, startedAt)
+		]);
+		return { ok: true };
+	});
+}
+
+async function readSessionToFinish(read: ReadRecords, place: CycleDayPlace) {
+	const programs = await read(PROGRAM.name);
+	const [{ session }, logged] = await Promise.all([
+		readCycleAndSession(read, programs),
+		readLogged(read)
+	]);
+	if (!session || !samePlace(session, place)) return null;
+	return {
+		id: session.id,
+		times: [
+			session.startedAt,
+			...setsIn(logged, session.id).map((record) => Number(record.savedAt))
+		]
+	};
+}
+
+export function finishSession(
+	store: TrainingStore,
+	now: () => number,
+	place: CycleDayPlace
+): Promise<CommandResult> {
+	return stored(async () => {
+		const found = await store.snapshot((read) => readSessionToFinish(read, place));
+		if (!found) return refused(CANT_FINISH);
+		const { id, times } = found;
+		await store.writeMany([
+			{ recordType: LIFTING_SESSION.name, id, fields: { finishedAt: laterThan(times, now()) } }
 		]);
 		return { ok: true };
 	});

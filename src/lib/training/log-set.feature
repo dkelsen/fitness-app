@@ -19,3 +19,10 @@ Feature: A Set is saved when the Owner logs it, and can be corrected or cleared 
     Given the logging page of "Push" with 3 Sets of "Cable Fly" and nothing logged
     When the Owner logs Set 2 of "Cable Fly" at 20 × 12
     Then Set 2 is logged, and Sets 1 and 3 are not
+
+  @violation @domain
+  Scenario: A finished Lifting Session can't change
+    Given the finished Lifting Session "Push" with Set 1 of "Cable Fly" at 20 × 12
+    When the Owner changes Set 1 of "Cable Fly" to 20 × 11
+    Then the change is refused
+    And Cycle Day 1 still shows "20 × 12"

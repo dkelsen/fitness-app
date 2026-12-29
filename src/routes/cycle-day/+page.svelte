@@ -12,7 +12,7 @@
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { pathTo, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
-	import { labelOnPage, showsAsSkipped } from '#lib/training/start-label.js';
+	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const place = placeIn(page.url.searchParams);
@@ -31,7 +31,7 @@
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
-		`Cycle Day ${day}${showsAsSkipped(state, inProgress) ? ' · Skipped' : ''}`;
+		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
 	async function undo(log: TrainingLog) {
 		const undone = await log.undoSkip(place);
@@ -83,7 +83,7 @@
 	{#if cycleDay?.empty}
 		<EmptyCard title={cycleDay.empty} />
 	{:else if cycleDay}
-		<CycleDayPlan exercises={cycleDay.exercises} />
+		<CycleDayPlan exercises={cycleDay.results ?? cycleDay.exercises} />
 	{:else if cycleDay === null}
 		<p class="lead">This Cycle Day is not in the running Cycle.</p>
 	{/if}

@@ -26,6 +26,11 @@ export function labelOnPage({
 	return canStart ? 'Start' : undefined;
 }
 
-export function showsAsSkipped(state: CycleDay['state'], inProgress: boolean): boolean {
-	return state === 'skipped' && !inProgress;
+export function outcomeOf(
+	state: CycleDay['state'],
+	inProgress: boolean
+): 'Done' | 'Skipped' | undefined {
+	if (inProgress) return undefined;
+	if (state === 'done') return 'Done';
+	return state === 'skipped' ? 'Skipped' : undefined;
 }

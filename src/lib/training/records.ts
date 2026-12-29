@@ -124,6 +124,16 @@ export interface Logged {
 	sets: Shown[];
 	planned: Shown[];
 	sessions: LiftingSession[];
+	programIds: ReadonlySet<string>;
+}
+
+function sessionArrived(record: Shown): boolean {
+	return (
+		hasNumbers(record, 'week', 'day', 'startedAt') &&
+		['cycleId', 'programId', 'workoutDayId', 'name'].every(
+			(field) => typeof record[field] === 'string'
+		)
+	);
 }
 
 export async function readLogged(read: ReadRecords): Promise<Logged> {
@@ -135,20 +145,27 @@ export async function readLogged(read: ReadRecords): Promise<Logged> {
 	const withSet = new Set(sets.map((record) => record.plannedExerciseId));
 	const planned = allPlanned.filter((record) => withSet.has(record.id));
 	const parents = new Set(planned.map((record) => record.parentId));
-	const sessions = allSessions
-		.filter((record) => parents.has(record.id))
-		.map((record) => ({
-			id: record.id,
-			cycleId: String(record.cycleId),
-			week: Number(record.week),
-			day: Number(record.day),
-			programId: String(record.programId),
-			workoutDayId: String(record.workoutDayId),
-			name: String(record.name),
-			startedAt: Number(record.startedAt),
-			finished: typeof record.finishedAt === 'number'
-		}));
-	return { sets, planned, sessions };
+	const withSets = allSessions.filter((record) => parents.has(record.id));
+	const programIds = new Set(withSets.map((record) => String(record.programId)));
+	const sessions = withSets.filter(sessionArrived).map((record) => ({
+		id: record.id,
+		cycleId: String(record.cycleId),
+		week: Number(record.week),
+		day: Number(record.day),
+		programId: String(record.programId),
+		workoutDayId: String(record.workoutDayId),
+		name: String(record.name),
+		startedAt: Number(record.startedAt),
+		finished: typeof record.finishedAt === 'number'
+	}));
+	return { sets, planned, sessions, programIds };
+}
+
+export function setsIn({ sets, planned }: Logged, sessionId: string): Shown[] {
+	const own = new Set(
+		planned.filter((record) => record.parentId === sessionId).map((record) => record.id)
+	);
+	return sets.filter((record) => own.has(String(record.plannedExerciseId)));
 }
 
 export async function readPlannedIn(

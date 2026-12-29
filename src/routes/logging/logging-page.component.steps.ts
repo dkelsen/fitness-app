@@ -6,6 +6,7 @@ import { page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import {
 	givenDayPlanned,
+	logSets,
 	openLoggingPage,
 	openPage,
 	placeOf,
@@ -57,6 +58,39 @@ Given(
 	}
 );
 
+Given(
+	'the Lifting Session {string} in progress with {int} Set(s) missing',
+	async (world: World, name: string, missing: number) => {
+		const [first, second] = await givenDayPlanned(name, [
+			{ exercise: 'Cable Fly' },
+			{ exercise: 'Push-Up' }
+		]);
+		const boxes = [first, second].flatMap((planned) =>
+			Array.from({ length: planned.sets }, () => planned)
+		);
+		const logged = boxes.slice(0, boxes.length - missing);
+		for (const planned of [first, second])
+			await logSets(
+				planned,
+				logged.filter((one) => one === planned).map(() => '20 × 12')
+			);
+		await openLoggingPage(world);
+	}
+);
+
+Given(
+	'the Lifting Session {string} in progress with all Sets logged',
+	async (world: World, name: string) => {
+		const [planned] = await givenDayPlanned(name, [{ exercise: 'Cable Fly' }]);
+		await logSets(planned, Array(planned.sets).fill('20 × 12'));
+		await openLoggingPage(world);
+	}
+);
+
+When('the Owner taps Finish', async (world: World) => {
+	await main(world).getByRole('button', { name: 'Finish', exact: true }).click();
+});
+
 When('the Owner starts {string}', async (world: World, name: string) => {
 	await openPage(world, '/');
 	const card = main(world).getByRole('listitem').filter({ hasText: name }).first();
@@ -91,6 +125,30 @@ Then('Resume opens the logging page of {string}', async (world: World, name: str
 	await expect.element(title(world, name)).toBeVisible();
 	expect(page.url.pathname).toBe('/logging');
 });
+
+async function expectDoneOnHome(world: World) {
+	await expect.element(title(world, 'Home')).toBeInTheDocument();
+	const card = main(world).getByRole('listitem').filter({ hasText: 'Cycle Day 1' });
+	await expect.element(card.getByText('Done', { exact: true })).toBeVisible();
+}
+
+Then(
+	'the dialog asks {string} with {string} and {string}',
+	async (world: World, question: string, ...labels: string[]) => {
+		const dialog = world.screen.getByRole('alertdialog', { name: question, exact: true });
+		await expect.element(dialog).toBeVisible();
+		for (const name of labels)
+			await expect.element(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+	}
+);
+
+Then('{string} opens Home with that Cycle Day done', async (world: World, name: string) => {
+	const dialog = world.screen.getByRole('alertdialog');
+	await dialog.getByRole('button', { name, exact: true }).click();
+	await expectDoneOnHome(world);
+});
+
+Then('Home shows that Cycle Day as done', expectDoneOnHome);
 
 Then('Home shows, not the Cycle Day page', async (world: World) => {
 	await expect.element(title(world, 'Home')).toBeInTheDocument();

@@ -15,6 +15,25 @@ Feature: The logging page shows a card for each Exercise with one box for each S
     Then Home shows, not the Cycle Day page
 
   @nominal @component
+  Scenario: Finish with Sets missing
+    Given the Lifting Session "Push" in progress with 5 Sets missing
+    When the Owner taps Finish
+    Then the dialog asks "Finish with 5 Sets missing?" with "Keep logging" and "Finish"
+    And "Finish" opens Home with that Cycle Day done
+
+  @limit @component
+  Scenario: Finish with no Sets missing doesn't ask
+    Given the Lifting Session "Push" in progress with all Sets logged
+    When the Owner taps Finish
+    Then Home shows that Cycle Day as done
+
+  @limit @component
+  Scenario: Exactly one Set missing
+    Given the Lifting Session "Push" in progress with 1 Set missing
+    When the Owner taps Finish
+    Then the dialog asks "Finish with 1 Set missing?" with "Keep logging" and "Finish"
+
+  @nominal @component
   Scenario: A Superset is one card
     Given "Push" plans "Incline Dumbbell Press" and "Cable Lateral Raise" as a Superset
     When the Owner starts "Push"

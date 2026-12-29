@@ -220,6 +220,7 @@ describe('a Device clock that runs behind', () => {
 		const [{ id }] = await world.store.read(LIFTING_SESSION.name);
 		await world.store.write(LIFTING_SESSION.name, id, { finishedAt: world.time });
 		world.time -= HOUR / 2;
+		await openLogging(world, 4);
 		expect(await log(1, 'Cable Fly', '30', '5')).toEqual({ ok: true });
 		expect(await log(2, 'Cable Fly', '30', '4')).toEqual({ ok: true });
 		expect(await texts()).toEqual(['30 × 5', '30 × 4', '–']);
@@ -367,7 +368,7 @@ describe('the bar on the other pages', () => {
 });
 
 describe('the Exercises of a Lifting Session', () => {
-	it('are referred to while it is in progress, also without a Set', async () => {
+	it('are referred to while it is in progress and after it is finished, also without a Set', async () => {
 		const { world, log, offers } = await pushOpen();
 		await log(1);
 		for (const name of ['Cable Fly', 'Push-Up']) {
@@ -376,7 +377,7 @@ describe('the Exercises of a Lifting Session', () => {
 		expect(await offers('Push-Up')).toBe('archive');
 		const [{ id }] = await world.store.read(LIFTING_SESSION.name);
 		await world.store.write(LIFTING_SESSION.name, id, { finishedAt: world.time });
-		expect(await offers('Push-Up')).toBe('delete');
+		expect(await offers('Push-Up')).toBe('archive');
 		expect(await offers('Cable Fly')).toBe('archive');
 		expect(await world.exercises.hasLoggedSets(catalogueId('Cable Fly'))).toBe(true);
 		expect(await world.exercises.hasLoggedSets(catalogueId('Push-Up'))).toBe(false);

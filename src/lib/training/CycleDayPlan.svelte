@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { inSupersets, planOf, type PlanRow } from '#lib/programs/programs.js';
 
-	let { exercises }: { exercises: PlanRow[] } = $props();
+	import SetBoxes from './SetBoxes.svelte';
+	import type { LoggedExercise } from './training.js';
+
+	let { exercises }: { exercises: (PlanRow | LoggedExercise)[] } = $props();
 </script>
 
 <ul class="cards" aria-label="Exercises">
@@ -11,7 +14,11 @@
 			{#each group as row (row.id)}
 				<div class="exercise">
 					<p class="name"><span class="letter">{row.label}</span> {row.exercise}</p>
-					<p class="plan">{planOf(row)}</p>
+					{#if 'boxes' in row}
+						<div class="sets"><SetBoxes exercise={row.exercise} boxes={row.boxes} /></div>
+					{:else}
+						<p class="plan">{planOf(row)}</p>
+					{/if}
 				</div>
 			{/each}
 		</li>
@@ -52,6 +59,9 @@
 		margin-right: 4px;
 		font: 14px var(--font-num);
 		color: var(--muted);
+	}
+	.sets {
+		margin-top: 10px;
 	}
 	.plan {
 		margin-top: 4px;

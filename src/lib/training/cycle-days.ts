@@ -5,11 +5,16 @@ import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { PLANNED_EXERCISE, readSkips, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
 import { readPlansOf, readRunning, type Running } from './running.js';
+import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
 import { samePlace, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
 const CANT_SKIP = "This Cycle Day can't be skipped.";
+
+export interface LoggedExercise extends PlanRow {
+	boxes: SetBox[];
+}
 
 export interface CycleDayPage {
 	week: number;
@@ -19,6 +24,7 @@ export interface CycleDayPage {
 	state: CycleDay['state'];
 	exercises: PlanRow[];
 	empty: string | undefined;
+	results: LoggedExercise[] | undefined;
 	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
@@ -29,6 +35,10 @@ export async function readCycleDay(
 	place: CycleDayPlace
 ): Promise<CycleDayPage | null> {
 	return (await readDayInCycle(read, place))?.page ?? null;
+}
+
+async function readResults(read: ReadRecords, rows: PlanRow[]): Promise<LoggedExercise[]> {
+	return (await readLoggedRows(read, rows)).map((row) => ({ ...row, boxes: boxesOf(row) }));
 }
 
 export async function readDayInCycle(
@@ -46,7 +56,9 @@ export async function readDayInCycle(
 	const exercises = planRows(held, known);
 	const { session } = running;
 	const inProgress = session !== undefined && samePlace(session, place);
-	const canSkip = !inProgress && state !== 'skipped' && week === running.currentWeek;
+	const isOpen = state === 'open' || state === 'next';
+	const canSkip = !inProgress && isOpen && week === running.currentWeek;
+	const results = state === 'done' && !inProgress ? await readResults(read, exercises) : undefined;
 	const page = {
 		week,
 		day,
@@ -55,6 +67,7 @@ export async function readDayInCycle(
 		state,
 		exercises,
 		empty: exercises.length ? undefined : NO_EXERCISES,
+		results,
 		inProgress,
 		canStart: canSkip && exercises.length > 0,
 		canSkip

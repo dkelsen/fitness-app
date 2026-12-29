@@ -18,7 +18,7 @@
 </script>
 
 {#if href}
-	<a class="{variant} state-layer" {href} {onclick}>{@render children()}</a>
+	<a class={variant} {href} {onclick}>{@render children()}</a>
 {:else}
 	<div class="wrap">
 		<button class={variant} {type} {onclick}>{@render children()}</button>
@@ -45,6 +45,8 @@
 	}
 	a {
 		text-decoration: none;
+		-webkit-touch-callout: none;
+		user-select: none;
 	}
 	a:active,
 	button:active {
@@ -60,9 +62,5 @@
 		border-color: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;
-	}
-	a.primary {
-		padding: 16px;
-		border: 0;
 	}
 </style>

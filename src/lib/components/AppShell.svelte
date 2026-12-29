@@ -12,6 +12,7 @@
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
 	import { closeMenuOfNoRow } from './menus-on-page.svelte.js';
+	import { guardSecondTap } from './motion.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -39,6 +40,7 @@
 
 	afterNavigate((navigation) => {
 		if (!snackbarHeight()) room = 0;
+		if (navigation.type === 'link') guardSecondTap();
 		if (navigation.type !== 'popstate' || navigation.delta >= 0) return;
 		const { from, to } = navigation;
 		if (from && to && from.url.pathname !== to.url.pathname)

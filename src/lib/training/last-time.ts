@@ -3,7 +3,7 @@ import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
 	PLANNED_EXERCISE,
 	SET,
-	setArrived,
+	loggedSets,
 	type LiftingSession,
 	type LoggedSet
 } from './records.js';
@@ -29,7 +29,7 @@ export async function readLastTime(
 	finished: readonly LiftingSession[]
 ): Promise<LastTime[]> {
 	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
-	const withSet = new Set(sets.filter(setArrived).map((set) => set.plannedExerciseId));
+	const withSet = new Set(loggedSets(sets).map((set) => set.plannedExerciseId));
 	const { trainingOf, slotOf, without } = await readJoined(read);
 	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));

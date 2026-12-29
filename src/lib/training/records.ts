@@ -112,19 +112,19 @@ export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
 	}));
 }
 
-export function setArrived(record: Shown): boolean {
+function setArrived(record: Shown): boolean {
 	return record.weight !== undefined && hasNumbers(record, 'number', 'count', 'savedAt');
 }
 
-export function loggedSet(record: Shown): LoggedSet {
-	return {
+export function loggedSets(records: readonly Shown[]): LoggedSet[] {
+	return records.filter(setArrived).map((record) => ({
 		id: record.id,
 		plannedExerciseId: String(record.plannedExerciseId),
 		number: Number(record.number),
 		weight: record.weight === null ? null : Number(record.weight),
 		count: Number(record.count),
 		savedAt: Number(record.savedAt)
-	};
+	}));
 }
 
 export interface Logged {

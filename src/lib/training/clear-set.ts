@@ -5,9 +5,9 @@ import { readRowOf } from './joined.js';
 import {
 	LIFTING_SESSION,
 	liftingSessions,
+	loggedSets,
 	PLANNED_EXERCISE,
 	SET,
-	setArrived,
 	type LiftingSession,
 	type LoggingPlace
 } from './records.js';
@@ -104,8 +104,8 @@ async function readWhyNotUndo(
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	if (await readNewerSwap(read, own)) return SWAPPED;
-	const again = sets.some(
-		(set) => set.plannedExerciseId === plannedExerciseId && set.number === number && setArrived(set)
+	const again = loggedSets(sets).some(
+		(set) => set.plannedExerciseId === plannedExerciseId && set.number === number
 	);
 	return again ? LOGGED_AGAIN : undefined;
 }

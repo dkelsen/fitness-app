@@ -14,6 +14,17 @@
 	const label = $derived(`Sets of ${exercise}`);
 </script>
 
+{#snippet text(box: Box)}
+	{@const [weight, count] = box.text.split(' × ')}
+	<span>
+		{#if count}
+			<span class="part">{weight} ×</span> <span class="part">{count}</span>
+		{:else}
+			{weight}
+		{/if}
+	</span>
+{/snippet}
+
 {#if onopen}
 	<div class="boxes" role="group" aria-label={label}>
 		{#each boxes as box (box.number)}
@@ -23,14 +34,14 @@
 				aria-label={boxName(box)}
 				onclick={() => onopen(box)}
 			>
-				{box.text}
+				{@render text(box)}
 			</button>
 		{/each}
 	</div>
 {:else}
 	<ul class="boxes" aria-label={label}>
 		{#each boxes as box (box.number)}
-			<li class="box" class:logged={box.logged} aria-label={boxName(box)}>{box.text}</li>
+			<li class="box" class:logged={box.logged} aria-label={boxName(box)}>{@render text(box)}</li>
 		{/each}
 	</ul>
 {/if}
@@ -54,8 +65,11 @@
 		background-color: var(--bg);
 		font: 13px/1.3 var(--font-num);
 		text-align: center;
-		text-wrap: balance;
 		color: var(--muted);
+	}
+	.part {
+		display: inline-block;
+		max-width: 100%;
 	}
 	button.box:active {
 		color: var(--ink);

@@ -33,8 +33,7 @@
 	// svelte-ignore state_referenced_locally
 	let count = $state(box.start.count);
 	// svelte-ignore state_referenced_locally
-	const weightKnown =
-		!!box.last || exercise.boxes.slice(0, box.number).some((one) => one.logged !== undefined);
+	const { weightKnown } = box;
 	let errors = $state<SetProblems>({});
 	let problem = $state<string>();
 	let saving = false;
@@ -160,6 +159,12 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
 	}
+	@media (max-width: 411px) {
+		.fields {
+			grid-template-columns: 12fr 7fr;
+			gap: 8px;
+		}
+	}
 	.text-field {
 		min-width: 0;
 		font-size: 14px;
@@ -168,6 +173,7 @@
 	.text-field input {
 		width: 100%;
 		min-width: 0;
+		padding-inline: 8px;
 		scroll-margin-block: 8px calc(var(--log-height) + 8px);
 		font-family: var(--font-num);
 	}
@@ -175,12 +181,12 @@
 		position: relative;
 	}
 	.weight input {
-		padding-right: 40px;
+		padding-right: calc(0.8em + 10px);
 	}
 	.unit {
 		position: absolute;
 		top: 50%;
-		right: 12px;
+		right: 8px;
 		transform: translateY(-50%);
 	}
 	.log {

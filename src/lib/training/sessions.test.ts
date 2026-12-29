@@ -57,7 +57,8 @@ describe('the logging page', () => {
 				number,
 				logged: undefined,
 				text: '–',
-				start: { weight: '', count: '' }
+				start: { weight: '', count: '' },
+				weightKnown: false
 			}))
 		);
 	});

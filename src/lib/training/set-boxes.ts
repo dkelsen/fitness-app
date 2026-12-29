@@ -13,6 +13,7 @@ export interface SetBox {
 
 export interface LoggingBox extends SetBox {
 	start: TypedSet;
+	weightKnown: boolean;
 }
 
 export type LoggedRow = PlanRow & { logged: (LoggedSet | undefined)[] };
@@ -49,12 +50,13 @@ export function loggingBoxesOf(
 	return boxesOf(row).map((box, at) => {
 		const before = lastTime[at];
 		const last = before && setText(before, row.timed);
-		const { weight } = row.logged.slice(0, at).findLast((set) => set) ?? before ?? {};
+		const source = row.logged.slice(0, at + 1).findLast((set) => set) ?? before;
 		return {
 			...box,
 			last,
 			text: box.logged ? box.text : (last ?? box.text),
-			start: box.logged ?? { weight: String(weight ?? ''), count: '' }
+			start: box.logged ?? { weight: String(source?.weight ?? ''), count: '' },
+			weightKnown: source !== undefined
 		};
 	});
 }

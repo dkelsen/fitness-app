@@ -1,4 +1,4 @@
-import type { PlanRow } from '#lib/programs/programs.js';
+import { byPlace, type PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
 	PLANNED_EXERCISE,
@@ -20,15 +20,17 @@ export async function readLastTime(
 	finished: readonly LiftingSession[]
 ): Promise<(LoggedSet | undefined)[][]> {
 	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
-	const starts = new Map(finished.map(({ id, startedAt }) => [id, startedAt]));
 	const withSet = new Set(sets.filter(setArrived).map((set) => set.plannedExerciseId));
-	const copies = planned.flatMap((copy) => {
-		const startedAt = starts.get(String(copy.parentId));
-		return startedAt !== undefined && withSet.has(copy.id) ? [{ ...copy, startedAt }] : [];
-	});
-	const lastCopyOf = (row: PlanRow) => {
-		const same = copies.filter((copy: Shown) => copy.exerciseId === row.exerciseId);
-		return startedLast(same.filter((copy) => sameRange(row, copy))) ?? startedLast(same);
+	const lastOf = (copies: readonly Shown[]) => {
+		const parents = new Set(copies.map((copy) => copy.parentId));
+		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
+		return copies.filter((copy) => copy.parentId === session?.id).sort(byPlace)[0];
+	};
+	const lastCopyOf = (row: PlanRow): Shown | undefined => {
+		const same = planned.filter(
+			(copy) => copy.exerciseId === row.exerciseId && withSet.has(copy.id)
+		);
+		return lastOf(same.filter((copy) => sameRange(row, copy))) ?? lastOf(same);
 	};
 	const last = rows.map((row) => ({ ...row, id: lastCopyOf(row)?.id ?? '' }));
 	return (await readLoggedRows(read, last)).map((row) => row.logged);

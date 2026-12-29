@@ -107,6 +107,24 @@ describe("last time's numbers", () => {
 		expect(await last()).toEqual(['20 × 12', undefined, undefined]);
 	});
 
+	it('come from the first in the plan when one Lifting Session holds the Exercise twice', async () => {
+		const { world, last } = await trained(['20 × 12']);
+		const [set] = await world.store.read(SET.name);
+		const planned = await world.store.read(PLANNED_EXERCISE.name);
+		const { id: _, ...copy } = planned.find((one) => one.id === set.plannedExerciseId)!;
+		const { id: __, ...values } = set;
+		await world.store.writeMany([
+			{ recordType: PLANNED_EXERCISE.name, id: 'zz', fields: { ...copy, sortKey: 'zz' } },
+			{
+				recordType: SET.name,
+				id: 'zz',
+				fields: { ...values, plannedExerciseId: 'zz', weight: 30 }
+			}
+		]);
+		await openNextDay(world, 'Cable Fly', { from: 5, to: 6 });
+		expect((await last())[0]).toBe('20 × 12');
+	});
+
 	it('show bodyweight as BW, and seconds with their unit', async () => {
 		const { world, last } = await trained(['BW × 45', '102.25 × 120'], 'Plank');
 		await openNextDay(world, 'Plank');
@@ -136,11 +154,41 @@ describe('the start of the Log sheet', () => {
 		expect(await open(2)).toEqual({ weight: '', count: '' });
 	});
 
+	it('is empty for a Set that last time did not have, with nothing logged today', async () => {
+		const { world, open } = await trained(['20 × 12', '20 × 12', '20 × 12']);
+		await openNextDay(world, 'Cable Fly', { sets: 4 });
+		expect(await open(4)).toEqual({ weight: '', count: '' });
+	});
+
 	it('takes the nearest earlier Set, never a later one', async () => {
 		const { world, open } = await trained(['20 × 12', '21 × 12', '22 × 12']);
 		await openNextDay(world, 'Cable Fly', { sets: 4 });
 		await logTexts(world, 'Cable Fly', ['–', '25 × 8', '30 × 5']);
 		expect(await open(1)).toEqual({ weight: '20', count: '' });
 		expect(await open(4)).toEqual({ weight: '30', count: '' });
+	});
+});
+
+describe('whether the weight of a Set is known', () => {
+	const known = async (world: LastTimeWorld) =>
+		(await boxesOf(world, 'Cable Fly')).map((box) => box.weightKnown);
+
+	it('is no for an Exercise never done before', async () => {
+		const { world } = await trained();
+		await openNextDay(world, 'Cable Fly');
+		expect(await known(world)).toEqual([false, false, false]);
+	});
+
+	it.each(['20 × 12', 'BW × 12'])('is yes only for the Sets of last time, at %s', async (text) => {
+		const { world } = await trained(['–', text]);
+		await openNextDay(world, 'Cable Fly');
+		expect(await known(world)).toEqual([false, true, false]);
+	});
+
+	it.each(['20 × 12', 'BW × 12'])('is yes from the Set logged today on, at %s', async (text) => {
+		const { world } = await trained();
+		await openNextDay(world, 'Cable Fly');
+		await logTexts(world, 'Cable Fly', ['–', text]);
+		expect(await known(world)).toEqual([false, true, true]);
 	});
 });

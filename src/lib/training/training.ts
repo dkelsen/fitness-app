@@ -35,7 +35,12 @@ export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxes.js';
 export type { Swap } from './swaps.js';
-export type { SwapAndUpdateResult, SwappedInWorkoutDay, WorkoutDayUpdate } from './swap-update.js';
+export type {
+	NoWorkoutDayUpdate,
+	SwapAndUpdateResult,
+	SwappedInWorkoutDay,
+	WorkoutDayUpdate
+} from './swap-update.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 

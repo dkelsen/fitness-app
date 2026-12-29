@@ -54,7 +54,8 @@ export async function swapAndUpdate(
 ) {
 	const place = await loggingPlace(world);
 	const swap = await swapOf(world, from, to);
-	const draft = plan ?? (await world.training.swapUpdate(place, swap).read())?.start;
+	const update = await world.training.swapUpdate(place, swap).read();
+	const draft = plan ?? (update.ok ? update.start : undefined);
 	if (!draft) throw new Error(`the Workout Day of ${from} can't be updated`);
 	const updated = await world.training.swapAndUpdate(place, swap, draft);
 	world.action = 'swap';

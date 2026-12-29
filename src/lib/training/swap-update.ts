@@ -25,10 +25,17 @@ import {
 import type { TrainingStore } from './training.js';
 
 export interface WorkoutDayUpdate {
+	ok: true;
 	day: string;
 	timed: boolean;
 	start: Numbers;
 	problem?: string;
+}
+
+export interface NoWorkoutDayUpdate {
+	ok: false;
+	problem: string;
+	onlyToday?: true;
 }
 
 interface PlannedAs extends Numbers {
@@ -95,11 +102,12 @@ export async function readWorkoutDayUpdate(
 	read: ReadRecords,
 	place: LoggingPlace,
 	swap: Swap
-): Promise<WorkoutDayUpdate | null> {
+): Promise<WorkoutDayUpdate | NoWorkoutDayUpdate> {
 	const found = await readUpdate(read, place, swap);
-	if (!found.ok) return null;
+	if (!found.ok) return found;
 	const { slot, inDay, problem } = found;
-	return { day: inDay.name, timed: slot.exercise.timed === true, start: slot.start, problem };
+	const timed = slot.exercise.timed === true;
+	return { ok: true, day: inDay.name, timed, start: slot.start, problem };
 }
 
 const prescriptionWrite = (id: string, { exerciseId, sets, from, to }: PlannedAs): RecordWrite => ({
@@ -161,7 +169,7 @@ export async function undoSwapAndUpdate(
 		await store.writeMany([
 			prescriptionWrite(prescriptionId, was),
 			...(await swapWrites(slot, now, today, was.exerciseId)),
-			...(copy
+			...(copy && !slot.hasSets(copy.id)
 				? [{ recordType: PLANNED_EXERCISE.name, id: copy.id, fields: { ...numbersOf(copy) } }]
 				: [])
 		]);

@@ -4,7 +4,7 @@ import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
 import type { UndoResult } from './clear-set.js';
 import { stored, type Refused } from './cycle-days.js';
-import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
+import { PLANNED_EXERCISE, SET, type LoggingPlace } from './records.js';
 import { readOpenDay, refused } from './sessions.js';
 import { FOLLOWS_WORKOUT_DAY, planArrived, startingRange, swapTime } from './slots.js';
 import { laterThan } from './state.js';
@@ -41,10 +41,11 @@ export async function readSlot(
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ) {
-	const [found, planned, prescriptions] = await Promise.all([
+	const [found, planned, prescriptions, sets] = await Promise.all([
 		readOpenDay(read, place),
 		read(PLANNED_EXERCISE.name),
-		read(PRESCRIPTION.name)
+		read(PRESCRIPTION.name),
+		read(SET.name)
 	]);
 	if (!found.ok) return found;
 	const { page, running, rows, keptIn, known } = found;
@@ -86,18 +87,20 @@ export async function readSlot(
 		times,
 		old,
 		before,
-		start
+		start,
+		hasSets: (id: string) => sets.some((set) => set.plannedExerciseId === id)
 	} as const;
 }
 
 export type Slot = Exclude<Awaited<ReturnType<typeof readSlot>>, Refused>;
 
 export async function swapWrites(
-	{ parentId, prescriptionId, prescription, exercise, times, old, before, start }: Slot,
+	slot: Slot,
 	now: () => number,
 	plan?: Numbers,
-	inWorkoutDay: unknown = prescription?.exerciseId
+	inWorkoutDay: unknown = slot.prescription?.exerciseId
 ): Promise<RecordWrite[]> {
+	const { parentId, prescriptionId, exercise, times, old, before, start } = slot;
 	const swappedInAt = laterThan(times, now());
 	const swappedIn = async (exerciseId: string, copy = {}): Promise<RecordWrite> => ({
 		recordType: PLANNED_EXERCISE.name,
@@ -106,7 +109,7 @@ export async function swapWrites(
 	});
 	const writes: RecordWrite[] = [];
 	if (before) {
-		const fields = { ...plan, swappedInAt };
+		const fields = { ...(slot.hasSets(before.id) ? {} : plan), swappedInAt };
 		writes.push({ recordType: PLANNED_EXERCISE.name, id: before.id, fields });
 	} else if (old) {
 		const { sortKey, supersetId } = old;

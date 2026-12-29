@@ -19,6 +19,7 @@ import {
 	todayAndProgram,
 	type SwapWorld as World
 } from '../testing/swap-world.js';
+import { logTexts } from '../testing/last-time-world.js';
 import { workoutDayNamed } from '../testing/program-world.js';
 import { holds, openCycleDay, prescriptionIn } from '../testing/training-world.js';
 
@@ -164,16 +165,49 @@ describe('a Swap that updates the Workout Day in a Lifting Session', () => {
 		expect((await boxesOf(world, BENCH))[0].text).toBe('20 × 12');
 	});
 
-	it('gives an Exercise that was there before its new plan, and Undo its old one', async () => {
-		const world = await today([BENCH], BENCH);
-		await mustSwap(world, BENCH, FLY);
-		await mustUpdate(world, FLY, BENCH, PLAN);
-		await shows(world, [`${BENCH} 4 × 8–10 reps`], [`${BENCH} 4 × 8–10 reps`]);
-		expect(await world.undo()).toEqual({ ok: true });
-		await shows(world, [`${FLY} 3 × 6–8 reps`], [`${BENCH} 3 × 6–8 reps`]);
+	it('leaves the plan of an Exercise with logged Sets as it was, also after Finish', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8', '80 × 7', '80 × 6']);
+		await mustSwap(world, BENCH, 'Push-Up');
+		await mustUpdate(world, 'Push-Up', BENCH, { sets: 2, from: 10, to: 12 });
 
-		await mustSwap(world, FLY, BENCH);
-		await shows(world, [`${BENCH} 3 × 6–8 reps`], [`${BENCH} 3 × 6–8 reps`]);
+		const fly = `${FLY} 3 × 8–12 reps`;
+		await shows(world, [`${BENCH} 3 × 6–8 reps`, fly], [`${BENCH} 2 × 10–12 reps`, fly]);
+		await mustFinish(world);
+		const { results } = await openCycleDay(world, 1);
+		expect(results?.[0]).toMatchObject({ exercise: BENCH, from: 6, to: 8 });
+		expect(results?.[0].boxes.map(({ text }) => text)).toEqual(['80 × 8', '80 × 7', '80 × 6']);
+		await openLogging(world, 4);
+		await shows(world, [`${BENCH} 2 × 10–12 reps`, fly], [`${BENCH} 2 × 10–12 reps`, fly]);
+	});
+
+	it('keeps every Set that was logged between the update and its Undo', async () => {
+		const world = await today([BENCH, FLY], FLY);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustSwap(world, DUMBBELL, BENCH);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustUpdate(world, DUMBBELL, BENCH, PLAN);
+		await logTexts(world, BENCH, ['80 × 8', '80 × 8', '80 × 8', '80 × 9']);
+		expect(await world.undo()).toEqual({ ok: true });
+		await mustSwap(world, DUMBBELL, BENCH);
+
+		expect((await boxesOf(world, BENCH)).map(({ text }) => text)).toEqual([
+			'80 × 8',
+			'80 × 8',
+			'80 × 8',
+			'80 × 9'
+		]);
+	});
+
+	it('gives an Exercise without logged Sets its new plan, and Undo its old one', async () => {
+		const world = await today([BENCH, FLY], FLY);
+		const fly = `${FLY} 3 × 8–12 reps`;
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustUpdate(world, DUMBBELL, BENCH, PLAN);
+		await shows(world, [`${BENCH} 4 × 8–10 reps`, fly], [`${BENCH} 4 × 8–10 reps`, fly]);
+		expect(await world.undo()).toEqual({ ok: true });
+		await mustSwap(world, DUMBBELL, BENCH);
+		await shows(world, [`${BENCH} 3 × 6–8 reps`, fly], [`${BENCH} 3 × 6–8 reps`, fly]);
 	});
 
 	it('follows the Workout Day again after its only Set is cleared', async () => {
@@ -211,6 +245,7 @@ describe('the form of "Update the Workout Day"', () => {
 		await world.programs.renameWorkoutDay(workoutDayId, 'Chest');
 
 		expect(await updateOf(world, BENCH, DUMBBELL)).toEqual({
+			ok: true,
 			day: 'Chest',
 			timed: false,
 			start: { sets: 3, from: 6, to: 8 }
@@ -236,10 +271,21 @@ describe('the form of "Update the Workout Day"', () => {
 		});
 	});
 
-	it('is not there for a Prescription that was removed', async () => {
+	it('leaves only the Swap for today when the Prescription was removed', async () => {
 		const world = await today([BENCH, FLY], BENCH);
 		await removeFromPush(world, BENCH);
-		expect(await updateOf(world, BENCH, DUMBBELL)).toBeNull();
+		expect(await updateOf(world, BENCH, DUMBBELL)).toMatchObject({ ok: false, onlyToday: true });
+	});
+
+	it('leaves no Swap at all when that happens before the first Set', async () => {
+		const world = await today([BENCH, FLY]);
+		const place = await loggingPlace(world);
+		const swap = await swapOf(world, BENCH, DUMBBELL);
+		await removeFromPush(world, BENCH);
+		expect(await world.training.swapUpdate(place, swap).read()).toEqual({
+			ok: false,
+			problem: 'This Exercise is not in the plan any more.'
+		});
 	});
 });
 
@@ -277,11 +323,9 @@ describe('a refused Swap that updates the Workout Day', () => {
 		const { programId } = (await workoutDayNamed(world, 'Push')).day;
 		expect(await world.programs.archive(programId)).toMatchObject({ ok: true });
 
-		expect(await world.training.swapUpdate(place, swap).read()).toBeNull();
-		expect(await world.training.swapAndUpdate(place, swap, PLAN)).toEqual({
-			ok: false,
-			problem: 'This Cycle is not running any more.'
-		});
+		const refused = { ok: false, problem: 'This Cycle is not running any more.' };
+		expect(await world.training.swapUpdate(place, swap).read()).toEqual(refused);
+		expect(await world.training.swapAndUpdate(place, swap, PLAN)).toEqual(refused);
 	});
 });
 

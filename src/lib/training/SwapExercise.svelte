@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { refocusWhenLost } from '#lib/components/focus.js';
+	import { giveFocus, refocusWhenLost } from '#lib/components/focus.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import {
 		closeSheet,
@@ -20,6 +21,7 @@
 		LoggingExercise,
 		LoggingPage,
 		LoggingPlace,
+		NoWorkoutDayUpdate,
 		Swap,
 		TrainingLog,
 		UndoResult,
@@ -51,10 +53,10 @@
 	let swapping = $state<LoggingExercise>();
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
 	let picked = $state<Picked>();
-	let update = $state<Readable<WorkoutDayUpdate | null | undefined>>();
-	let form = $state<Omit<WorkoutDayUpdate, 'problem'>>();
+	let update = $state<Readable<WorkoutDayUpdate | NoWorkoutDayUpdate | undefined>>();
+	let form = $state<Pick<WorkoutDayUpdate, 'day' | 'timed' | 'start'>>();
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
-	let busy = false;
+	let busy = $state(false);
 
 	const planned = $derived(new Set(page.exercises.map(({ exerciseId }) => exerciseId)));
 
@@ -112,9 +114,26 @@
 	async function choose(choice: SwapFor) {
 		if (busy || !picked) return;
 		busy = true;
-		if (choice === 'workout-day' && $update) await askForPlan($update);
+		if (choice === 'workout-day' && $update?.ok) await askForPlan($update);
 		else await swapForToday(picked);
 		busy = false;
+	}
+
+	const refusal = $derived(
+		$update && !$update.ok && !$update.onlyToday ? $update.problem : undefined
+	);
+
+	$effect(() => {
+		if (!refusal || busy || !isSheetOpen('swap-choice')) return;
+		void closeWith(refusal);
+	});
+
+	async function closeWith(problem: string) {
+		await closeSheetIfOnTop('swap-choice');
+		await tick();
+		const main = document.querySelector<HTMLElement>('main');
+		if (main) giveFocus(main);
+		showProblem({ headline: REFUSED, text: problem });
 	}
 
 	async function saveInWorkoutDay(plan: PrescriptionDraft): Promise<boolean> {
@@ -148,8 +167,8 @@
 	/>
 {/if}
 
-{#if picked && $update !== undefined && isSheetOpen('swap-choice')}
-	<SwapChoice exercise={picked.name} canUpdate={$update !== null} onswap={choose} />
+{#if picked && $update && isSheetOpen('swap-choice')}
+	<SwapChoice exercise={picked.name} canUpdate={$update.ok} onswap={choose} />
 {/if}
 
 {#if picked && form && isSheetOpen('prescription-edit')}

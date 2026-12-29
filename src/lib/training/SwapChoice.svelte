@@ -52,6 +52,8 @@
 		justify-content: space-between;
 		gap: 16px;
 		min-height: 56px;
+		padding-block: 8px;
+		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
 	label + label {

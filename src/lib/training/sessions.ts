@@ -12,13 +12,12 @@ import {
 	type CycleDayPlace,
 	type LoggedSet
 } from './records.js';
-import { setText, setValues, type TypedSet } from './set-values.js';
+import { checkSet, setText, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, setKey, shownSets } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const CANT_LOG = "This Cycle Day can't be logged.";
 const NO_SUCH_SET = 'This Set is not in the plan any more.';
-const NOT_NUMBERS = 'Enter numbers above 0.';
 
 export interface SetBox {
 	number: number;
@@ -48,6 +47,8 @@ export interface SetDraft extends TypedSet {
 	prescriptionId: string;
 	number: number;
 }
+
+export type LogResult = { ok: true } | { ok: false; problem: string; problems?: SetProblems };
 
 async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	const found = await readDayInCycle(read, place);
@@ -107,10 +108,8 @@ export function logSet(
 	now: () => number,
 	place: CycleDayPlace,
 	{ prescriptionId, number, ...typed }: SetDraft
-): Promise<CommandResult> {
+): Promise<LogResult> {
 	return stored(async () => {
-		const values = setValues(typed);
-		if (!values) return refused(NOT_NUMBERS);
 		const [found, starts] = await store.snapshot((read) =>
 			Promise.all([readDayToLog(read, place), readSessionStarts(read)])
 		);
@@ -123,10 +122,12 @@ export function logSet(
 		}
 		const row = rows.find((one) => one.prescriptionId === prescriptionId);
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
+		const checked = checkSet(typed, row.timed);
+		if (!checked.ok) return checked;
 		const setOf = (plannedExerciseId: string, savedAt: number, id = newId()): RecordWrite => ({
 			recordType: SET.name,
 			id,
-			fields: { plannedExerciseId, number, ...values, savedAt, deleted: false }
+			fields: { plannedExerciseId, number, ...checked.values, savedAt, deleted: false }
 		});
 		if (page.inProgress) {
 			const shown = row.logged[number - 1];

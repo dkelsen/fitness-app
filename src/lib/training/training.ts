@@ -19,7 +19,8 @@ export {
 export type { CycleDayPage } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
 export type { Home, RunningCycle } from './home.js';
-export type { LoggingExercise, LoggingPage, SetBox, SetDraft } from './sessions.js';
+export type { LoggingExercise, LoggingPage, LogResult, SetBox, SetDraft } from './sessions.js';
+export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
 export type TrainingStore = Pick<Store, 'writeMany' | 'removeMany' | 'snapshot' | 'watch'>;

@@ -74,7 +74,9 @@ export function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWr
 	});
 }
 
-export async function stored(run: () => Promise<CommandResult>): Promise<CommandResult> {
+export async function stored<T extends CommandResult>(
+	run: () => Promise<T>
+): Promise<T | CommandResult> {
 	try {
 		return await run();
 	} catch {

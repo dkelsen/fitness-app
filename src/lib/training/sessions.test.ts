@@ -160,6 +160,18 @@ describe('logging a Set', () => {
 		expect(await log(1, 'Cable Fly', '30', '3')).toEqual({ ok: true });
 	});
 
+	it('leaves no record of a first Set that the Device could not save whole', async () => {
+		const { world, log } = await pushOpen();
+		const restore = failStorageAfterRecords(1);
+		try {
+			expect(await log(1)).toEqual({ ok: false, problem: SAVE_FAILED });
+		} finally {
+			restore();
+		}
+		for (const { name } of [LIFTING_SESSION, PLANNED_EXERCISE, SET])
+			expect(await world.store.read(name)).toEqual([]);
+	});
+
 	it('shows the later one of two Sets with the same number', async () => {
 		const { world, log, texts } = await pushOpen();
 		await log(2, 'Cable Fly', '22.5', '9');
@@ -171,6 +183,31 @@ describe('logging a Set', () => {
 		});
 		await world.store.writeMany([twin(world.time - 1, 1), twin(world.time + 1, 2)]);
 		expect(await texts()).toEqual(['–', '22.5 × 2', '–']);
+	});
+});
+
+describe('a Device clock that runs behind', () => {
+	it('still puts a new Lifting Session after the ones before it', async () => {
+		const { world, log, texts } = await pushOpen();
+		await log(1);
+		const [{ id }] = await world.store.read(LIFTING_SESSION.name);
+		await world.store.write(LIFTING_SESSION.name, id, { finishedAt: world.time });
+		world.time -= HOUR / 2;
+		expect(await log(1, 'Cable Fly', '30', '5')).toEqual({ ok: true });
+		expect(await log(2, 'Cable Fly', '30', '4')).toEqual({ ok: true });
+		expect(await texts()).toEqual(['30 × 5', '30 × 4', '–']);
+		expect(await world.store.read(LIFTING_SESSION.name)).toHaveLength(2);
+	});
+
+	it('still shows a correction over every copy of that Set', async () => {
+		const { world, log, texts } = await pushOpen();
+		await log(2);
+		const [{ id, ...fields }] = await world.store.read(SET.name);
+		const copy = { ...fields, count: 9, savedAt: world.time + 2 * HOUR };
+		await world.store.write(SET.name, `${id}-copy`, copy);
+		await world.store.write(SET.name, id, { savedAt: world.time + HOUR });
+		expect(await log(2, 'Cable Fly', '20', '10')).toEqual({ ok: true });
+		expect(await texts()).toEqual(['–', '20 × 10', '–']);
 	});
 });
 

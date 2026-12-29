@@ -12,7 +12,7 @@ import {
 	type LoggedSet
 } from './records.js';
 import { setText, setValues, type TypedSet } from './set-values.js';
-import { setKey, shownSets } from './state.js';
+import { laterThan, setKey, shownSets } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const CANT_LOG = "This Cycle Day can't be logged.";
@@ -95,6 +95,10 @@ export async function readLogging(
 
 const refused = (problem: string): CommandResult => ({ ok: false, problem });
 
+async function readSessionStarts(read: ReadRecords): Promise<number[]> {
+	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
+}
+
 export function logSet(
 	store: TrainingStore,
 	now: () => number,
@@ -104,7 +108,9 @@ export function logSet(
 	return stored(async () => {
 		const values = setValues(typed);
 		if (!values) return refused(NOT_NUMBERS);
-		const found = await store.snapshot((read) => readDayToLog(read, place));
+		const [found, starts] = await store.snapshot((read) =>
+			Promise.all([readDayToLog(read, place), readSessionStarts(read)])
+		);
 		if (!found) return refused(CANT_LOG);
 		const { page, running, rows } = found;
 		if (running.session && !page.inProgress) {
@@ -114,17 +120,19 @@ export function logSet(
 		}
 		const row = rows.find((one) => one.prescriptionId === prescriptionId);
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
-		const time = now();
-		const setOf = (plannedExerciseId: string, id = newId()): RecordWrite => ({
+		const setOf = (plannedExerciseId: string, savedAt: number, id = newId()): RecordWrite => ({
 			recordType: SET.name,
 			id,
-			fields: { plannedExerciseId, number, ...values, savedAt: time, deleted: false }
+			fields: { plannedExerciseId, number, ...values, savedAt, deleted: false }
 		});
 		if (page.inProgress) {
-			await store.writeMany([setOf(row.id, row.logged[number - 1]?.id)]);
+			const shown = row.logged[number - 1];
+			const savedAt = laterThan(shown ? [shown.savedAt] : [], now());
+			await store.writeMany([setOf(row.id, savedAt, shown?.id)]);
 			return { ok: true };
 		}
 		const sessionId = newId();
+		const startedAt = laterThan(starts, now());
 		const copy = copyOfPlan(sessionId, page.exercises);
 		const planned = copy.find((write) => write.fields.prescriptionId === row.id);
 		if (!planned) return refused(NO_SUCH_SET);
@@ -141,11 +149,11 @@ export function logSet(
 					programId: running.plan.id,
 					workoutDayId,
 					name,
-					startedAt: time
+					startedAt
 				}
 			},
 			...copy,
-			setOf(planned.id)
+			setOf(planned.id, startedAt)
 		]);
 		return { ok: true };
 	});

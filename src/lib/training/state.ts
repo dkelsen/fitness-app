@@ -25,6 +25,10 @@ interface Started {
 	startedAt: number;
 }
 
+export function laterThan(earlier: readonly number[], now: number): number {
+	return earlier.reduce((time, one) => Math.max(time, one + 1), now);
+}
+
 function startedLast<T extends Started>(all: readonly T[]): T | undefined {
 	return [...all].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).at(-1);
 }

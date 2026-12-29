@@ -20,3 +20,9 @@ Feature: A basic dialog keeps its headline and buttons in view
     Given a basic dialog "Sign out?" with the text "Your data stays on this Device."
     Then the dialog "Sign out?" is described by "Your data stays on this Device."
     And the dialog shows no field
+
+  @violation @motion @component
+  Scenario: A tap on a button works while a basic dialog still opens
+    Given a basic dialog "Rename Workout Day" that starts to open
+    When 50 ms later the Owner taps "Save" with a finger
+    Then Save ran once

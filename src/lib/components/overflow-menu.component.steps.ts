@@ -6,6 +6,8 @@ import { render } from 'vitest-browser-svelte';
 import OverflowMenu from './OverflowMenu.svelte';
 import SwipeRow from './SwipeRow.svelte';
 import { expectFocus } from '#lib/testing/common.component.steps.js';
+import { holdOpeningAt } from '#lib/testing/hold-opening.js';
+import { twoFrames } from '#lib/testing/measure.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const menus = () => page.getByRole('menu', { includeHidden: true }).elements().length;
@@ -152,3 +154,19 @@ When(
 		await new Promise(requestAnimationFrame);
 	}
 );
+
+When(
+	'the Owner taps {string}, and {int} ms later taps the last menu item with a finger',
+	async (_world: World, name: string, ms: number) => {
+		await Promise.all([
+			holdOpeningAt(ms, () => page.getByRole('menu').query()),
+			commands.tap(page.getByRole('button', { name, exact: true }).selector)
+		]);
+		await commands.tap(page.getByRole('menuitem').last().selector);
+		await twoFrames();
+	}
+);
+
+Then('the last menu item ran once', async (world: World) => {
+	await expect.poll(() => world.lastItemRuns).toBe(1);
+});

@@ -74,11 +74,13 @@
 	}
 	.footed .content {
 		flex: 1 0 auto;
+		padding-bottom: 20px;
 	}
 	.footer {
 		position: sticky;
-		bottom: var(--snackbar-room);
-		padding: 12px var(--page-margin);
+		bottom: calc(-1 * var(--safe-bottom));
+		margin-bottom: calc(-1 * var(--safe-bottom));
+		padding: 12px var(--page-margin) calc(12px + var(--snackbar-room) + var(--safe-bottom));
 		background: var(--bg);
 	}
 	.content.fab {

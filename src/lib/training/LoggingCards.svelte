@@ -93,6 +93,7 @@
 		color: var(--muted);
 	}
 	.box:active {
+		color: var(--ink);
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.box.logged {

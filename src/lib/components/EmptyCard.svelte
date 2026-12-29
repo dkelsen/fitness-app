@@ -19,6 +19,7 @@
 	}
 	p {
 		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	.title {
 		color: var(--ink);

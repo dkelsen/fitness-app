@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import FullScreenDialog from './FullScreenDialog.svelte';
 import { holdOpeningAt } from '#lib/testing/hold-opening.js';
 import { twoFrames } from '#lib/testing/measure.js';
-import { openPage, type TrainingScreen } from '#lib/testing/training-screen.js';
+import type { TrainingScreen } from '#lib/testing/training-screen.js';
 
 interface World extends TrainingScreen {
 	title: string;
@@ -117,6 +117,7 @@ const tapButton = (name: string) =>
 async function openPageWithFab(world: World, name: string) {
 	world.title = name;
 	await page.viewport(412, 915);
+	const { openPage } = await import('#lib/testing/training-screen.js');
 	await openPage(world, '/programs');
 	await expect.element(page.getByRole('button', { name, exact: true })).toBeVisible();
 }

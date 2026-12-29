@@ -1,6 +1,7 @@
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { stored } from './cycle-days.js';
+import { readNewerNotes } from './newer-notes.js';
 import {
 	LIFTING_SESSION,
 	liftingSessions,
@@ -102,9 +103,11 @@ export function undoClear(store: TrainingStore, cleared: ClearedSet): Promise<Un
 	return stored(async () => {
 		const allowed = await canUndoClear(store, cleared);
 		if (!allowed.ok) return allowed;
-		await store.writeMany(
-			cleared.setIds.map((id) => ({ recordType: SET.name, id, fields: { deleted: false } }))
-		);
+		const notes = await store.snapshot((read) => readNewerNotes(read, cleared.plannedExerciseId));
+		await store.writeMany([
+			...cleared.setIds.map((id) => ({ recordType: SET.name, id, fields: { deleted: false } })),
+			...notes
+		]);
 		return { ok: true };
 	});
 }

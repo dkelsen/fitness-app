@@ -209,7 +209,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
-- **App rule:** when a tap opens a sheet, a dialog or a menu, a second tap at the same place in the first 300 ms does nothing, also on the scrim (`guardSecondTap`). It is the rest of a double tap. A tap somewhere else on the scrim closes at once. This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10. A menu item acts once per opening.
+- **App rule:** when a tap opens a page, a sheet, a dialog or a menu, a second tap at the same place in the first 300 ms does nothing, also on the scrim (`guardSecondTap`). It is the rest of a double tap. A tap somewhere else on the scrim closes at once. This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10. A menu item acts once per opening.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm, for the normal next step, has a `muted` dismiss. A `danger` confirm, for an action that loses or ends something (Discard, ending a Cycle, finishing with Sets missing), has an `accent` dismiss.
 - "End Cycle" in the ⋮ menu is neutral, because it only opens a question. The confirm button of that question is `danger`.
 - **App rule:** two icon buttons side by side keep their 48px tap areas, without the 8px gap between them. The same goes for the line with the Exercise Note next to a Set box or a button. This replaces `touch-targets-and-accessibility.md` rule 2 there, so that a card stays short.
@@ -236,4 +236,5 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Motion
 
 - Time every motion with a token; in script, read it with `motionMs()`.
+- Uncover a layer that opens with `mask`, not `clip-path`: a browser gives a tap on a clipped control to what is behind it, also when the user already sees the control.
 - Slide a new page in with `left`, not `transform`: a `transform` on `#page-scroll` would move its fixed children (the FAB, the snackbar) out of place. The FAB slides on its own, by `margin-right`.

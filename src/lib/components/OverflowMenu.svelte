@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
-	import { giveFocus } from './focus.js';
+	import { focusOnReturn, giveFocus } from './focus.js';
 	import { exit, guardSecondTap } from './motion.js';
 	import { registerMenu } from './menus-on-page.svelte.js';
 	import { swallowClickOfPress } from './outside-press.js';
@@ -130,6 +130,7 @@
 		style:right="{right}px"
 		onkeydown={keys}
 		onpointerdown={keepFromRow}
+		{@attach focusOnReturn}
 	>
 		{#each items as item, index (item.label)}
 			{#if item.danger && index > 0 && !items[index - 1].danger}
@@ -197,18 +198,18 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(0 0 100% 0);
+			mask: linear-gradient(black, black) top / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) top / 100% 100% no-repeat;
 		}
 	}
 	@keyframes expand-up {
 		from {
-			clip-path: inset(100% 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 100% no-repeat;
 		}
 	}
 	@keyframes fade {

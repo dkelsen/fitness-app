@@ -91,10 +91,11 @@ export function exit(
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const duration = motionMs('--motion-exit-duration');
 	if (guard && duration > 0) guardTaps(duration + DOUBLE_TAP_MS);
+	const look = reduced ? (shown: number) => `opacity: ${shown}` : style;
 	return {
 		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
-		css: reduced ? (shown) => `opacity: ${shown}` : style
+		css: (shown) => (skip() ? 'opacity: 0' : look(shown))
 	};
 }
 
@@ -114,6 +115,36 @@ export function enter({
 		duration: motionMs(duration),
 		easing: reduced ? (t) => t : curveOf(curve),
 		css: reduced ? (shown) => `opacity: ${shown}` : style
+	};
+}
+
+export function roundedWindow(
+	{ left, top, right, bottom, width, height }: DOMRect,
+	radius: number
+): Keyframe {
+	const bar = (x: number, y: number) => ({
+		image: 'linear-gradient(black, black)',
+		position: `${left + x}px ${top + y}px`,
+		size: `${width - 2 * x}px ${height - 2 * y}px`
+	});
+	const cornerCircle = (x: number, y: number) => ({
+		image: 'radial-gradient(closest-side, black 100%, transparent)',
+		position: `${x}px ${y}px`,
+		size: `${2 * radius}px ${2 * radius}px`
+	});
+	const layers = [
+		bar(radius, 0),
+		bar(0, radius),
+		cornerCircle(left, top),
+		cornerCircle(right - 2 * radius, top),
+		cornerCircle(left, bottom - 2 * radius),
+		cornerCircle(right - 2 * radius, bottom - 2 * radius)
+	];
+	return {
+		maskImage: layers.map(({ image }) => image).join(', '),
+		maskPosition: layers.map(({ position }) => position).join(', '),
+		maskSize: layers.map(({ size }) => size).join(', '),
+		maskRepeat: 'no-repeat'
 	};
 }
 

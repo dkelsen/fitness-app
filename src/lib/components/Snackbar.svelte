@@ -212,10 +212,10 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(100% 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 100% no-repeat;
 		}
 	}
 	@keyframes no-taps-while-page-hides {

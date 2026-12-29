@@ -31,7 +31,7 @@
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
-		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' · ');
+		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
 	async function undo(log: TrainingLog) {
 		const undone = await log.undoSkip(place);

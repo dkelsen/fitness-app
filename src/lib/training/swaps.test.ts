@@ -1,0 +1,271 @@
+import { expect, it, describe } from 'vitest';
+import { catalogueId } from '../testing/exercise-catalogue.js';
+import { failStorageAfterRecords } from '../testing/failing-storage.js';
+import { logTexts, shownAsLastTime } from '../testing/last-time-world.js';
+import {
+	boxesOf,
+	finish,
+	loggingPage,
+	mustFinish,
+	mustLog,
+	openLogging
+} from '../testing/logging-world.js';
+import {
+	givenPlanOfToday,
+	mustSwap,
+	swap,
+	swapOf,
+	type SwapWorld as World
+} from '../testing/swap-world.js';
+import {
+	cycleDayPlace,
+	openCycleDay,
+	prescriptionIn,
+	runningCycle,
+	skipCycleDay
+} from '../testing/training-world.js';
+import { PLANNED_EXERCISE } from './records.js';
+
+const BENCH = 'Barbell Bench Press';
+const DUMBBELL = 'Dumbbell Bench Press';
+const FLY = 'Cable Fly';
+
+async function today(exercises: string[], plan?: { sets?: number; from: number; to: number }) {
+	const world = {} as World;
+	await givenPlanOfToday(world, exercises, plan);
+	return world;
+}
+
+const plannedToday = async (world: World) =>
+	(await loggingPage(world)).exercises.map(({ exercise, range }) => `${exercise} ${range}`);
+
+const textsOf = async (world: World, exercise: string) =>
+	(await boxesOf(world, exercise)).map(
+		({ logged }) => logged && `${logged.weight} × ${logged.count}`
+	);
+
+async function undoOf(world: World, from: string, to: string) {
+	const done = await swapOf(world, from, to);
+	await mustSwap(world, from, to);
+	const place = await cycleDayPlace(world, world.loggingDay);
+	return () => world.training.undoSwap(place, done);
+}
+
+const onCycleDay = async (world: World, day: number) =>
+	(await openCycleDay(world, day)).exercises.map(({ exercise }) => exercise);
+
+describe('a Swap before the first Set', () => {
+	it('starts no Lifting Session and leaves the other Cycle Days alone', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+
+		expect((await runningCycle(world)).inProgress).toBeUndefined();
+		expect(await loggingPage(world)).toMatchObject({ inProgress: false });
+		expect(await openCycleDay(world, 1)).toMatchObject({ canStart: true, state: 'next' });
+		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, FLY]);
+		expect(await onCycleDay(world, 4)).toEqual([BENCH, FLY]);
+		expect((await world.programs.list()).map(({ logged }) => logged)).toEqual([false]);
+	});
+
+	it('leaves the new Exercise free: it can change "Logged as", and it can go', async () => {
+		const world = await today([BENCH]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		const exercise = await world.exercises.find(catalogueId(DUMBBELL));
+
+		expect(exercise && world.exercises.actionFor(exercise)).toBe('delete');
+		expect(await world.exercises.remove(catalogueId(DUMBBELL))).toMatchObject({ ok: true });
+		expect(await plannedToday(world)).toEqual([`${BENCH} 8–12 reps`]);
+	});
+
+	it('follows later changes of the Workout Day', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		const { id } = await prescriptionIn(world, 'Push', BENCH);
+		await world.programs.editPrescription(id, { sets: 5, from: 4, to: 6 });
+
+		expect(await plannedToday(world)).toEqual([`${DUMBBELL} 4–6 reps`, `${FLY} 8–12 reps`]);
+		expect(await boxesOf(world, DUMBBELL)).toHaveLength(5);
+	});
+
+	it('is copied by the first Set, and can still go back to the old plan', async () => {
+		const world = await today([BENCH], { from: 6, to: 8 });
+		await mustSwap(world, BENCH, 'Plank');
+		await mustLog(world, { exercise: 'Plank', number: 1, weight: '', count: '40' });
+		await mustSwap(world, 'Plank', BENCH);
+
+		expect(await plannedToday(world)).toEqual([`${BENCH} 6–8 reps`]);
+		expect(await textsOf(world, BENCH)).toEqual([undefined, undefined, undefined]);
+	});
+
+	it('is hidden by a skip, and back after its Undo', async () => {
+		const world = await today([BENCH]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await skipCycleDay(world, 1);
+		expect(await onCycleDay(world, 1)).toEqual([BENCH]);
+
+		await world.training.undoSkip(await cycleDayPlace(world, 1));
+		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL]);
+	});
+
+	it('stays when the only Set is cleared, with a Swap made after that Set', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustLog(world, { exercise: DUMBBELL, number: 1 });
+		await mustSwap(world, FLY, 'Pec Deck');
+		const [set] = await world.store.read('set');
+		await world.store.remove('set', set.id);
+
+		expect(await loggingPage(world)).toMatchObject({ inProgress: false });
+		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, 'Pec Deck']);
+	});
+});
+
+describe('Undo of a Swap', () => {
+	it('brings back the Exercise before the first Set', async () => {
+		const world = await today([BENCH]);
+		const undo = await undoOf(world, BENCH, DUMBBELL);
+		expect(await undo()).toEqual({ ok: true });
+		expect(await onCycleDay(world, 1)).toEqual([BENCH]);
+	});
+
+	it('brings back an Archived Exercise with its Sets', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8']);
+		await world.exercises.archive(catalogueId(BENCH));
+		const undo = await undoOf(world, BENCH, DUMBBELL);
+		expect(await undo()).toEqual({ ok: true });
+		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
+	});
+
+	it('is refused when the plan holds another Exercise by now', async () => {
+		const world = await today([BENCH]);
+		const undo = await undoOf(world, BENCH, DUMBBELL);
+		await mustSwap(world, DUMBBELL, FLY);
+		expect(await undo()).toEqual({
+			ok: false,
+			problem: 'This Exercise is not in the plan any more.'
+		});
+	});
+});
+
+describe('a Swap in a Lifting Session', () => {
+	it('is one write', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustLog(world, { exercise: FLY, number: 1 });
+		const before = await world.store.read(PLANNED_EXERCISE.name);
+		await mustSwap(world, BENCH, DUMBBELL);
+		const after = await world.store.read(PLANNED_EXERCISE.name);
+		expect(after).toHaveLength(before.length + 1);
+		expect(after).toEqual(expect.arrayContaining(before));
+	});
+
+	it('counts only the boxes of the shown Exercises as missing', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8', '80 × 8', '80 × 8']);
+		await logTexts(world, FLY, ['20 × 12']);
+		expect((await loggingPage(world)).missing).toBe(2);
+		await mustSwap(world, BENCH, DUMBBELL);
+		expect((await loggingPage(world)).missing).toBe(5);
+	});
+
+	it('keeps the place and the letters of a Superset', async () => {
+		const world = await today([BENCH, FLY, 'Pec Deck']);
+		const { id } = await prescriptionIn(world, 'Push', BENCH);
+		const other = await prescriptionIn(world, 'Push', FLY);
+		await world.programs.joinSuperset(id, other.id);
+		const letters = async () =>
+			(await loggingPage(world)).exercises.map(({ label, exercise }) => `${label} ${exercise}`);
+
+		await mustSwap(world, FLY, 'Push-Up');
+		expect(await letters()).toEqual([`A1 ${BENCH}`, 'A2 Push-Up', 'B Pec Deck']);
+		await mustLog(world, { exercise: BENCH, number: 1 });
+		await mustSwap(world, 'Push-Up', 'Dips');
+		expect(await letters()).toEqual([`A1 ${BENCH}`, 'A2 Dips', 'B Pec Deck']);
+	});
+
+	it('shows the swapped-in Exercise with its own last time', async () => {
+		const world = await today([BENCH]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await logTexts(world, DUMBBELL, ['30 × 8']);
+		await mustFinish(world);
+		await openLogging(world, 2);
+		expect((await shownAsLastTime(world, BENCH)).map(({ last }) => last)).toEqual([
+			undefined,
+			undefined,
+			undefined
+		]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		expect((await shownAsLastTime(world, DUMBBELL))[0].last).toBe('30 × 8');
+	});
+
+	it('refers to the shown Exercise and to one with Sets, not to one that only passed by', async () => {
+		const world = await today([FLY]);
+		const actionOf = async (name: string) => {
+			const exercise = await world.exercises.find(catalogueId(name));
+			return exercise && world.exercises.actionFor(exercise);
+		};
+		await mustLog(world, { exercise: FLY, number: 1 });
+		await mustSwap(world, FLY, DUMBBELL);
+		await mustSwap(world, DUMBBELL, 'Dips');
+		expect([await actionOf(FLY), await actionOf(DUMBBELL), await actionOf('Dips')]).toEqual([
+			'archive',
+			'delete',
+			'archive'
+		]);
+	});
+});
+
+describe('a Swap is refused', () => {
+	it('for an Archived Exercise', async () => {
+		const world = await today([BENCH]);
+		const swapped = await swapOf(world, BENCH, FLY);
+		await world.store.write('exercise', catalogueId(FLY), { archived: true });
+		expect(await world.training.swap(await cycleDayPlace(world, 1), swapped)).toEqual({
+			ok: false,
+			problem: 'This Exercise is Archived. Restore it first.'
+		});
+	});
+
+	it('on a Cycle Day that is done', async () => {
+		const world = await today([BENCH]);
+		const swapped = await swapOf(world, BENCH, DUMBBELL);
+		await mustLog(world, { exercise: BENCH, number: 1 });
+		await finish(world);
+		expect(await world.training.swap(await cycleDayPlace(world, 1), swapped)).toEqual({
+			ok: false,
+			problem: "This Cycle Day can't be logged."
+		});
+	});
+
+	it('when the storage fails, with nothing changed', async () => {
+		const world = await today([BENCH]);
+		const restore = failStorageAfterRecords(0);
+		const swapped = await swap(world, BENCH, DUMBBELL).finally(restore);
+		expect(swapped).toMatchObject({ ok: false });
+		expect(await onCycleDay(world, 1)).toEqual([BENCH]);
+	});
+});
+
+it('refuses a Set for an Exercise that another Device swapped out', async () => {
+	const world = await today([BENCH]);
+	const { prescriptionId, from } = await swapOf(world, BENCH, DUMBBELL);
+	await mustSwap(world, BENCH, DUMBBELL);
+	const set = { prescriptionId, exerciseId: from, number: 1, weight: '80', count: '8' };
+	expect(await world.training.log(await cycleDayPlace(world, 1), set)).toEqual({
+		ok: false,
+		problem: 'This Set is not in the plan any more.'
+	});
+});
+
+it('shows the old Exercise until the new row has arrived whole', async () => {
+	const world = await today([BENCH, FLY]);
+	await mustLog(world, { exercise: FLY, number: 1 });
+	const [{ parentId }] = await world.store.read(PLANNED_EXERCISE.name);
+	const { id } = await prescriptionIn(world, 'Push', BENCH);
+	await world.store.write(PLANNED_EXERCISE.name, '0193b3a0-0000-7000-8000-00000000abcd', {
+		parentId,
+		prescriptionId: id,
+		swappedInAt: world.time + 1000
+	});
+	expect(await onCycleDay(world, 1)).toEqual([BENCH, FLY]);
+});

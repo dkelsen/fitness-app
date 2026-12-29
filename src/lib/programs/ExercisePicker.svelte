@@ -2,6 +2,7 @@
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import CountedName from '#lib/components/CountedName.svelte';
 	import FilterChip from '#lib/components/FilterChip.svelte';
+	import Radio from '#lib/components/Radio.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
@@ -23,19 +24,26 @@
 		holds,
 		exercises,
 		picks = $bindable(),
-		onsave
+		onsave,
+		title = `Add to ${day.name}`,
+		save: saveLabel,
+		single = false
 	}: {
-		day: WorkoutDay;
+		day: Pick<WorkoutDay, 'name'>;
 		holds: ReadonlySet<string>;
 		exercises: readonly Exercise[];
 		picks: { query: string; ids: string[] };
 		onsave: (ids: string[]) => Promise<boolean>;
+		title?: string;
+		save?: string;
+		single?: boolean;
 	} = $props();
 
 	let group = $state<MuscleGroupName>();
 	let only = $state<Equipment>();
 	let field = $state<HTMLInputElement>();
 	let saving = false;
+	let asked = $state(false);
 	let kept = $state<ReadonlySet<string>>();
 	const there = $derived(kept ?? holds);
 
@@ -106,7 +114,7 @@
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const found = $derived(shown.reduce((sum, { items }) => sum + items.length, 0));
 	const subtitle = $derived(
-		[group, picks.ids.length ? `${picks.ids.length} selected` : undefined]
+		[group, picks.ids.length && !single ? `${picks.ids.length} selected` : undefined]
 			.filter(Boolean)
 			.join(' · ') || undefined
 	);
@@ -119,6 +127,10 @@
 	}
 
 	function toggle(id: string) {
+		if (single) {
+			picks.ids = [id];
+			return;
+		}
 		picks.ids = picks.ids.includes(id)
 			? picks.ids.filter((picked) => picked !== id)
 			: [...picks.ids, id];
@@ -126,6 +138,8 @@
 
 	async function save() {
 		if (saving) return;
+		asked = true;
+		if (single && !picks.ids.length) return;
 		saving = true;
 		kept = holds;
 		if (await onsave([...picks.ids])) return;
@@ -136,7 +150,8 @@
 
 <FullScreenDialog
 	name="exercise-picker"
-	title="Add to {day.name}"
+	{title}
+	save={saveLabel}
 	{subtitle}
 	{dirty}
 	keep={() => {}}
@@ -153,6 +168,9 @@
 		onfocusout={() => (focused = false)}
 	>
 		<SearchBar {hint} bind:query={picks.query} bind:field />
+		{#if single && asked && !picks.ids.length}
+			<p class="warn" role="alert">Pick an Exercise</p>
+		{/if}
 	</div>
 	{#key group}
 		<div class="step" class:moved class:deeper={!!group}>
@@ -208,14 +226,25 @@
 													<span class="name" id="pick-name-{row.id}">{row.name}</span>
 													<span class="support" id="pick-{row.id}">{row.support}</span>
 												</span>
-												<input
-													type="checkbox"
-													aria-labelledby="pick-name-{row.id}"
-													aria-describedby="pick-{row.id}"
-													checked={row.there || picks.ids.includes(row.id)}
-													disabled={row.there}
-													onchange={() => toggle(row.id)}
-												/>
+												{#if single}
+													<Radio
+														name="picked-exercise"
+														aria-labelledby="pick-name-{row.id}"
+														aria-describedby="pick-{row.id}"
+														checked={picks.ids.includes(row.id)}
+														disabled={row.there}
+														onchange={() => toggle(row.id)}
+													/>
+												{:else}
+													<input
+														type="checkbox"
+														aria-labelledby="pick-name-{row.id}"
+														aria-describedby="pick-{row.id}"
+														checked={row.there || picks.ids.includes(row.id)}
+														disabled={row.there}
+														onchange={() => toggle(row.id)}
+													/>
+												{/if}
 											</label>
 										</li>
 									{/each}

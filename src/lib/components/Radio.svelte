@@ -22,6 +22,9 @@
 	input:focus-visible {
 		outline: none;
 	}
+	input:disabled {
+		border-color: var(--dim);
+	}
 	input:checked {
 		border-color: var(--accent);
 	}

@@ -5,15 +5,18 @@
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
-	import { deviceTraining } from '#lib/device-store.js';
+	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
+	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
 		closeSheet,
 		closeSheetIfOnTop,
+		closeSheetsFrom,
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import { finishQuestion } from '#lib/training/finish-question.js';
@@ -24,6 +27,7 @@
 		LoggingExercise,
 		LoggingPage,
 		SetDraft,
+		Swap,
 		TrainingLog
 	} from '#lib/training/training.js';
 
@@ -31,10 +35,12 @@
 
 	let training = $state<TrainingLog>();
 	let live = $state<Readable<LoggingPage | null | undefined>>();
+	let exercises = $state<Readable<Exercise[] | undefined>>();
 
 	onMount(async () => {
 		training = await deviceTraining();
 		live = training.logging(place).live();
+		exercises = (await deviceExercises()).live();
 	});
 
 	let leaving = $state<LoggingPage>();
@@ -45,6 +51,44 @@
 	function open(exercise: LoggingExercise, box: LoggingBox) {
 		opened = { exercise, box };
 		void openSheet('log-set');
+	}
+
+	let swapping = $state<LoggingExercise>();
+	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
+	const planned = $derived(new Set(shown?.exercises.map(({ exerciseId }) => exerciseId)));
+
+	function startSwap(exercise: LoggingExercise) {
+		swapping = exercise;
+		picks = { query: '', ids: [] };
+		void openSheet('exercise-picker');
+	}
+
+	function offerUndoSwap(log: TrainingLog, name: string, swap: Swap) {
+		const undo = async () => {
+			const undone = await log.undoSwap(place, swap);
+			if (undone.ok) return;
+			showProblem({ headline: "Couldn't undo", text: undone.problem });
+			offerUndoSwap(log, name, swap);
+		};
+		showSnackbar({
+			text: `Swapped to ${name}`,
+			subject: name,
+			action: { label: 'Undo', run: undo }
+		});
+	}
+
+	async function swapTo([to]: string[]): Promise<boolean> {
+		if (!training || !swapping) return false;
+		const swap = { prescriptionId: swapping.id, from: swapping.exerciseId, to };
+		const name = $exercises?.find(({ id }) => id === to)?.name ?? '';
+		const swapped = await training.swap(place, swap);
+		if (!swapped.ok) {
+			showProblem({ headline: "Couldn't swap", text: swapped.problem });
+			return false;
+		}
+		await closeSheetsFrom('exercise-picker');
+		offerUndoSwap(training, name, swap);
+		return true;
 	}
 
 	const question = $derived(shown && finishQuestion(shown));
@@ -81,7 +125,13 @@
 	back
 >
 	{#if shown}
-		<LoggingCards exercises={shown.exercises} onopen={open} />
+		<LoggingCards
+			exercises={shown.exercises}
+			onopen={open}
+			menuOf={(exercise: LoggingExercise) => [
+				{ label: 'Swap Exercise', run: () => startSwap(exercise) }
+			]}
+		/>
 		{#if shown.inProgress}
 			<div class="finish">
 				<WideButton variant={shown.missing ? 'surface' : 'primary'} onclick={askToFinish}>
@@ -97,6 +147,19 @@
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
 	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+{/if}
+
+{#if shown && swapping && isSheetOpen('exercise-picker')}
+	<ExercisePicker
+		day={shown}
+		holds={planned}
+		exercises={$exercises ?? []}
+		bind:picks
+		onsave={swapTo}
+		title="Swap {swapping.exercise}"
+		save="Swap"
+		single
+	/>
 {/if}
 
 {#if question && isSheetOpen('finish')}

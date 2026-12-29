@@ -20,3 +20,9 @@ Feature: A Cycle doesn't run while its Program is deleted or Archived, and comes
     When the Owner restores "Push Pull Legs"
     Then the Cycle of "Upper Lower" still runs
     And the Cycle of "Push Pull Legs" is recorded as ended early
+
+  @violation @domain
+  Scenario: Archive is refused during a Lifting Session
+    Given a running Cycle of "Push Pull Legs" with the Lifting Session "Push" in progress
+    When the Owner archives "Push Pull Legs"
+    Then the archive is refused because "Push" is in progress

@@ -107,6 +107,24 @@ export async function archiveTrained(programId: string) {
 	if (!archived.ok) throw new Error(`could not archive the Program: ${archived.problem}`);
 }
 
+export async function givenPushInProgress() {
+	await givenTrainableProgram('Upper Lower');
+	const programId = await givenTrainableProgram('Push Pull Legs');
+	await startCycleOf(programId);
+	const programs = await devicePrograms();
+	const [push, , legs] = await programs.workoutDays(programId);
+	const [inLegs] = await programs.prescriptions(legs.id);
+	await logSets(inLegs, ['20 × 12'], await placeOf(1, 3));
+	await finishDay(await placeOf(1, 3));
+	const [inPush] = await programs.prescriptions(push.id);
+	await logSets(inPush, ['20 × 12']);
+}
+
+export async function chooseInMenu(world: TrainingScreen, menu: string, item: string) {
+	await world.screen.getByRole('button', { name: menu, exact: true }).click();
+	await world.screen.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
 export interface Planned {
 	exercise: string;
 	plan?: PrescriptionDraft;

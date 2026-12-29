@@ -1,10 +1,19 @@
 import { isLeaving } from './motion.js';
 
 let keyboard = false;
+let pressed: Element | null | undefined;
 
 if (typeof window !== 'undefined') {
-	addEventListener('pointerdown', () => (keyboard = false), true);
-	addEventListener('keydown', (event) => (keyboard ||= movesFocus(event)), true);
+	const press = (event: PointerEvent) => {
+		keyboard = false;
+		pressed = event.target instanceof Element ? event.target.closest(FOCUSABLE) : undefined;
+	};
+	const key = (event: KeyboardEvent) => {
+		keyboard ||= movesFocus(event);
+		pressed = undefined;
+	};
+	addEventListener('pointerdown', press, true);
+	addEventListener('keydown', key, true);
 }
 
 function movesFocus(event: KeyboardEvent): boolean {
@@ -144,7 +153,7 @@ function openerNow(): Element | null {
 	for (const [box, opener] of openers) {
 		if (isLeaving(box) && (now === document.body || box.contains(now))) return opener;
 	}
-	return now;
+	return pressed && now?.contains(pressed) ? pressed : now;
 }
 
 function inAnotherOpenDialog(box: HTMLElement | undefined): boolean {

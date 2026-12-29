@@ -54,3 +54,21 @@ test('a menu and a dialog that Forward brings back while they leave have the foc
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('inert', true);
 });
+
+test('Escape gives the focus back to the pressed button when a press does not focus it, as in Safari', async ({
+	page
+}) => {
+	await page.addInitScript(() =>
+		addEventListener('mousedown', (event) => event.preventDefault(), true)
+	);
+	await page.goto('/programs');
+	const button = page.getByRole('button', { name: 'New Program', exact: true });
+	await button.click();
+	const form = page.getByRole('dialog', { name: 'New Program', exact: true });
+	await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();
+
+	await page.keyboard.press('Escape');
+
+	await expect(form).toHaveCount(0);
+	await expect(button).toBeFocused();
+});

@@ -11,7 +11,7 @@ import {
 	type LoggingWorld as World
 } from '../testing/logging-world.js';
 import { givenCycleInWeek, openCycleDay, prescriptionIn } from '../testing/training-world.js';
-import { loggedSet, readLogged } from './records.js';
+import { loggedSets, readLogged } from './records.js';
 
 async function givenOpen(world: World, number: number, name: string, exercise: string) {
 	await givenLoggingPage(world, name, [exercise]);
@@ -26,7 +26,7 @@ async function loggedOn(world: World, day: number, exercise: string) {
 
 async function sessionsWithSet(store: Store, weight: number, count: number) {
 	const { sets, planned, sessions } = await store.snapshot(readLogged);
-	const found = sets.map(loggedSet).filter((set) => set.weight === weight && set.count === count);
+	const found = loggedSets(sets).filter((set) => set.weight === weight && set.count === count);
 	const parents = found.map(
 		(set) => planned.find(({ id }) => id === set.plannedExerciseId)?.parentId
 	);

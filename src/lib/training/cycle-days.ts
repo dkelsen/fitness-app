@@ -11,13 +11,7 @@ import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { readJoined } from './joined.js';
-import {
-	PLANNED_EXERCISE,
-	readCycles,
-	readSkips,
-	SKIPPED_CYCLE_DAY,
-	type CycleDayPlace
-} from './records.js';
+import { PLANNED_EXERCISE, readCycles, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
 import { noteFields, notesIn, type DayNotes } from './day-notes.js';
 import { NOT_RUNNING, readLastCycle, readPlansOf, readRefusal, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
@@ -244,14 +238,17 @@ export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promis
 export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
 	return stored(async () => {
 		const [skips, cycles, programs] = await store.snapshot((read) =>
-			Promise.all([readSkips(read), readCycles(read), read(PROGRAM.name)])
+			Promise.all([read(SKIPPED_CYCLE_DAY.name), readCycles(read), read(PROGRAM.name)])
 		);
 		const last = startedLast(cycles);
 		if (last?.id !== place.cycleId) return { ok: false, problem: REPLACED };
 		if (!hasProgram(last, programs)) return { ok: false, problem: NOT_RUNNING };
 		await store.removeMany(
 			skips
-				.filter((skip) => samePlace(skip, place))
+				.filter(
+					({ cycleId, week, day }) =>
+						cycleId === place.cycleId && week === place.week && day === place.day
+				)
 				.map(({ id }) => ({ recordType: SKIPPED_CYCLE_DAY.name, id }))
 		);
 		return { ok: true };

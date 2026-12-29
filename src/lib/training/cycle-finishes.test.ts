@@ -7,6 +7,8 @@ import {
 	givenDone,
 	givenInProgress,
 	mustFinish,
+	mustLog,
+	openLogging,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
 import { programNamed } from '#lib/testing/program-world.js';
@@ -176,6 +178,17 @@ describe('a Cycle with every Cycle Day done or skipped', () => {
 		await skippedElsewhere({ cycleId, week: 1, day: 4 });
 		expect(await endedInWeeks()).toEqual([]);
 		expect((await home()).finished).toMatchObject({ program: PROGRAM_NAME });
+	});
+
+	it('did not end early when a newer Cycle started during its last Lifting Session', async () => {
+		const { world, programId, home, endedInWeeks } = await opened();
+		for (const day of [1, 2, 3]) await givenSkipped(world, day);
+		await openLogging(world, 4);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+		const newer = { programId, weeks: 1, perWeek: 4, startedAt: world.time + 1 };
+		await world.store.write(CYCLE.name, newId(), newer);
+		expect((await home()).cycle).toMatchObject({ currentWeek: 1, inProgress: undefined });
+		expect(await endedInWeeks()).toEqual([]);
 	});
 
 	it('does not count the Cycle Days of another Cycle', async () => {

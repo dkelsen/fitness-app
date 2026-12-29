@@ -102,7 +102,10 @@ export async function readCycles(read: ReadRecords): Promise<Cycle[]> {
 }
 
 export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
-	return (await read(SKIPPED_CYCLE_DAY.name)).map((record) => ({
+	const arrived = (await read(SKIPPED_CYCLE_DAY.name)).filter(
+		(record) => hasNumbers(record, 'week', 'day') && typeof record.name === 'string'
+	);
+	return arrived.map((record) => ({
 		id: record.id,
 		cycleId: String(record.cycleId),
 		week: Number(record.week),
@@ -112,25 +115,26 @@ export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
 	}));
 }
 
-export function setArrived(record: Shown): boolean {
+function setArrived(record: Shown): boolean {
 	return record.weight !== undefined && hasNumbers(record, 'number', 'count', 'savedAt');
 }
 
-export function loggedSet(record: Shown): LoggedSet {
-	return {
+export function loggedSets(records: readonly Shown[]): LoggedSet[] {
+	return records.filter(setArrived).map((record) => ({
 		id: record.id,
 		plannedExerciseId: String(record.plannedExerciseId),
 		number: Number(record.number),
 		weight: record.weight === null ? null : Number(record.weight),
 		count: Number(record.count),
 		savedAt: Number(record.savedAt)
-	};
+	}));
 }
 
 export interface Logged {
 	sets: Shown[];
 	planned: Shown[];
 	sessions: LiftingSession[];
+	emptied: LiftingSession[];
 	programIds: ReadonlySet<string>;
 }
 
@@ -168,7 +172,8 @@ export async function readLogged(read: ReadRecords): Promise<Logged> {
 	const parents = new Set(planned.map((record) => record.parentId));
 	const withSets = allSessions.filter((record) => parents.has(record.id));
 	const programIds = new Set(withSets.map((record) => String(record.programId)));
-	return { sets, planned, sessions: liftingSessions(withSets), programIds };
+	const emptied = liftingSessions(allSessions.filter((record) => !parents.has(record.id)));
+	return { sets, planned, sessions: liftingSessions(withSets), emptied, programIds };
 }
 
 export function setsIn({ sets, planned }: Logged, sessionId: string): Shown[] {

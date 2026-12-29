@@ -11,6 +11,7 @@ import {
 	type LastTimeWorld
 } from '#lib/testing/last-time-world.js';
 import { boxesOf, mustFinish } from '#lib/testing/logging-world.js';
+import { givenPlanOfToday, mustSwap, type SwapWorld } from '#lib/testing/swap-world.js';
 import { cycleDayPlace, endCycle, runningCycle, startCycle } from '#lib/testing/training-world.js';
 import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
 
@@ -127,6 +128,23 @@ describe("last time's numbers", () => {
 		]);
 		await openNextDay(world, 'Cable Fly', { from: 5, to: 6 });
 		expect((await last())[0]).toBe('20 × 12');
+	});
+
+	it('come from the place that shows the Exercise at the end, else from a swapped-out one', async () => {
+		const [BENCH, FLY] = ['Barbell Bench Press', 'Cable Fly'];
+		const lastAfter = async (later: readonly string[]) => {
+			const world = {} as SwapWorld;
+			await givenPlanOfToday(world, [BENCH, FLY]);
+			await logTexts(world, BENCH, ['80 × 8']);
+			await mustSwap(world, BENCH, 'Dumbbell Bench Press');
+			await mustSwap(world, FLY, BENCH);
+			await logTexts(world, BENCH, later);
+			await mustFinish(world);
+			await openNextDay(world, BENCH);
+			return (await boxesOf(world, BENCH)).map((box) => box.last);
+		};
+		expect(await lastAfter(['85 × 6', '85 × 5'])).toEqual(['85 × 6', '85 × 5', undefined]);
+		expect(await lastAfter([])).toEqual(['80 × 8', undefined, undefined]);
 	});
 
 	it('show bodyweight as BW, and seconds with their unit', async () => {

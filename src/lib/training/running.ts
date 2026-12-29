@@ -118,6 +118,12 @@ export async function readPlansOf(
 			.addedTo(copyId)
 			.filter((record) => planArrived(record) && !slots.has(record.prescriptionId))
 			.map((record) => ({ ...record, parentId: copyId }));
-		return shownInSlots([...own, ...added]);
+		const held: Shown[] = [...own, ...added];
+		const planOf = new Set(held.map((record) => record.prescriptionId));
+		const swapped = joined
+			.swappedAfter(copyId)
+			.filter((record) => planArrived(record) && planOf.has(record.prescriptionId))
+			.map((record) => ({ ...record, parentId: copyId }));
+		return shownInSlots([...held, ...swapped]);
 	});
 }

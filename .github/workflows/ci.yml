@@ -50,7 +50,7 @@ jobs:
         run: |
           files="$(scripts/ci-mutate-files.sh "origin/$BASE_REF...HEAD")"
           echo "list=$files" >> "$GITHUB_OUTPUT"
-          shards="$(scripts/ci-mutation-shards.sh 4 "$files")"
+          shards="$(scripts/ci-mutation-shards.sh 8 "$files")"
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
           echo "Shards: $shards"
           if [[ -z $files ]]; then
@@ -95,7 +95,7 @@ jobs:
       run: ${{ needs.quick.outputs.code == 'true' }}
 
   mutation-shard:
-    name: Mutation testing (shard ${{ matrix.shard }})
+    name: Mutation testing (part ${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: quick
     if: ${{ !cancelled() && needs.quick.outputs.mutate != '' }}
     runs-on: ubuntu-latest
@@ -112,21 +112,11 @@ jobs:
       - if: matrix.files != ''
         uses: ./.github/actions/setup
       - if: matrix.files != ''
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
-      - if: matrix.files != ''
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - if: matrix.files != ''
-        run: pnpm exec playwright install --with-deps chromium
-      - if: matrix.files != ''
         uses: actions/cache/restore@v6
         with:
           path: reports/stryker-incremental.json
-          key: stryker-main-${{ github.run_id }}
-          restore-keys: stryker-main-
+          key: stryker-node-main-${{ github.run_id }}
+          restore-keys: stryker-node-main-
       - if: matrix.files != ''
         env:
           FILES: ${{ matrix.files }}

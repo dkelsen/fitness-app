@@ -23,6 +23,7 @@
 # The checks and their config
 /stryker.config.json @dkelsen
 /vite.config.ts @dkelsen
+/vitest.mutation.config.ts @dkelsen
 /playwright.config.ts @dkelsen
 /.github/workflows/ @dkelsen
 /.github/actions/ @dkelsen

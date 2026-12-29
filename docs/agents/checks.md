@@ -38,7 +38,7 @@ Quick checks is one CI job. It runs Starters frozen, finds out if app code chang
 
 Stryker makes small bugs ("mutants") in the code, one at a time, and runs the Vitest tests. A mutant that no test catches "survives". The score is the percentage caught.
 
-- **Scope:** the folders in `mutate` in `stryker.config.json`. Stryker does not run the end-to-end tests, so code that only they test scores low.
+- **Scope:** the folders in `mutate` in `stryker.config.json`. Stryker runs only the tests that run in Node (`vitest.mutation.config.ts`), because it does not support Vitest browser mode. Code that only component or end-to-end tests cover scores low.
 - **On a PR:** CI mutates only the added and changed lines. The check fails when the score is below the `break` value in `stryker.config.json`. When there are too few mutants for a reliable score, it only warns (`scripts/ci-mutation-report.ts`).
 - **Read the result:** the summary of the job "Mutation testing (changed files)" has the score and the surviving mutants. Each one is also a warning on its line in the PR diff. For `main`, see the newest weekly run.
 - **Way through:** add a test that catches the mutants that matter. Name the ones you keep in the PR body.

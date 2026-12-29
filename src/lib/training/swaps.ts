@@ -1,7 +1,8 @@
-import { ARCHIVED } from '#lib/exercises/exercises.js';
+import { ARCHIVED, SAVE_FAILED } from '#lib/exercises/exercises.js';
 import { alreadyInProblem, type CommandResult } from '#lib/programs/programs.js';
 import type { RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
+import type { UndoResult } from './clear-set.js';
 import { stored } from './cycle-days.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
 import { readDayToLog, readWhyNot, refused } from './sessions.js';
@@ -96,11 +97,13 @@ export function swapExercise(
 	);
 }
 
-export function undoSwap(
+export async function undoSwap(
 	store: TrainingStore,
 	now: () => number,
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
-): Promise<CommandResult> {
-	return putInPlan(store, now, place, { prescriptionId, from: to, to: from }, () => undefined);
+): Promise<UndoResult> {
+	const back = { prescriptionId, from: to, to: from };
+	const undone = await putInPlan(store, now, place, back, () => undefined);
+	return undone.ok || undone.problem === SAVE_FAILED ? undone : { ...undone, final: true };
 }

@@ -6,6 +6,12 @@ Feature: A tap on a Set box opens a sheet to log, correct or clear that Set
     When the Owner taps the box of Set 1, types "7" in Reps and taps Log
     Then the sheet closes and the box shows "80 × 7" as logged
 
+  @nominal @component
+  Scenario: Clearing, with Undo
+    Given Set 1 of "Barbell Bench Press" is logged at 80 × 7
+    When the Owner opens Set 1 and taps Clear
+    Then the box is no longer logged, and the snackbar shows "Barbell Bench Press Set 1 cleared" with Undo
+
   @violation @component
   Scenario: An error shows on Log, and the sheet doesn't move
     Given the sheet of Set 1 of "Barbell Bench Press" is open with Reps empty

@@ -7,6 +7,7 @@ import {
 	finish,
 	loggingPage,
 	loggingPlace,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -27,7 +28,7 @@ import {
 	skipCycleDay
 } from '../testing/training-world.js';
 import { workoutDayNamed } from '../testing/program-world.js';
-import { PLANNED_EXERCISE } from './records.js';
+import { LIFTING_SESSION, PLANNED_EXERCISE } from './records.js';
 
 const BENCH = 'Barbell Bench Press';
 const DUMBBELL = 'Dumbbell Bench Press';
@@ -115,11 +116,20 @@ describe('a Swap before the first Set', () => {
 		await mustSwap(world, BENCH, DUMBBELL);
 		await mustLog(world, { exercise: DUMBBELL, number: 1 });
 		await mustSwap(world, FLY, 'Pec Deck');
-		const [set] = await world.store.read('set');
-		await world.store.remove('set', set.id);
+		const old = await world.store.read(LIFTING_SESSION.name);
+		await mustClear(world, DUMBBELL, 1);
 
 		expect(await loggingPage(world)).toMatchObject({ inProgress: false });
 		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, 'Pec Deck']);
+
+		const { id } = await prescriptionIn(world, 'Push', BENCH);
+		await world.programs.editPrescription(id, { sets: 5, from: 4, to: 6 });
+		expect((await plannedToday(world))[0]).toBe(`${DUMBBELL} 4–6 reps`);
+		expect(await world.undo?.()).toEqual({ ok: true });
+		expect(await plannedToday(world)).toEqual([`${DUMBBELL} 8–12 reps`, 'Pec Deck 8–12 reps']);
+		expect(await textsOf(world, DUMBBELL)).toEqual(['20 × 12', undefined, undefined]);
+		expect(await loggingPage(world)).toMatchObject({ inProgress: true });
+		expect(await world.store.read(LIFTING_SESSION.name)).toEqual(old);
 	});
 });
 
@@ -146,7 +156,8 @@ describe('Undo of a Swap', () => {
 		await mustSwap(world, DUMBBELL, FLY);
 		expect(await undo()).toEqual({
 			ok: false,
-			problem: 'This Exercise is not in the plan any more.'
+			problem: 'This Exercise is not in the plan any more.',
+			final: true
 		});
 	});
 });
@@ -340,6 +351,21 @@ describe('a Swap in a redo', () => {
 		expect((await plannedToday(world))[0]).toBe(`${BENCH} 8–12 reps`);
 	});
 
+	it('stays when its only Set is cleared, and Undo brings the redo back', async () => {
+		const world = await doneToday();
+		const old = await doneTexts(world);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustLog(world, { exercise: DUMBBELL, number: 1 });
+		await mustClear(world, DUMBBELL, 1);
+
+		expect(await doneTexts(world)).toEqual(old);
+		await openRedo(world, 1);
+		expect((await plannedToday(world))[0]).toBe(`${DUMBBELL} 8–12 reps`);
+		expect(await world.undo?.()).toEqual({ ok: true });
+		expect(await loggingPage(world)).toMatchObject({ inProgress: true });
+		expect(await textsOf(world, DUMBBELL)).toEqual(['20 × 12', undefined, undefined]);
+	});
+
 	it('of a skipped Cycle Day leaves the skipped plan as it was', async () => {
 		const world = await today([BENCH]);
 		await skipCycleDay(world, 1);
@@ -351,13 +377,42 @@ describe('a Swap in a redo', () => {
 	});
 });
 
+describe('a clear next to a Swap', () => {
+	it('gives the Set back to its own Exercise after a Swap, and leaves the new one alone', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8', '80 × 7']);
+		await mustClear(world, BENCH, 1);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await logTexts(world, DUMBBELL, ['30 × 9']);
+
+		expect(await world.undo?.()).toEqual({ ok: true });
+		expect(await textsOf(world, DUMBBELL)).toEqual(['30 × 9', undefined, undefined]);
+		await mustSwap(world, DUMBBELL, BENCH);
+		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', '80 × 7', undefined]);
+	});
+
+	it('is refused from a sheet of an Exercise that was swapped out', async () => {
+		const world = await today([BENCH]);
+		const { prescriptionId, from: exerciseId } = await swapOf(world, BENCH, DUMBBELL);
+		await logTexts(world, BENCH, ['80 × 8']);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await logTexts(world, DUMBBELL, ['30 × 9']);
+		const place = await loggingPlace(world);
+
+		expect(await world.training.clear(place, { prescriptionId, exerciseId, number: 1 })).toEqual({
+			ok: false,
+			problem: 'This Set is not logged any more.'
+		});
+		expect(await textsOf(world, DUMBBELL)).toEqual(['30 × 9', undefined, undefined]);
+	});
+});
+
 it('a Swap with a slow clock wins over the Swap of an emptied Lifting Session', async () => {
 	const world = await today([BENCH, FLY]);
 	await mustLog(world, { exercise: FLY, number: 1 });
 	world.time += 60_000;
 	await mustSwap(world, BENCH, DUMBBELL);
-	const [set] = await world.store.read('set');
-	await world.store.remove('set', set.id);
+	await mustClear(world, FLY, 1);
 
 	world.time -= 60_000;
 	await mustSwap(world, DUMBBELL, 'Dips');

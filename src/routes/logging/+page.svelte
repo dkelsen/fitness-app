@@ -19,6 +19,7 @@
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import CardNote from '#lib/training/CardNote.svelte';
 	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
@@ -31,6 +32,7 @@
 		LoggingExercise,
 		LoggingPage,
 		SetDraft,
+		SetPlace,
 		Swap,
 		TrainingLog
 	} from '#lib/training/training.js';
@@ -57,6 +59,21 @@
 		void openSheet('log-set');
 	}
 
+	async function save(log: TrainingLog, draft: SetDraft) {
+		const result = await log.log(place, draft);
+		if (result.ok) await dropUndoClear(log);
+		return result;
+	}
+
+	async function clear(log: TrainingLog, exercise: LoggingExercise, set: SetPlace) {
+		const result = await log.clear(place, set);
+		if (result.ok) {
+			offerUndoClear(log, exercise.exercise, result.cleared);
+			refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+		}
+		return result;
+	}
+
 	let swapping = $state<LoggingExercise>();
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
 	const planned = $derived(new Set(shown?.exercises.map(({ exerciseId }) => exerciseId)));
@@ -72,7 +89,7 @@
 			const undone = await log.undoSwap(place, swap);
 			if (undone.ok) return;
 			showProblem({ headline: "Couldn't undo", text: undone.problem });
-			offerUndoSwap(log, name, swap);
+			if (!undone.final) offerUndoSwap(log, name, swap);
 		};
 		showSnackbar({
 			text: `Swapped to ${name}`,
@@ -94,6 +111,7 @@
 		offerUndoSwap(training, name, swap);
 		return true;
 	}
+
 	let cards = $state<{
 		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
 	}>();
@@ -189,7 +207,12 @@
 
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
-	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+	{@const { exercise } = opened}
+	<LogSet
+		{...opened}
+		onlog={(draft: SetDraft) => save(log, draft)}
+		onclear={(at: SetPlace) => clear(log, exercise, at)}
+	/>
 {/if}
 
 {#if shown && swapping && isSheetOpen('exercise-picker')}

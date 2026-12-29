@@ -1,6 +1,5 @@
 import type { PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
-import { readRowOf } from './joined.js';
 import { loggedSets, SET, type LoggedSet } from './records.js';
 import { setText, setParts, type SetParts, type TypedSet } from './set-values.js';
 import { setKey, shownSets } from './state.js';
@@ -33,20 +32,9 @@ export async function readLoggedRows(
 	read: ReadRecords,
 	rows: readonly PlanRow[]
 ): Promise<LoggedRow[]> {
-	const [rowOf, sets] = await Promise.all([
-		readRowOf(
-			read,
-			rows.map((row) => row.id)
-		),
-		read(SET.name)
-	]);
-	const shown = shownSets(
-		loggedSets(sets).flatMap((set) => {
-			const rowId = rowOf.get(set.prescriptionCopyId);
-			if (!rowId) return [];
-			return [{ ...set, prescriptionCopyId: rowId, joined: rowId !== set.prescriptionCopyId }];
-		})
-	);
+	const rowIds = new Set(rows.map((row) => row.id));
+	const sets = loggedSets(await read(SET.name));
+	const shown = shownSets(sets.filter((set) => rowIds.has(set.prescriptionCopyId)));
 	const highest = new Map<string, number>();
 	for (const { prescriptionCopyId: rowId, number } of shown.values()) {
 		highest.set(rowId, Math.max(number, highest.get(rowId) ?? 0));

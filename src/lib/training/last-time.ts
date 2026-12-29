@@ -8,7 +8,6 @@ import {
 	type LoggedSet
 } from './records.js';
 import { noteOn, notesIn } from './day-notes.js';
-import { readJoined } from './joined.js';
 import { readPlansOf } from './running.js';
 import { readLoggedRows } from './set-boxes.js';
 import { lastTrainedAt, readKeptRows } from './swapped-rows.js';
@@ -30,27 +29,20 @@ export async function readLastTime(
 ): Promise<LastTime[]> {
 	const [allCopies, sets] = await Promise.all([read(PRESCRIPTION_COPY.name), read(SET.name)]);
 	const withSet = new Set(loggedSets(sets).map((set) => set.prescriptionCopyId));
-	const { trainingOf, rowKeyOf, without } = await readJoined(read);
 	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));
 		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
 		if (!session) return undefined;
-		const isJoined = (copy: Shown) => Number(copy.parentId !== session.id);
-		const training = trainingOf({ id: session.id, parentId: session.id });
-		const held = copies
-			.filter((copy) => trainingOf(copy) === training)
-			.sort((a, b) => isJoined(a) - isJoined(b) || byPlace(a, b));
+		const held = copies.filter((copy) => copy.parentId === session.id).sort(byPlace);
 		if (held.length < 2) return held[0];
-		const [plan] = await readPlansOf(read, [{ copyId: trainingOf(held[0]), workoutDayId: '' }]);
-		const shown = new Set(plan.map(rowKeyOf));
-		return held.find((copy) => shown.has(rowKeyOf(copy))) ?? held[0];
+		const [plan] = await readPlansOf(read, [{ copyId: session.id, workoutDayId: '' }]);
+		const shown = new Set(plan.map(({ id }) => id));
+		return held.find((copy) => shown.has(copy.id)) ?? held[0];
 	};
-	const notesOf = async (sessionId: string) => {
+	const notesOf = async (sessionId: unknown) => {
 		const session = finished.find(({ id }) => id === sessionId);
 		if (!session) return notesIn([]);
-		const earlier = without(finished, session).filter(
-			({ startedAt }) => startedAt < session.startedAt
-		);
+		const earlier = finished.filter(({ startedAt }) => startedAt < session.startedAt);
 		return notesIn(await readKeptRows(read, session, lastTrainedAt(session, earlier), session));
 	};
 	const lastTimeOf = async (row: PlanRow) => {
@@ -60,8 +52,8 @@ export async function readLastTime(
 		const latest = await lastOf(same);
 		const copy = (await lastOf(same.filter((one) => sameRange(row, one)))) ?? latest;
 		if (!copy || !latest) return { id: '', note: '' };
-		if (trainingOf(copy) !== trainingOf(latest)) return { id: copy.id, note: '' };
-		return { id: copy.id, note: noteOn(await notesOf(trainingOf(copy)), row.exerciseId) };
+		if (copy.parentId !== latest.parentId) return { id: copy.id, note: '' };
+		return { id: copy.id, note: noteOn(await notesOf(copy.parentId), row.exerciseId) };
 	};
 	const last = await Promise.all(rows.map(async (row) => ({ ...row, ...(await lastTimeOf(row)) })));
 	return (await readLoggedRows(read, last)).map(({ logged }, at) => ({

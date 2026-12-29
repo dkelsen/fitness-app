@@ -66,6 +66,33 @@ const inProgressOnBoth = async (world: TwoDevicesWorld) =>
 const textsOf = async (world: TwoDevicesWorld['devices'][string]) =>
 	(await boxesOf(world, 'Cable Fly')).map((box) => box.text);
 
+it('two Lifting Sessions of one Cycle Day are both kept, and the later one is the redo', async () => {
+	const { world, phone, laptop } = await bothOffline({ laptopDay: 1 });
+	await mustLog(phone, { exercise: 'Cable Fly', number: 2 });
+	const [first] = await phone.store.read(LIFTING_SESSION.name);
+	const [second] = await laptop.store.read(LIFTING_SESSION.name);
+	await bothSync(world);
+	for (const device of both(world)) {
+		expect(await device.training.inProgress.read()).toMatchObject({ day: 1, redoOf: first.id });
+		const boxes = await boxesOf(device, 'Cable Fly');
+		expect(boxes.map(({ logged, last }) => [logged?.weight, last])).toEqual([
+			['25', '20 × 12'],
+			[undefined, '20 × 12'],
+			[undefined, undefined]
+		]);
+		const kept = await device.store.read(LIFTING_SESSION.name);
+		expect(kept.map(({ id }) => id).sort()).toEqual([first.id, second.id].sort());
+		expect(await device.store.read(SET.name)).toHaveLength(3);
+	}
+	await mustFinish(laptop);
+	await bothSync(world);
+	for (const device of both(world)) {
+		const { state, results = [] } = await openCycleDay(device, 1);
+		expect(state).toBe('done');
+		expect(results[0].boxes.map((box) => box.text)).toEqual(['25 × 8', '–', '–']);
+	}
+});
+
 describe('a page that still shows the earlier Lifting Session', () => {
 	it.each([
 		['the same Cycle Day', 1],

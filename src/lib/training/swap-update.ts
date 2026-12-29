@@ -89,10 +89,10 @@ async function readUpdate(read: ReadRecords, place: LoggingPlace, swap: Swap) {
 	return { ok: true, facts, inDay, problem } as const;
 }
 
-const formOf = ({ timed, start, earlierWithSet }: SwapFacts): PlanForm => ({
+const formOf = ({ timed, start, hasSet }: SwapFacts): PlanForm => ({
 	timed,
 	start,
-	...(earlierWithSet ? { logged: true } : {})
+	...(hasSet ? { logged: true } : {})
 });
 
 export async function readWorkoutDayUpdate(

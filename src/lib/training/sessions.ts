@@ -26,11 +26,8 @@ export interface SetDraft extends TypedSet, SetPlace {}
 export type LogResult =
 	{ ok: true } | { ok: false; problem: string; problems?: SetProblems } | FinishFirst;
 
-async function readSessionTimes(read: ReadRecords): Promise<number[]> {
-	return (await read(LIFTING_SESSION.name)).flatMap(({ startedAt, finishedAt }) => [
-		Number(startedAt),
-		Number(finishedAt)
-	]);
+async function readSessionStarts(read: ReadRecords): Promise<number[]> {
+	return (await read(LIFTING_SESSION.name)).map(({ startedAt }) => Number(startedAt));
 }
 
 export function logSet(
@@ -40,8 +37,8 @@ export function logSet(
 	set: SetDraft
 ): Promise<LogResult> {
 	return orSaveFailed(async () => {
-		const [found, times] = await store.snapshot((read) =>
-			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
+		const [found, starts] = await store.snapshot((read) =>
+			Promise.all([readShownSet(read, place, set), readSessionStarts(read)])
 		);
 		if (!found.ok) return found;
 		const { page, running, rowsToday, notes, row, current } = found;
@@ -61,7 +58,7 @@ export function logSet(
 			return { ok: true };
 		}
 		const sessionId = newId();
-		const startedAt = laterThan(times, now());
+		const startedAt = laterThan(starts, now());
 		const copy = copyOfPlan(sessionId, rowsToday, notes);
 		const prescriptionCopy = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId

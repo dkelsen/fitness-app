@@ -3,7 +3,6 @@ import { planRows, readPlans, type PlanRow } from '#lib/programs/programs.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { notesIn, type DayNotes } from './day-notes.js';
-import { readJoined } from './joined.js';
 import { PRESCRIPTION_COPY, type CycleDayPlace } from './records.js';
 import { readLastCycle, readPlansOf, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
@@ -59,22 +58,18 @@ async function readResults(
 	rows: PlanRow[],
 	known: readonly Shown[]
 ): Promise<CycleDayResult[]> {
-	const [copies, { trainingOf }] = await Promise.all([
-		read(PRESCRIPTION_COPY.name),
-		readJoined(read)
-	]);
+	const copies = await read(PRESCRIPTION_COPY.name);
 	const byId = new Map(copies.map((record) => [record.id, record]));
 	const swappedOutOf = ({ id }: PlanRow) => {
 		const copy = byId.get(id);
 		if (typeof copy?.prescriptionId !== 'string') return [];
-		const others = copies.filter(
+		return copies.filter(
 			(record) =>
-				record.exerciseId !== copy.exerciseId &&
-				trainingOf(record) === trainingOf(copy) &&
+				record.id !== id &&
+				record.parentId === copy.parentId &&
 				record.prescriptionId === copy.prescriptionId &&
 				planArrived(record)
 		);
-		return [...new Map(others.map((record) => [record.exerciseId, record])).values()];
 	};
 	const loggedOf = async (held: PlanRow[]): Promise<LoggedExercise[]> =>
 		(await readLoggedRows(read, held)).map((row) => ({ ...row, boxes: boxesOf(row) }));
@@ -120,8 +115,7 @@ export async function readDayInCycle(
 	const plan = planRows(held, known);
 	const { session } = running;
 	const inProgress = session !== undefined && samePlace(session, place);
-	const { without } = await readJoined(read);
-	const last = lastTrainedAt(place, without(running.finished, inProgress ? session : undefined));
+	const last = lastTrainedAt(place, running.finished);
 	const kept = await readKeptRows(read, place, last);
 	const keptIn = keptParent(place, last);
 	const swaps = inProgress ? [] : swapsIn(kept, keptIn);

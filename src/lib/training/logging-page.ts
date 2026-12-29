@@ -2,7 +2,6 @@ import { noteOf } from '#lib/exercises/exercises.js';
 import { rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { noteOn } from './day-notes.js';
-import { readJoined } from './joined.js';
 import { readLastTime } from './last-time.js';
 import { readDayToLog } from './open-day.js';
 import type { LoggingPlace } from './records.js';
@@ -42,9 +41,7 @@ export async function readLogging(
 	const { week, day, name, inProgress } = found.page;
 	const known = new Map(found.known.map((record) => [record.id, record]));
 	const sessionId = inProgress ? found.running.session?.id : undefined;
-	const { without } = await readJoined(read);
-	const before = without(found.running.finished, inProgress ? found.running.session : undefined);
-	const lastTime = await readLastTime(read, found.rows, before);
+	const lastTime = await readLastTime(read, found.rows, found.running.finished);
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,

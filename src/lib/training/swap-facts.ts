@@ -1,7 +1,6 @@
 import { refused, type Refused } from '#lib/commands.js';
 import { alreadyInProblem, PRESCRIPTION, type PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { readJoined } from './joined.js';
 import { readOpenDay } from './open-day.js';
 import { PRESCRIPTION_COPY, SET, type LoggingPlace } from './records.js';
 import {
@@ -62,12 +61,11 @@ export async function readSwapFacts(
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ) {
-	const [found, allCopies, prescriptions, sets, { trainingOf, rowKeyOf }] = await Promise.all([
+	const [found, allCopies, prescriptions, sets] = await Promise.all([
 		readOpenDay(read, place),
 		read(PRESCRIPTION_COPY.name),
 		read(PRESCRIPTION.name),
-		read(SET.name),
-		readJoined(read)
+		read(SET.name)
 	]);
 	if (!found.ok) return found;
 	const { page, running, rows, keptIn, known } = found;
@@ -80,29 +78,28 @@ export async function readSwapFacts(
 
 	const ofPrescription = (one: Shown | KeptSwap) => one.prescriptionId === prescriptionId;
 	const parentId = page.inProgress && running.session ? running.session.id : keptIn;
-	const inTraining = allCopies.filter(
-		(record) => trainingOf(record) === parentId && ofPrescription(record)
+	const inParent = allCopies.filter(
+		(record) => record.parentId === parentId && ofPrescription(record)
 	);
-	const times = [...found.swaps.filter(ofPrescription), ...inTraining].map(swapTime);
+	const times = [...found.swaps.filter(ofPrescription), ...inParent].map(swapTime);
 	const prescription = prescriptions.find(
 		(record) => record.id === prescriptionId && planArrived(record)
 	);
 	const timed = exercise.timed === true;
 
 	const withSet = new Set(sets.map((set) => set.prescriptionCopyId));
-	const copies = page.inProgress ? inTraining.filter(planArrived) : [];
+	const copies = page.inProgress ? inParent.filter(planArrived) : [];
 	const swappedOut = copies.find(({ id }) => id === row.id);
-	const sameExercise = copies.filter((record) => record.exerciseId === to);
-	const earlierInSession = sameExercise.find((record) => record.parentId === parentId);
-	const earlierWithSet = sameExercise.find((record) => withSet.has(record.id));
+	const earlierInSession = copies.find((record) => record.exerciseId === to);
+	const hasSet = earlierInSession !== undefined && withSet.has(earlierInSession.id);
 	const today = page.inProgress ? [] : found.rowsToday.filter(({ id }) => id === prescriptionId);
 
 	const inWorkoutDay = prescription ?? copies.find((record) => swapTime(record) === -Infinity);
 	const plans = plansOf({
 		row,
 		current: swappedOut ?? today.find((one) => one.exerciseId === from) ?? row,
-		earlier: earlierInSession ?? earlierWithSet ?? today.find((one) => one.exerciseId === to),
-		hasSet: earlierWithSet !== undefined,
+		earlier: earlierInSession ?? today.find((one) => one.exerciseId === to),
+		hasSet,
 		range: rangeFor([row, ...(inWorkoutDay ? [inWorkoutDay] : [])], known, timed),
 		chosenSwaps: swapsIn(allCopies.filter(ofPrescription), keptIn).filter((swap) => swap.chosen)
 	});
@@ -120,14 +117,9 @@ export async function readSwapFacts(
 		times,
 		swappedOut,
 		earlierInSession,
-		earlierWithSet,
+		hasSet,
 		...plans,
-		hasSets: (id: string) => {
-			const rowKeys = allCopies.filter((record) => record.id === id).map(rowKeyOf);
-			return allCopies.some(
-				(record) => withSet.has(record.id) && rowKeys.includes(rowKeyOf(record))
-			);
-		}
+		hasSets: (id: string) => withSet.has(id)
 	} as const;
 }
 

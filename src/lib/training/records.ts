@@ -132,7 +132,6 @@ interface Logged {
 	sets: Shown[];
 	copies: Shown[];
 	sessions: LiftingSession[];
-	emptied: LiftingSession[];
 	programIds: ReadonlySet<string>;
 }
 
@@ -170,8 +169,7 @@ export async function readLogged(read: ReadRecords): Promise<Logged> {
 	const parents = new Set(copies.map((record) => record.parentId));
 	const withSets = allSessions.filter((record) => parents.has(record.id));
 	const programIds = new Set(withSets.map((record) => String(record.programId)));
-	const emptied = liftingSessions(allSessions.filter((record) => !parents.has(record.id)));
-	return { sets, copies, sessions: liftingSessions(withSets), emptied, programIds };
+	return { sets, copies, sessions: liftingSessions(withSets), programIds };
 }
 
 export function setsIn({ sets, copies }: Logged, sessionId: string): Shown[] {

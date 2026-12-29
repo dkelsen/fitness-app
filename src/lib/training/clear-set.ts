@@ -1,8 +1,7 @@
 import { orSaveFailed, refused, type Refused, type UndoResult } from '#lib/commands.js';
 import { PROGRAM } from '#lib/programs/programs.js';
-import type { ReadRecords, Shown } from '#lib/sync/store.js';
+import type { ReadRecords } from '#lib/sync/store.js';
 import { readDayInCycle } from './cycle-days.js';
-import { readRowOf } from './joined.js';
 import {
 	LIFTING_SESSION,
 	liftingSessions,
@@ -46,25 +45,15 @@ export type ClearResult = { ok: true; cleared: ClearedSet } | Refused;
 const closersOf = ({ id }: Cycle, { skips, finished }: Trained) =>
 	[...skips, ...finished].filter(({ cycleId }) => cycleId === id).map((closer) => closer.id);
 
-async function readSets(read: ReadRecords, rowId: string, number: number): Promise<Shown[]> {
-	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
-	return sets
-		.filter((set) => rowOf.has(String(set.prescriptionCopyId)) && set.number === number)
-		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
-}
-
 export function clearSet(
 	store: TrainingStore,
 	place: LoggingPlace,
 	set: SetPlace
 ): Promise<ClearResult> {
 	return orSaveFailed(async () => {
-		const [{ shown: found, sets }, trained, logged] = await store.snapshot((read) =>
+		const [found, trained, logged] = await store.snapshot((read) =>
 			Promise.all([
-				readShownSet(read, place, set).then(async (shown) => ({
-					shown,
-					sets: shown.ok && shown.row ? await readSets(read, shown.row.id, set.number) : []
-				})),
+				readShownSet(read, place, set),
 				read(PROGRAM.name).then((programs) => readTrained(read, programs)),
 				readLogged(read)
 			])
@@ -74,19 +63,14 @@ export function clearSet(
 		if (!row) return refused(NO_SUCH_SET);
 		if (!current) return refused(NOT_LOGGED);
 		const { number } = set;
-		const setIds = sets.map(({ id }) => id);
-		const shownIn = sets.find(({ id }) => id === current.id)?.prescriptionCopyId;
-		const inShownRow = (set: Shown) => Number(set.prescriptionCopyId === shownIn);
-		const shownLast = [...sets].sort((a, b) => inShownRow(a) - inShownRow(b));
-		await store.removeMany(shownLast.map(({ id }) => ({ recordType: SET.name, id })));
-		const keepsSet = (session: LiftingSession) =>
-			setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
-		const { session, finished } = trained;
-		const left = {
-			...trained,
-			session: session && keepsSet(session) ? session : undefined,
-			finished: finished.filter(keepsSet)
-		};
+		const setIds = logged.sets
+			.filter((one) => one.prescriptionCopyId === row.id && one.number === number)
+			.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0))
+			.map(({ id }) => id);
+		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
+		const { session } = trained;
+		const goesOn = session && setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
+		const left = { ...trained, session: goesOn ? session : undefined };
 		const { cycle } = found.running;
 		const cycleClosedBy = isFinished(cycle, left) ? closersOf(cycle, left) : undefined;
 		return { ok: true, cleared: { prescriptionCopyId: row.id, number, setIds, cycleClosedBy } };

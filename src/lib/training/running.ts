@@ -1,7 +1,6 @@
 import { PRESCRIPTION, PROGRAM, readPlans, type ProgramPlan } from '#lib/programs/programs.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { readJoined } from './joined.js';
 import {
 	PRESCRIPTION_COPY,
 	readCycles,
@@ -101,29 +100,15 @@ export async function readPlansOf(
 	read: ReadRecords,
 	days: readonly Pick<PlacedDay, 'copyId' | 'workoutDayId'>[]
 ): Promise<Shown[][]> {
-	const [prescriptions, copies, joined] = await Promise.all([
+	const [prescriptions, copies] = await Promise.all([
 		read(PRESCRIPTION.name),
-		read(PRESCRIPTION_COPY.name),
-		readJoined(read)
+		read(PRESCRIPTION_COPY.name)
 	]);
 	const shown = prescriptions.filter(planArrived);
 	const copied = copies.filter(planArrived);
-	return days.map(({ copyId, workoutDayId }) => {
-		if (copyId === undefined) {
-			return shown.filter((record) => record.workoutDayId === workoutDayId);
-		}
-		const own = copied.filter((record) => record.parentId === copyId);
-		const ownPrescriptions = new Set(own.map((record) => record.prescriptionId));
-		const added = joined
-			.addedTo(copyId)
-			.filter((record) => planArrived(record) && !ownPrescriptions.has(record.prescriptionId))
-			.map((record) => ({ ...record, parentId: copyId }));
-		const held: Shown[] = [...own, ...added];
-		const planOf = new Set(held.map((record) => record.prescriptionId));
-		const swapped = joined
-			.swappedAfter(copyId)
-			.filter((record) => planArrived(record) && planOf.has(record.prescriptionId))
-			.map((record) => ({ ...record, parentId: copyId }));
-		return shownCopies([...held, ...swapped]);
-	});
+	return days.map(({ copyId, workoutDayId }) =>
+		copyId === undefined
+			? shown.filter((record) => record.workoutDayId === workoutDayId)
+			: shownCopies(copied.filter((record) => record.parentId === copyId))
+	);
 }

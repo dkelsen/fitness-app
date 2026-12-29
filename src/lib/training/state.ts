@@ -88,52 +88,9 @@ export function runningCycle(
 	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
-type JoinedSet = LoggedSet & { joined?: boolean };
-
-export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
-	const byAge = [...sets].sort(
-		(a, b) =>
-			a.savedAt - b.savedAt ||
-			Number(b.joined ?? false) - Number(a.joined ?? false) ||
-			(a.id < b.id ? -1 : 1)
-	);
+export function shownSets(sets: readonly LoggedSet[]): Map<string, LoggedSet> {
+	const byAge = [...sets].sort((a, b) => a.savedAt - b.savedAt || (a.id < b.id ? -1 : 1));
 	return new Map(byAge.map((set) => [setKey(set.prescriptionCopyId, set.number), set]));
-}
-
-export function sameTraining(
-	earlier: LiftingSession,
-	later: Pick<LiftingSession, 'startedAt'>
-): boolean {
-	return earlier.finishedAt === undefined || earlier.finishedAt > later.startedAt;
-}
-
-export function joinedInto(sessions: readonly LiftingSession[]): Map<string, string> {
-	const joined = new Map<string, string>();
-	const next = new Map<string, LiftingSession>();
-	for (const session of [...sessions].sort(byStartTime).reverse()) {
-		const later = next.get(placeKey(session));
-		if (later && sameTraining(session, later)) {
-			joined.set(session.id, joined.get(later.id) ?? later.id);
-		}
-		next.set(placeKey(session), session);
-	}
-	return joined;
-}
-
-export function emptiedAfter(
-	sessions: readonly LiftingSession[],
-	emptied: readonly LiftingSession[]
-): Map<string, string> {
-	const joined = joinedInto(sessions);
-	return new Map(
-		emptied.flatMap((session): [string, string][] => {
-			const before = startedLast(
-				sessions.filter((one) => samePlace(one, session) && byStartTime(one, session) < 0)
-			);
-			const goesOn = before && !joined.has(before.id) && sameTraining(before, session);
-			return goesOn ? [[session.id, before.id]] : [];
-		})
-	);
 }
 
 export function hideClearedSets(records: Shown[], clockOf: ClockOf): Shown[] {

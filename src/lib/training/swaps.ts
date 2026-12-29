@@ -43,8 +43,8 @@ export async function swapWrites(
 	chosen?: Numbers
 ): Promise<RecordWrite[]> {
 	const { parentId, keptIn, prescriptionId, exercise, times, back } = facts;
-	const { swappedOut, earlierInSession, earlierWithSet } = facts;
-	const numbers = earlierWithSet ? undefined : plan;
+	const { swappedOut, earlierInSession, hasSet } = facts;
+	const numbers = hasSet ? undefined : plan;
 	const swappedInAt = laterThan(times, now());
 	const swappedIn = async (
 		exerciseId: string,
@@ -83,10 +83,10 @@ export function swapExercise(
 		if (!facts.ok) return facts;
 		const problem = whyArchived(facts.exercise);
 		if (problem) return refused(problem);
-		const { start, earlierWithSet, startChosen } = facts;
+		const { start, hasSet, startChosen } = facts;
 		const checked = checkPlan(draft ?? start, facts.timed);
 		if (!checked.ok) return checked;
-		const plan = earlierWithSet ? start : checked.plan;
+		const plan = hasSet ? start : checked.plan;
 		const chosen = startChosen || !sameNumbers(plan, start) ? plan : undefined;
 		await store.writeMany(await swapWrites(facts, now, plan, undefined, chosen));
 		return { ok: true };

@@ -40,45 +40,6 @@ async function startAgain(world: LastTimeWorld, program = 'Push Pull Legs') {
 	if (!started.ok) throw new Error(started.problem);
 }
 
-async function lastWithJoinedPlace(joinedPlace: string) {
-	const [BENCH, FLY] = ['Barbell Bench Press', 'Cable Fly'];
-	const world = {} as SwapWorld;
-	await givenPlanOfToday(world, [BENCH, FLY]);
-	await logTexts(world, BENCH, ['85 × 6']);
-	await mustSwap(world, BENCH, 'Dumbbell Bench Press');
-	await mustFinish(world);
-	const [session] = await world.store.read(LIFTING_SESSION.name);
-	const [set] = await world.store.read(SET.name);
-	const copies = await world.store.read(PRESCRIPTION_COPY.name);
-	const bench = copies.find((one) => one.id === set.prescriptionCopyId)!;
-	const other = copies.find((one) => one.prescriptionId !== bench.prescriptionId)!;
-	const startedAt = Number(session.startedAt) - HOUR;
-	await world.store.writeMany([
-		{
-			recordType: LIFTING_SESSION.name,
-			id: 'joined',
-			fields: { ...fieldsOf(session), startedAt }
-		},
-		{
-			recordType: PRESCRIPTION_COPY.name,
-			id: joinedPlace,
-			fields: {
-				...fieldsOf(bench),
-				parentId: 'joined',
-				prescriptionId: other.prescriptionId,
-				sortKey: '0'
-			}
-		},
-		{
-			recordType: SET.name,
-			id: 'joined-set',
-			fields: { ...fieldsOf(set), prescriptionCopyId: joinedPlace, weight: 80, count: 8 }
-		}
-	]);
-	await openNextDay(world, BENCH);
-	return (await boxesOf(world, BENCH)).map((box) => box.last);
-}
-
 describe("last time's numbers", () => {
 	it('never come from the Lifting Session on screen', async () => {
 		const { world, last } = await trained(['20 × 12']);
@@ -188,14 +149,6 @@ describe("last time's numbers", () => {
 		};
 		expect(await lastAfter(['85 × 6', '85 × 5'])).toEqual(['85 × 6', '85 × 5', undefined]);
 		expect(await lastAfter([])).toEqual(['80 × 8', undefined, undefined]);
-	});
-
-	it('come from its own places before those of a joined Lifting Session, when no place shows it', async () => {
-		expect(await lastWithJoinedPlace('joined-place')).toEqual(['85 × 6', undefined, undefined]);
-	});
-
-	it('come from its own places also when the id of the joined place is earlier', async () => {
-		expect(await lastWithJoinedPlace('0')).toEqual(['85 × 6', undefined, undefined]);
 	});
 
 	it('show bodyweight as BW, and seconds with their unit', async () => {

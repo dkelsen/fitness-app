@@ -7,7 +7,10 @@ import {
 	liftingSessions,
 	loggedSets,
 	PLANNED_EXERCISE,
+	readLogged,
 	SET,
+	setsIn,
+	type Cycle,
 	type LiftingSession,
 	type LoggingPlace
 } from './records.js';
@@ -15,7 +18,7 @@ import { NOT_RUNNING, readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_LOGGED, readShownSet, refused } from './sessions.js';
 import type { SetPlace } from './set-boxes.js';
 import { planArrived, shownInSlots, shownRows, swapTime } from './slots.js';
-import { isFinished, sessionInProgress } from './state.js';
+import { isFinished, sessionInProgress, type Trained } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const SWAPPED = 'An Exercise was swapped in the meantime.';
@@ -27,12 +30,15 @@ export interface ClearedSet {
 	plannedExerciseId: string;
 	number: number;
 	setIds: string[];
-	finishedCycle: boolean;
+	cycleClosedBy?: string[];
 }
 
 export type ClearResult = { ok: true; cleared: ClearedSet } | { ok: false; problem: string };
 
 export type UndoResult = { ok: true } | { ok: false; problem: string; final?: true };
+
+const closersOf = ({ id }: Cycle, { skips, finished }: Trained) =>
+	[...skips, ...finished].filter(({ cycleId }) => cycleId === id).map((closer) => closer.id);
 
 async function readSetIds(read: ReadRecords, rowId: string, number: number): Promise<string[]> {
 	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
@@ -48,13 +54,14 @@ export function clearSet(
 	set: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
-		const [{ shown: found, setIds }, trained] = await store.snapshot((read) =>
+		const [{ shown: found, setIds }, trained, logged] = await store.snapshot((read) =>
 			Promise.all([
 				readShownSet(read, place, set).then(async (shown) => ({
 					shown,
 					setIds: shown.ok && shown.row ? await readSetIds(read, shown.row.id, set.number) : []
 				})),
-				read(PROGRAM.name).then((programs) => readTrained(read, programs))
+				read(PROGRAM.name).then((programs) => readTrained(read, programs)),
+				readLogged(read)
 			])
 		);
 		if (!found.ok) return found;
@@ -63,8 +70,12 @@ export function clearSet(
 		if (!current) return refused(NOT_LOGGED);
 		const { number } = set;
 		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
-		const finishedCycle = isFinished(found.running.cycle, { ...trained, session: undefined });
-		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, finishedCycle } };
+		const { session } = trained;
+		const goesOn = session && setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
+		const { cycle } = found.running;
+		const finished = !goesOn && isFinished(cycle, { ...trained, session: undefined });
+		const cycleClosedBy = finished ? closersOf(cycle, trained) : undefined;
+		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, cycleClosedBy } };
 	});
 }
 
@@ -84,7 +95,7 @@ async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
 
 async function readWhyNotUndo(
 	read: ReadRecords,
-	{ plannedExerciseId, number, finishedCycle }: ClearedSet
+	{ plannedExerciseId, number, cycleClosedBy }: ClearedSet
 ): Promise<string | undefined> {
 	const programs = await read(PROGRAM.name);
 	const [planned, sessions, sets, trained] = await Promise.all([
@@ -100,7 +111,10 @@ async function readWhyNotUndo(
 	if (own.finishedAt !== undefined) return FINISHED;
 	if (sessionInProgress(cycles, programs, [own]) !== own) return NOT_RUNNING;
 	const cycle = cycles.find(({ id }) => id === own.cycleId);
-	if (cycle && !finishedCycle && isFinished(cycle, trained)) return NOT_RUNNING;
+	if (cycle && isFinished(cycle, trained)) {
+		const closers = closersOf(cycle, trained);
+		if (!cycleClosedBy?.every((id) => closers.includes(id))) return NOT_RUNNING;
+	}
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	if (await readNewerSwap(read, own)) return SWAPPED;

@@ -6,6 +6,7 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import OverflowMenu, { type MenuItem } from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
+	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceTraining } from '#lib/device-store.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
@@ -30,7 +31,7 @@
 	let leaving = $state<CycleDayPage>();
 	const cycleDay = $derived(leaving ?? $live);
 
-	const logging = $derived(cycleDay && resolve(loggingPath(cycleId, cycleDay)));
+	const logging = $derived(cycleDay ? resolve(loggingPath(cycleId, cycleDay)) : undefined);
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
@@ -81,17 +82,17 @@
 {/snippet}
 
 {#snippet startButton()}
-	<a
-		class="start state-layer"
+	<WideButton
+		variant="primary"
 		href={logging}
-		onclick={(event) => {
+		onclick={(event: MouseEvent) => {
 			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
 			event.preventDefault();
 			void openLogging();
 		}}
 	>
 		{start}
-	</a>
+	</WideButton>
 {/snippet}
 
 <Scaffold
@@ -110,20 +111,3 @@
 		<p class="lead">This Cycle Day is not in the running Cycle.</p>
 	{/if}
 </Scaffold>
-
-<style>
-	.start {
-		display: block;
-		padding: 16px;
-		border-radius: var(--radius);
-		background-color: var(--accent);
-		font-size: 16px;
-		font-weight: 700;
-		text-align: center;
-		text-decoration: none;
-		color: var(--accent-ink);
-	}
-	.start:active {
-		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
-	}
-</style>

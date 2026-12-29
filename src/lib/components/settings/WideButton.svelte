@@ -4,24 +4,31 @@
 	let {
 		variant,
 		type = 'button',
+		href,
 		onclick,
 		children
 	}: {
 		variant: 'primary' | 'outlined' | 'surface';
 		type?: 'button' | 'submit';
-		onclick?: () => void;
+		href?: string;
+		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
 	} = $props();
 </script>
 
-<div class="wrap">
-	<button class={variant} {type} {onclick}>{@render children()}</button>
-</div>
+{#if href}
+	<a class="{variant} state-layer" {href} {onclick}>{@render children()}</a>
+{:else}
+	<div class="wrap">
+		<button class={variant} {type} {onclick}>{@render children()}</button>
+	</div>
+{/if}
 
 <style>
 	.wrap {
 		padding: 16px 0;
 	}
+	a,
 	button {
 		display: flex;
 		align-items: center;
@@ -35,6 +42,10 @@
 		font-weight: 500;
 		white-space: nowrap;
 	}
+	a {
+		text-decoration: none;
+	}
+	a:active,
 	button:active {
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
@@ -48,5 +59,9 @@
 		border-color: var(--accent);
 		color: var(--accent-ink);
 		font-weight: 700;
+	}
+	a.primary {
+		padding: 16px;
+		border: 0;
 	}
 </style>

@@ -21,6 +21,7 @@ import {
 	startCycle,
 	type TrainingWorld as World
 } from '../testing/training-world.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 type Done = { ok: true } | { ok: false; problem: string };
 
@@ -34,8 +35,6 @@ async function givenSkippedDay(world: World, number: number, day: string, exerci
 	mustSucceed(await startCycle(world, 'Push Pull Legs', 10));
 	await givenSkipped(world, number);
 }
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 Given('the Program {string} and no Cycle', async (world: World, name: string) => {
 	await givenTrainableProgram(world, name);

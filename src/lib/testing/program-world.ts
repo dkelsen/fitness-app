@@ -1,10 +1,7 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { deviceSafetyRules } from '#lib/device-records.js';
+import { deviceSafetyRules, recordTypes } from '#lib/device-records.js';
 import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import {
-	PRESCRIPTION,
-	PROGRAM,
-	WORKOUT_DAY,
 	programLibrary,
 	workoutDayMenu,
 	type Prescription,
@@ -13,13 +10,6 @@ import {
 	type ProgramLibrary,
 	type ProgramSources
 } from '#lib/programs/programs.js';
-import {
-	CYCLE,
-	LIFTING_SESSION,
-	PLANNED_EXERCISE,
-	SET,
-	SKIPPED_CYCLE_DAY
-} from '#lib/training/records.js';
 import { exerciseSources } from '#lib/training/sources.js';
 import type { Change } from '#lib/sync/protocol.js';
 import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
@@ -27,17 +17,9 @@ import { changeLog, changesSince } from './change-log.js';
 import { TEST_EXERCISES } from './exercise-catalogue.js';
 import { alias, at, sharedSyncWorld, type Device, type ExerciseWorld } from './exercise-world.js';
 
-export const PROGRAM_RECORD_TYPES = [
-	{ ...EXERCISE, starting: TEST_EXERCISES },
-	PROGRAM,
-	WORKOUT_DAY,
-	PRESCRIPTION,
-	CYCLE,
-	SKIPPED_CYCLE_DAY,
-	PLANNED_EXERCISE,
-	LIFTING_SESSION,
-	SET
-];
+export const TEST_RECORD_TYPES = recordTypes.map((type) =>
+	type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
+);
 
 export interface ProgramDevice extends Device {
 	programs: ProgramLibrary;
@@ -104,7 +86,7 @@ export async function openPrograms(
 	world.store = await openStore({
 		indexedDB: world.indexedDB,
 		IDBKeyRange,
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		fetch: offline,
 		now: real.now,
 		safetyRules: deviceSafetyRules(sources)
@@ -227,7 +209,7 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 		await sharedSyncWorld()
 	).device({
 		now: () => at(clock.time),
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(sources)
 	});
 	world.devices ??= {};

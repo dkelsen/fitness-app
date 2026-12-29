@@ -10,14 +10,13 @@ import { exerciseId } from '#lib/testing/program-screen.js';
 import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from './[program]/+page.svelte';
+import { quoted } from '#lib/testing/quoted.js';
 
 interface World {
 	opens?: () => Promise<void>;
 	screen: RenderResult<Component, typeof AppShell>;
 	programId: string;
 }
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 const main = (world: World) => world.screen.getByRole('main');
 const tab = (world: World, name: string) => main(world).getByRole('tab', { name, exact: true });

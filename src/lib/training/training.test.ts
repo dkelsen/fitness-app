@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { deviceSafetyRules, recordTypes, schemaVersion } from '#lib/device-records.js';
+import { deviceSafetyRules, schemaVersion } from '#lib/device-records.js';
 import { SAVE_FAILED } from '#lib/commands.js';
 import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import {
@@ -11,8 +11,9 @@ import {
 	WORKOUT_DAY,
 	programLibrary
 } from '#lib/programs/programs.js';
-import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
+import { TEST_RECORD_TYPES } from '#lib/testing/program-world.js';
 import { openStore } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { CYCLE } from './records.js';
@@ -32,9 +33,7 @@ async function open() {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		recordTypes: recordTypes.map((type) =>
-			type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
-		),
+		recordTypes: TEST_RECORD_TYPES,
 		schemaVersion,
 		safetyRules: deviceSafetyRules(programSources)
 	});

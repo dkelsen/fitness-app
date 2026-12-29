@@ -10,6 +10,7 @@ import {
 	weeksField,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 const cards = (world: World) =>
 	world.screen
@@ -80,7 +81,7 @@ Then(
 );
 
 Then(/^the cards read (.+)$/, async (world: World, list: string) => {
-	const expected = [...list.matchAll(/"([^"]*)"/g)].map(([, card]) => card);
+	const expected = quoted(list);
 	await expect.poll(() => cards(world)).toEqual(expected);
 });
 

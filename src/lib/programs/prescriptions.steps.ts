@@ -23,8 +23,7 @@ import {
 	type PrescriptionWorld as World
 } from '../testing/prescription-world.js';
 import { PRESCRIPTION } from './programs.js';
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
+import { quoted } from '#lib/testing/quoted.js';
 
 Given(
 	'the Workout Day {string} holds {string}',

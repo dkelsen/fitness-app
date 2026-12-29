@@ -14,8 +14,7 @@ import {
 	rowsShownIn,
 	split
 } from '../testing/superset-world.js';
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
+import { quoted } from '#lib/testing/quoted.js';
 
 interface LabelWorld extends World {
 	opened: string[];

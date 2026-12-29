@@ -5,7 +5,7 @@ import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
-import { PROGRAM_RECORD_TYPES, sourcesOf } from '#lib/testing/program-world.js';
+import { TEST_RECORD_TYPES, sourcesOf } from '#lib/testing/program-world.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PRESCRIPTION,
@@ -38,7 +38,7 @@ async function open() {
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(sources)
 	});
 	const programs = programLibrary(store);
@@ -228,7 +228,7 @@ describe('the Program library', () => {
 		const store = await openStore({
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
-			recordTypes: PROGRAM_RECORD_TYPES,
+			recordTypes: TEST_RECORD_TYPES,
 			safetyRules: deviceSafetyRules(sourcesOf(new Set()))
 		});
 		const programs = programLibrary(store);

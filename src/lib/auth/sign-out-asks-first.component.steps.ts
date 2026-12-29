@@ -5,7 +5,7 @@ import { commands, page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import SettingsPage from '../../routes/settings/+page.svelte';
 import { WCAG_MIN_TEXT_CONTRAST, wcagTextContrastOnBackground } from '#lib/testing/contrast.js';
-import { colorOf } from '#lib/testing/measure.js';
+import { colorOf, colorOfToken } from '#lib/testing/measure.js';
 import { authSession, refreshAuthSession } from './auth-session.svelte.js';
 
 interface World {
@@ -124,15 +124,6 @@ Then('Sign out has the focus', async () => {
 	await expect.element(account().getByRole('button', { name: 'Sign out' })).toHaveFocus();
 });
 
-const tokenColour = (token: string) => {
-	const probe = document.createElement('span');
-	probe.style.color = `var(${token})`;
-	document.body.append(probe);
-	const colour = colorOf(probe);
-	probe.remove();
-	return colour;
-};
-
 const dialogButton = (name: string, label: string) =>
 	page.getByRole('alertdialog', { name }).getByRole('button', { name: label, exact: true });
 
@@ -140,8 +131,8 @@ Then(
 	'Cancel in the {string} dialog is muted and Sign out is accent',
 	async (_world: World, name: string) => {
 		await expect.element(dialogButton(name, 'Cancel')).toBeVisible();
-		expect(colorOf(dialogButton(name, 'Cancel').element())).toBe(tokenColour('--muted'));
-		expect(colorOf(dialogButton(name, 'Sign out').element())).toBe(tokenColour('--accent'));
+		expect(colorOf(dialogButton(name, 'Cancel').element())).toBe(colorOfToken('--muted'));
+		expect(colorOf(dialogButton(name, 'Sign out').element())).toBe(colorOfToken('--accent'));
 	}
 );
 

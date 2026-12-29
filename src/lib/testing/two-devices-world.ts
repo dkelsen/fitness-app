@@ -1,13 +1,13 @@
-import { deviceSafetyRules } from '#lib/device-records.js';
+import { deviceSafetyRules, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary } from '#lib/exercises/exercises.js';
 import { programLibrary } from '#lib/programs/programs.js';
 import { exerciseSources, programSources } from '#lib/training/sources.js';
 import { trainingLog } from '#lib/training/training.js';
 import { at, bothSync, sharedSyncWorld } from './exercise-world.js';
-import type { Fetch } from './sync-world.js';
+import { createSyncWorld, type Fetch, type SyncWorld } from './sync-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
 import { mustLog, openLogging } from './logging-world.js';
-import { PROGRAM_RECORD_TYPES, serverChanges } from './program-world.js';
+import { TEST_RECORD_TYPES, serverChanges } from './program-world.js';
 import { givenRunningCycle, givenTrainableProgram, startCycle } from './training-world.js';
 
 export interface TwoDevicesWorld {
@@ -34,13 +34,23 @@ export async function openDevice(ids: Map<string, string>, fetch?: Fetch): Promi
 	).device({
 		now,
 		fetch,
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(programSources)
 	});
 	device.programs = programLibrary(device.store);
 	device.exercises = exerciseLibrary(device.store, exerciseSources(device.store));
 	device.training = trainingLog(device.store, { now });
 	return device;
+}
+
+export const createTrainingSyncWorld = () =>
+	createSyncWorld({ recordTypes: TEST_RECORD_TYPES, safetyRules });
+
+export async function openTrainingDevice(world: SyncWorld) {
+	const clock = { time: 1000 };
+	const store = await world.device({ schemaVersion });
+	const training = trainingLog(store, { now: () => clock.time });
+	return { clock, store, programs: programLibrary(store), training };
 }
 
 export async function openBoth(

@@ -1,37 +1,21 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE } from '#lib/exercises/exercises.js';
-import { planOf, programLibrary } from '#lib/programs/programs.js';
-import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
-import { createSyncWorld, type SyncWorld } from '#lib/testing/sync-world.js';
-import { trainingLog } from './training.js';
+import { planOf } from '#lib/programs/programs.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
+import type { SyncWorld } from '#lib/testing/sync-world.js';
+import { createTrainingSyncWorld, openTrainingDevice } from '#lib/testing/two-devices-world.js';
 
 let world: SyncWorld;
 
 beforeAll(async () => {
-	world = await createSyncWorld({
-		recordTypes: recordTypes.map((type) =>
-			type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
-		),
-		safetyRules
-	});
+	world = await createTrainingSyncWorld();
 });
 
 afterAll(async () => {
 	await world?.close();
 });
 
-async function openDevice() {
-	const store = await world.device({ schemaVersion });
-	return {
-		store,
-		programs: programLibrary(store),
-		training: trainingLog(store, { now: () => 1000 })
-	};
-}
-
 it('two Devices that skipped a Cycle Day offline show one copy, and one Undo opens it on both', async () => {
-	const [phone, laptop] = [await openDevice(), await openDevice()];
+	const [phone, laptop] = [await openTrainingDevice(world), await openTrainingDevice(world)];
 	const created = await phone.programs.create({ name: 'Push Pull Legs', perWeek: 2 });
 	if (!created.ok) throw new Error(created.problem);
 	const [push] = await phone.programs.workoutDays(created.id);

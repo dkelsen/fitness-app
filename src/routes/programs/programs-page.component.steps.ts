@@ -13,6 +13,7 @@ import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
 import ProgramsPage from './+page.svelte';
 import ProgramPage from './[program]/+page.svelte';
 import ArchivedPage from './archived/+page.svelte';
+import { quoted } from '#lib/testing/quoted.js';
 
 interface World {
 	screen: RenderResult<Component, typeof AppShell>;
@@ -298,7 +299,7 @@ Then(
 );
 
 Then(/^the rows read, in this order: (.+)$/, async (world: World, list: string) => {
-	const names = [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
+	const names = quoted(list);
 	await expect.poll(() => rowNames(world)).toEqual(names);
 });
 

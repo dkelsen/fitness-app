@@ -236,4 +236,5 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Motion
 
 - Time every motion with a token; in script, read it with `motionMs()`.
+- Uncover a layer that opens with `mask`, not `clip-path`: a browser gives a tap on a clipped control to what is behind it, also when the user already sees the control.
 - Slide a new page in with `left`, not `transform`: a `transform` on `#page-scroll` would move its fixed children (the FAB, the snackbar) out of place. The FAB slides on its own, by `margin-right`.

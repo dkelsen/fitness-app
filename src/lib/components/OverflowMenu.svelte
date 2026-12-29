@@ -197,18 +197,18 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(0 0 100% 0);
+			mask: linear-gradient(black, black) top / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) top / 100% 100% no-repeat;
 		}
 	}
 	@keyframes expand-up {
 		from {
-			clip-path: inset(100% 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 100% no-repeat;
 		}
 	}
 	@keyframes fade {

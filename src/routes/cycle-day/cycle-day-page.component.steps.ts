@@ -47,3 +47,12 @@ Then('Home shows with the snackbar {string} and Undo', async (world: World, text
 	await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
 	await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 });
+
+Then('the page of the Cycle Day {string} has no ⋮ menu', async (world: World, name: string) => {
+	await expect
+		.element(main(world).getByRole('heading', { level: 1, name, exact: true }))
+		.toBeInTheDocument();
+	expect(
+		main(world).getByRole('button', { name: 'More actions', exact: true }).elements()
+	).toHaveLength(0);
+});

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import { refocusWhenLost } from '#lib/components/focus.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
@@ -19,7 +20,10 @@
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
+	import CardNote from '#lib/training/CardNote.svelte';
+	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
 	import { finishQuestion } from '#lib/training/finish-question.js';
+	import { asShownNow } from '#lib/training/opened-exercise.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
@@ -90,6 +94,46 @@
 		offerUndoSwap(training, name, swap);
 		return true;
 	}
+	let cards = $state<{
+		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
+	}>();
+	let exerciseNote = $state<Record<'read' | 'edit', () => void>>();
+	let openedNote = $state<LoggingExercise>();
+	const noted = $derived(asShownNow(openedNote, shown?.exercises));
+
+	async function openNote(exercise: LoggingExercise, how: 'read' | 'edit') {
+		openedNote = exercise;
+		await tick();
+		exerciseNote?.[how]();
+	}
+
+	const actions: Record<CardAction, (exercise: LoggingExercise) => unknown> = {
+		'read-exercise-note': (exercise) => openNote(exercise, 'read'),
+		'add-exercise-note': (exercise) => openNote(exercise, 'edit'),
+		'swap-exercise': startSwap
+	};
+
+	async function saveExerciseNote(exerciseId: string, note: string) {
+		const saved = await (await deviceExercises()).saveNote(exerciseId, note);
+		return saved.ok ? undefined : saved.problem;
+	}
+
+	const noteLayer = $derived(
+		(['exercise-note', 'exercise-note-edit'] as const).find((name) => isSheetOpen(name))
+	);
+	let noteWasOpen = false;
+
+	$effect(() => {
+		const exercise = openedNote;
+		if (noteLayer && !exercise) void closeSheetsFrom(noteLayer);
+		if (noteWasOpen && !noteLayer && exercise) {
+			refocusWhenLost(
+				document.body,
+				() => cards?.focusTarget(exercise) ?? document.querySelector<HTMLElement>('main')
+			);
+		}
+		noteWasOpen = !!noteLayer;
+	});
 
 	const question = $derived(shown && finishQuestion(shown));
 
@@ -125,7 +169,12 @@
 	back
 >
 	{#if shown}
-		<LoggingCards exercises={shown.exercises} onopen={open} onswap={startSwap} />
+		<LoggingCards
+			bind:this={cards}
+			exercises={shown.exercises}
+			onopen={open}
+			onaction={(exercise: LoggingExercise, action: CardAction) => actions[action](exercise)}
+		/>
 		{#if shown.inProgress}
 			<div class="finish">
 				<WideButton variant={shown.missing ? 'surface' : 'primary'} onclick={askToFinish}>
@@ -153,6 +202,19 @@
 		title="Swap {swapping.exercise}"
 		save="Swap"
 		single
+	/>
+{/if}
+
+{#if noted}
+	{@const { exerciseId } = noted}
+	<CardNote
+		bind:this={exerciseNote}
+		name="exercise-note"
+		title="Exercise Note"
+		exercise={noted.exercise}
+		note={noted.exerciseNote}
+		editable={canEditExerciseNote(noted)}
+		onsave={(note: string) => saveExerciseNote(exerciseId, note)}
 	/>
 {/if}
 

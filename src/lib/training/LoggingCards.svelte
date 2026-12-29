@@ -3,40 +3,65 @@
 	import { LINK_ICON } from '#lib/components/icons.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
-	import { exerciseMenu } from './exercise-menu.js';
+	import { cardLine } from './card-line.js';
+	import { exerciseMenu, type CardAction } from './exercise-menu.js';
 	import SetBoxes from './SetBoxes.svelte';
 	import type { LoggingExercise, LoggingBox } from './training.js';
 
 	let {
 		exercises,
 		onopen,
-		onswap
+		onaction
 	}: {
 		exercises: LoggingExercise[];
 		onopen: (exercise: LoggingExercise, box: LoggingBox) => void;
-		onswap: (exercise: LoggingExercise) => void;
+		onaction: (exercise: LoggingExercise, action: CardAction) => void;
 	} = $props();
+
+	const cards: Record<string, HTMLElement | null> = {};
+
+	export function focusTarget({ id }: LoggingExercise) {
+		return cards[id]?.querySelector('button');
+	}
 </script>
 
 {#snippet card(exercise: LoggingExercise)}
-	<div class="head">
-		<div class="title">
-			<h2><span class="letter">{exercise.label}</span> {exercise.exercise}</h2>
-			<p class="range">{exercise.range}</p>
+	{@const menu = exerciseMenu(exercise)}
+	{@const line = cardLine(exercise)}
+	<div bind:this={cards[exercise.id]}>
+		<div class="head">
+			<div class="title">
+				<h2><span class="letter">{exercise.label}</span> {exercise.exercise}</h2>
+				{#if exercise.exerciseNote}
+					<button
+						class="range note"
+						aria-label={`${line}, Exercise Note of ${exercise.exercise}`}
+						aria-haspopup="dialog"
+						onclick={() => onaction(exercise, 'read-exercise-note')}
+					>
+						{line}
+					</button>
+				{:else}
+					<p class="range">{line}</p>
+				{/if}
+			</div>
+			<div class="actions">
+				<OverflowMenu
+					name={`row-menu:${exercise.id}`}
+					label={`More actions for ${exercise.exercise}`}
+					items={menu.map(({ label, action }) => ({
+						label,
+						run: () => onaction(exercise, action)
+					}))}
+				/>
+			</div>
 		</div>
-		<div class="actions">
-			<OverflowMenu
-				name={`row-menu:${exercise.id}`}
-				label={`More actions for ${exercise.exercise}`}
-				items={exerciseMenu({ swap: () => onswap(exercise) })}
-			/>
-		</div>
+		<SetBoxes
+			exercise={exercise.exercise}
+			boxes={exercise.boxes}
+			onopen={(box: LoggingBox) => onopen(exercise, box)}
+		/>
 	</div>
-	<SetBoxes
-		exercise={exercise.exercise}
-		boxes={exercise.boxes}
-		onopen={(box: LoggingBox) => onopen(exercise, box)}
-	/>
 {/snippet}
 
 <ul aria-label="Exercises">
@@ -77,6 +102,7 @@
 		margin-bottom: 10px;
 	}
 	.title {
+		position: relative;
 		flex: 1;
 		min-width: 0;
 	}
@@ -104,6 +130,30 @@
 		font-size: 14px;
 		line-height: 20px;
 		color: var(--muted);
+	}
+	.note {
+		display: block;
+		width: 100%;
+		overflow: hidden;
+		text-align: left;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.note::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius);
+	}
+	.note:active::before {
+		background: var(--state-pressed);
+	}
+	.note:focus-visible {
+		outline: none;
+	}
+	.note:focus-visible::before {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.linked {
 		display: flex;

@@ -3,8 +3,8 @@ import { alreadyInProblem, type CommandResult } from '#lib/programs/programs.js'
 import type { RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
 import { stored } from './cycle-days.js';
-import { PLANNED_EXERCISE, type CycleDayPlace } from './records.js';
-import { CANT_LOG, readDayToLog, refused } from './sessions.js';
+import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
+import { readDayToLog, readWhyNot, refused } from './sessions.js';
 import { planArrived, startingRange, swapTime } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -28,7 +28,7 @@ function rangeInSlot(copied: readonly Shown[], known: readonly Shown[], timed: b
 function putInPlan(
 	store: TrainingStore,
 	now: () => number,
-	place: CycleDayPlace,
+	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap,
 	check: (exercise: Shown) => string | undefined
 ): Promise<CommandResult> {
@@ -36,7 +36,7 @@ function putInPlan(
 		const [found, planned] = await store.snapshot((read) =>
 			Promise.all([readDayToLog(read, place), read(PLANNED_EXERCISE.name)])
 		);
-		if (!found) return refused(CANT_LOG);
+		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place)));
 		const { page, running, rows, keptIn, known } = found;
 		const row = rows.find(
 			(one) => one.prescriptionId === prescriptionId && one.exerciseId === from
@@ -88,7 +88,7 @@ function putInPlan(
 export function swapExercise(
 	store: TrainingStore,
 	now: () => number,
-	place: CycleDayPlace,
+	place: LoggingPlace,
 	swap: Swap
 ): Promise<CommandResult> {
 	return putInPlan(store, now, place, swap, ({ archived }) =>
@@ -99,7 +99,7 @@ export function swapExercise(
 export function undoSwap(
 	store: TrainingStore,
 	now: () => number,
-	place: CycleDayPlace,
+	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ): Promise<CommandResult> {
 	return putInPlan(store, now, place, { prescriptionId, from: to, to: from }, () => undefined);

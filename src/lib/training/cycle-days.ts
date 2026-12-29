@@ -49,6 +49,8 @@ export interface CycleDayPage {
 	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
+	canRedo: boolean;
+	redoOf: string | undefined;
 }
 
 export async function readCycleDay(
@@ -92,6 +94,7 @@ async function readResults(
 
 export interface DayInCycle {
 	page: CycleDayPage;
+	redo: Pick<CycleDayPage, 'name' | 'workoutDayId' | 'exercises'>;
 	running: Running;
 	plan: PlanRow[];
 	slots: CopiedRow[];
@@ -110,15 +113,19 @@ export async function readDayInCycle(
 		({ week, day }) => cycleId !== undefined && samePlace({ cycleId, week, day }, place)
 	);
 	if (!running || !placed) return null;
-	const { week, day, name, workoutDayId, state } = placed;
-	const [[held], known] = await Promise.all([readPlansOf(read, [placed]), read(EXERCISE.name)]);
+	const { week, day, name, workoutDayId, state, closedBy, now } = placed;
+	const [[held, heldNow], known] = await Promise.all([
+		readPlansOf(read, [placed, { ...now, copyId: undefined }]),
+		read(EXERCISE.name)
+	]);
 	const plan = planRows(held, known);
 	const { session } = running;
 	const last = lastTrainedAt(place, running.finished);
-	const swaps = placed.copyId === undefined ? await readKeptSwaps(read, place, last) : [];
-	const slots = rowsInSlots(plan, swaps, known);
-	const exercises = shownRows(slots);
 	const inProgress = session !== undefined && samePlace(session, place);
+	const swaps = inProgress ? [] : await readKeptSwaps(read, place, last);
+	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);
+	const redo = { ...now, exercises: shownRows(slots) };
+	const exercises = placed.copyId === undefined ? redo.exercises : plan;
 	const isOpen = state === 'open' || state === 'next';
 	const canSkip = !inProgress && isOpen && week === running.currentWeek;
 	const results =
@@ -134,9 +141,11 @@ export async function readDayInCycle(
 		results,
 		inProgress,
 		canStart: canSkip && exercises.length > 0,
-		canSkip
+		canSkip,
+		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
+		redoOf: closedBy
 	};
-	return { page, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
+	return { page, redo, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
 }
 
 export function copyOfPlan(parentId: string, rows: readonly CopiedRow[]): RecordWrite[] {

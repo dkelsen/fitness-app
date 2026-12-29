@@ -1,7 +1,6 @@
 import { catalogueId } from './exercise-catalogue.js';
 import { givenCycleWith, planIn, type LastTimeWorld } from './last-time-world.js';
-import { loggingPage, openLogging } from './logging-world.js';
-import { cycleDayPlace } from './training-world.js';
+import { loggingPage, loggingPlace, openLogging } from './logging-world.js';
 
 export interface SwapWorld extends LastTimeWorld {
 	swapping: string;
@@ -32,7 +31,7 @@ export async function swapOf(world: SwapWorld, from: string, to: string) {
 }
 
 export async function swap(world: SwapWorld, from: string, to: string) {
-	const place = await cycleDayPlace(world, world.loggingDay);
+	const place = await loggingPlace(world);
 	const swapped = await world.training.swap(place, await swapOf(world, from, to));
 	world.action = 'swap';
 	world.result = swapped;

@@ -6,7 +6,7 @@ import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js
 import { swapExercise, undoSwap, type Swap } from './swaps.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
-import type { CycleDayPlace } from './records.js';
+import type { CycleDayPlace, LoggingPlace } from './records.js';
 
 export {
 	MAX_CYCLE_WEEKS,
@@ -19,7 +19,7 @@ export {
 	type StartResult
 } from './cycles.js';
 export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
-export type { CycleDayPlace } from './records.js';
+export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
@@ -47,10 +47,10 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		startable: view(store, readStartable),
 		endedEarly: view(store, readEndedEarly),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
-		logging: (place: CycleDayPlace) => view(store, (read) => readLogging(read, place)),
-		log: (place: CycleDayPlace, set: SetDraft) => logSet(store, now, place, set),
-		swap: (place: CycleDayPlace, swap: Swap) => swapExercise(store, now, place, swap),
-		undoSwap: (place: CycleDayPlace, swap: Swap) => undoSwap(store, now, place, swap),
+		logging: (place: LoggingPlace) => view(store, (read) => readLogging(read, place)),
+		log: (place: LoggingPlace, set: SetDraft) => logSet(store, now, place, set),
+		swap: (place: LoggingPlace, swap: Swap) => swapExercise(store, now, place, swap),
+		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),
 		finish: (place: CycleDayPlace) => finishSession(store, now, place),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),

@@ -93,8 +93,13 @@ export type ExerciseAction = 'delete' | 'archive' | 'restore';
 
 const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
+const NOT_HERE = 'This Exercise is not on this Device.';
 export const ARCHIVED = 'This Exercise is Archived. Restore it first.';
 const NOT_ARCHIVED = 'This Exercise is not Archived.';
+
+export function noteOf(record: Shown | undefined): string {
+	return typeof record?.note === 'string' ? record.note : '';
+}
 
 function toExercise(record: Shown): Exercise {
 	const secondary = Array.isArray(record.secondaryMuscles) ? record.secondaryMuscles : [];
@@ -105,7 +110,7 @@ function toExercise(record: Shown): Exercise {
 		secondaryMuscles: secondary.filter(isMuscle),
 		timed: record.timed === true,
 		archived: record.archived === true,
-		note: typeof record.note === 'string' ? record.note : '',
+		note: noteOf(record),
 		referred: record.referred === true
 	};
 	if (typeof record.storedName === 'string') exercise.storedName = record.storedName;
@@ -194,6 +199,11 @@ function fieldsOf(draft: ExerciseDraft) {
 		secondaryMuscles: [...new Set(draft.secondaryMuscles)],
 		timed: draft.timed
 	};
+}
+
+function changedNote(before: Exercise, typed: string | undefined): { note?: string } {
+	const note = typed?.trim();
+	return note === undefined || note === before.note ? {} : { note };
 }
 
 function sameSet(a: readonly MuscleKey[], b: readonly MuscleKey[]): boolean {
@@ -285,7 +295,7 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 		async edit(id: string, draft: ExerciseEdit): Promise<CommandResult> {
 			const all = await list();
 			const before = all.find((exercise) => exercise.id === id);
-			if (!before) return { ok: false, problem: 'This Exercise is not on this Device.' };
+			if (!before) return { ok: false, problem: NOT_HERE };
 			if (before.archived) return { ok: false, problem: ARCHIVED };
 			const problem = draftProblem(draft, all, before);
 			if (problem) return { ok: false, problem };
@@ -296,10 +306,22 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 			if (sameSet(after.secondaryMuscles, before.secondaryMuscles)) {
 				after.secondaryMuscles = before.secondaryMuscles;
 			}
-			const note = draft.note?.trim() ?? before.note;
-			const changed = note === before.note ? after : { ...after, note };
+			const changed = { ...after, ...changedNote(before, draft.note) };
 			const edited = await written(() => store.write(EXERCISE.name, id, changed));
 			return edited ? { ok: true } : { ok: false, problem: SAVE_FAILED };
+		},
+
+		async saveNote(id: string, typed: string): Promise<CommandResult> {
+			try {
+				const before = await find(id);
+				if (!before) return { ok: false, problem: NOT_HERE };
+				if (before.archived) return { ok: false, problem: ARCHIVED };
+				const changed = changedNote(before, typed);
+				if ('note' in changed) await store.write(EXERCISE.name, id, changed);
+				return { ok: true };
+			} catch {
+				return { ok: false, problem: SAVE_FAILED };
+			}
 		},
 
 		actionFor(exercise: Exercise): ExerciseAction {

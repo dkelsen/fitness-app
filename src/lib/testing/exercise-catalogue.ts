@@ -18,6 +18,7 @@ const CATALOGUE: [name: string, primaryMuscle: MuscleKey, timed?: 'timed'][] = [
 	['Pull-Up', 'lats'],
 	['Calf Raise', 'calves'],
 	['Dips', 'triceps'],
+	['Machine Chest Press', 'chest'],
 	['Dumbbell Bench Press', 'chest'],
 	['Side Plank', 'abs', 'timed']
 ];

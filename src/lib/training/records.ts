@@ -43,6 +43,10 @@ export interface CycleDayPlace {
 	day: number;
 }
 
+export interface LoggingPlace extends CycleDayPlace {
+	redoOf?: string;
+}
+
 export interface SkippedCycleDay extends CycleDayPlace {
 	id: string;
 	workoutDayId: string;

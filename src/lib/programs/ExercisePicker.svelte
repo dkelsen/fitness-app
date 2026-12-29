@@ -4,7 +4,7 @@
 	import FilterChip from '#lib/components/FilterChip.svelte';
 	import Radio from '#lib/components/Radio.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
-	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
+	import { comeBackOnScrollUp, showBar } from '#lib/components/scroll-back.js';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
@@ -143,7 +143,7 @@
 		if (saving) return;
 		asked = true;
 		if (single && !picks.ids.length) {
-			box?.classList.remove('away');
+			showBar(box);
 			return;
 		}
 		saving = true;

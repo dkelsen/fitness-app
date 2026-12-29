@@ -6,9 +6,11 @@ import {
 	boxesOf,
 	finish,
 	loggingPage,
+	loggingPlace,
 	mustFinish,
 	mustLog,
-	openLogging
+	openLogging,
+	openRedo
 } from '../testing/logging-world.js';
 import {
 	givenPlanOfToday,
@@ -283,6 +285,83 @@ describe('a kept Swap to an Exercise that joins the Workout Day', () => {
 		await mustSwap(world, FLY, BENCH);
 		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, BENCH]);
 	});
+});
+
+describe('a Swap in a redo', () => {
+	const doneTexts = async (world: World) =>
+		(await openCycleDay(world, 1)).results?.map(({ exercise, boxes }) => [
+			exercise,
+			...boxes.map(({ text }) => text)
+		]);
+
+	async function doneToday() {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, FLY, 'Pec Deck');
+		await logTexts(world, BENCH, ['80 × 8']);
+		await mustFinish(world);
+		await openRedo(world, 1);
+		return world;
+	}
+
+	it('starts from the Workout Day, not from a Swap of the old Lifting Session', async () => {
+		const world = await doneToday();
+		expect(await plannedToday(world)).toEqual([`${BENCH} 8–12 reps`, `${FLY} 8–12 reps`]);
+	});
+
+	it('stays when the Owner leaves, and the old result does not change', async () => {
+		const world = await doneToday();
+		const old = await doneTexts(world);
+		await mustSwap(world, BENCH, DUMBBELL);
+
+		expect((await runningCycle(world)).inProgress).toBeUndefined();
+		expect(await doneTexts(world)).toEqual(old);
+		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'done', canRedo: true });
+		world.leave();
+		await openRedo(world, 1);
+		expect(await plannedToday(world)).toEqual([`${DUMBBELL} 8–12 reps`, `${FLY} 8–12 reps`]);
+	});
+
+	it('is copied by the first Set, and shows once the redo is finished', async () => {
+		const world = await doneToday();
+		await mustSwap(world, BENCH, DUMBBELL);
+		await logTexts(world, DUMBBELL, ['30 × 9']);
+		await mustFinish(world);
+		expect(await doneTexts(world)).toEqual([
+			[DUMBBELL, '30 × 9', '–', '–'],
+			[FLY, '–', '–', '–']
+		]);
+	});
+
+	it('can be undone', async () => {
+		const world = await doneToday();
+		const done = await swapOf(world, BENCH, DUMBBELL);
+		await mustSwap(world, BENCH, DUMBBELL);
+		expect(await world.training.undoSwap(await loggingPlace(world), done)).toEqual({ ok: true });
+		expect((await plannedToday(world))[0]).toBe(`${BENCH} 8–12 reps`);
+	});
+
+	it('of a skipped Cycle Day leaves the skipped plan as it was', async () => {
+		const world = await today([BENCH]);
+		await skipCycleDay(world, 1);
+		await openRedo(world, 1);
+		await mustSwap(world, BENCH, DUMBBELL);
+		expect(await plannedToday(world)).toEqual([`${DUMBBELL} 8–12 reps`]);
+		expect(await onCycleDay(world, 1)).toEqual([BENCH]);
+		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'skipped' });
+	});
+});
+
+it('a Swap with a slow clock wins over the Swap of an emptied Lifting Session', async () => {
+	const world = await today([BENCH, FLY]);
+	await mustLog(world, { exercise: FLY, number: 1 });
+	world.time += 60_000;
+	await mustSwap(world, BENCH, DUMBBELL);
+	const [set] = await world.store.read('set');
+	await world.store.remove('set', set.id);
+
+	world.time -= 60_000;
+	await mustSwap(world, DUMBBELL, 'Dips');
+	expect(await onCycleDay(world, 1)).toEqual(['Dips', FLY]);
 });
 
 describe('a Swap is refused', () => {

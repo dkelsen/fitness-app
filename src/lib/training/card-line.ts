@@ -1,4 +1,4 @@
-import type { LoggingExercise } from './sessions.js';
+import type { LoggingExercise } from './training.js';
 
 export function cardLine({
 	range,

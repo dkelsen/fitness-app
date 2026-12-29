@@ -63,7 +63,7 @@ export async function readTrained(
 	return { skips, ...sessions };
 }
 
-export interface LastCycle {
+interface LastCycle {
 	running?: Running;
 	finished?: ProgramPlan;
 }

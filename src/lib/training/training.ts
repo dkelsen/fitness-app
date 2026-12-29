@@ -49,7 +49,7 @@ export type { CycleDay } from './state.js';
 
 export type TrainingStore = Pick<Store, 'writeMany' | 'removeMany' | 'snapshot' | 'watch'>;
 
-export interface View<T> {
+interface View<T> {
 	read(): Promise<T>;
 	live(): Readable<T | undefined>;
 }

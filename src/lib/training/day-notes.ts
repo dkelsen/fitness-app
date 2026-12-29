@@ -1,7 +1,7 @@
 import type { Shown } from '#lib/sync/store.js';
 import { hasNumbers } from './records.js';
 
-export interface DayNote {
+interface DayNote {
 	note: string;
 	notedAt: number;
 }

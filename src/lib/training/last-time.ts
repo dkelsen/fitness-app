@@ -18,7 +18,7 @@ function sameRange(row: PlanRow, copy: Shown): boolean {
 	return copy.from === row.from && copy.to === row.to;
 }
 
-export interface LastTime {
+interface LastTime {
 	logged: (LoggedSet | undefined)[];
 	note: string;
 }

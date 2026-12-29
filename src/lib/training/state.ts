@@ -88,7 +88,7 @@ export function runningCycle(
 	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
-export type JoinedSet = LoggedSet & { joined?: boolean };
+type JoinedSet = LoggedSet & { joined?: boolean };
 
 export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
 	const byAge = [...sets].sort(

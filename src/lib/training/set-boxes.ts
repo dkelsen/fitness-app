@@ -26,7 +26,7 @@ export interface LoggingBox extends SetBox {
 	weightKnown: boolean;
 }
 
-export type LoggedRow = PlanRow & { logged: (LoggedSet | undefined)[] };
+type LoggedRow = PlanRow & { logged: (LoggedSet | undefined)[] };
 
 export async function readLoggedRows(
 	read: ReadRecords,

@@ -46,7 +46,7 @@ const NOT_CHOSEN = { sets: null, from: null, to: null };
 
 type SwapProblem = Refused & { problems?: PrescriptionProblems };
 
-export type SwapResult = { ok: true } | SwapProblem;
+type SwapResult = { ok: true } | SwapProblem;
 
 type InPlace = (Shown | PlanRow) & Pick<CopiedRow, 'swappedInAt'>;
 

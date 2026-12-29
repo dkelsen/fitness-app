@@ -133,7 +133,7 @@ export function startingRange(timed: boolean): Range {
 	return { ...(timed ? STARTING_SECONDS : STARTING_REPS), timed };
 }
 
-export function planFor(row: PlanRow, exercise: Shown): PlanRow {
+function planFor(row: PlanRow, exercise: Shown): PlanRow {
 	const timed = exercise.timed === true;
 	return {
 		...row,

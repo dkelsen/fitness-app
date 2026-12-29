@@ -6,7 +6,7 @@ export interface TypedSet {
 	count: string;
 }
 
-export type SetValues = Pick<LoggedSet, 'weight' | 'count'>;
+type SetValues = Pick<LoggedSet, 'weight' | 'count'>;
 
 export interface SetProblems {
 	weight?: string;

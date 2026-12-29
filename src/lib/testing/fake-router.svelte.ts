@@ -82,6 +82,19 @@ function traverse(delta: number) {
 	});
 }
 
+let held: Promise<void> | undefined;
+let letGo = () => {};
+
+export function holdHistory(): () => void {
+	held = new Promise((resolve) => {
+		letGo = () => {
+			held = undefined;
+			resolve();
+		};
+	});
+	return letGo;
+}
+
 export const ELSEWHERE = 'http://elsewhere.test/';
 
 export const entryUrl = () => new SvelteURL(entries[at].url);
@@ -92,11 +105,13 @@ export const replaceEntry = (url: string) => replace({ url: hrefOf(url), state: 
 
 export const openEntry = (url: string) => push({ url: hrefOf(url), state: {}, opened: true });
 
-export const go = (delta: number) =>
-	new Promise<void>((resolve) => {
+export const go = async (delta: number) => {
+	if (held) await held;
+	await new Promise<void>((resolve) => {
 		addEventListener('popstate', () => resolve(), { once: true });
 		traverse(delta);
 	});
+};
 
 export const leaveFor = (url: string) => replace({ url: hrefOf(url), state: {} });
 
@@ -150,6 +165,7 @@ export async function resetRouter(url: string = START): Promise<void> {
 	at = 0;
 	navigations.length = 0;
 	reloads.length = 0;
+	letGo();
 	page.params = {};
 	page.status = 200;
 	show(entries[0]);

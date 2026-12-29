@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import type { Prescription } from '#lib/programs/programs.js';
+import { holdHistory } from '#lib/testing/fake-router.svelte.js';
 import {
 	givenDayPlanned,
 	logSets,
@@ -17,8 +18,6 @@ interface World extends TrainingScreen {
 	editing: string;
 	planned: Prescription[];
 }
-
-const GAP_WHILE_SAVING_MS = 2;
 
 const choice = (name: string) =>
 	browser.getByRole('alertdialog', { name: `Swap to ${name}?`, exact: true });
@@ -64,13 +63,17 @@ async function expectSwapped({ screen }: World, exercise: string, text: string) 
 	await expect.element(snackbar.getByRole('button', { name: 'Undo' })).toBeVisible();
 }
 
-async function expectBothPlanned(world: World, exercise: string, sets: number) {
-	const training = await deviceTraining();
+async function expectPlanned(world: World, exercise: string, sets: number) {
 	const programs = await devicePrograms();
 	const [{ workoutDayId }] = world.planned;
 	await expect
 		.poll(async () => (await programs.prescriptions(workoutDayId)).map(planOf))
 		.toEqual([[exercise, sets]]);
+}
+
+async function expectBothPlanned(world: World, exercise: string, sets: number) {
+	const training = await deviceTraining();
+	await expectPlanned(world, exercise, sets);
 	const page = await training.logging(await placeOf(1, 1)).read();
 	expect(page?.exercises.map(({ exercise, boxes }) => [exercise, boxes.length])).toEqual([
 		[exercise, sets]
@@ -174,9 +177,11 @@ When('the Owner enters {int} Sets and double-taps Save', async (world: World, se
 	const save = form(world.picked).getByRole('button', { name: 'Save', exact: true }).element();
 	const tap = () =>
 		save.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+	const letFirstSaveEnd = holdHistory();
 	tap();
-	await new Promise((resolve) => setTimeout(resolve, GAP_WHILE_SAVING_MS));
+	await expectPlanned(world, world.picked, sets);
 	tap();
+	letFirstSaveEnd();
 });
 
 Then(

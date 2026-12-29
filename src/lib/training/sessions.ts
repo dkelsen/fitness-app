@@ -12,6 +12,7 @@ import {
 	type DayInCycle,
 	type Refused
 } from './cycle-days.js';
+import { noteOn } from './day-notes.js';
 import { readLastTime } from './last-time.js';
 import {
 	LIFTING_SESSION,
@@ -39,6 +40,8 @@ export interface LoggingExercise {
 	exercise: string;
 	exerciseArchived: boolean;
 	exerciseNote: string;
+	sessionNote: string;
+	lastNote: string;
 	timed: boolean;
 	supersetId: string;
 	range: string;
@@ -67,7 +70,7 @@ export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
-	const { running, slots, swaps, keptIn, known } = found;
+	const { running, slots, swaps, notes, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -79,7 +82,7 @@ export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows, slots, swaps, keptIn, known };
+	return { page, running, rows, slots, swaps, notes, keptIn, known };
 }
 
 export async function readLogging(
@@ -98,10 +101,12 @@ export async function readLogging(
 		exercise: row.exercise,
 		exerciseArchived: row.exerciseArchived === true,
 		exerciseNote: noteOf(known.get(row.exerciseId)),
+		sessionNote: noteOn(found.notes, row.exerciseId),
+		lastNote: lastTime[at].note,
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),
-		boxes: loggingBoxesOf(row, lastTime[at])
+		boxes: loggingBoxesOf(row, lastTime[at].logged)
 	}));
 	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
 	return { week, day, name, inProgress, missing, exercises };
@@ -125,7 +130,7 @@ export function logSet(
 		);
 		if (!found)
 			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
-		const { page, running, rows, slots } = found;
+		const { page, running, rows, slots, notes } = found;
 		if (running.session && !page.inProgress) {
 			return refused(
 				`${running.session.name} is still in progress. Finish it before you start ${page.name}.`
@@ -150,7 +155,7 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(starts, now());
-		const copy = copyOfPlan(sessionId, slots);
+		const copy = copyOfPlan(sessionId, slots, notes);
 		const planned = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
 		);

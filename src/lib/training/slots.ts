@@ -14,6 +14,8 @@ import {
 } from './records.js';
 import { samePlace, startedLast } from './state.js';
 
+export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
+
 export interface KeptSwap {
 	prescriptionId: string;
 	exerciseId: string;
@@ -75,11 +77,11 @@ export function lastTrainedAt(
 	return startedLast(finished.filter((session) => samePlace(session, place)));
 }
 
-export async function readKeptSwaps(
+export async function readKeptRows(
 	read: ReadRecords,
 	place: CycleDayPlace,
 	last: LiftingSession | undefined
-): Promise<KeptSwap[]> {
+): Promise<Shown[]> {
 	const [planned, sessions] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		read(LIFTING_SESSION.name)
@@ -92,8 +94,12 @@ export async function readKeptSwaps(
 			Number(startedAt) > (last?.startedAt ?? -Infinity)
 	);
 	const parents = new Set<unknown>([keptParent(place, last), ...emptied.map(({ id }) => id)]);
-	return planned
-		.filter((record) => parents.has(record.parentId) && hasNumbers(record, 'swappedInAt'))
+	return planned.filter((record) => parents.has(record.parentId));
+}
+
+export function swapsIn(kept: readonly Shown[]): KeptSwap[] {
+	return kept
+		.filter((record) => hasNumbers(record, 'swappedInAt'))
 		.map((record) => ({
 			prescriptionId: String(record.prescriptionId),
 			exerciseId: String(record.exerciseId),

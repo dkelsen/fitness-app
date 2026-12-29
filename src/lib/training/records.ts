@@ -23,7 +23,9 @@ export const PLANNED_EXERCISE: RecordType = {
 		'to',
 		'sortKey',
 		'supersetId',
-		'swappedInAt'
+		'swappedInAt',
+		'sessionNote',
+		'notedAt'
 	]
 };
 

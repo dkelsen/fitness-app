@@ -10,21 +10,15 @@ import {
 	setArrived,
 	type LoggingPlace
 } from './records.js';
-import { NOT_RUNNING, readRefusal, readTrained } from './running.js';
-import { CANT_LOG, NO_SUCH_SET, readDayToLog, refused } from './sessions.js';
+import { NOT_RUNNING, readTrained } from './running.js';
+import { NO_SUCH_SET, NOT_LOGGED, readShownSet, refused } from './sessions.js';
+import type { SetPlace } from './set-boxes.js';
 import { isFinished, sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
 
-const NOT_LOGGED = 'This Set is not logged any more.';
 const LOGGED_AGAIN = 'This Set was logged again.';
 const NEWER_SESSION = 'A newer Lifting Session has started.';
 const FINISHED = 'This Lifting Session is finished.';
-
-export interface SetPlace {
-	prescriptionId: string;
-	exerciseId: string;
-	number: number;
-}
 
 export interface ClearedSet {
 	plannedExerciseId: string;
@@ -40,25 +34,23 @@ export type UndoResult = { ok: true } | { ok: false; problem: string; final?: tr
 export function clearSet(
 	store: TrainingStore,
 	place: LoggingPlace,
-	{ prescriptionId, exerciseId, number }: SetPlace
+	set: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
 		const [found, sets, trained] = await store.snapshot((read) =>
 			Promise.all([
-				readDayToLog(read, place),
+				readShownSet(read, place, set),
 				read(SET.name),
 				read(PROGRAM.name).then((programs) => readTrained(read, programs))
 			])
 		);
-		if (!found)
-			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
-		const row = found.rows.find(
-			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
-		);
+		if (!found.ok) return found;
+		const { row, current } = found;
+		if (!row || !current) return refused(NOT_LOGGED);
+		const { number } = set;
 		const setIds = sets
-			.filter((set) => set.plannedExerciseId === row?.id && set.number === number)
+			.filter((one) => one.plannedExerciseId === row.id && one.number === number)
 			.map(({ id }) => id);
-		if (!row || !setIds.length) return refused(NOT_LOGGED);
 		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
 		const finishedCycle = isFinished(found.running.cycle, { ...trained, session: undefined });
 		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, finishedCycle } };

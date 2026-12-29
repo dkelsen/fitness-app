@@ -11,7 +11,8 @@ import {
 	mustFinish,
 	mustLog,
 	openLogging,
-	openRedo
+	openRedo,
+	setPlace
 } from '../testing/logging-world.js';
 import {
 	givenPlanOfToday,
@@ -393,13 +394,13 @@ describe('a clear next to a Swap', () => {
 
 	it('is refused from a sheet of an Exercise that was swapped out', async () => {
 		const world = await today([BENCH]);
-		const { prescriptionId, from: exerciseId } = await swapOf(world, BENCH, DUMBBELL);
 		await logTexts(world, BENCH, ['80 × 8']);
+		const sheet = await setPlace(world, BENCH, 1);
 		await mustSwap(world, BENCH, DUMBBELL);
 		await logTexts(world, DUMBBELL, ['30 × 9']);
 		const place = await loggingPlace(world);
 
-		expect(await world.training.clear(place, { prescriptionId, exerciseId, number: 1 })).toEqual({
+		expect(await world.training.clear(place, sheet)).toEqual({
 			ok: false,
 			problem: 'This Set is not logged any more.'
 		});
@@ -467,9 +468,8 @@ describe('a Swap is refused', () => {
 
 it('refuses a Set for an Exercise that another Device swapped out', async () => {
 	const world = await today([BENCH]);
-	const { prescriptionId, from } = await swapOf(world, BENCH, DUMBBELL);
+	const set = { ...(await setPlace(world, BENCH, 1)), weight: '80', count: '8' };
 	await mustSwap(world, BENCH, DUMBBELL);
-	const set = { prescriptionId, exerciseId: from, number: 1, weight: '80', count: '8' };
 	expect(await world.training.log(await cycleDayPlace(world, 1), set)).toEqual({
 		ok: false,
 		problem: 'This Set is not in the plan any more.'

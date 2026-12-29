@@ -4,8 +4,7 @@ import { derivedId } from '#lib/sync/uuid.js';
 import { stored } from './cycle-days.js';
 import { noteFields, noteOn } from './day-notes.js';
 import { PLANNED_EXERCISE, readPlannedIn, type LoggingPlace } from './records.js';
-import { readRefusal } from './running.js';
-import { CANT_LOG, readDayToLog, refused } from './sessions.js';
+import { readOpenDay, refused } from './sessions.js';
 import { NOT_PLANNED } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -19,12 +18,11 @@ export function saveSessionNote(
 ): Promise<CommandResult> {
 	return stored(async () => {
 		const [found, planned] = await store.snapshot(async (read) => {
-			const day = await readDayToLog(read, place);
-			const session = day?.page.inProgress ? day.running.session : undefined;
+			const day = await readOpenDay(read, place);
+			const session = day.ok && day.page.inProgress ? day.running.session : undefined;
 			return [day, session && (await readPlannedIn(read, new Set([session.id])))] as const;
 		});
-		if (!found)
-			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
+		if (!found.ok) return found;
 		const { rows, slots, notes, keptIn } = found;
 		const held = [...rows, ...(planned ?? slots)].find((row) => row.exerciseId === exerciseId);
 		if (!held) return refused(NOT_PLANNED);

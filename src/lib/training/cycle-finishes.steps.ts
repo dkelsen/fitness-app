@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
+	NOTHING_SHOWN,
 	givenDone,
 	mustFinish,
 	mustLog,
@@ -64,6 +65,7 @@ When(
 			throw new Error(`no redo of Cycle Day ${day} of Cycle Week ${week} is open`);
 		const { id, exerciseId } = await prescriptionIn(world, 'Push', 'Cable Fly');
 		world.result = await world.training.log(world.redo, {
+			...NOTHING_SHOWN,
 			prescriptionId: id,
 			exerciseId,
 			number: 1,

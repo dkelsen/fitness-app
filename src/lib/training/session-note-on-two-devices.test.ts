@@ -38,7 +38,7 @@ async function openDevice() {
 		},
 		async log(place: CycleDayPlace, number: number) {
 			const page = await training.logging(place).read();
-			const set = { prescriptionId: page!.exercises[0].id, exerciseId: FLY, number };
+			const set = page!.exercises[0].boxes[number - 1].place;
 			const logged = await training.log(place, { ...set, weight: '20', count: '12' });
 			expect(logged).toEqual({ ok: true });
 		},

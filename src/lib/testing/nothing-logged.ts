@@ -1,3 +1,5 @@
 import type { ExerciseSources } from '#lib/exercises/exercises.js';
 
-export const nothingLogged: ExerciseSources = { loggedSets: () => Promise.resolve([]) };
+export const nothingLogged: ExerciseSources = {
+	loggedExerciseIds: () => Promise.resolve(new Set())
+};

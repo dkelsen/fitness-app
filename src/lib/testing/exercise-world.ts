@@ -76,7 +76,7 @@ export async function openLibrary(world: ExerciseWorld, { starters = false } = {
 		starters
 	);
 	world.exercises = exerciseLibrary(world.store, {
-		loggedSets: () => Promise.resolve([...world.logged].map((exerciseId) => ({ exerciseId })))
+		loggedExerciseIds: () => Promise.resolve(world.logged)
 	});
 }
 

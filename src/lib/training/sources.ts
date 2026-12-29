@@ -1,4 +1,4 @@
-import type { ExerciseSources, LoggedSet } from '#lib/exercises/exercises.js';
+import type { ExerciseSources } from '#lib/exercises/exercises.js';
 import { PROGRAM, type ProgramSources } from '#lib/programs/programs.js';
 import type { ReadRecords, Store } from '#lib/sync/store.js';
 import { readLogged, readPlannedIn, readSkips } from './records.js';
@@ -17,13 +17,13 @@ export const programSources: ProgramSources = {
 	}
 };
 
-async function readLoggedExercises(read: ReadRecords): Promise<LoggedSet[]> {
+async function readLoggedExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
 	const { planned } = await readLogged(read);
-	return planned.map((record) => ({ exerciseId: String(record.exerciseId) }));
+	return new Set(planned.map((record) => String(record.exerciseId)));
 }
 
 export function exerciseSources(store: Pick<Store, 'snapshot'>): ExerciseSources {
-	return { loggedSets: () => store.snapshot(readLoggedExercises) };
+	return { loggedExerciseIds: () => store.snapshot(readLoggedExerciseIds) };
 }
 
 export async function trainedExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {

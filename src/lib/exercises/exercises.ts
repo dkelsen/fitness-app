@@ -234,12 +234,8 @@ export function nameContains(list: readonly Exercise[], query: string): Exercise
 	return list.filter((exercise) => nameKey(exercise.name).includes(key));
 }
 
-export interface LoggedSet {
-	exerciseId: string;
-}
-
 export interface ExerciseSources {
-	loggedSets: () => Promise<readonly LoggedSet[]>;
+	loggedExerciseIds: () => Promise<ReadonlySet<string>>;
 }
 
 export function loggedAs(timed: boolean): string {
@@ -248,7 +244,7 @@ export function loggedAs(timed: boolean): string {
 
 export const LOGGED_AS_FIXED = "Logged as can't change: this Exercise has logged Sets.";
 
-export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSources) {
+export function exerciseLibrary(store: ExerciseStore, { loggedExerciseIds }: ExerciseSources) {
 	async function list(): Promise<Exercise[]> {
 		return exercisesOf(await store.read(EXERCISE.name));
 	}
@@ -258,7 +254,7 @@ export function exerciseLibrary(store: ExerciseStore, { loggedSets }: ExerciseSo
 	}
 
 	async function hasLoggedSets(id: string): Promise<boolean> {
-		return (await loggedSets()).some((set) => set.exerciseId === id);
+		return (await loggedExerciseIds()).has(id);
 	}
 
 	return {

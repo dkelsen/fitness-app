@@ -20,10 +20,12 @@
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
+		ClearedSet,
 		LoggingExercise,
 		LoggingPage,
 		SetBox,
 		SetDraft,
+		SetPlace,
 		TrainingLog
 	} from '#lib/training/training.js';
 
@@ -45,6 +47,26 @@
 	function open(exercise: LoggingExercise, box: SetBox) {
 		opened = { exercise, box };
 		void openSheet('log-set');
+	}
+
+	function offerUndo(log: TrainingLog, name: string, number: number, cleared: ClearedSet) {
+		const undo = async () => {
+			const undone = await log.undoClear(cleared);
+			if (undone.ok) return;
+			showProblem({ headline: "Couldn't undo", text: undone.problem });
+			offerUndo(log, name, number, cleared);
+		};
+		showSnackbar({
+			text: `${name} Set ${number} cleared`,
+			subject: name,
+			action: { label: 'Undo', run: undo }
+		});
+	}
+
+	async function clear(log: TrainingLog, exercise: LoggingExercise, set: SetPlace) {
+		const result = await log.clear(place, set);
+		if (result.ok) offerUndo(log, exercise.exercise, set.number, result.cleared);
+		return result;
 	}
 
 	const question = $derived(shown && finishQuestion(shown));
@@ -96,7 +118,12 @@
 
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
-	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+	{@const { exercise } = opened}
+	<LogSet
+		{...opened}
+		onlog={(draft: SetDraft) => log.log(place, draft)}
+		onclear={(at: SetPlace) => clear(log, exercise, at)}
+	/>
 {/if}
 
 {#if question && isSheetOpen('finish')}

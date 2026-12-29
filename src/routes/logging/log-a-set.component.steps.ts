@@ -106,7 +106,7 @@ Then(
 	async (world: World, text: string) => {
 		await expect.element(setBox(world, 1)).toHaveAccessibleName('Set 1, not logged');
 		const snackbar = world.screen.getByRole('status');
-		await expect.element(snackbar.getByText(text, { exact: true })).toBeInTheDocument();
+		await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeInTheDocument();
 		await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 	}
 );

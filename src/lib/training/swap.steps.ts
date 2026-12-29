@@ -299,14 +299,6 @@ Then(
 );
 
 Then(
-	'Cycle Day {int} still shows {string}',
-	async (world: World, day: number, exercise: string) => {
-		const { exercises } = await openCycleDay(world, day);
-		expect(exercises.map((one) => one.exercise)).toContain(exercise);
-	}
-);
-
-Then(
 	'today and {string} in the Program both hold {string} with its old Sets and range',
 	async (world: World, day: string, exercise: string) => {
 		const old = [`${exercise} 3 × 6–8 reps`];

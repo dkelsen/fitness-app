@@ -1,6 +1,6 @@
 import { catalogueId } from './exercise-catalogue.js';
 import { givenCycleWith, planIn, type LastTimeWorld } from './last-time-world.js';
-import { planOf, type PrescriptionDraft } from '../programs/programs.js';
+import { rangeOf, type PrescriptionDraft } from '../programs/programs.js';
 import { loggingPage, loggingPlace, openLogging } from './logging-world.js';
 import { workoutDayNamed } from './program-world.js';
 
@@ -79,7 +79,7 @@ export async function todayAndProgram(world: SwapWorld, day: string) {
 	return {
 		today: exercises.map(({ exercise, range, boxes }) => `${exercise} ${boxes.length} × ${range}`),
 		program: (await world.programs.prescriptions(id)).map(
-			(held) => `${held.exercise} ${planOf(held)}`
+			(held) => `${held.exercise} ${held.sets} × ${rangeOf(held)}`
 		)
 	};
 }

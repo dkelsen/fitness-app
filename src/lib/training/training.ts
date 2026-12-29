@@ -4,10 +4,17 @@ import { canUndoClear, clearSet, undoClear, type ClearedSet, type SetPlace } fro
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import {
+	readWorkoutDayUpdate,
+	swapAndUpdate,
+	undoSwapAndUpdate,
+	type SwappedInWorkoutDay
+} from './swap-update.js';
 import { swapExercise, undoSwap, type Swap } from './swaps.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
+import type { PrescriptionDraft } from '#lib/programs/programs.js';
 
 export {
 	MAX_CYCLE_WEEKS,
@@ -27,6 +34,7 @@ export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
 export type { Swap } from './swaps.js';
+export type { SwapAndUpdateResult, SwappedInWorkoutDay, WorkoutDayUpdate } from './swap-update.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -56,6 +64,12 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
 		swap: (place: LoggingPlace, swap: Swap) => swapExercise(store, now, place, swap),
 		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),
+		swapUpdate: (place: LoggingPlace, swap: Swap) =>
+			view(store, (read) => readWorkoutDayUpdate(read, place, swap)),
+		swapAndUpdate: (place: LoggingPlace, swap: Swap, draft: PrescriptionDraft) =>
+			swapAndUpdate(store, now, place, swap, draft),
+		undoSwapAndUpdate: (place: LoggingPlace, swapped: SwappedInWorkoutDay) =>
+			undoSwapAndUpdate(store, now, place, swapped),
 		finish: (place: CycleDayPlace) => finishSession(store, now, place),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),

@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
+	logSets,
 	openLoggingPage,
 	setBox,
 	type TrainingScreen as World
@@ -38,6 +39,20 @@ Given(
 		world.before = places(world);
 	}
 );
+
+Given(
+	'Set 1 of {string} is logged at {float} × {float}',
+	async (world: World, exercise: string, weight: number, count: number) => {
+		const [planned] = await givenDayPlanned('Push', [{ exercise }]);
+		await logSets(planned, [`${weight} × ${count}`]);
+		await openLoggingPage(world);
+	}
+);
+
+When('the Owner opens Set {int} and taps Clear', async (world: World, number: number) => {
+	await setBox(world, number).click();
+	await sheet(world).getByRole('button', { name: 'Clear', exact: true }).click();
+});
 
 When('the Owner taps Log', async (world: World) => {
 	await logButton(world).click();
@@ -83,6 +98,16 @@ Then(
 		await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
 		await expect.element(field(world, 'Weight')).toHaveValue(String(weight));
 		await expect.element(field(world, 'Reps')).toHaveValue(String(count));
+	}
+);
+
+Then(
+	'the box is no longer logged, and the snackbar shows {string} with Undo',
+	async (world: World, text: string) => {
+		await expect.element(setBox(world, 1)).toHaveAccessibleName('Set 1, not logged');
+		const snackbar = world.screen.getByRole('status');
+		await expect.element(snackbar.getByText(text, { exact: true })).toBeInTheDocument();
+		await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 	}
 );
 

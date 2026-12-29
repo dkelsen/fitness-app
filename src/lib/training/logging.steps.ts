@@ -2,17 +2,28 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
 	boxesOf,
+	clearSet,
+	givenDone,
 	givenInProgress,
 	givenLoggingPage,
 	loggingPage,
 	logSet,
+	mustClear,
 	mustLog,
 	openLogging,
 	inProgress,
 	type LoggingWorld as World
 } from '../testing/logging-world.js';
 import { LOGGED_AS_FIXED } from '../exercises/exercises.js';
-import { openApp, openCycleDay, prescriptionIn, runningCycle } from '../testing/training-world.js';
+import {
+	givenRunningCycle,
+	openApp,
+	openCycleDay,
+	prescriptionIn,
+	runningCycle
+} from '../testing/training-world.js';
+
+const DAY = 24 * 3_600_000;
 
 const typed = (cell: string) => (cell === 'none' ? '' : cell.replaceAll('"', ''));
 
@@ -107,6 +118,76 @@ Given(
 	}
 );
 
+Given(
+	'the Lifting Session {string} in progress with only Set {int} of {string} logged',
+	async (world: World, name: string, number: number, exercise: string) => {
+		await givenLoggingPage(world, name, [exercise]);
+		await mustLog(world, { exercise, number });
+	}
+);
+
+Given(
+	'the Lifting Session {string} in progress with Set {int} of {string} at {float} × {float}',
+	async (
+		world: World,
+		name: string,
+		number: number,
+		exercise: string,
+		weight: number,
+		count: number
+	) => {
+		await givenLoggingPage(world, name, [exercise]);
+		await mustLog(world, { exercise, number, weight: String(weight), count: String(count) });
+	}
+);
+
+Given(
+	'the only logged Set of {string} is Set {int} of {string}, in the Lifting Session in progress',
+	async (world: World, program: string, number: number, exercise: string) => {
+		if (program !== 'Push Pull Legs') throw new Error('the logging page is of Push Pull Legs');
+		await givenLoggingPage(world, 'Push', [exercise]);
+		await mustLog(world, { exercise, number });
+	}
+);
+
+Given(
+	'the Owner logged and cleared the only Set of Cycle Day {int}, {string}, on Monday, and finished Cycle Day {int}, {string}, on Tuesday',
+	async (world: World, cleared: number, name: string, done: number, other: string) => {
+		await givenRunningCycle(world, 'Push Pull Legs');
+		await openLogging(world, cleared);
+		const shown = await loggingPage(world);
+		if (shown.name !== name) throw new Error(`Cycle Day ${cleared} is ${shown.name}, not ${name}`);
+		const [{ exercise }] = shown.exercises;
+		await mustLog(world, { exercise, number: 1 });
+		await mustClear(world, exercise, 1);
+		world.time += DAY;
+		await givenDone(world, done, other);
+	}
+);
+
+When(
+	'the Owner clears Set {int} of {string}',
+	async (world: World, number: number, exercise: string) => {
+		await clearSet(world, exercise, number);
+	}
+);
+
+When('the Owner clears it', async (world: World) => {
+	const [{ exercise, boxes }] = (await loggingPage(world)).exercises;
+	const logged = boxes.find((box) => box.logged);
+	if (!logged) throw new Error(`no Set of ${exercise} is logged`);
+	await clearSet(world, exercise, logged.number);
+});
+
+When(
+	'the Owner logs Set {int} of {string} on Cycle Day {int} on Wednesday',
+	async (world: World, number: number, exercise: string, day: number) => {
+		world.time += DAY;
+		await openLogging(world, day);
+		await logSet(world, { exercise, number });
+	}
+);
+
 When(
 	'the Owner starts Cycle Day {int}, {string}',
 	async (world: World, number: number, name: string) => {
@@ -182,6 +263,16 @@ Then('the Lifting Session {string} is in progress', async (world: World, name: s
 	expect(await inProgress(world)).toEqual([name]);
 });
 
+Then(
+	'after Undo the Lifting Session {string} is in progress with {string}',
+	async (world: World, name: string, text: string) => {
+		await world.undo();
+		expect(await inProgress(world)).toEqual([name]);
+		const boxes = (await boxesOf(world)).filter((box) => box.logged);
+		expect(boxes.map((box) => box.text)).toEqual([text]);
+	}
+);
+
 Then('no Lifting Session is in progress', async (world: World) => {
 	world.restoreStorage?.();
 	expect(await inProgress(world)).toEqual([]);
@@ -230,15 +321,20 @@ Then(
 	}
 );
 
-Then("{string} can't change its Logged as", async (world: World, name: string) => {
+async function changeLoggedAs(world: World, name: string) {
 	const exercise = (await world.exercises.list()).find((one) => one.name === name);
 	if (!exercise) throw new Error(`no Exercise is shown as ${name}`);
 	const { primaryMuscle, secondaryMuscles, timed } = exercise;
 	const changed = { name, primaryMuscle, secondaryMuscles, timed: !timed };
-	expect(await world.exercises.edit(exercise.id, changed)).toEqual({
-		ok: false,
-		problem: LOGGED_AS_FIXED
-	});
+	return world.exercises.edit(exercise.id, changed);
+}
+
+Then("{string} can't change its Logged as", async (world: World, name: string) => {
+	expect(await changeLoggedAs(world, name)).toEqual({ ok: false, problem: LOGGED_AS_FIXED });
+});
+
+Then('{string} can change its Logged as', async (world: World, name: string) => {
+	expect(await changeLoggedAs(world, name)).toMatchObject({ ok: true });
 });
 
 Then('the start is refused because {string} is in progress', (world: World, name: string) => {

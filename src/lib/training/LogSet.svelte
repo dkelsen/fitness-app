@@ -8,6 +8,8 @@
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
+	import { isFinishFirst } from '#lib/problem/finish-first.js';
+	import { showFinishFirst } from '#lib/problem/problem.svelte.js';
 	import type {
 		LoggingBox,
 		LoggingExercise,
@@ -72,6 +74,7 @@
 		errors = {};
 		const saved = await write();
 		if (saved.ok) await closeSheet();
+		else if (isFinishFirst(saved)) showFinishFirst(saved);
 		else {
 			if (saved.problems) errors = saved.problems;
 			else problem = saved.problem;

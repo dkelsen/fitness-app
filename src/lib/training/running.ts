@@ -1,4 +1,5 @@
 import { PRESCRIPTION, PROGRAM, readPlans, type ProgramPlan } from '#lib/programs/programs.js';
+import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { readJoined } from './joined.js';
 import {
@@ -7,8 +8,7 @@ import {
 	readLogged,
 	readSkips,
 	type Cycle,
-	type LiftingSession,
-	type LoggingPlace
+	type LiftingSession
 } from './records.js';
 import { planArrived, shownInSlots } from './slots.js';
 import {
@@ -40,11 +40,7 @@ export async function readSessions(read: ReadRecords, programs: readonly MaybeAr
 	return { cycles, session, finished: sessions.filter((one) => one !== session) };
 }
 
-export interface InProgress extends LoggingPlace {
-	name: string;
-}
-
-function inProgressIn(trained: Trained): InProgress | undefined {
+export function inProgressIn(trained: Trained): InProgress | undefined {
 	const { session } = trained;
 	if (!session) return undefined;
 	const { cycleId, week, day, name } = session;

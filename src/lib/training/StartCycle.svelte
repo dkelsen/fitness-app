@@ -14,6 +14,8 @@
 		openSheet,
 		openSheetName
 	} from '#lib/navigation/navigation.js';
+	import { isFinishFirst } from '#lib/problem/finish-first.js';
+	import { showFinishFirst } from '#lib/problem/problem.svelte.js';
 	import { closeSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import {
 		MAX_CYCLE_WEEKS,
@@ -62,6 +64,7 @@
 		const result = await (await deviceTraining()).start({ ...draft });
 		if (!result.ok) {
 			saved = false;
+			if (isFinishFirst(result)) return showFinishFirst(result);
 			failed = result.problem;
 			await openSheet('save-failed');
 			return;

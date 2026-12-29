@@ -180,6 +180,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 - A sub-page's search bar sits at the top of its content, right under the top app bar.
 - Main actions other than the FAB go near the bottom, where the thumb is. A page's one main button goes in the `footer` of `Scaffold`, which stays at the bottom of the screen.
 - **App rule:** Finish on the logging page is not in the `footer`. It comes 28px under the last card, because the Owner needs it only after the last Set. It has a `surface` fill while Sets are missing, and an `accent` fill when all Sets are logged.
+- **App rule:** Home's main button ("Start a Cycle" or "New Program") is not in the `footer`. It comes right under the card.
 - **App rule:** the FAB is M3's 56px FAB, not the 80px medium FAB that M3 recommends most (`fab-and-add.md` rule 3).
 - **App rule:** the FAB comes after the page content (`main`) in focus order. This replaces the first half of `fab-and-add.md` rule 11. `scroll-padding-bottom` in `AppShell` keeps a focused item out from under the FAB.
 

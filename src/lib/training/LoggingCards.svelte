@@ -1,12 +1,13 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
-	import { LAST_TIME_ICON, LINK_ICON, NOTE_ICON } from '#lib/components/icons.js';
+	import { LAST_TIME_ICON, NOTE_ICON } from '#lib/components/icons.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
 	import { cardLine } from './card-line.js';
 	import { exerciseMenu, type CardAction } from './exercise-menu.js';
 	import SetBoxes from './SetBoxes.svelte';
+	import SupersetLink from './SupersetLink.svelte';
 	import type { LoggingExercise, LoggingBox } from './training.js';
 
 	let {
@@ -96,7 +97,7 @@
 			{#if group.length > 1}
 				<div role="group" aria-label="Superset">
 					{#each group as exercise, at (exercise.id)}
-						{#if at}<div class="linked"><Icon icon={LINK_ICON} size={18} /></div>{/if}
+						{#if at}<SupersetLink />{/if}
 						{@render card(exercise)}
 					{/each}
 				</div>
@@ -202,19 +203,5 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.linked {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		margin: 14px 0;
-		color: var(--accent);
-	}
-	.linked::before,
-	.linked::after {
-		content: '';
-		flex: 1;
-		height: 1px;
-		background: var(--line);
 	}
 </style>

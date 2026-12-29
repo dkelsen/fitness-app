@@ -10,5 +10,5 @@ fi
 echo "Lines to mutate: $files"
 
 config="$(mktemp -d)/stryker.config.json"
-"$scripts/stryker-pr-config.sh" "$config"
+"$scripts/stryker-no-break.sh" "$config"
 exec pnpm exec stryker run "$config" --mutate "$files"

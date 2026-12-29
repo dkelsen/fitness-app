@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
 import { at, closeSyncWorld, sharedSyncWorld } from '#lib/testing/exercise-world.js';
 import {
 	asLastTime,
@@ -201,14 +202,28 @@ describe.each(ORDERS)('when the %s syncs before the %s', (...order) => {
 	});
 });
 
-async function twoStarts() {
+async function note(device: LastTimeWorld, time: string, text: string) {
+	device.time = at(time);
+	const place = await cycleDayPlace(device, 1);
+	const saved = await device.training.saveSessionNote(place, catalogueId(FLY), text);
+	expect(saved).toEqual({ ok: true });
+}
+
+async function notesOf(device: LastTimeWorld, day: number) {
+	await openLogging(device, day);
+	const { exercises } = await loggingPage(device);
+	const fly = exercises.find(({ exercise }) => exercise === FLY);
+	return [fly?.sessionNote, fly?.lastNote];
+}
+
+async function twoStarts(order = ORDERS[0] as readonly [string, string]) {
 	const world = {} as TwoDevicesWorld;
 	await logsOffline(world, 'phone', '10:00:00', FIRST);
 	const { phone, laptop } = world.devices;
 	await log(phone, '10:01:00', 2, '20 × 11');
 	await openLogging(laptop, 1);
 	await log(laptop, '10:00:30', 1, '25 × 8');
-	const sync = () => syncFrom(world, ORDERS[0]);
+	const sync = () => syncFrom(world, order);
 	return { world, phone, laptop, sync };
 }
 
@@ -303,6 +318,55 @@ describe('two Lifting Sessions of one Cycle Day that ran at the same time', () =
 				['Dips', '10 × 9']
 			]);
 		}
+	});
+});
+
+describe.each(ORDERS)('a Session Note when the %s syncs before the %s', (...order) => {
+	it.each([
+		['earlier', 'phone'],
+		['later', 'laptop']
+	])('from the %s Lifting Session shows in both, and as last time', async (_, on) => {
+		const { world, laptop, sync } = await twoStarts(order);
+		await note(world.devices[on], '10:05:00', 'Seat 3');
+		await sync();
+		for (const device of both(world)) expect(await notesOf(device, 1)).toEqual(['Seat 3', '']);
+		laptop.time = at('10:30:00');
+		await openLogging(laptop, 1);
+		await mustFinish(laptop);
+		await sync();
+		for (const device of both(world)) expect(await notesOf(device, 2)).toEqual(['', 'Seat 3']);
+	});
+
+	it('of a later Lifting Session that lost its only Set stays, also as last time', async () => {
+		const { world, laptop, sync } = await twoStarts(order);
+		await note(laptop, '10:05:00', 'Seat 3');
+		await sync();
+		await clear(laptop, '10:10:00', 1);
+		await sync();
+		for (const device of both(world)) expect(await notesOf(device, 1)).toEqual(['Seat 3', '']);
+		laptop.time = at('10:30:00');
+		await openLogging(laptop, 1);
+		await mustFinish(laptop);
+		await sync();
+		for (const device of both(world)) expect(await notesOf(device, 2)).toEqual(['', 'Seat 3']);
+	});
+
+	it('for an Exercise that only the earlier Lifting Session logged shows as last time', async () => {
+		const world = {} as TwoDevicesWorld;
+		await openOnBoth(world);
+		const { phone, laptop } = world.devices;
+		await holds(phone, 'Push', ['Dips']);
+		const sync = () => syncFrom(world, order);
+		await sync();
+		await openLogging(phone, 1);
+		await log(phone, '10:00:00', 1, '20 × 12');
+		await openLogging(laptop, 1);
+		laptop.time = at('10:00:05');
+		await mustLog(laptop, { exercise: 'Dips', number: 1, weight: '10', count: '9' });
+		await note(laptop, '10:05:00', 'Seat 3');
+		await mustFinish(laptop);
+		await sync();
+		for (const device of both(world)) expect(await notesOf(device, 2)).toEqual(['', 'Seat 3']);
 	});
 });
 

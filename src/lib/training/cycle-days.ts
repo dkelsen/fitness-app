@@ -136,8 +136,9 @@ export async function readDayInCycle(
 	]);
 	const plan = planRows(held, known);
 	const { session } = running;
-	const last = lastTrainedAt(place, running.finished);
 	const inProgress = session !== undefined && samePlace(session, place);
+	const { without } = await readJoined(read);
+	const last = lastTrainedAt(place, without(running.finished, inProgress ? session : undefined));
 	const kept = await readKeptRows(read, place, last);
 	const swaps = inProgress ? [] : swapsIn(kept);
 	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);

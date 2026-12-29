@@ -1,5 +1,11 @@
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { loggedSet, PLANNED_EXERCISE, readLogged, setArrived } from './records.js';
+import {
+	loggedSet,
+	PLANNED_EXERCISE,
+	readLogged,
+	setArrived,
+	type LiftingSession
+} from './records.js';
 import { joinedInto } from './state.js';
 
 async function join(read: ReadRecords) {
@@ -20,8 +26,9 @@ async function join(read: ReadRecords) {
 		...row,
 		sets: Math.max(Number(row.sets), highest.get(slotOf(row)) ?? 0)
 	});
-	const isPartOf = (id: string, sessionId: string) => joined.get(id) === sessionId;
-	return { planned, slotOf, addedTo, trainingOf, withEachSet, isPartOf };
+	const without = (all: readonly LiftingSession[], shown: LiftingSession | undefined) =>
+		shown ? all.filter(({ id }) => joined.get(id) !== shown.id) : [...all];
+	return { planned, slotOf, addedTo, trainingOf, withEachSet, without };
 }
 
 const joinedIn = new WeakMap<ReadRecords, ReturnType<typeof join>>();

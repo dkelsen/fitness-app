@@ -100,7 +100,10 @@ export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
 	return new Map(byAge.map((set) => [setKey(set.plannedExerciseId, set.number), set]));
 }
 
-function sameTraining(earlier: LiftingSession, later: LiftingSession): boolean {
+export function sameTraining(
+	earlier: LiftingSession,
+	later: Pick<LiftingSession, 'startedAt'>
+): boolean {
 	return earlier.finishedAt === undefined || earlier.finishedAt > later.startedAt;
 }
 

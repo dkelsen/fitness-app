@@ -1,4 +1,10 @@
-import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
+import {
+	finalUnlessUnsaved,
+	orSaveFailed,
+	refused,
+	type CommandResult,
+	type UndoResult
+} from '#lib/commands.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { PROGRAM, planRows, readPlans, type PlanRow } from '#lib/programs/programs.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
@@ -220,8 +226,8 @@ export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promis
 	});
 }
 
-export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
-	return orSaveFailed(async () => {
+export async function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<UndoResult> {
+	const undone = await orSaveFailed(async () => {
 		const [skips, cycles, programs] = await store.snapshot((read) =>
 			Promise.all([read(SKIPPED_CYCLE_DAY.name), readCycles(read), read(PROGRAM.name)])
 		);
@@ -236,6 +242,7 @@ export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<Co
 				)
 				.map(({ id }) => ({ recordType: SKIPPED_CYCLE_DAY.name, id }))
 		);
-		return { ok: true };
+		return { ok: true } as const;
 	});
+	return finalUnlessUnsaved(undone);
 }

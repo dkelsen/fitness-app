@@ -3,13 +3,47 @@ import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { back } from '#lib/testing/fake-router.svelte.js';
 import {
+	givenProgramOnDevice,
 	givenTrainableProgram,
 	openPage,
 	programChoice,
+	startCycleOf,
 	startForm,
 	weeksField,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
+
+const endQuestion = () =>
+	page.getByRole('alertdialog', { name: 'End your current Cycle?', exact: true });
+
+const menuItem = (name: string) => page.getByRole('menuitem', { name, exact: true });
+
+async function givenProgramsWithACycleOf(world: World, name: string) {
+	await startCycleOf(await givenTrainableProgram(name));
+	await openPage(world, '/programs');
+}
+
+Given(
+	'a running Cycle of {string} and the Program {string}',
+	async (world: World, name: string, other: string) => {
+		await givenTrainableProgram(other);
+		await givenProgramsWithACycleOf(world, name);
+	}
+);
+
+Given('a running Cycle of {string}', givenProgramsWithACycleOf);
+
+Given('the Program {string} with a running Cycle', givenProgramsWithACycleOf);
+
+Given('the Program {string} with no Cycle', async (world: World, name: string) => {
+	await givenTrainableProgram(name);
+	await openPage(world, '/programs');
+});
+
+Given('the Program {string} with no Exercises', async (world: World, name: string) => {
+	await givenProgramOnDevice(name);
+	await openPage(world, '/programs');
+});
 
 Given(
 	'the form "Start a Cycle" with {string} picked and {int} Cycle Weeks',
@@ -20,6 +54,16 @@ Given(
 		await page.getByRole('button', { name: 'Start a Cycle', exact: true }).click();
 		await programChoice(name).click();
 		await weeksField().fill(String(weeks));
+	}
+);
+
+When(
+	'the Owner taps {string} in the menu of {string}',
+	async (world: World, item: string, name: string) => {
+		await world.screen
+			.getByRole('button', { name: `More actions for ${name}`, exact: true })
+			.click();
+		await menuItem(item).click();
 	}
 );
 
@@ -38,3 +82,39 @@ Then(
 		await expect.element(weeksField()).toHaveValue(String(weeks));
 	}
 );
+
+Then(
+	'the dialog says {string} and {string}',
+	async (_world: World, headline: string, text: string) => {
+		const dialog = page.getByRole('alertdialog', { name: headline, exact: true });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog).toHaveAccessibleDescription(text);
+	}
+);
+
+Then('Continue opens the form with {string} picked', async (_world: World, name: string) => {
+	await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
+	await expect.element(startForm()).toBeVisible();
+	await expect.element(programChoice(name)).toBeChecked();
+});
+
+Then('"End Cycle" in the dialog ends the Cycle', async (world: World) => {
+	await endQuestion().getByRole('button', { name: 'End Cycle', exact: true }).click();
+	await expect.element(endQuestion()).not.toBeInTheDocument();
+	const program = world.screen.getByRole('main').getByRole('link', { name: /^Push Pull Legs/ });
+	await expect.element(program).not.toHaveTextContent('Cycle running');
+});
+
+Then(
+	'it offers {string} and not {string}',
+	async (_world: World, offered: string, missing: string) => {
+		await expect.element(menuItem(offered)).toBeVisible();
+		expect(menuItem(missing).elements()).toHaveLength(0);
+	}
+);
+
+Then('it offers neither', async () => {
+	await expect.element(menuItem('Duplicate')).toBeVisible();
+	expect(menuItem('Start a Cycle').elements()).toHaveLength(0);
+	expect(menuItem('End Cycle').elements()).toHaveLength(0);
+});

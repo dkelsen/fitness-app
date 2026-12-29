@@ -14,7 +14,7 @@ interface MaybeArchived {
 	archived?: unknown;
 }
 
-function startedLast(cycles: readonly Cycle[]): Cycle | undefined {
+export function startedLast(cycles: readonly Cycle[]): Cycle | undefined {
 	return [...cycles].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).at(-1);
 }
 
@@ -23,8 +23,14 @@ export function runningCycle(
 	programs: readonly MaybeArchived[]
 ): Cycle | undefined {
 	const last = startedLast(cycles);
+	if (last?.endedEarlyInWeek !== undefined) return undefined;
 	const program = programs.find(({ id }) => id === last?.programId);
 	return program && program.archived !== true ? last : undefined;
+}
+
+export function endedEarly(cycles: readonly Cycle[]): Cycle[] {
+	const last = startedLast(cycles);
+	return cycles.filter((cycle) => cycle !== last || cycle.endedEarlyInWeek !== undefined);
 }
 
 export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
@@ -72,4 +78,8 @@ export function placedDays(
 
 export function currentWeekOf(cycle: Cycle, days: readonly PlacedDay[]): number {
 	return days.find((day) => day.state === 'next')?.week ?? cycle.weeks;
+}
+
+export function weekReached(cycle: Cycle, skips: readonly SkippedCycleDay[]): number {
+	return cycle.endedEarlyInWeek ?? currentWeekOf(cycle, placedDays(cycle, [], skips));
 }

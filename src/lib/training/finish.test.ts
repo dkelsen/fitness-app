@@ -7,6 +7,7 @@ import type { RecordType, Shown } from '#lib/sync/store.js';
 import { catalogueId } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
+	NOTHING_SHOWN,
 	finish,
 	givenDone,
 	givenLoggingPage,
@@ -104,7 +105,7 @@ describe('finishing', () => {
 		const refusal = { ok: false, problem: 'There is no Lifting Session to finish here.' };
 		expect(await finish(world)).toEqual(refusal);
 		await log(1);
-		expect(await world.training.finish(await cycleDayPlace(world, 4))).toEqual(refusal);
+		expect(await world.training.finish(await cycleDayPlace(world, 4), undefined)).toEqual(refusal);
 		await mustFinish(world);
 		const [before] = await sessions();
 		world.time += HOUR;
@@ -142,7 +143,7 @@ describe('a done Cycle Day', () => {
 		expect(await world.training.logging(place).read()).toBeNull();
 		expect(await skipCycleDay(world, 1)).toMatchObject({ ok: false });
 		const { id } = await prescriptionIn(world, 'Push', 'Cable Fly');
-		const set = { prescriptionId: id, number: 2, weight: '20', count: '12' };
+		const set = { ...NOTHING_SHOWN, prescriptionId: id, number: 2, weight: '20', count: '12' };
 		expect(await world.training.log(place, set)).toMatchObject({ ok: false });
 		expect(await sessions()).toHaveLength(1);
 		expect(await world.store.read(SET.name)).toHaveLength(1);

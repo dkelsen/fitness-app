@@ -74,17 +74,23 @@ export interface TypedSet {
 	count?: string;
 }
 
+export const NOTHING_SHOWN = { sessionId: undefined, setId: undefined, setSavedAt: undefined };
+
+export async function setPlace(world: LoggingWorld, exercise: string, number: number) {
+	const { exercises, sessionId } = await loggingPage(world);
+	const planned = exercises.find((one) => one.exercise === exercise);
+	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
+	const box = planned.boxes.find((one) => one.number === number);
+	return box?.place ?? { ...NOTHING_SHOWN, sessionId, prescriptionId: planned.id, number };
+}
+
 export async function logSet(
 	world: LoggingWorld,
 	{ exercise, number, weight = '20', count = '12' }: TypedSet
 ) {
 	const place = await loggingPlace(world);
-	const shown = await loggingPage(world);
-	const planned = shown.exercises.find((one) => one.exercise === exercise);
-	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
 	world.result = await world.training.log(place, {
-		prescriptionId: planned.id,
-		number,
+		...(await setPlace(world, exercise, number)),
 		weight,
 		count
 	});
@@ -102,6 +108,19 @@ export async function mustLog(world: LoggingWorld, set: TypedSet) {
 		throw new Error(`could not log Set ${set.number} of ${set.exercise}: ${logged.problem}`);
 }
 
+export async function clearSet(world: LoggingWorld, exercise: string, number: number) {
+	const place = await loggingPlace(world);
+	const cleared = await world.training.clear(place, await setPlace(world, exercise, number));
+	world.result = cleared;
+	if (cleared.ok) world.undo = () => world.training.undoClear(cleared.cleared);
+	return cleared;
+}
+
+export async function mustClear(world: LoggingWorld, exercise: string, number: number) {
+	const cleared = await clearSet(world, exercise, number);
+	if (!cleared.ok) throw new Error(`could not clear Set ${number}: ${cleared.problem}`);
+}
+
 export async function givenInProgress(world: LoggingWorld, name: string, day?: number) {
 	await givenRunningCycle(world, 'Push Pull Legs');
 	const { weeks } = await runningCycle(world);
@@ -112,7 +131,9 @@ export async function givenInProgress(world: LoggingWorld, name: string, day?: n
 }
 
 export async function finish(world: LoggingWorld) {
-	world.result = await world.training.finish(await loggingPlace(world));
+	const place = await loggingPlace(world);
+	const shown = await world.training.logging(place).read();
+	world.result = await world.training.finish(place, shown?.sessionId);
 	return world.result as Awaited<ReturnType<typeof world.training.finish>>;
 }
 

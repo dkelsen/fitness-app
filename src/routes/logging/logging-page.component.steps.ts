@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
 import { page } from '#lib/testing/fake-router.svelte.js';
-import { devicePrograms, deviceTraining } from '#lib/device-store.js';
+import { devicePrograms } from '#lib/device-store.js';
 import { colorOf, colourOfToken } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
@@ -11,7 +11,6 @@ import {
 	logSets,
 	openLoggingPage,
 	openPage,
-	placeOf,
 	setBox,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
@@ -68,10 +67,7 @@ Given(
 	async (_world: World, width: number, name: string, text: string) => {
 		await browser.viewport(width, 800);
 		const [planned] = await givenDayPlanned(name, [{ exercise: 'Barbell Bench Press' }]);
-		const [weight, count] = text.split(' × ');
-		const set = { prescriptionId: planned.id, number: 1, weight, count };
-		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
-		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
+		await logSets(planned, [text]);
 	}
 );
 
@@ -79,9 +75,7 @@ Given(
 	'the Lifting Session {string} in progress on the logging page',
 	async (world: World, name: string) => {
 		const [planned] = await givenDayPlanned(name, [{ exercise: 'Cable Fly' }]);
-		const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
-		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
-		if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+		await logSets(planned, ['20 × 12']);
 		await openLoggingPage(world);
 		await expect.element(title(world, name)).toBeVisible();
 	}

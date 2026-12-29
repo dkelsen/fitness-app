@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SAVE_FAILED } from '#lib/exercises/exercises.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
+	NOTHING_SHOWN,
 	boxesOf,
 	givenDone,
 	inProgress,
@@ -147,7 +148,7 @@ describe('a redo', () => {
 		const [{ id }] = (await loggingPage(world)).exercises;
 		await log('25');
 		await mustFinish(world);
-		const set = { prescriptionId: id, number: 1, weight: '40', count: '10' };
+		const set = { ...NOTHING_SHOWN, prescriptionId: id, number: 1, weight: '40', count: '10' };
 		expect(await world.training.logging(old).read()).toBeNull();
 		expect(await world.training.log(old, set)).toEqual({ ok: false, problem: CANT_LOG });
 		await openRedo(world, 1);
@@ -179,7 +180,7 @@ describe('a redo', () => {
 		await openRedo(world, 1);
 		const [{ id }] = (await loggingPage(world)).exercises;
 		await endCycle(world);
-		const set = { prescriptionId: id, number: 1, weight: '25', count: '10' };
+		const set = { ...NOTHING_SHOWN, prescriptionId: id, number: 1, weight: '25', count: '10' };
 		expect(await world.training.log(world.redo!, set)).toEqual({ ok: false, problem: NOT_RUNNING });
 	});
 

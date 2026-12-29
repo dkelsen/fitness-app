@@ -4,14 +4,21 @@ import {
 	boxesOf,
 	inProgress,
 	loggingPage,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging,
-	openRedo
+	openRedo,
+	setPlace
 } from '#lib/testing/logging-world.js';
 import { cycleDayPlace, openCycleDay, runningCycle } from '#lib/testing/training-world.js';
-import { both, logsOffline, type TwoDevicesWorld } from '#lib/testing/two-devices-world.js';
-import { LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import {
+	both,
+	logsOffline,
+	openOnBoth,
+	type TwoDevicesWorld
+} from '#lib/testing/two-devices-world.js';
+import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 beforeAll(async () => {
 	await sharedSyncWorld();
@@ -19,7 +26,11 @@ beforeAll(async () => {
 
 afterAll(closeSyncWorld);
 
-const CLOSED = { ok: false, problem: 'This Lifting Session is not in progress any more.' };
+const refusal = (problem: string) => ({ ok: false, problem });
+const CLOSED = refusal('This Lifting Session is not in progress any more.');
+const LOGGED = refusal('This Set was logged in the meantime.');
+const CHANGED = refusal('This Set was changed in the meantime.');
+const NOT_LOGGED = refusal('This Set is not logged any more.');
 const PHONE = { weight: 20, count: 12 };
 const LAPTOP = { weight: 25, count: 8 };
 
@@ -54,11 +65,13 @@ describe('a page that still shows the earlier Lifting Session', () => {
 	])('logs and finishes nothing once a later one goes on at %s', async (_, laptopDay) => {
 		const { world, phone, laptop } = await bothOffline({ laptopDay });
 		const place = await cycleDayPlace(phone, 1);
-		const { sessionId, exercises } = await loggingPage(phone);
-		const typed = { prescriptionId: exercises[0].id, number: 2, weight: '99', count: '9' };
+		const { sessionId } = await loggingPage(phone);
+		const typed = { ...(await setPlace(phone, 'Cable Fly', 2)), weight: '99', count: '9' };
+		const shownFirst = await setPlace(phone, 'Cable Fly', 1);
 		await bothSync(world);
 
-		expect(await phone.training.log(place, { ...typed, sessionId })).toEqual(CLOSED);
+		expect(await phone.training.log(place, typed)).toEqual(CLOSED);
+		expect(await phone.training.clear(place, shownFirst)).toEqual(CLOSED);
 		expect(await phone.training.finish(place, sessionId)).toEqual(CLOSED);
 
 		await bothSync(world);
@@ -71,13 +84,112 @@ describe('a page that still shows the earlier Lifting Session', () => {
 		const { world, phone, laptop } = await bothOffline({ laptopDay: 1 });
 		await bothSync(world);
 		const place = await cycleDayPlace(phone, 1);
-		const { sessionId, exercises } = await loggingPage(phone);
-		const typed = { prescriptionId: exercises[0].id, number: 2, weight: '30', count: '5' };
-		expect(await phone.training.log(place, { ...typed, sessionId })).toEqual({ ok: true });
+		const { sessionId } = await loggingPage(phone);
+		const typed = { ...(await setPlace(phone, 'Cable Fly', 2)), weight: '30', count: '5' };
+		expect(await phone.training.log(place, typed)).toEqual({ ok: true });
 		await bothSync(world);
 		expect(await textsOf(laptop)).toEqual(['25 × 8', '30 × 5', '–']);
 		expect(await phone.training.finish(place, sessionId)).toEqual({ ok: true });
 	});
+});
+
+describe('a sheet that was opened before a sync changed its box', () => {
+	const TYPED = { weight: '99', count: '9' };
+
+	it.each(['open', 'done'])(
+		'does not write over the first Set of another Device on a Cycle Day that was %s',
+		async (state) => {
+			const world = {} as TwoDevicesWorld;
+			await openOnBoth(world);
+			const { phone, laptop } = world.devices;
+			if (state === 'done') {
+				await openLogging(phone, 1);
+				await mustLog(phone, { exercise: 'Cable Fly', number: 1 });
+				await mustFinish(phone);
+				await bothSync(world);
+			}
+			const opens = state === 'done' ? openRedo : openLogging;
+			for (const device of both(world)) await opens(device, 1);
+			const place = phone.redo ?? (await cycleDayPlace(phone, 1));
+			const first = await setPlace(phone, 'Cable Fly', 1);
+			const second = await setPlace(phone, 'Cable Fly', 2);
+			await mustLog(laptop, { exercise: 'Cable Fly', number: 1, weight: '25', count: '8' });
+			await bothSync(world);
+
+			expect(await phone.training.log(place, { ...first, ...TYPED })).toEqual(LOGGED);
+			expect(await phone.training.log(place, { ...second, ...TYPED })).toEqual({ ok: true });
+			await bothSync(world);
+			for (const device of both(world))
+				expect(await textsOf(device)).toEqual(['25 × 8', '99 × 9', '–']);
+		}
+	);
+
+	const shared = async () => {
+		const world = {} as TwoDevicesWorld;
+		await logsOffline(world, 'phone', '10:00:00', { day: 1, ...PHONE });
+		const { phone, laptop } = world.devices;
+		await mustLog(phone, { exercise: 'Cable Fly', number: 2 });
+		await bothSync(world);
+		await openLogging(laptop, 1);
+		const place = await cycleDayPlace(phone, 1);
+		const shown = (number: number) => setPlace(phone, 'Cable Fly', number);
+		return { world, phone, laptop, place, shown };
+	};
+
+	it('does not write over a Set of another Device in the same Lifting Session', async () => {
+		const { world, phone, laptop, place, shown } = await shared();
+		const third = await shown(3);
+		await mustLog(laptop, { exercise: 'Cable Fly', number: 3, weight: '25', count: '8' });
+		await bothSync(world);
+		expect(await phone.training.log(place, { ...third, ...TYPED })).toEqual(LOGGED);
+		expect(await textsOf(phone)).toEqual(['20 × 12', '20 × 12', '25 × 8']);
+
+		expect(await phone.training.log(place, { ...(await shown(3)), ...TYPED })).toEqual({
+			ok: true
+		});
+		expect(await textsOf(phone)).toEqual(['20 × 12', '20 × 12', '99 × 9']);
+	});
+
+	it.each([
+		['corrected', false],
+		['cleared and logged again', true]
+	])('neither corrects nor clears a Set that was %s', async (_, clearsFirst) => {
+		const { world, phone, laptop, place, shown } = await shared();
+		const second = await shown(2);
+		if (clearsFirst) await mustClear(laptop, 'Cable Fly', 2);
+		await mustLog(laptop, { exercise: 'Cable Fly', number: 2, weight: '25', count: '8' });
+		await bothSync(world);
+		expect(await phone.training.log(place, { ...second, ...TYPED })).toEqual(CHANGED);
+		expect(await phone.training.clear(place, second)).toEqual(CHANGED);
+		expect(await textsOf(phone)).toEqual(['20 × 12', '25 × 8', '–']);
+	});
+
+	it('says that a Set was cleared, and logs from a sheet that shows the empty box', async () => {
+		const { world, phone, laptop, place, shown } = await shared();
+		const second = await shown(2);
+		await mustClear(laptop, 'Cable Fly', 2);
+		await bothSync(world);
+		expect(await phone.training.log(place, { ...second, ...TYPED })).toEqual(NOT_LOGGED);
+		expect(await phone.training.clear(place, second)).toEqual(NOT_LOGGED);
+		expect(await textsOf(phone)).toEqual(['20 × 12', '–', '–']);
+		expect(await phone.training.log(place, { ...(await shown(2)), ...TYPED })).toEqual({
+			ok: true
+		});
+	});
+});
+
+it('a sync leaves each record as the Device that made it wrote it', async () => {
+	const { world, phone, laptop } = await bothOffline({});
+	const recordsOf = async ({ store }: typeof phone) => {
+		const types = [CYCLE, SKIPPED_CYCLE_DAY, LIFTING_SESSION, PLANNED_EXERCISE, SET];
+		const records = (await Promise.all(types.map(({ name }) => store.read(name)))).flat();
+		return new Map(records.map((record) => [record.id, record]));
+	};
+	const written = new Map([...(await recordsOf(phone)), ...(await recordsOf(laptop))]);
+	await bothSync(world);
+	for (const device of both(world)) expect(await inProgress(device)).toEqual(['Pull']);
+	await bothSync(world);
+	for (const device of both(world)) expect(await recordsOf(device)).toEqual(written);
 });
 
 describe('which Lifting Session is the later one', () => {

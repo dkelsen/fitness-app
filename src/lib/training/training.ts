@@ -1,8 +1,10 @@
 import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
+import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import type { SetPlace } from './set-boxes.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
@@ -17,12 +19,13 @@ export {
 	type StartableProgram,
 	type StartResult
 } from './cycles.js';
+export type { ClearedSet, ClearResult, UndoResult } from './clear-set.js';
 export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
-export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
+export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxes.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -47,7 +50,10 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
 		logging: (place: LoggingPlace) => view(store, (read) => readLogging(read, place)),
 		log: (place: LoggingPlace, set: SetDraft) => logSet(store, now, place, set),
-		finish: (place: CycleDayPlace, sessionId?: string) =>
+		clear: (place: LoggingPlace, set: SetPlace) => clearSet(store, place, set),
+		canUndoClear: (cleared: ClearedSet) => canUndoClear(store, cleared),
+		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
+		finish: (place: CycleDayPlace, sessionId: string | undefined) =>
 			finishSession(store, now, place, sessionId),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),

@@ -2,6 +2,8 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import type { LoggingPage } from './training.js';
 import {
+	NOTHING_SHOWN,
+	setPlace,
 	givenDone,
 	givenInProgress,
 	givenLoggingPage,
@@ -168,12 +170,14 @@ When(
 When(
 	'the Owner changes Set {int} of {string} to {float} × {float}',
 	async (world: World, number: number, exercise: string, weight: number, count: number) => {
-		world.result = await world.training.log(await cycleDayPlace(world, world.loggingDay), {
-			prescriptionId: (await prescriptionIn(world, 'Push', exercise)).id,
-			number,
-			weight: String(weight),
-			count: String(count)
-		});
+		const place = await cycleDayPlace(world, world.loggingDay);
+		const page = await world.training.logging(place).read();
+		const { id: prescriptionId } = await prescriptionIn(world, 'Push', exercise);
+		const shown = page
+			? await setPlace(world, exercise, number)
+			: { ...NOTHING_SHOWN, prescriptionId, number };
+		const typed = { weight: String(weight), count: String(count) };
+		world.result = await world.training.log(place, { ...shown, ...typed });
 	}
 );
 

@@ -100,9 +100,7 @@ export async function archiveTrained(programId: string) {
 	await startCycleOf(programId);
 	const [day] = await (await devicePrograms()).workoutDays(programId);
 	const [planned] = await (await devicePrograms()).prescriptions(day.id);
-	const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
-	const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
-	if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+	await logSets(planned, ['20 × 12']);
 	const archived = await (await devicePrograms()).archive(programId);
 	if (!archived.ok) throw new Error(`could not archive the Program: ${archived.problem}`);
 }
@@ -154,14 +152,19 @@ export async function logSets(
 	const training = await deviceTraining();
 	for (const [at, text] of texts.entries()) {
 		const [weight, count] = text.split(' × ');
-		const set = { prescriptionId: planned.id, number: at + 1, weight, count };
-		const logged = await training.log(place ?? (await placeOf(1, 1)), set);
+		const on = place ?? (await placeOf(1, 1));
+		const page = await training.logging(on).read();
+		const box = page?.exercises.find(({ id }) => id === planned.id)?.boxes[at];
+		if (!box) throw new Error(`${planned.exercise} has no Set ${at + 1} to log`);
+		const logged = await training.log(on, { ...box.place, weight, count });
 		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
 	}
 }
 
 export async function finishDay(place: CycleDayPlace) {
-	const finished = await (await deviceTraining()).finish(place);
+	const training = await deviceTraining();
+	const page = await training.logging(place).read();
+	const finished = await training.finish(place, page?.sessionId);
 	if (!finished.ok) throw new Error(`could not finish: ${finished.problem}`);
 }
 

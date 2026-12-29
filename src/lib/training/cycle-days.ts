@@ -108,9 +108,9 @@ export function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWr
 	});
 }
 
-export async function stored<T extends CommandResult>(
-	run: () => Promise<T>
-): Promise<T | CommandResult> {
+export type Refused = Extract<CommandResult, { ok: false }>;
+
+export async function stored<T extends CommandResult>(run: () => Promise<T>): Promise<T | Refused> {
 	try {
 		return await run();
 	} catch {

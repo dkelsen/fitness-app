@@ -250,6 +250,19 @@ it('a sync that stops after each change goes straight from the old Set to the ne
 	expect(await firstBoxes()).toEqual(['–', '22.5 × 9']);
 });
 
+it('an Undo that arrives one change at a time shows the later correction, also when its Set was saved first', async () => {
+	const { phone, laptop, sync } = await shared();
+	await log(laptop, '10:10:05', 1, '25 × 8');
+	await log(phone, '10:10:00', 1, '22.5 × 9');
+	await sync();
+	await clear(phone, '10:20:00', 1);
+	await sync();
+	const { firstBoxes } = await oneChangeAtATime(phone.ids);
+	expect(await phone.undo()).toEqual({ ok: true });
+	await sync();
+	expect(await firstBoxes()).toEqual(['–', '25 × 8']);
+});
+
 it('a corrected Set counts once, and its old numbers show nowhere', async () => {
 	const { world, phone, laptop, sync } = await shared();
 	await log(phone, '10:10:00', 1, '22.5 × 9');

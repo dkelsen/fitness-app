@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
-import { page } from '#lib/testing/fake-router.svelte.js';
+import { hasLeftTheApp, page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms } from '#lib/device-store.js';
 import { colorOf, colourOfToken } from '#lib/testing/measure.js';
 import {
@@ -16,6 +16,11 @@ import {
 } from '#lib/testing/training-screen.js';
 
 type LoggingScreen = World & { together: string[] };
+
+const GAP_WHILE_SAVING_MS = 1;
+const BOTH_TAPS_DONE_MS = 300;
+
+const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const main = (world: World) => world.screen.getByRole('main');
 const title = (world: World, name: string) =>
@@ -110,8 +115,27 @@ Given(
 	}
 );
 
-When('the Owner taps Finish', async (world: World) => {
-	await main(world).getByRole('button', { name: 'Finish', exact: true }).click();
+const tapFinish = (world: World) =>
+	main(world).getByRole('button', { name: 'Finish', exact: true }).click();
+
+const confirmButton = (world: World) =>
+	world.screen.getByRole('alertdialog').getByRole('button', { name: 'Finish', exact: true });
+
+When('the Owner taps Finish', tapFinish);
+
+When('the Owner taps Finish and confirms it', async (world: World) => {
+	await tapFinish(world);
+	await confirmButton(world).click();
+});
+
+When('the Owner taps Finish and confirms it with a double tap', async (world: World) => {
+	await tapFinish(world);
+	await expect.element(confirmButton(world)).toBeVisible();
+	const confirm = confirmButton(world).element() as HTMLElement;
+	confirm.click();
+	await waitFor(GAP_WHILE_SAVING_MS);
+	confirm.click();
+	await waitFor(BOTH_TAPS_DONE_MS);
 });
 
 When('the Owner starts {string}', async (world: World, name: string) => {
@@ -177,6 +201,7 @@ Then('Resume opens the logging page of {string}', async (world: World, name: str
 
 async function expectDoneOnHome(world: World) {
 	await expect.element(title(world, 'Home')).toBeInTheDocument();
+	expect(hasLeftTheApp()).toBe(false);
 	const card = main(world).getByRole('listitem').filter({ hasText: 'Cycle Day 1' });
 	await expect.element(card.getByText('Done', { exact: true })).toBeVisible();
 }
@@ -198,6 +223,11 @@ Then('{string} opens Home with that Cycle Day done', async (world: World, name: 
 });
 
 Then('Home shows that Cycle Day as done', expectDoneOnHome);
+
+Then('no dialog is open', async (world: World) => {
+	await expect.element(world.screen.getByRole('alertdialog')).not.toBeInTheDocument();
+	await expect.element(world.screen.getByRole('dialog')).not.toBeInTheDocument();
+});
 
 Then('Home shows, not the Cycle Day page', async (world: World) => {
 	await expect.element(title(world, 'Home')).toBeInTheDocument();

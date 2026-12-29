@@ -1,6 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import type { Shown } from '#lib/sync/store.js';
 import {
 	givenCycleWith,
 	logTexts,
@@ -29,6 +30,9 @@ async function trained(texts: readonly string[] = [], exercise = 'Cable Fly') {
 	};
 	return { world, last, open };
 }
+
+const fieldsOf = (record: Shown) =>
+	Object.fromEntries(Object.entries(record).filter(([field]) => field !== 'id'));
 
 async function startAgain(world: LastTimeWorld, program = 'Push Pull Legs') {
 	const started = await startCycle(world, program, 10);
@@ -111,14 +115,13 @@ describe("last time's numbers", () => {
 		const { world, last } = await trained(['20 × 12']);
 		const [set] = await world.store.read(SET.name);
 		const planned = await world.store.read(PLANNED_EXERCISE.name);
-		const { id: _, ...copy } = planned.find((one) => one.id === set.plannedExerciseId)!;
-		const { id: __, ...values } = set;
+		const copy = planned.find((one) => one.id === set.plannedExerciseId)!;
 		await world.store.writeMany([
-			{ recordType: PLANNED_EXERCISE.name, id: 'zz', fields: { ...copy, sortKey: 'zz' } },
+			{ recordType: PLANNED_EXERCISE.name, id: 'zz', fields: { ...fieldsOf(copy), sortKey: 'zz' } },
 			{
 				recordType: SET.name,
 				id: 'zz',
-				fields: { ...values, plannedExerciseId: 'zz', weight: 30 }
+				fields: { ...fieldsOf(set), plannedExerciseId: 'zz', weight: 30 }
 			}
 		]);
 		await openNextDay(world, 'Cable Fly', { from: 5, to: 6 });

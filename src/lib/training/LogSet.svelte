@@ -124,7 +124,7 @@
 			</label>
 		</div>
 		<div class="problems" role="alert" bind:this={problemLines}>
-			{problem}
+			{#if problem}<p class="whole">{problem}</p>{/if}
 			{#if errors.weight}
 				<p class="of-field" id="{id}-weight-error">{errors.weight}</p>
 			{/if}
@@ -154,13 +154,15 @@
 		margin: 4px 0 16px;
 		color: var(--muted);
 	}
-	.fields {
+	.fields,
+	.problems {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
 	}
 	@media (max-width: 411px) {
-		.fields {
+		.fields,
+		.problems {
 			grid-template-columns: 12fr 7fr;
 			gap: 8px;
 		}
@@ -195,10 +197,7 @@
 		background: var(--raised);
 	}
 	.problems {
-		display: flex;
-		flex-wrap: wrap;
-		align-content: flex-start;
-		column-gap: 12px;
+		align-content: start;
 		scroll-margin-bottom: var(--log-height);
 		min-height: 2lh;
 		margin-top: 8px;
@@ -206,10 +205,14 @@
 		line-height: 1.43;
 		color: var(--danger);
 	}
+	.whole {
+		grid-column: 1 / -1;
+	}
 	.of-field {
-		min-width: calc(50% - 6px);
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.count {
-		margin-left: auto;
+		grid-column: 2;
 	}
 </style>

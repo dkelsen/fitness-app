@@ -117,11 +117,11 @@ describe("last time's numbers", () => {
 		const planned = await world.store.read(PLANNED_EXERCISE.name);
 		const copy = planned.find((one) => one.id === set.plannedExerciseId)!;
 		await world.store.writeMany([
-			{ recordType: PLANNED_EXERCISE.name, id: 'zz', fields: { ...fieldsOf(copy), sortKey: 'zz' } },
+			{ recordType: PLANNED_EXERCISE.name, id: '00', fields: { ...fieldsOf(copy), sortKey: 'zz' } },
 			{
 				recordType: SET.name,
 				id: 'zz',
-				fields: { ...fieldsOf(set), plannedExerciseId: 'zz', weight: 30 }
+				fields: { ...fieldsOf(set), plannedExerciseId: '00', weight: 30 }
 			}
 		]);
 		await openNextDay(world, 'Cable Fly', { from: 5, to: 6 });

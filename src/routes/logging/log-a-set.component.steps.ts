@@ -8,12 +8,16 @@ import {
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
 
-type SheetScreen = World & { logBefore: ReturnType<typeof placeOf> };
+type SheetScreen = World & { before: ReturnType<typeof places> };
 
 const sheet = (world: World) => world.screen.getByRole('dialog');
 const field = (world: World, name: string) =>
 	sheet(world).getByRole('textbox', { name, exact: true });
 const logButton = (world: World) => sheet(world).getByRole('button', { name: 'Log', exact: true });
+const places = (world: World) => ({
+	sheet: placeOf(sheet(world).element()),
+	log: placeOf(logButton(world).element())
+});
 
 Given(
 	'the logging page with {string} at {int}–{int} s',
@@ -31,7 +35,7 @@ Given(
 		await setBox(world, number).click();
 		await expect.element(field(world, 'Weight')).toHaveFocus();
 		await expect.element(field(world, 'Reps')).toHaveValue('');
-		world.logBefore = placeOf(logButton(world).element());
+		world.before = places(world);
 	}
 );
 
@@ -58,5 +62,5 @@ Then('Reps shows {string} and has the focus', async (world: World, problem: stri
 });
 
 Then('the Log button is at the same place as before', (world: SheetScreen) => {
-	expect(placeOf(logButton(world).element())).toEqual(world.logBefore);
+	expect(places(world)).toEqual(world.before);
 });

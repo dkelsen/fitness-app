@@ -39,8 +39,9 @@
 
 	async function save(typed: string) {
 		const problem = typed === start ? undefined : await onsave(typed);
-		if (!problem) await closeSheet();
-		return problem;
+		if (problem) return problem;
+		start = typed;
+		await closeSheet();
 	}
 </script>
 

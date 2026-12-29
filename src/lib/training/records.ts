@@ -102,7 +102,10 @@ export async function readCycles(read: ReadRecords): Promise<Cycle[]> {
 }
 
 export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
-	return (await read(SKIPPED_CYCLE_DAY.name)).map((record) => ({
+	const arrived = (await read(SKIPPED_CYCLE_DAY.name)).filter(
+		(record) => hasNumbers(record, 'week', 'day') && typeof record.name === 'string'
+	);
+	return arrived.map((record) => ({
 		id: record.id,
 		cycleId: String(record.cycleId),
 		week: Number(record.week),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { blockerOf } from './state.js';
 import { labelOnCard, labelOnPage, outcomeOf } from './start-label.js';
 
 const day = { week: 1, day: 2, name: 'Pull', exercises: 3, state: 'open' } as const;
@@ -44,5 +45,15 @@ describe('a done Cycle Day', () => {
 
 	it('has no button', () => {
 		expect(labelOnCard({ ...day, state: 'done' }, undefined)).toBeUndefined();
+	});
+});
+
+describe('the Lifting Session that blocks a Cycle Day', () => {
+	const place = { cycleId: 'cycle', week: 1, day: 2 };
+
+	it('is the one in progress on another Cycle Day', () => {
+		expect(blockerOf({ ...place, day: 3 }, inProgress)).toBe(inProgress);
+		expect(blockerOf(place, inProgress)).toBeUndefined();
+		expect(blockerOf(place, undefined)).toBeUndefined();
 	});
 });

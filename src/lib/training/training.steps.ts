@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { SAVE_FAILED } from '../exercises/exercises.js';
 import { planOf } from '../programs/programs.js';
-import { logSet, openLogging, type LoggingWorld } from '../testing/logging-world.js';
+import { logSet, mustFinish, openLogging, type LoggingWorld } from '../testing/logging-world.js';
 import { programNamed, workoutDayNamed } from '../testing/program-world.js';
 import {
 	endCycle,
@@ -70,6 +70,7 @@ Given(
 		mustSucceed(await startCycle(world, name, 10));
 		await openLogging(world, 1);
 		mustSucceed(await logSet(world, { exercise, number: 1 }));
+		await mustFinish(world);
 		mustSucceed(await world.programs.archive(id));
 	}
 );

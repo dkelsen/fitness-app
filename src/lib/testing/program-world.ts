@@ -61,7 +61,7 @@ const offline = () => Promise.reject(new Error('offline'));
 export function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 	return {
 		loggedProgramIds: () => Promise.resolve(logged),
-		runningProgramIds: () => Promise.resolve(cycles)
+		runningPrograms: () => Promise.resolve(new Map([...cycles].map((id) => [id, undefined])))
 	};
 }
 

@@ -12,7 +12,7 @@ import {
 } from '#lib/testing/last-time-world.js';
 import { boxesOf, mustFinish } from '#lib/testing/logging-world.js';
 import { cycleDayPlace, endCycle, runningCycle, startCycle } from '#lib/testing/training-world.js';
-import { LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -58,7 +58,8 @@ describe("last time's numbers", () => {
 		const { world, last } = await trained();
 		await openNextDay(world, 'Cable Fly');
 		await logTexts(world, 'Cable Fly', ['25 × 8']);
-		await endCycle(world);
+		const { id } = await runningCycle(world);
+		await world.store.write(CYCLE.name, id, { endedEarlyInWeek: 1 });
 		await startAgain(world);
 		await openNextDay(world, 'Cable Fly');
 		expect(await last()).toEqual(['25 × 8', undefined, undefined]);

@@ -109,6 +109,13 @@ export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
 	return a.cycleId === b.cycleId && a.week === b.week && a.day === b.day;
 }
 
+export function blockerOf<T extends CycleDayPlace>(
+	place: CycleDayPlace,
+	inProgress: T | undefined
+): T | undefined {
+	return inProgress && !samePlace(inProgress, place) ? inProgress : undefined;
+}
+
 function placeKey({ cycleId, week, day }: CycleDayPlace): string {
 	return `${cycleId} ${week} ${day}`;
 }

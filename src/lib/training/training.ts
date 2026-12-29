@@ -1,9 +1,10 @@
 import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
-import { canUndoClear, clearSet, undoClear, type ClearedSet, type SetPlace } from './clear-set.js';
+import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
+import type { SetPlace } from './set-boxes.js';
 import {
 	readWorkoutDayUpdate,
 	swapAndUpdate,
@@ -26,13 +27,13 @@ export {
 	type StartableProgram,
 	type StartResult
 } from './cycles.js';
-export type { ClearedSet, ClearResult, SetPlace, UndoResult } from './clear-set.js';
+export type { ClearedSet, ClearResult, UndoResult } from './clear-set.js';
 export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
-export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';
+export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxes.js';
 export type { Swap } from './swaps.js';
 export type { SwapAndUpdateResult, SwappedInWorkoutDay, WorkoutDayUpdate } from './swap-update.js';
 export type { SetProblems } from './set-values.js';
@@ -70,7 +71,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 			swapAndUpdate(store, now, place, swap, draft),
 		undoSwapAndUpdate: (place: LoggingPlace, swapped: SwappedInWorkoutDay) =>
 			undoSwapAndUpdate(store, now, place, swapped),
-		finish: (place: CycleDayPlace) => finishSession(store, now, place),
+		finish: (place: CycleDayPlace, sessionId: string | undefined) =>
+			finishSession(store, now, place, sessionId),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),

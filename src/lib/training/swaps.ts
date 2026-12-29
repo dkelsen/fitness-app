@@ -5,8 +5,7 @@ import { derivedId } from '#lib/sync/uuid.js';
 import type { UndoResult } from './clear-set.js';
 import { stored, type Refused } from './cycle-days.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
-import { CANT_LOG, readDayToLog, refused } from './sessions.js';
-import { readRefusal } from './running.js';
+import { readOpenDay, refused } from './sessions.js';
 import { FOLLOWS_WORKOUT_DAY, planArrived, startingRange, swapTime } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -43,11 +42,11 @@ export async function readSlot(
 	{ prescriptionId, from, to }: Swap
 ) {
 	const [found, planned, prescriptions] = await Promise.all([
-		readDayToLog(read, place),
+		readOpenDay(read, place),
 		read(PLANNED_EXERCISE.name),
 		read(PRESCRIPTION.name)
 	]);
-	if (!found) return refused(await readRefusal(read, place.cycleId, CANT_LOG));
+	if (!found.ok) return found;
 	const { page, running, rows, keptIn, known } = found;
 	const row = rows.find((one) => one.prescriptionId === prescriptionId && one.exerciseId === from);
 	if (!row) return refused(NOT_PLANNED);

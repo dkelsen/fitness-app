@@ -43,14 +43,8 @@ async function bothOpen(weeks: number) {
 	if (!started.ok) throw new Error(started.problem);
 	await bothSync();
 	const place = { cycleId: started.id, week: 1, day: 1 };
-	const [fly] = await laptop.programs.prescriptions(push.id);
-	const set = {
-		prescriptionId: fly.id,
-		exerciseId: fly.exerciseId,
-		number: 1,
-		weight: '20',
-		count: '12'
-	};
+	const page = (await laptop.training.logging(place).read())!;
+	const set = { ...page.exercises[0].boxes[0].place, weight: '20', count: '12' };
 	return { phone, laptop, bothSync, programId: created.id, place, set };
 }
 

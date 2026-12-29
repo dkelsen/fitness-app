@@ -49,8 +49,8 @@ async function openDevice() {
 			expect(await training.swap(place, await swapOf(place, names))).toEqual({ ok: true });
 		},
 		async log(place: CycleDayPlace, name: string, number: number) {
-			const { id: prescriptionId, exerciseId } = await planned(place, name);
-			const set = { prescriptionId, exerciseId, number, weight: `${number}0`, count: '8' };
+			const { boxes } = await planned(place, name);
+			const set = { ...boxes[number - 1].place, weight: `${number}0`, count: '8' };
 			expect(await training.log(place, set)).toEqual({ ok: true });
 		},
 		async shown(place: CycleDayPlace) {
@@ -130,7 +130,8 @@ it('a Swap that arrives after the finish keeps the logged Sets of the old Exerci
 	await laptop.swap(place, [BENCH, DUMBBELL], 3000);
 	await phone.log(place, BENCH, 2);
 	await phone.log(place, BENCH, 3);
-	expect(await phone.training.finish(place)).toEqual({ ok: true });
+	const page = await phone.training.logging(place).read();
+	expect(await phone.training.finish(place, page?.sessionId)).toEqual({ ok: true });
 	await sync();
 
 	for (const { training } of [phone, laptop]) {
@@ -185,7 +186,7 @@ it('Undo of a Swap in the Workout Day keeps a later change from another Device',
 
 	expect(await phone.training.undoSwapAndUpdate(place, done.swapped)).toEqual({
 		ok: false,
-		problem: 'Push was changed in the meantime.',
+		problem: 'Day 1 was changed in the meantime.',
 		final: true
 	});
 	const shown = [[DUMBBELL, Array(5).fill(undefined)]];

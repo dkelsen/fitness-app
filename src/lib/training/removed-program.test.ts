@@ -6,12 +6,12 @@ import {
 	clearSet,
 	givenDone,
 	givenInProgress,
-	loggingPage,
 	logSet,
 	mustFinish,
 	mustClear,
 	mustLog,
 	openLogging,
+	setPlace,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
 import {
@@ -61,10 +61,10 @@ async function archivedWhileLogging() {
 	await givenInProgress(world, 'Push');
 	const { id: cycleId, programId } = await runningCycle(world);
 	const place = { cycleId, week: 1, day: 1 };
-	const [{ id: prescriptionId, exerciseId }] = (await loggingPage(world)).exercises;
-	const set = { prescriptionId, exerciseId, number: 2, weight: '25', count: '10' };
+	const first = await setPlace(world, 'Cable Fly', 1);
+	const set = { ...(await setPlace(world, 'Cable Fly', 2)), weight: '25', count: '10' };
 	await world.store.write('program', programId, { archived: true });
-	return { world, programId, place, set };
+	return { world, programId, place, first, set };
 }
 
 describe.each<Removal>(['deleted', 'Archived'])('a Cycle whose Program is %s', (removal) => {
@@ -99,13 +99,12 @@ describe.each<Removal>(['deleted', 'Archived'])('a Cycle whose Program is %s', (
 		await givenSkipped(world, 2);
 		const [skipped, open] = [await cycleDayPlace(world, 2), await cycleDayPlace(world, 3)];
 		await openLogging(world, 3);
-		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
+		const set = { ...(await setPlace(world, 'Cable Fly', 1)), weight: '20', count: '12' };
 		const before = await runningCycle(world);
 		await remove();
 		const { training } = world;
-		const set = { prescriptionId: id, exerciseId, number: 1, weight: '20', count: '12' };
 		expect(await training.log(open, set)).toEqual(REFUSED);
-		expect(await training.finish(open)).toEqual(REFUSED);
+		expect(await training.finish(open, undefined)).toEqual(REFUSED);
 		expect(await training.skip(open)).toEqual(REFUSED);
 		expect(await training.undoSkip(skipped)).toEqual(REFUSED);
 		expect(await training.end(open.cycleId)).toEqual(REFUSED);
@@ -141,7 +140,7 @@ describe('a Lifting Session in progress whose Program is Archived on another Dev
 		expect(await world.training.inProgress.read()).toBeNull();
 		expect((await programNamed(world, PPL)).cycleRunning).toBe(false);
 		expect(await world.training.log(place, set)).toEqual(REFUSED);
-		expect(await world.training.finish(place)).toEqual(REFUSED);
+		expect(await world.training.finish(place, set.sessionId)).toEqual(REFUSED);
 	});
 
 	it('is in progress again with its Sets after Restore', async () => {
@@ -234,8 +233,8 @@ describe('a cleared Set whose Program is removed', () => {
 	);
 
 	it('can not be cleared while the Program is Archived', async () => {
-		const { world, programId, place, set } = await archivedWhileLogging();
-		expect(await world.training.clear(place, { ...set, number: 1 })).toEqual(REFUSED);
+		const { world, programId, place, first } = await archivedWhileLogging();
+		expect(await world.training.clear(place, first)).toEqual(REFUSED);
 		await world.programs.restore(programId);
 		expect(await clearSet(world, 'Cable Fly', 1)).toMatchObject({ ok: true });
 	});

@@ -1,4 +1,5 @@
 import type { PlannedDay } from '#lib/programs/programs.js';
+import type { ClockOf, Shown } from '#lib/sync/store.js';
 import type {
 	Cycle,
 	CycleDayPlace,
@@ -60,7 +61,7 @@ function openSession(
 		cycles.filter((other) => byStartTime(cycle, other) < 0).map((other) => other.id)
 	);
 	const last = startedLast(sessions.filter(({ cycleId }) => !later.has(cycleId)));
-	return last && !last.finished && last.cycleId === cycle.id ? last : undefined;
+	return last && last.finishedAt === undefined && last.cycleId === cycle.id ? last : undefined;
 }
 
 export function sessionInProgress(
@@ -87,9 +88,51 @@ export function runningCycle(
 	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
-export function shownSets(sets: readonly LoggedSet[]): Map<string, LoggedSet> {
-	const byAge = [...sets].sort((a, b) => a.savedAt - b.savedAt || (a.id < b.id ? -1 : 1));
+export type JoinedSet = LoggedSet & { joined?: boolean };
+
+export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
+	const byAge = [...sets].sort(
+		(a, b) =>
+			a.savedAt - b.savedAt ||
+			Number(b.joined ?? false) - Number(a.joined ?? false) ||
+			(a.id < b.id ? -1 : 1)
+	);
 	return new Map(byAge.map((set) => [setKey(set.plannedExerciseId, set.number), set]));
+}
+
+export function sameTraining(
+	earlier: LiftingSession,
+	later: Pick<LiftingSession, 'startedAt'>
+): boolean {
+	return earlier.finishedAt === undefined || earlier.finishedAt > later.startedAt;
+}
+
+export function joinedInto(sessions: readonly LiftingSession[]): Map<string, string> {
+	const joined = new Map<string, string>();
+	const next = new Map<string, LiftingSession>();
+	for (const session of [...sessions].sort(byStartTime).reverse()) {
+		const later = next.get(placeKey(session));
+		if (later && sameTraining(session, later)) {
+			joined.set(session.id, joined.get(later.id) ?? later.id);
+		}
+		next.set(placeKey(session), session);
+	}
+	return joined;
+}
+
+export function hideClearedSets(records: Shown[], clockOf: ClockOf): Shown[] {
+	const clearedAt = new Map<string, string>();
+	const boxOf = (set: Shown) => setKey(String(set.plannedExerciseId), Number(set.number));
+	for (const set of records) {
+		if (set.deleted !== true) continue;
+		const clock = clockOf(set.id, 'deleted') ?? '';
+		if (clock > (clearedAt.get(boxOf(set)) ?? '')) clearedAt.set(boxOf(set), clock);
+	}
+	if (!clearedAt.size) return records;
+	return records.filter((set) => {
+		const cleared = clearedAt.get(boxOf(set));
+		return !cleared || Object.keys(set).some((field) => (clockOf(set.id, field) ?? '') > cleared);
+	});
 }
 
 export function setKey(plannedExerciseId: string, number: number): string {

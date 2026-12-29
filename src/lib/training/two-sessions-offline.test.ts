@@ -167,10 +167,9 @@ describe('a sheet that was opened before a sync changed its box', () => {
 	it('neither corrects nor clears a Set that a merge gave the weight of one Device and the reps of the other', async () => {
 		const { world, phone, laptop } = await shared();
 		const place = await cycleDayPlace(laptop, 1);
-		phone.time = at('10:10:00');
-		await mustLog(phone, { exercise: 'Cable Fly', number: 1, weight: '30', count: '12' });
-		laptop.time = at('10:20:00');
-		await mustLog(laptop, { exercise: 'Cable Fly', number: 1, weight: '20', count: '8' });
+		const [{ id }] = (await phone.store.read(SET.name)).filter((set) => set.number === 1);
+		await phone.store.write(SET.name, id, { weight: 30 });
+		await laptop.store.write(SET.name, id, { count: 8 });
 		const sheet = await setPlace(laptop, 'Cable Fly', 1);
 		await bothSync(world);
 		expect(await textsOf(laptop)).toEqual(['30 × 8', '20 × 12', '–']);

@@ -1,3 +1,4 @@
+import type { CommandResult } from '../programs/programs.js';
 import { programSources } from '../training/sources.js';
 import {
 	trainingLog,
@@ -24,6 +25,7 @@ export interface TrainingWorld extends ProgramWorld {
 	cycleDays: CycleDay[];
 	cycleDay: CycleDayPage;
 	programNames: string[];
+	undo: () => Promise<CommandResult>;
 }
 
 const ROTATIONS: Record<string, string[]> = {

@@ -4,6 +4,7 @@ import { programLibrary } from '#lib/programs/programs.js';
 import { exerciseSources, programSources } from '#lib/training/sources.js';
 import { trainingLog } from '#lib/training/training.js';
 import { at, bothSync, sharedSyncWorld } from './exercise-world.js';
+import type { Fetch } from './sync-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
 import { mustLog, openLogging } from './logging-world.js';
 import { PROGRAM_RECORD_TYPES, serverChanges } from './program-world.js';
@@ -25,13 +26,14 @@ export const PULL_SET = { weight: 25, count: 8 };
 
 const BEFORE = at('09:00:00');
 
-async function openDevice(ids: Map<string, string>): Promise<LastTimeWorld> {
+export async function openDevice(ids: Map<string, string>, fetch?: Fetch): Promise<LastTimeWorld> {
 	const device = { ids, time: BEFORE } as LastTimeWorld;
 	const now = () => device.time;
 	device.store = await (
 		await sharedSyncWorld()
 	).device({
 		now,
+		fetch,
 		recordTypes: PROGRAM_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(programSources)
 	});
@@ -41,7 +43,10 @@ async function openDevice(ids: Map<string, string>): Promise<LastTimeWorld> {
 	return device;
 }
 
-async function openBoth(world: TwoDevicesWorld, prepare: (phone: LastTimeWorld) => Promise<void>) {
+export async function openBoth(
+	world: TwoDevicesWorld,
+	prepare: (phone: LastTimeWorld) => Promise<void>
+) {
 	if (world.devices) return;
 	await (await sharedSyncWorld()).resetLog();
 	const ids = new Map<string, string>();

@@ -4,6 +4,7 @@ import { colorOf, colourOfToken, placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
 	givenLastTime,
+	logSets,
 	openLoggingPage,
 	setBox,
 	type TrainingScreen as World
@@ -41,6 +42,15 @@ Given(
 );
 
 Given(
+	'Set 1 of {string} is logged at {float} × {float}',
+	async (world: World, exercise: string, weight: number, count: number) => {
+		const [planned] = await givenDayPlanned('Push', [{ exercise }]);
+		await logSets(planned, [`${weight} × ${count}`]);
+		await openLoggingPage(world);
+	}
+);
+
+Given(
 	'the logging page with last time {float} × {float} for Set {int} of {string}',
 	async (world: World, weight: number, count: number, number: number, exercise: string) => {
 		if (number !== 1) throw new Error('last time has Set 1 only');
@@ -49,6 +59,11 @@ Given(
 		await openLoggingPage(world);
 	}
 );
+
+When('the Owner opens Set {int} and taps Clear', async (world: World, number: number) => {
+	await setBox(world, number).click();
+	await sheet(world).getByRole('button', { name: 'Clear', exact: true }).click();
+});
 
 When(
 	'the Owner taps the box of Set {int}, types {string} in {word} and taps Log',
@@ -114,6 +129,16 @@ Then(
 		await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
 		await expect.element(field(world, 'Weight')).toHaveValue(String(weight));
 		await expect.element(field(world, 'Reps')).toHaveValue(String(count));
+	}
+);
+
+Then(
+	'the box is no longer logged, and the snackbar shows {string} with Undo',
+	async (world: World, text: string) => {
+		await expect.element(setBox(world, 1)).toHaveAccessibleName('Set 1, not logged');
+		const snackbar = world.screen.getByRole('status');
+		await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeInTheDocument();
+		await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 	}
 );
 

@@ -164,6 +164,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
 - Sign out is not `danger`: the data stays on the Device.
+- Clear in the Log sheet is not `danger`: the snackbar offers Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography

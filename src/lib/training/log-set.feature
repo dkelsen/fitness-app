@@ -15,6 +15,12 @@ Feature: A Set is saved when the Owner logs it, and can be corrected or cleared 
       | "Plank"     | none   | 45    | "BW × 45 s"  |
 
   @nominal @domain
+  Scenario: Correcting a Set
+    Given the Lifting Session "Push" in progress with Set 1 of "Cable Fly" at 20 × 12
+    When the Owner changes Set 1 of "Cable Fly" to 20 × 11
+    Then the box of Set 1 shows "20 × 11"
+
+  @nominal @domain
   Scenario: Sets in any order
     Given the logging page of "Push" with 3 Sets of "Cable Fly" and nothing logged
     When the Owner logs Set 2 of "Cable Fly" at 20 × 12

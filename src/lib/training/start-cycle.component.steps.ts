@@ -58,12 +58,17 @@ Given(
 	}
 );
 
+type Write = (this: IDBObjectStore, ...args: unknown[]) => IDBRequest;
+
 let saveAgain = () => {};
 
-After(() => saveAgain());
+After(() => {
+	saveAgain();
+	return Promise.resolve();
+});
 
 Given("the Device can't save", () => {
-	const store = IDBObjectStore.prototype;
+	const store = IDBObjectStore.prototype as unknown as Record<'put' | 'add', Write>;
 	const spies = (['put', 'add'] as const).map((method) => {
 		const original = store[method];
 		return vi.spyOn(store, method).mockImplementation(function (this: IDBObjectStore, ...args) {

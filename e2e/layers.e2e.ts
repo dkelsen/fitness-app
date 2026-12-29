@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createProgram } from './programs.js';
+import { searchBar, searchField, searchView } from './search.js';
 
 const dayMenu = (page: Page) =>
 	page.getByRole('button', { name: 'More actions for Day 1', exact: true });
@@ -24,7 +25,7 @@ test('the controls of a menu and a dialog work while these still open', async ({
 	await expect(page.getByRole('tab', { name: 'Push', exact: true })).toBeVisible();
 });
 
-test('a menu and a dialog that Forward brings back while they leave have the focus again', async ({
+test('on the real history, a menu, a dialog and search that Forward brings back while they leave have the focus again', async ({
 	page
 }) => {
 	await createProgram(page, 'Push Pull Legs', 4);
@@ -53,6 +54,13 @@ test('a menu and a dialog that Forward brings back while they leave have the foc
 	await expect(field).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('inert', true);
+
+	await page.goto('/exercises');
+	await searchBar(page).click();
+	await expect(searchField(page)).toBeFocused();
+	await makeSlow(page, '--motion-exit-duration');
+	await backAndForward(() => expect(searchView(page)).toHaveJSProperty('inert', true));
+	await expect(searchField(page)).toBeFocused();
 });
 
 test('Escape gives the focus back to the pressed button when a press does not focus it, as in Safari', async ({

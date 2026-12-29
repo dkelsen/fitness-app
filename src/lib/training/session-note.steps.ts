@@ -18,6 +18,7 @@ interface World extends SwapWorld {
 	range: { from: number; to: number };
 	monday: string;
 	noteAfterSwap: string;
+	noted: string;
 }
 
 const RANGE = { from: 8, to: 10 };
@@ -105,6 +106,7 @@ Given(
 		await givenPlanOfToday(world, [from]);
 		await mustWriteNote(world, from, note);
 		await mustSwap(world, from, to);
+		world.noted = from;
 		world.noteAfterSwap = (await notesOn(world, to)).today;
 	}
 );
@@ -172,6 +174,6 @@ Then('{string} has no Session Note', async (world: World, exercise: string) => {
 
 Then('{string} never had it', async (world: World, exercise: string) => {
 	expect(world.noteAfterSwap).toBe('');
-	await mustSwap(world, 'Cable Fly', exercise);
+	await mustSwap(world, world.noted, exercise);
 	expect((await notesOn(world, exercise)).today).toBe('');
 });

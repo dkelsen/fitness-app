@@ -12,7 +12,6 @@ import { newId } from '#lib/sync/uuid.js';
 import {
 	PLANNED_EXERCISE,
 	readCycles,
-	readPlannedIn,
 	readSkips,
 	SKIPPED_CYCLE_DAY,
 	type CycleDayPlace
@@ -132,9 +131,7 @@ export async function readDayInCycle(
 	const { session } = running;
 	const last = lastTrainedAt(place, running.finished);
 	const inProgress = session !== undefined && samePlace(session, place);
-	const kept = inProgress
-		? await readPlannedIn(read, new Set([session.id]))
-		: await readKeptRows(read, place, last);
+	const kept = await readKeptRows(read, place, last);
 	const swaps = inProgress ? [] : swapsIn(kept);
 	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);
 	const redo = { ...now, exercises: shownRows(slots) };

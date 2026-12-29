@@ -270,7 +270,12 @@
 			isSession ? saveSessionNote(exerciseId, note) : saveExerciseNote(exerciseId, note)}
 	/>
 	{#if isSheetOpen('last-note')}
-		<NoteSheet title="Last session's note" exercise={noted.exercise} note={noted.lastNote} />
+		<NoteSheet
+			name="last-note"
+			title="Last session's note"
+			exercise={noted.exercise}
+			note={noted.lastNote}
+		/>
 	{/if}
 {/if}
 

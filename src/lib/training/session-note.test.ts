@@ -221,6 +221,22 @@ describe('a Session Note when the only Set is cleared', () => {
 	});
 });
 
+it("last session's note does not come from a redo of that Cycle Day that has no Set", async () => {
+	const world = await today();
+	await mustLog(world, { exercise: FLY, number: 1 });
+	await mustWriteNote(world, FLY, 'Go heavier');
+	await mustFinish(world);
+	await openRedo(world, 1);
+	await mustWriteNote(world, FLY, 'Kept for the redo');
+	await mustLog(world, { exercise: FLY, number: 1 });
+	await mustWriteNote(world, FLY, 'Slower');
+	await clearOnlySet(world);
+
+	await openNextDay(world, FLY);
+
+	expect(await lastNoteOn(world)).toBe('Go heavier');
+});
+
 describe('a Session Note and Swaps', () => {
 	it('each Exercise keeps its own note in the Lifting Session', async () => {
 		const world = await today();

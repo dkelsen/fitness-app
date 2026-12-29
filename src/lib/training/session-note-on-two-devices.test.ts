@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { programLibrary } from '#lib/programs/programs.js';
@@ -41,6 +41,19 @@ async function openDevice() {
 			const set = page!.exercises[0].boxes[number - 1].place;
 			const logged = await training.log(place, { ...set, weight: '20', count: '12' });
 			expect(logged).toEqual({ ok: true });
+		},
+		async clear(place: CycleDayPlace) {
+			const page = await training.logging(place).read();
+			const cleared = await training.clear(place, page!.exercises[0].boxes[0].place);
+			if (!cleared.ok) throw new Error(cleared.problem);
+			return () => training.undoClear(cleared.cleared);
+		},
+		async finish(place: CycleDayPlace) {
+			const page = await training.logging(place).read();
+			expect(await training.finish(place, page?.sessionId)).toEqual({ ok: true });
+		},
+		async lastNote(place: CycleDayPlace) {
+			return (await training.logging(place).read())?.exercises[0].lastNote;
 		},
 		async note(place: CycleDayPlace) {
 			return (await training.logging(place).read())?.exercises[0].sessionNote;
@@ -100,4 +113,56 @@ it('of two notes that were written offline in one Lifting Session, both show the
 
 	expect(await phone.note(place)).toBe('Later');
 	expect(await laptop.note(place)).toBe('Later');
+});
+
+describe.each(['phone', 'laptop'] as const)('when the %s syncs first', (first) => {
+	async function openBoth() {
+		const { phone, laptop, place, sync } = await bothOnFly();
+		const order = first === 'phone' ? [phone, laptop] : [laptop, phone];
+		const syncInOrder = async () => {
+			for (const device of [...order, ...order]) await device.store.sync();
+		};
+		const expectNote = async (note: string) => {
+			for (const device of order) expect(await device.note(place)).toBe(note);
+			await phone.finish(place);
+			await syncInOrder();
+			for (const device of order) expect(await device.lastNote({ ...place, week: 2 })).toBe(note);
+		};
+		return { phone, laptop, place, sync, syncInOrder, expectNote };
+	}
+
+	it('a note written offline before the first Set shows in the Lifting Session that another Device started', async () => {
+		const { phone, laptop, place, syncInOrder, expectNote } = await openBoth();
+		await phone.write(place, 'Left shoulder tight', 2000);
+		await laptop.log(place, 1);
+
+		await syncInOrder();
+
+		await expectNote('Left shoulder tight');
+	});
+
+	it('a note written on another Device after the clear of the only Set stays through Undo', async () => {
+		const { phone, laptop, place, sync, syncInOrder, expectNote } = await openBoth();
+		await phone.log(place, 1);
+		const undo = await phone.clear(place);
+		await sync();
+		await laptop.write(place, 'Left shoulder tight', 2000);
+		expect(await undo()).toEqual({ ok: true });
+
+		await syncInOrder();
+
+		await expectNote('Left shoulder tight');
+	});
+
+	it('a note that arrives after Finish shows the next time', async () => {
+		const { phone, laptop, place, syncInOrder } = await openBoth();
+		await phone.write(place, 'Left shoulder tight', 2000);
+		await laptop.log(place, 1);
+		await laptop.finish(place);
+
+		await syncInOrder();
+
+		for (const device of [phone, laptop])
+			expect(await device.lastNote({ ...place, week: 2 })).toBe('Left shoulder tight');
+	});
 });

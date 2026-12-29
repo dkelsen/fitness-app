@@ -1,13 +1,20 @@
 <script lang="ts">
 	import Sheet from '#lib/components/Sheet.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
+	import { closeSheetIfOnTop, type Sheet as SheetName } from '#lib/navigation/navigation.js';
 
 	let {
+		name,
 		title,
 		exercise,
 		note,
 		onedit
-	}: { title: string; exercise: string; note: string; onedit?: () => void } = $props();
+	}: { name: SheetName; title: string; exercise: string; note: string; onedit?: () => void } =
+		$props();
+
+	$effect(() => {
+		if (!note) void closeSheetIfOnTop(name);
+	});
 </script>
 
 <Sheet label={`${title}, ${exercise}`}>

@@ -40,7 +40,7 @@
 				{#if exercise.exerciseNote}
 					<button
 						class="range note"
-						aria-label={`${line}, Exercise Note of ${exercise.exercise}`}
+						aria-label={`Exercise Note of ${exercise.exercise}, ${line}`}
 						aria-haspopup="dialog"
 						onclick={() => onaction(exercise, 'read-exercise-note')}
 					>
@@ -79,7 +79,7 @@
 		{#if exercise.lastNote}
 			<button
 				class="last state-layer"
-				aria-label={`${exercise.lastNote}, last session's note of ${exercise.exercise}`}
+				aria-label={`Last session's note of ${exercise.exercise}, ${exercise.lastNote}`}
 				aria-haspopup="dialog"
 				onclick={() => onaction(exercise, 'read-last-note')}
 			>

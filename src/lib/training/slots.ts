@@ -80,20 +80,22 @@ export function lastTrainedAt(
 export async function readKeptRows(
 	read: ReadRecords,
 	place: CycleDayPlace,
-	last: LiftingSession | undefined
+	last: LiftingSession | undefined,
+	upTo?: LiftingSession
 ): Promise<Shown[]> {
 	const [planned, sessions] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		read(LIFTING_SESSION.name)
 	]);
-	const emptied = sessions.filter(
+	const sinceLast = sessions.filter(
 		({ cycleId, week, day, startedAt }) =>
 			cycleId === place.cycleId &&
 			week === place.week &&
 			day === place.day &&
-			Number(startedAt) > (last?.startedAt ?? -Infinity)
+			Number(startedAt) > (last?.startedAt ?? -Infinity) &&
+			Number(startedAt) <= (upTo?.startedAt ?? Infinity)
 	);
-	const parents = new Set<unknown>([keptParent(place, last), ...emptied.map(({ id }) => id)]);
+	const parents = new Set<unknown>([keptParent(place, last), ...sinceLast.map(({ id }) => id)]);
 	return planned.filter((record) => parents.has(record.parentId));
 }
 

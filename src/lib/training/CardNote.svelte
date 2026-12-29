@@ -38,14 +38,20 @@
 	}
 
 	async function save(typed: string) {
-		const problem = await onsave(typed);
+		const problem = typed === start ? undefined : await onsave(typed);
 		if (!problem) await closeSheet();
 		return problem;
 	}
 </script>
 
 {#if isSheetOpen(name)}
-	<NoteSheet {title} {exercise} {note} onedit={editable ? () => void editInstead() : undefined} />
+	<NoteSheet
+		{name}
+		{title}
+		{exercise}
+		{note}
+		onedit={editable ? () => void editInstead() : undefined}
+	/>
 {/if}
 
 {#if isSheetOpen(editor)}

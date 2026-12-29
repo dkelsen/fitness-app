@@ -2,7 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { inertBehind, keepTabInside, takeFocus } from './focus.js';
-	import { exit, motionMs } from './motion.js';
+	import { exit, guardSecondTap, motionMs } from './motion.js';
 
 	let {
 		label,
@@ -39,7 +39,9 @@
 	onMount(() => {
 		const giveBack = takeFocus(sheet);
 		const free = sheet ? inertBehind(sheet, scrim) : () => {};
+		const unguard = guardSecondTap();
 		return () => {
+			unguard();
 			free();
 			giveBack();
 		};

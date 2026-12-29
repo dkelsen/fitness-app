@@ -65,7 +65,7 @@ One week of a **Cycle**. It holds a set number of **Cycle Days**. It is not tied
 _Avoid_: Week, calendar week, microcycle
 
 **Cycle Day**:
-One numbered place in a **Cycle Week**, filled by a **Workout Day** from the **Rotation**. It is open, next, done or skipped. The same Workout Day can fill several Cycle Days.
+One numbered place in a **Cycle Week**, filled by a **Workout Day** from the **Rotation**. It is open, next, done or skipped.
 _Avoid_: Workout Day (for one place in a Cycle Week), slot, training day
 
 **Archived**:
@@ -95,11 +95,11 @@ One performed effort of an **Exercise** within a **Lifting Session**: an optiona
 _Avoid_: Entry, rep
 
 **Planned Exercise**:
-The copy of one **Prescription** in a **Lifting Session** or a skipped **Cycle Day**. It keeps the **Rep Range** or **Time Range** that its **Sets** were logged at, also after the Prescription changes.
+The planned target for one **Exercise** in one **Lifting Session** or skipped **Cycle Day**: a number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). It comes from a **Prescription**. A later change to the Prescription does not change it.
 _Avoid_: Copied prescription, slot
 
 **Lifting Session Note**:
-A note on one **Exercise** in one **Lifting Session**, such as "felt easy, go heavier". It shows once more the next time, with that Exercise's **Sets** from last time. The app calls it "Session Note".
+A note on one **Exercise** in one **Lifting Session**, such as "felt easy, go heavier". It does not carry over to the next Lifting Session.
 _Avoid_: Exercise Note, Set note, workout note
 
 **Swap**:

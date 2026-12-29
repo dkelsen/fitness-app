@@ -1,7 +1,7 @@
 import { readPlans } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
-import { inProgressOf, readPlansOf, readRunning, type InProgress } from './running.js';
+import { inProgressOf, readLastCycle, readPlansOf, type InProgress } from './running.js';
 import type { CycleDay } from './state.js';
 
 export interface RunningCycle {
@@ -13,16 +13,29 @@ export interface RunningCycle {
 	inProgress: InProgress | undefined;
 }
 
+export interface FinishedCycle {
+	program: string;
+	pick: string | undefined;
+}
+
 export interface Home {
 	cycle: RunningCycle | undefined;
+	finished: FinishedCycle | undefined;
 	startable: StartableProgram[];
 }
 
 export async function readHome(read: ReadRecords): Promise<Home> {
 	const plans = await readPlans(read);
 	const startable = startableOf(plans);
-	const running = await readRunning(read, plans);
-	if (!running) return { cycle: undefined, startable };
+	const { running, finished } = await readLastCycle(read, plans);
+	if (!running) {
+		const pick = startable.find(({ id }) => id === finished?.id)?.id;
+		return {
+			cycle: undefined,
+			finished: finished && { program: finished.name, pick },
+			startable
+		};
+	}
 	const { cycle, plan, days, currentWeek, session } = running;
 	const held = await readPlansOf(read, days);
 	const shown = days.map(({ week, day, name, state }, at): CycleDay => ({
@@ -43,6 +56,7 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 			),
 			inProgress: session && inProgressOf(session)
 		},
+		finished: undefined,
 		startable
 	};
 }

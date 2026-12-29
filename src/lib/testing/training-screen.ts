@@ -77,6 +77,25 @@ export async function startCycleOf(programId: string, weeks = 10) {
 	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
 }
 
+export async function finishCycleOf(programId: string) {
+	await startCycleOf(programId, 1);
+	const training = await deviceTraining();
+	const { cycle } = await training.home.read();
+	for (const { week, day } of cycle?.weeks.flat() ?? []) {
+		const skipped = await training.skip({ cycleId: cycle!.id, week, day });
+		if (!skipped.ok) throw new Error(`could not skip a Cycle Day: ${skipped.problem}`);
+	}
+}
+
+export async function emptyProgram(programId: string) {
+	const programs = await devicePrograms();
+	for (const day of await programs.workoutDays(programId))
+		for (const { id } of await programs.prescriptions(day.id)) {
+			const removed = await programs.removePrescription(id);
+			if (!removed.ok) throw new Error(`could not empty ${day.name}: ${removed.problem}`);
+		}
+}
+
 export async function archiveTrained(programId: string) {
 	await startCycleOf(programId);
 	const [day] = await (await devicePrograms()).workoutDays(programId);

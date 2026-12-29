@@ -9,7 +9,7 @@ import {
 	setArrived,
 	type CycleDayPlace
 } from './records.js';
-import { readCycleAndSession } from './running.js';
+import { readSessions } from './running.js';
 import { CANT_LOG, NO_SUCH_SET, readDayToLog, refused } from './sessions.js';
 import { sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -59,19 +59,20 @@ async function readRefusal(
 	read: ReadRecords,
 	{ plannedExerciseId, number }: ClearedSet
 ): Promise<string | undefined> {
-	const [planned, sessions, sets, { cycle, session, finished }] = await Promise.all([
+	const programs = await read(PROGRAM.name);
+	const [planned, sessions, sets, { cycles, session, finished }] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		read(LIFTING_SESSION.name).then(liftingSessions),
 		read(SET.name),
-		read(PROGRAM.name).then((programs) => readCycleAndSession(read, programs))
+		readSessions(read, programs)
 	]);
 	const parentId = planned.find(({ id }) => id === plannedExerciseId)?.parentId;
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
 	if (own.finished) return FINISHED;
-	if (cycle?.id !== own.cycleId) return CYCLE_OVER;
+	if (sessionInProgress(cycles, programs, [own]) !== own) return CYCLE_OVER;
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
-	if (sessionInProgress(cycle, [...others, own]) !== own) return NEWER_SESSION;
+	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	const again = sets.some(
 		(set) => set.plannedExerciseId === plannedExerciseId && set.number === number && setArrived(set)
 	);

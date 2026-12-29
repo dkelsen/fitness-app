@@ -277,6 +277,54 @@ describe('the Lifting Session in progress', () => {
 	});
 });
 
+describe('the bar on the other pages', () => {
+	async function resumable() {
+		const opened = await pushOpen();
+		const { world } = opened;
+		const bar = () => world.training.inProgress.read();
+		return { ...opened, bar, programId: (await runningCycle(world)).programId };
+	}
+
+	it('names the Lifting Session in progress and its Cycle Day, from the first Set to the finish', async () => {
+		const { world, log, bar } = await resumable();
+		expect(await bar()).toBeNull();
+		await log(1);
+		const { cycleId } = await cycleDayPlace(world, 1);
+		expect(await bar()).toEqual({ cycleId, week: 1, day: 1, name: 'Push' });
+		const [{ id }] = await world.store.read(LIFTING_SESSION.name);
+		await world.store.write(LIFTING_SESSION.name, id, { finishedAt: world.time });
+		expect(await bar()).toBeNull();
+	});
+
+	it('goes while the Program is Archived, and when the Cycle ended early', async () => {
+		const { world, log, bar, programId } = await resumable();
+		await log(1);
+		await world.programs.archive(programId);
+		expect(await bar()).toBeNull();
+		await world.programs.restore(programId);
+		expect(await bar()).toMatchObject({ name: 'Push' });
+		const { cycleId } = await cycleDayPlace(world, 1);
+		await world.store.write(CYCLE.name, cycleId, { endedEarlyInWeek: 1 });
+		expect(await bar()).toBeNull();
+	});
+
+	it('goes when the Program is deleted', async () => {
+		const { world, log, bar, programId } = await resumable();
+		await log(1);
+		await world.store.remove(PROGRAM.name, programId);
+		expect(await bar()).toBeNull();
+	});
+
+	it('follows the first Set by itself', async () => {
+		const { world, log } = await resumable();
+		const seen: (string | undefined)[] = [];
+		const stop = world.training.inProgress.live().subscribe((shown) => seen.push(shown?.name));
+		await log(1);
+		await expect.poll(() => seen.at(-1)).toBe('Push');
+		stop();
+	});
+});
+
 describe('the Exercises of a Lifting Session', () => {
 	it('are referred to while it is in progress, also without a Set', async () => {
 		const { world, log, offers } = await pushOpen();

@@ -2,6 +2,7 @@ import type { LoggingPage } from '../training/training.js';
 import {
 	cycleDayPlace,
 	givenRotation,
+	givenRunningCycle,
 	holds,
 	runningCycle,
 	startCycle,
@@ -74,4 +75,19 @@ export async function logSet(
 export async function inProgress(world: LoggingWorld): Promise<string[]> {
 	const { inProgress } = await runningCycle(world);
 	return inProgress ? [inProgress.name] : [];
+}
+
+export async function mustLog(world: LoggingWorld, set: TypedSet) {
+	const logged = await logSet(world, set);
+	if (!logged.ok)
+		throw new Error(`could not log Set ${set.number} of ${set.exercise}: ${logged.problem}`);
+}
+
+export async function givenInProgress(world: LoggingWorld, name: string, day?: number) {
+	await givenRunningCycle(world, 'Push Pull Legs');
+	const { weeks } = await runningCycle(world);
+	const found = weeks[0].find((one) => one.name === name && one.day === (day ?? one.day));
+	if (!found) throw new Error(`Cycle Week 1 has no ${name} on Cycle Day ${day}`);
+	await openLogging(world, found.day);
+	await mustLog(world, { exercise: 'Cable Fly', number: 1 });
 }

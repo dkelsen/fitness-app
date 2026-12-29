@@ -42,6 +42,7 @@ export const FEATURE_SETUPS: Record<string, FeatureSetup> = {
 	'src/lib/sync/sync-shares-changes.feature': { server: 'shared server' },
 	'src/lib/sync/sync-status.feature': { server: 'shared server' },
 	'src/lib/sync/sync-waits-offline.feature': { server: 'shared server' },
+	'src/lib/training/lifting-session-after-sync.feature': { server: 'shared Exercise server' },
 	'src/lib/training/two-lifting-sessions.feature': { server: 'shared Exercise server' },
 	'src/lib/training/two-running-cycles.feature': { server: 'shared Exercise server' }
 };

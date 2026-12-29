@@ -41,7 +41,10 @@ async function openDevice(ids: Map<string, string>): Promise<LastTimeWorld> {
 	return device;
 }
 
-async function openBoth(world: TwoDevicesWorld, prepare: (phone: LastTimeWorld) => Promise<void>) {
+export async function openBoth(
+	world: TwoDevicesWorld,
+	prepare: (phone: LastTimeWorld) => Promise<void>
+) {
 	if (world.devices) return;
 	await (await sharedSyncWorld()).resetLog();
 	const ids = new Map<string, string>();

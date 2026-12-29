@@ -2,11 +2,19 @@ import type { CycleDay, CycleDayPage, RunningCycle } from './training.js';
 
 export type StartLabel = 'Start' | 'Resume';
 
+export function isInProgress(
+	{ week, day }: Pick<CycleDay, 'week' | 'day'>,
+	inProgress: RunningCycle['inProgress']
+): boolean {
+	return inProgress?.week === week && inProgress.day === day;
+}
+
 export function labelOnCard(
-	{ week, day, state, exercises }: CycleDay,
+	cycleDay: CycleDay,
 	inProgress: RunningCycle['inProgress']
 ): StartLabel | undefined {
-	if (inProgress?.week === week && inProgress.day === day) return 'Resume';
+	if (isInProgress(cycleDay, inProgress)) return 'Resume';
+	const { state, exercises } = cycleDay;
 	return state === 'next' && exercises > 0 ? 'Start' : undefined;
 }
 
@@ -16,4 +24,8 @@ export function labelOnPage({
 }: Pick<CycleDayPage, 'inProgress' | 'canStart'>): StartLabel | undefined {
 	if (inProgress) return 'Resume';
 	return canStart ? 'Start' : undefined;
+}
+
+export function showsAsSkipped(state: CycleDay['state'], inProgress: boolean): boolean {
+	return state === 'skipped' && !inProgress;
 }

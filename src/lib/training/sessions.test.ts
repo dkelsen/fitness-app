@@ -22,7 +22,7 @@ import {
 	skipCycleDay,
 	holds
 } from '#lib/testing/training-world.js';
-import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -138,7 +138,8 @@ describe('logging a Set', () => {
 			ok: false,
 			problem: 'Push is still in progress. Finish it before you start Pull.'
 		});
-		expect((await runningCycle(world)).inProgress).toEqual({ week: 1, day: 1, name: 'Push' });
+		const push = { ...(await cycleDayPlace(world, 1)), name: 'Push' };
+		expect((await runningCycle(world)).inProgress).toEqual(push);
 	});
 
 	it('keeps the logged Set when a correction has a bad value', async () => {
@@ -302,6 +303,69 @@ describe('the Lifting Session in progress', () => {
 	});
 });
 
+describe('Home, when another Device skipped the Cycle Day in progress', () => {
+	it('opens on its Cycle Week, also when that one counts as over', async () => {
+		const { world, log } = await pushOpen();
+		for (const { day } of (await runningCycle(world)).weeks[0].slice(1))
+			await skipCycleDay(world, day);
+		await log(1);
+		const place = await cycleDayPlace(world, 1);
+		await world.store.write(SKIPPED_CYCLE_DAY.name, 'elsewhere', { ...place, name: 'Push' });
+		const { currentWeek, inProgress, weeks } = await runningCycle(world);
+		expect(weeks[1][0].state).toBe('next');
+		expect(inProgress).toEqual({ ...place, name: 'Push' });
+		expect(currentWeek).toBe(1);
+	});
+});
+
+describe('the bar on the other pages', () => {
+	async function resumable() {
+		const opened = await pushOpen();
+		const { world } = opened;
+		const bar = () => world.training.inProgress.read();
+		return { ...opened, bar, programId: (await runningCycle(world)).programId };
+	}
+
+	it('names the Lifting Session in progress and its Cycle Day, from the first Set to the finish', async () => {
+		const { world, log, bar } = await resumable();
+		expect(await bar()).toBeNull();
+		await log(1);
+		const { cycleId } = await cycleDayPlace(world, 1);
+		expect(await bar()).toEqual({ cycleId, week: 1, day: 1, name: 'Push' });
+		const [{ id }] = await world.store.read(LIFTING_SESSION.name);
+		await world.store.write(LIFTING_SESSION.name, id, { finishedAt: world.time });
+		expect(await bar()).toBeNull();
+	});
+
+	it('goes while the Program is Archived, and when the Cycle ended early', async () => {
+		const { world, log, bar, programId } = await resumable();
+		await log(1);
+		await world.programs.archive(programId);
+		expect(await bar()).toBeNull();
+		await world.programs.restore(programId);
+		expect(await bar()).toMatchObject({ name: 'Push' });
+		const { cycleId } = await cycleDayPlace(world, 1);
+		await world.store.write(CYCLE.name, cycleId, { endedEarlyInWeek: 1 });
+		expect(await bar()).toBeNull();
+	});
+
+	it('goes when the Program is deleted', async () => {
+		const { world, log, bar, programId } = await resumable();
+		await log(1);
+		await world.store.remove(PROGRAM.name, programId);
+		expect(await bar()).toBeNull();
+	});
+
+	it('follows the first Set by itself', async () => {
+		const { world, log } = await resumable();
+		const seen: (string | undefined)[] = [];
+		const stop = world.training.inProgress.live().subscribe((shown) => seen.push(shown?.name));
+		await log(1);
+		await expect.poll(() => seen.at(-1)).toBe('Push');
+		stop();
+	});
+});
+
 describe('the Exercises of a Lifting Session', () => {
 	it('are referred to while it is in progress, also without a Set', async () => {
 		const { world, log, offers } = await pushOpen();
@@ -366,7 +430,7 @@ describe('records that arrived in part, because a pull stopped midway', () => {
 		}
 	);
 
-	it.each(['sets', 'from', 'to'])(
+	it.each(['sets', 'from', 'to', 'sortKey', 'supersetId'])(
 		'leave a Prescription without its "%s" out of the copied plan',
 		async (missing) => {
 			const { world, log } = await pushOpen();

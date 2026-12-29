@@ -15,7 +15,7 @@ export interface CycleDay {
 	state: 'next' | 'open' | 'skipped';
 }
 
-interface MaybeArchived {
+export interface MaybeArchived {
 	id: string;
 	archived?: unknown;
 }

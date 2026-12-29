@@ -2,25 +2,21 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
 	boxesOf,
+	givenInProgress,
 	givenLoggingPage,
 	loggingPage,
 	logSet,
+	mustLog,
 	openLogging,
 	inProgress,
 	type LoggingWorld as World
 } from '../testing/logging-world.js';
 import { LOGGED_AS_FIXED } from '../exercises/exercises.js';
-import { openCycleDay, prescriptionIn } from '../testing/training-world.js';
+import { openApp, openCycleDay, prescriptionIn, runningCycle } from '../testing/training-world.js';
 
 const typed = (cell: string) => (cell === 'none' ? '' : cell.replaceAll('"', ''));
 
 const FIELDS: Record<string, string> = { Weight: 'weight', Reps: 'count', Seconds: 'count' };
-
-async function mustLog(world: World, exercise: string, number: number, weight = 20, count = 12) {
-	const set = { exercise, number, weight: String(weight), count: String(count) };
-	const logged = await logSet(world, set);
-	if (!logged.ok) throw new Error(`could not log Set ${number} of ${exercise}: ${logged.problem}`);
-}
 
 Given(
 	'the logging page of Cycle Day {int}, {string}, with nothing logged',
@@ -69,10 +65,78 @@ Given(
 	}
 );
 
+Given(
+	'the Lifting Session {string} in progress on Cycle Day {int}',
+	async (world: World, name: string, number: number) => {
+		await givenInProgress(world, name, number);
+	}
+);
+
+Given(
+	'a running Cycle of {string} with the Lifting Session of Cycle Day {int}, {string}, in progress',
+	async (world: World, program: string, number: number, name: string) => {
+		if (program !== 'Push Pull Legs') throw new Error('the Lifting Session is of Push Pull Legs');
+		await givenInProgress(world, name, number);
+	}
+);
+
+Given(
+	'the Lifting Session {string} in progress with {string} Set {int} at {float} × {float}, and the app was closed',
+	async (
+		world: World,
+		name: string,
+		exercise: string,
+		number: number,
+		weight: number,
+		count: number
+	) => {
+		await givenLoggingPage(world, name, [exercise]);
+		await mustLog(world, { exercise, number, weight: String(weight), count: String(count) });
+		world.leave();
+		world.store.close();
+	}
+);
+
+Given(
+	'the Lifting Session {string} in progress, with {string} planned at {int} Sets of {int}–{int}',
+	async (world: World, name: string, exercise: string, sets: number, from: number, to: number) => {
+		await givenInProgress(world, name);
+		const planned = await prescriptionIn(world, name, exercise);
+		if (planned.sets !== sets || planned.from !== from || planned.to !== to)
+			throw new Error(`${name} does not plan ${sets} Sets of ${from}–${to} for ${exercise}`);
+	}
+);
+
+When(
+	'the Owner starts Cycle Day {int}, {string}',
+	async (world: World, number: number, name: string) => {
+		await openLogging(world, number);
+		const shown = await loggingPage(world);
+		if (shown.name !== name) throw new Error(`Cycle Day ${number} is ${shown.name}, not ${name}`);
+		await logSet(world, { exercise: shown.exercises[0].exercise, number: 1 });
+	}
+);
+
+When('the Owner opens the app and resumes {string}', async (world: World, name: string) => {
+	await openApp(world, world.indexedDB);
+	const { inProgress } = await runningCycle(world);
+	if (inProgress?.name !== name) throw new Error(`there is no ${name} to resume`);
+	await openLogging(world, inProgress.day);
+});
+
+When(
+	'the Owner changes {string} in {string} to {int} Sets of {int}–{int}',
+	async (world: World, exercise: string, day: string, sets: number, from: number, to: number) => {
+		const { id } = await prescriptionIn(world, day, exercise);
+		const edited = await world.programs.editPrescription(id, { sets, from, to });
+		if (!edited.ok) throw new Error(`could not edit ${exercise}: ${edited.problem}`);
+	}
+);
+
 When(
 	'the Owner logs Set {int} of {string} at {float} × {float}',
 	async (world: World, number: number, exercise: string, weight: number, count: number) => {
-		await mustLog(world, exercise, number, weight, count);
+		await mustLog(world, { exercise, number, weight: String(weight), count: String(count) });
 	}
 );
 
@@ -96,7 +160,7 @@ When(
 	async (world: World, number: number, exercise: string, day: string) => {
 		const { name } = await openCycleDay(world, world.loggingDay);
 		if (name !== day) throw new Error(`the logging page is of ${name}, not ${day}`);
-		await mustLog(world, exercise, number);
+		await mustLog(world, { exercise, number });
 	}
 );
 
@@ -176,3 +240,43 @@ Then("{string} can't change its Logged as", async (world: World, name: string) =
 		problem: LOGGED_AS_FIXED
 	});
 });
+
+Then('the start is refused because {string} is in progress', (world: World, name: string) => {
+	const { ok, problem } = world.result as { ok: boolean; problem?: string };
+	expect(ok).toBe(false);
+	expect(problem?.startsWith(`${name} is still in progress.`), problem).toBe(true);
+});
+
+Then(
+	'the box of Set {int} of {string} shows {string}',
+	async (world: World, number: number, exercise: string, text: string) => {
+		expect((await boxesOf(world, exercise))[number - 1].text).toBe(text);
+	}
+);
+
+Then('it offers Resume but not Skip', (world: World) => {
+	const { inProgress, canSkip } = world.cycleDay;
+	expect({ inProgress, canSkip }).toEqual({ inProgress: true, canSkip: false });
+});
+
+Then(
+	'the Lifting Session still shows {int} Set boxes and {string} for {string}',
+	async (world: World, count: number, range: string, exercise: string) => {
+		const shown = (await loggingPage(world)).exercises.find((one) => one.exercise === exercise);
+		expect(shown?.boxes).toHaveLength(count);
+		expect(shown?.range).toBe(range);
+	}
+);
+
+Then(
+	'the next Cycle Day with {string} shows {int} Set boxes and {string}',
+	async (world: World, name: string, count: number, range: string) => {
+		const { weeks } = await runningCycle(world);
+		const later = weeks[0].find((one) => one.name === name && one.day > world.loggingDay);
+		if (!later) throw new Error(`Cycle Week 1 has no later ${name}`);
+		await openLogging(world, later.day);
+		const [shown] = (await loggingPage(world)).exercises;
+		expect(shown.boxes).toHaveLength(count);
+		expect(shown.range).toBe(range);
+	}
+);

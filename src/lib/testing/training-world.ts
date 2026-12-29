@@ -36,8 +36,12 @@ const MONDAY = Date.parse('2030-03-18T10:00:00Z');
 export async function openTraining(world: TrainingWorld): Promise<void> {
 	if (world.programs) return;
 	world.time = MONDAY;
+	await openApp(world);
+}
+
+export async function openApp(world: TrainingWorld, indexedDB?: TrainingWorld['indexedDB']) {
 	const now = () => world.time;
-	await openPrograms(world, { sources: programSources, now });
+	await openPrograms(world, { sources: programSources, now, indexedDB });
 	world.training = trainingLog(world.store, { now });
 }
 

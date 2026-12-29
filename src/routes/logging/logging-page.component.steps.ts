@@ -1,6 +1,8 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
+import { back } from '#lib/navigation/browser-history.js';
+import { page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import {
 	givenDayPlanned,
@@ -14,6 +16,9 @@ import {
 type LoggingScreen = World & { together: string[] };
 
 const main = (world: World) => world.screen.getByRole('main');
+const title = (world: World, name: string) =>
+	main(world).getByRole('heading', { level: 1, name, exact: true });
+const resume = (world: World) => world.screen.getByRole('button', { name: /Resume$/ });
 
 Given(
 	'{string} plans {string} and {string} as a Superset',
@@ -40,14 +45,56 @@ Given(
 	}
 );
 
+Given(
+	'the Lifting Session {string} in progress on the logging page',
+	async (world: World, name: string) => {
+		const [planned] = await givenDayPlanned(name, [{ exercise: 'Cable Fly' }]);
+		const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
+		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
+		if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
+		await openLoggingPage(world);
+		await expect.element(title(world, name)).toBeVisible();
+	}
+);
+
 When('the Owner starts {string}', async (world: World, name: string) => {
 	await openPage(world, '/');
 	const card = main(world).getByRole('listitem').filter({ hasText: name }).first();
 	await card.getByRole('link', { name: 'Start', exact: true }).click();
 });
 
+When('the Owner taps Start on the Cycle Day page', async (world: World) => {
+	await main(world).getByRole('link', { name: 'Start', exact: true }).click();
+	await expect.poll(() => page.url.pathname).toBe('/logging');
+	await expect.element(setBox(world, 1)).toBeVisible();
+});
+
+When('the Owner goes Back and opens Programs', async (world: World) => {
+	await back();
+	await expect.element(title(world, 'Home')).toBeInTheDocument();
+	await world.screen.getByRole('button', { name: 'Programs', exact: true }).click();
+	await expect.element(title(world, 'Programs')).toBeInTheDocument();
+});
+
 When('the Owner opens the logging page', async (world: World) => {
 	await openLoggingPage(world);
+});
+
+Then('Programs shows {string} with Resume', async (world: World, text: string) => {
+	await expect.element(title(world, 'Programs')).toBeInTheDocument();
+	await expect.element(resume(world)).toBeVisible();
+	await expect.element(resume(world)).toHaveAccessibleName(`${text} Resume`);
+});
+
+Then('Resume opens the logging page of {string}', async (world: World, name: string) => {
+	await resume(world).click();
+	await expect.element(title(world, name)).toBeVisible();
+	expect(page.url.pathname).toBe('/logging');
+});
+
+Then('Home shows, not the Cycle Day page', async (world: World) => {
+	await expect.element(title(world, 'Home')).toBeInTheDocument();
+	expect(page.url.pathname).toBe('/');
 });
 
 Then(

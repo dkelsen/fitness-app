@@ -191,6 +191,10 @@ When(
 	}
 );
 
+When('the Owner opens Cycle Day {int}', async (world: World, number: number) => {
+	world.cycleDay = await openCycleDay(world, number);
+});
+
 When(
 	'the Owner opens Cycle Day {int}, {string}',
 	async (world: World, number: number, name: string) => {

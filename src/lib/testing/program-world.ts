@@ -94,12 +94,12 @@ export function isProgramWorld(world: object): world is ProgramWorld {
 
 export async function openPrograms(
 	world: ProgramWorld,
-	real: { sources?: ProgramSources; now?: () => number } = {}
+	real: { sources?: ProgramSources; now?: () => number; indexedDB?: IDBFactory } = {}
 ): Promise<ProgramLibrary> {
 	world.loggedPrograms ??= new Set();
 	world.cycles ??= new Set();
 	world.ids ??= new Map();
-	world.indexedDB = new IDBFactory();
+	world.indexedDB = real.indexedDB ?? new IDBFactory();
 	const sources = real.sources ?? sourcesOf(world.loggedPrograms, world.cycles);
 	world.store = await openStore({
 		indexedDB: world.indexedDB,

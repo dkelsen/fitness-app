@@ -4,6 +4,7 @@ import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } 
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
 import { logSet, readLogging, type SetDraft } from './sessions.js';
 import { readHome } from './home.js';
+import { readInProgress } from './running.js';
 import type { CycleDayPlace } from './records.js';
 
 export {
@@ -19,6 +20,7 @@ export {
 export type { CycleDayPage } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
 export type { Home, RunningCycle } from './home.js';
+export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetBox, SetDraft } from './sessions.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
@@ -37,6 +39,7 @@ function view<T>(store: TrainingStore, query: Query<T>): View<T> {
 export function trainingLog(store: TrainingStore, { now }: { now: () => number }) {
 	return {
 		home: view(store, readHome),
+		inProgress: view(store, readInProgress),
 		startable: view(store, readStartable),
 		endedEarly: view(store, readEndedEarly),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),

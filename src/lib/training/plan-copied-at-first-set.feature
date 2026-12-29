@@ -1,5 +1,12 @@
 Feature: A Lifting Session keeps the plan of its Workout Day as it was at the first Set
 
+  @nominal @domain
+  Scenario: A Program edit during the Lifting Session counts from the next time
+    Given the Lifting Session "Push" in progress, with "Cable Fly" planned at 3 Sets of 8–12
+    When the Owner changes "Cable Fly" in "Push" to 4 Sets of 6–8
+    Then the Lifting Session still shows 3 Set boxes and "8–12 reps" for "Cable Fly"
+    And the next Cycle Day with "Push" shows 4 Set boxes and "6–8 reps"
+
   @limit @domain
   Scenario: A Program edit before the first Set counts today
     Given the Owner opened Cycle Day 1, "Push", with 3 Sets of "Cable Fly", and left without a Set

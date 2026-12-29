@@ -1,4 +1,4 @@
-import { PRESCRIPTION, type ProgramPlan } from '#lib/programs/programs.js';
+import { PRESCRIPTION, PROGRAM, type ProgramPlan } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
 	hasNumbers,
@@ -7,6 +7,7 @@ import {
 	readLogged,
 	readSkips,
 	type Cycle,
+	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
 import {
@@ -14,6 +15,7 @@ import {
 	placedDays,
 	runningCycle,
 	sessionInProgress,
+	type MaybeArchived,
 	type PlacedDay
 } from './state.js';
 
@@ -25,21 +27,45 @@ export interface Running {
 	session: LiftingSession | undefined;
 }
 
+export async function readCycleAndSession(read: ReadRecords, programs: readonly MaybeArchived[]) {
+	const [cycles, { sessions }] = await Promise.all([readCycles(read), readLogged(read)]);
+	const cycle = runningCycle(cycles, programs);
+	return { cycle, session: sessionInProgress(cycle, sessions) };
+}
+
+export interface InProgress extends CycleDayPlace {
+	name: string;
+}
+
+export function inProgressOf({ cycleId, week, day, name }: LiftingSession): InProgress {
+	return { cycleId, week, day, name };
+}
+
+export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
+	const { session } = await readCycleAndSession(read, await read(PROGRAM.name));
+	return session ? inProgressOf(session) : null;
+}
+
 export async function readRunning(
 	read: ReadRecords,
 	plans: readonly ProgramPlan[]
 ): Promise<Running | undefined> {
-	const [cycles, skips, { sessions }] = await Promise.all([
-		readCycles(read),
+	const [skips, { cycle, session }] = await Promise.all([
 		readSkips(read),
-		readLogged(read)
+		readCycleAndSession(read, plans)
 	]);
-	const cycle = runningCycle(cycles, plans);
 	const plan = plans.find(({ id }) => id === cycle?.programId);
 	if (!cycle || !plan) return undefined;
-	const session = sessionInProgress(cycle, sessions);
 	const days = placedDays(cycle, plan.rotation, skips, session);
 	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session };
+}
+
+function prescriptionArrived(record: Shown): boolean {
+	return (
+		hasNumbers(record, 'sets', 'from', 'to') &&
+		typeof record.sortKey === 'string' &&
+		typeof record.supersetId === 'string'
+	);
 }
 
 export async function readPlansOf(
@@ -50,7 +76,7 @@ export async function readPlansOf(
 		read(PRESCRIPTION.name),
 		read(PLANNED_EXERCISE.name)
 	]);
-	const arrived = prescriptions.filter((record) => hasNumbers(record, 'sets', 'from', 'to'));
+	const arrived = prescriptions.filter(prescriptionArrived);
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
 			? arrived.filter((record) => record.workoutDayId === workoutDayId)

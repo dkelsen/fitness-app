@@ -55,6 +55,45 @@ Then('the sheet has the fields {string} and {string}', async (world: World, ...n
 	expect(fields.elements()).toHaveLength(names.length);
 });
 
+Given(
+	'the logging page with {string} and nothing logged',
+	async (world: World, exercise: string) => {
+		await givenDayPlanned('Push', [{ exercise }]);
+		await openLoggingPage(world);
+	}
+);
+
+When(
+	'the Owner types {float} × {float} for Set {int} and taps Log',
+	async (world: World, weight: number, count: number, number: number) => {
+		await setBox(world, number).click();
+		await field(world, 'Weight').fill(String(weight));
+		await field(world, 'Reps').fill(String(count));
+		await logButton(world).click();
+	}
+);
+
+When('the Owner taps Log a second time', async (world: World) => {
+	await logButton(world).click();
+});
+
+Then(
+	'the sheet stays open with {string} and {float} × {float}',
+	async (world: World, problem: string, weight: number, count: number) => {
+		await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
+		await expect.element(field(world, 'Weight')).toHaveValue(String(weight));
+		await expect.element(field(world, 'Reps')).toHaveValue(String(count));
+	}
+);
+
+Then(
+	'the sheet closes and the box of Set {int} shows {string}',
+	async (world: World, number: number, text: string) => {
+		await expect.element(world.screen.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(setBox(world, number)).toHaveTextContent(text);
+	}
+);
+
 Then('Reps shows {string} and has the focus', async (world: World, problem: string) => {
 	await expect.element(field(world, 'Reps')).toHaveAccessibleDescription(problem);
 	await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();

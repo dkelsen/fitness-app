@@ -8,11 +8,8 @@
 	import NewProgram from '#lib/programs/NewProgram.svelte';
 	import type { Program } from '#lib/programs/programs.js';
 	import CycleWeeks from '#lib/training/CycleWeeks.svelte';
-	import { takeKeptWeek, weekToChoose } from '#lib/training/kept-week.js';
 	import StartCycle from '#lib/training/StartCycle.svelte';
 	import type { Home } from '#lib/training/training.js';
-
-	const left = takeKeptWeek();
 
 	let home = $state<Readable<Home | undefined>>();
 	let programs = $state<Readable<Program[] | undefined>>();
@@ -29,7 +26,7 @@
 <Scaffold title="Home">
 	{#if $home?.cycle}
 		{#key $home.cycle.id}
-			<CycleWeeks cycle={$home.cycle} opensOn={weekToChoose(left, $home.cycle)} />
+			<CycleWeeks cycle={$home.cycle} />
 		{/key}
 	{:else if $home}
 		<EmptyCard title="No Cycle running" />

@@ -341,7 +341,7 @@ describe('records that arrived in part, because a pull stopped midway', () => {
 		}
 	);
 
-	it.each(['sets', 'from', 'to'])(
+	it.each(['sets', 'from', 'to', 'sortKey'])(
 		'leave a Prescription without its "%s" out of the copied plan',
 		async (missing) => {
 			const { world, log } = await pushOpen();

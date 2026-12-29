@@ -50,7 +50,9 @@ export async function readPlansOf(
 		read(PRESCRIPTION.name),
 		read(PLANNED_EXERCISE.name)
 	]);
-	const arrived = prescriptions.filter((record) => hasNumbers(record, 'sets', 'from', 'to'));
+	const arrived = prescriptions.filter(
+		(record) => hasNumbers(record, 'sets', 'from', 'to') && typeof record.sortKey === 'string'
+	);
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
 			? arrived.filter((record) => record.workoutDayId === workoutDayId)

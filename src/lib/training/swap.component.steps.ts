@@ -18,6 +18,8 @@ interface World extends TrainingScreen {
 	planned: Prescription[];
 }
 
+const GAP_WHILE_SAVING_MS = 2;
+
 const choice = (name: string) =>
 	browser.getByRole('alertdialog', { name: `Swap to ${name}?`, exact: true });
 
@@ -169,7 +171,12 @@ When(
 
 When('the Owner enters {int} Sets and double-taps Save', async (world: World, sets: number) => {
 	await form(world.picked).getByRole('textbox', { name: 'Sets' }).fill(String(sets));
-	await form(world.picked).getByRole('button', { name: 'Save', exact: true }).dblClick();
+	const save = form(world.picked).getByRole('button', { name: 'Save', exact: true }).element();
+	const tap = () =>
+		save.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+	tap();
+	await new Promise((resolve) => setTimeout(resolve, GAP_WHILE_SAVING_MS));
+	tap();
 });
 
 Then(

@@ -11,7 +11,7 @@
 		editable,
 		onsave
 	}: {
-		name: 'exercise-note';
+		name: 'exercise-note' | 'session-note';
 		title: string;
 		exercise: string;
 		note: string;

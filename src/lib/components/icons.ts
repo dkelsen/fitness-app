@@ -12,3 +12,5 @@ export const DRAG_ICON = {
 export const LINK_ICON = {
 	d: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1'
 };
+export const NOTE_ICON = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
+export const LAST_TIME_ICON = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };

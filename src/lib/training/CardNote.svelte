@@ -11,7 +11,7 @@
 		editable,
 		onsave
 	}: {
-		name: 'exercise-note';
+		name: 'exercise-note' | 'session-note';
 		title: string;
 		exercise: string;
 		note: string;
@@ -38,14 +38,21 @@
 	}
 
 	async function save(typed: string) {
-		const problem = await onsave(typed);
-		if (!problem) await closeSheet();
-		return problem;
+		const problem = typed === start ? undefined : await onsave(typed);
+		if (problem) return problem;
+		start = typed;
+		await closeSheet();
 	}
 </script>
 
 {#if isSheetOpen(name)}
-	<NoteSheet {title} {exercise} {note} onedit={editable ? () => void editInstead() : undefined} />
+	<NoteSheet
+		{name}
+		{title}
+		{exercise}
+		{note}
+		onedit={editable ? () => void editInstead() : undefined}
+	/>
 {/if}
 
 {#if isSheetOpen(editor)}

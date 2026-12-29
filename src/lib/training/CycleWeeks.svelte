@@ -4,6 +4,8 @@
 	import { resolve } from '$app/paths';
 	import { loggingPath, pathTo } from './cycle-day-address.js';
 	import { isInProgress, labelOnCard, outcomeOf } from './start-label.js';
+	import { blockerOf } from './state.js';
+	import { startUnlessBlocked } from './start-unless-blocked.js';
 	import type { RunningCycle } from './training.js';
 
 	let { cycle }: { cycle: RunningCycle } = $props();
@@ -61,7 +63,11 @@
 				</span>
 			</a>
 			{#if start}
-				<a class="start state-layer" href={resolve(loggingPath(cycle.id, day))}>
+				<a
+					class="start state-layer"
+					href={resolve(loggingPath(cycle.id, day))}
+					onclick={startUnlessBlocked(blockerOf(place, cycle.inProgress), day.name)}
+				>
 					{start}
 				</a>
 			{/if}

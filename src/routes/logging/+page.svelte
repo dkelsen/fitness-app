@@ -25,6 +25,7 @@
 	import { finishQuestion } from '#lib/training/finish-question.js';
 	import { asShownNow } from '#lib/training/opened-exercise.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
+	import NoteSheet from '#lib/training/NoteSheet.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import SwapExercise from '#lib/training/SwapExercise.svelte';
 	import type {
@@ -77,19 +78,30 @@
 	let cards = $state<{
 		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
 	}>();
-	let exerciseNote = $state<Record<'read' | 'edit', () => void>>();
+	type NoteName = 'exercise-note' | 'session-note';
+	let cardNote = $state<Record<'read' | 'edit', () => void>>();
+	let noteName = $state<NoteName>('exercise-note');
 	let openedNote = $state<LoggingExercise>();
 	const noted = $derived(asShownNow(openedNote, shown?.exercises));
 
-	async function openNote(exercise: LoggingExercise, how: 'read' | 'edit') {
+	async function openNote(exercise: LoggingExercise, name: NoteName, how: 'read' | 'edit') {
 		openedNote = exercise;
+		noteName = name;
 		await tick();
-		exerciseNote?.[how]();
+		cardNote?.[how]();
+	}
+
+	function openLastNote(exercise: LoggingExercise) {
+		openedNote = exercise;
+		void openSheet('last-note');
 	}
 
 	const actions: Record<CardAction, (exercise: LoggingExercise) => unknown> = {
-		'read-exercise-note': (exercise) => openNote(exercise, 'read'),
-		'add-exercise-note': (exercise) => openNote(exercise, 'edit'),
+		'read-exercise-note': (exercise) => openNote(exercise, 'exercise-note', 'read'),
+		'add-exercise-note': (exercise) => openNote(exercise, 'exercise-note', 'edit'),
+		'read-session-note': (exercise) => openNote(exercise, 'session-note', 'read'),
+		'add-session-note': (exercise) => openNote(exercise, 'session-note', 'edit'),
+		'read-last-note': openLastNote,
 		'swap-exercise': (exercise) => swap?.start(exercise)
 	};
 
@@ -98,8 +110,21 @@
 		return saved.ok ? undefined : saved.problem;
 	}
 
+	async function saveSessionNote(exerciseId: string, note: string) {
+		const saved = await (await deviceTraining()).saveSessionNote(place, exerciseId, note);
+		return saved.ok ? undefined : saved.problem;
+	}
+
 	const noteLayer = $derived(
-		(['exercise-note', 'exercise-note-edit'] as const).find((name) => isSheetOpen(name))
+		(
+			[
+				'exercise-note',
+				'exercise-note-edit',
+				'session-note',
+				'session-note-edit',
+				'last-note'
+			] as const
+		).find((name) => isSheetOpen(name))
 	);
 	let noteWasOpen = false;
 
@@ -193,15 +218,25 @@
 
 {#if noted}
 	{@const { exerciseId } = noted}
+	{@const isSession = noteName === 'session-note'}
 	<CardNote
-		bind:this={exerciseNote}
-		name="exercise-note"
-		title="Exercise Note"
+		bind:this={cardNote}
+		name={noteName}
+		title={isSession ? 'Session Note' : 'Exercise Note'}
 		exercise={noted.exercise}
-		note={noted.exerciseNote}
-		editable={canEditExerciseNote(noted)}
-		onsave={(note: string) => saveExerciseNote(exerciseId, note)}
+		note={isSession ? noted.sessionNote : noted.exerciseNote}
+		editable={isSession || canEditExerciseNote(noted)}
+		onsave={(note: string) =>
+			isSession ? saveSessionNote(exerciseId, note) : saveExerciseNote(exerciseId, note)}
 	/>
+	{#if isSheetOpen('last-note')}
+		<NoteSheet
+			name="last-note"
+			title="Last session's note"
+			exercise={noted.exercise}
+			note={noted.lastNote}
+		/>
+	{/if}
 {/if}
 
 {#if question && isSheetOpen('finish')}

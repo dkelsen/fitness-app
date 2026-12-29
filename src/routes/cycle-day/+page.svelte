@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -9,12 +8,13 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceTraining } from '#lib/device-store.js';
 	import { back } from '#lib/navigation/browser-history.js';
-	import { goToPage } from '#lib/navigation/navigation.js';
-	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
+	import { askToFinishFirst, showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { loggingPath, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
+	import { startUnlessBlocked } from '#lib/training/start-unless-blocked.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const { cycleId, week, day } = placeIn(page.url.searchParams);
@@ -38,10 +38,10 @@
 		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
 	async function redo() {
-		if (!logging) return;
-		const target = logging;
-		await goToPage('home');
-		await goto(target);
+		if (!cycleDay || !logging) return;
+		const { blockedBy, name } = cycleDay;
+		if (blockedBy) askToFinishFirst(blockedBy, `start ${name}`);
+		else await openAfreshAboveHome(logging);
 	}
 
 	async function undo(log: TrainingLog) {
@@ -80,7 +80,12 @@
 {/snippet}
 
 {#snippet startButton()}
-	<a class="start state-layer" href={logging} data-sveltekit-replacestate>
+	<a
+		class="start state-layer"
+		href={logging}
+		data-sveltekit-replacestate
+		onclick={cycleDay && startUnlessBlocked(cycleDay.blockedBy, cycleDay.name)}
+	>
 		{start}
 	</a>
 {/snippet}

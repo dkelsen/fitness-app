@@ -2,7 +2,7 @@ import type { ExerciseSources, LoggedSet } from '#lib/exercises/exercises.js';
 import { PROGRAM, type ProgramSources } from '#lib/programs/programs.js';
 import type { ReadRecords, Store } from '#lib/sync/store.js';
 import { readLogged, readPlannedIn, readSkips } from './records.js';
-import { readSessions, readTrained } from './running.js';
+import { inProgressIn, readSessions, readTrained } from './running.js';
 import { planArrived, shownInSlots } from './slots.js';
 import { resultsOf, runningCycle, shownSkips } from './state.js';
 
@@ -10,9 +10,10 @@ export const programSources: ProgramSources = {
 	async loggedProgramIds(read) {
 		return (await readLogged(read)).programIds;
 	},
-	async runningProgramIds(read, programs) {
-		const running = runningCycle(programs, await readTrained(read, programs));
-		return new Set(running ? [running.programId] : []);
+	async runningPrograms(read, programs) {
+		const trained = await readTrained(read, programs);
+		const running = runningCycle(programs, trained);
+		return new Map(running ? [[running.programId, inProgressIn(trained)]] : []);
 	}
 };
 

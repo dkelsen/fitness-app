@@ -13,6 +13,8 @@
 		tip = 'below',
 		align = 'center',
 		pressed,
+		describedby,
+		haspopup,
 		onclick,
 		onkeydown
 	}: {
@@ -23,6 +25,8 @@
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
 		pressed?: boolean;
+		describedby?: string;
+		haspopup?: 'dialog';
 		onclick: (event: MouseEvent) => void;
 		onkeydown?: (event: KeyboardEvent) => void;
 	} = $props();
@@ -38,6 +42,8 @@
 	class:on={pressed}
 	aria-label={label}
 	aria-pressed={pressed}
+	aria-describedby={describedby}
+	aria-haspopup={haspopup}
 	{onclick}
 	{onkeydown}
 	{@attach tooltip.anchor}

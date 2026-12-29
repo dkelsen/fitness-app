@@ -22,6 +22,9 @@ export type Sheet =
 	| 'log-set'
 	| 'exercise-note'
 	| 'exercise-note-edit'
+	| 'session-note'
+	| 'session-note-edit'
+	| 'last-note'
 	| 'finish'
 	| 'swap-choice'
 	| 'workout-day-name'
@@ -154,6 +157,10 @@ export function cameByMenuTo(pathname: string): boolean {
 	return came;
 }
 
+export function isPassingPages(): boolean {
+	return passing;
+}
+
 function passPages(leave: () => Promise<void>): Promise<void> {
 	return inTurn(async () => {
 		passing = true;
@@ -184,6 +191,16 @@ export function openAboveHome(url: string): Promise<void> {
 		await climbTo(1);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
 		await goto(url, { replace: level > 0 });
+	});
+}
+
+export function openAfreshAboveHome(url: string): Promise<void> {
+	return passPages(async () => {
+		const samePage = entryUrl().pathname === new URL(url, entryUrl()).pathname;
+		await climbTo(0);
+		if (samePage) await goto(resolve('/'), { replace: true });
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
+		await goto(url);
 	});
 }
 

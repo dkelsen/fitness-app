@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { LINK_ICON } from '#lib/components/icons.js';
+	import IconButton from '#lib/components/IconButton.svelte';
+	import { LAST_TIME_ICON, LINK_ICON, NOTE_ICON } from '#lib/components/icons.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
 	import { cardLine } from './card-line.js';
@@ -18,6 +19,7 @@
 		onaction: (exercise: LoggingExercise, action: CardAction) => void;
 	} = $props();
 
+	const uid = $props.id();
 	const cards: Record<string, HTMLElement | null> = {};
 
 	export function focusTarget({ id }: LoggingExercise) {
@@ -31,11 +33,14 @@
 	<div bind:this={cards[exercise.id]}>
 		<div class="head">
 			<div class="title">
-				<h2><span class="letter">{exercise.label}</span> {exercise.exercise}</h2>
+				<h2 id={`${uid}-${exercise.id}`}>
+					<span class="letter">{exercise.label}</span>
+					{exercise.exercise}
+				</h2>
 				{#if exercise.exerciseNote}
 					<button
 						class="range note"
-						aria-label={`${line}, Exercise Note of ${exercise.exercise}`}
+						aria-label={`Exercise Note of ${exercise.exercise}, ${line}`}
 						aria-haspopup="dialog"
 						onclick={() => onaction(exercise, 'read-exercise-note')}
 					>
@@ -46,6 +51,16 @@
 				{/if}
 			</div>
 			<div class="actions">
+				{#if exercise.sessionNote}
+					<IconButton
+						label="Session Note"
+						icon={NOTE_ICON}
+						muted
+						describedby={`${uid}-${exercise.id}`}
+						haspopup="dialog"
+						onclick={() => onaction(exercise, 'read-session-note')}
+					/>
+				{/if}
 				<OverflowMenu
 					name={`row-menu:${exercise.id}`}
 					label={`More actions for ${exercise.exercise}`}
@@ -61,6 +76,17 @@
 			boxes={exercise.boxes}
 			onopen={(box: LoggingBox) => onopen(exercise, box)}
 		/>
+		{#if exercise.lastNote}
+			<button
+				class="last state-layer"
+				aria-label={`Last session's note of ${exercise.exercise}, ${exercise.lastNote}`}
+				aria-haspopup="dialog"
+				onclick={() => onaction(exercise, 'read-last-note')}
+			>
+				<Icon icon={LAST_TIME_ICON} size={16} />
+				<span class="text">{exercise.lastNote}</span>
+			</button>
+		{/if}
 	</div>
 {/snippet}
 
@@ -107,6 +133,7 @@
 		min-width: 0;
 	}
 	.actions {
+		display: flex;
 		flex: none;
 		margin: -10px -21px -10px 0;
 	}
@@ -154,6 +181,27 @@
 	.note:focus-visible::before {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
+	}
+	.last {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: calc(100% + 16px);
+		height: 48px;
+		margin: 8px -8px -14px;
+		padding: 0 8px;
+		border-radius: var(--radius);
+		font-size: 14px;
+		line-height: 20px;
+		text-align: left;
+		color: var(--muted);
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.linked {
 		display: flex;

@@ -94,6 +94,10 @@ _Avoid_: Cardio workout, activity
 One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only.
 _Avoid_: Entry, rep
 
+**Lifting Session Note**:
+A note on one **Exercise** in one **Lifting Session**, such as "felt easy, go heavier". It shows once more the next time, with that Exercise's **Sets** from last time. The app calls it "Session Note".
+_Avoid_: Exercise Note, Set note, workout note
+
 **Swap**:
 Doing a different **Exercise** from the one planned on the **Workout Day**, during a **Lifting Session**. It applies to that Lifting Session only, or to the Workout Day from then on.
 _Avoid_: Substitute, replace

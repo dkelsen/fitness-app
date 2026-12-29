@@ -9,9 +9,10 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { deviceTraining } from '#lib/device-store.js';
 	import { back } from '#lib/navigation/browser-history.js';
+	import { goToPage } from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { pathTo, placeIn } from '#lib/training/cycle-day-address.js';
+	import { loggingPath, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
@@ -30,13 +31,18 @@
 	let leaving = $state<CycleDayPage>();
 	const cycleDay = $derived(leaving ?? $live);
 
-	const logging = $derived(resolve(pathTo('/logging', { ...place, redoOf: cycleDay?.redoOf })));
+	const logging = $derived(cycleDay && resolve(loggingPath(cycleId, cycleDay)));
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
 		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
-	const redo = () => goto(logging, { replace: true });
+	async function redo() {
+		if (!logging) return;
+		const target = logging;
+		await goToPage('home');
+		await goto(target);
+	}
 
 	async function undo(log: TrainingLog) {
 		const undone = await log.undoSkip(place);

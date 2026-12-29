@@ -195,9 +195,10 @@ describe('Undo of a clear', () => {
 		const { world, log, clear, texts, planSets } = await pushLogged(1);
 		await clear(1);
 		await planSets(4);
+		await log(2);
 		await log(4);
 		expect(await world.undo()).toEqual(TOO_LATE);
-		expect(await texts()).toEqual(['–', '–', '–', '20 × 12']);
+		expect(await texts()).toEqual(['–', '20 × 12', '–', '20 × 12']);
 	});
 
 	it('is refused when another Cycle Day was trained in the meantime', async () => {
@@ -213,6 +214,30 @@ describe('Undo of a clear', () => {
 		await mustFinish(world);
 		expect(await undo()).toEqual(TOO_LATE);
 		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'next' });
+	});
+
+	it('leaves a later Cycle Day with the same Workout Day as it is', async () => {
+		const { world, log, clear, texts } = await pushLogged(1);
+		await clear(1);
+		const { undo } = world;
+		world.time += HOUR;
+		await openLogging(world, 4);
+		await log(2, '9');
+		expect(await undo()).toEqual(TOO_LATE);
+		expect(await texts()).toEqual(['–', '20 × 9', '–']);
+	});
+
+	it('works for the second Exercise of a later Lifting Session', async () => {
+		const { world, log, texts } = await pushLogged(1);
+		await mustFinish(world);
+		world.time += HOUR;
+		await openLogging(world, 4);
+		await log(1, '15', 'Push-Up');
+		expect(await clearSet(world, 'Push-Up', 1)).toMatchObject({ ok: true });
+		expect(await texts('Push-Up')).toEqual(['–', '–', '–']);
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await texts('Push-Up')).toEqual(['20 × 15', '–', '–']);
+		expect(await texts()).toEqual(['–', '–', '–']);
 	});
 
 	it('is refused after the Lifting Session is finished', async () => {

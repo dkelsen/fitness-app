@@ -72,7 +72,6 @@ async function readSetsToMove(
 			(one) =>
 				one.parentId === old.id &&
 				one.prescriptionId === from?.prescriptionId &&
-				one.exerciseId === from?.exerciseId &&
 				Number(set.number) <= Number(one.sets)
 		);
 		return to && { recordType: SET.name, id: set.id, fields: { plannedExerciseId: to.id } };

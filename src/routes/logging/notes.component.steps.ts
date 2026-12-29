@@ -72,7 +72,7 @@ Then(
 	async (world: NoteScreen, note: string) => {
 		await expect.element(layer()).not.toBeInTheDocument();
 		expect(router.url.pathname).toBe('/logging');
-		await expect.element(noteLine(world)).toHaveTextContent(note);
+		await expect.element(noteLine(world)).toHaveTextContent(new RegExp(`${note}$`));
 		expect((await exerciseOf(world)).note).toBe(note);
 	}
 );

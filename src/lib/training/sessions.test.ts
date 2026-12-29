@@ -138,6 +138,22 @@ describe('logging a Set', () => {
 		expect((await runningCycle(world)).inProgress).toEqual({ week: 1, day: 1, name: 'Push' });
 	});
 
+	it('keeps the logged Set when a correction has a bad value', async () => {
+		const { log, texts } = await pushOpen();
+		await log(1);
+		expect(await log(1, 'Cable Fly', '20', '8.3')).toMatchObject({ ok: false });
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
+	});
+
+	it('still shows a Set that was saved with values that are now refused', async () => {
+		const { world, log, texts } = await pushOpen();
+		await log(1);
+		const [{ id }] = await world.store.read(SET.name);
+		await world.store.write(SET.name, id, { weight: 1000.125, count: 8.3 });
+		expect(await texts()).toEqual(['1000.125 × 8.3', '–', '–']);
+		expect((await boxesOf(world))[0].logged).toEqual({ weight: '1000.125', count: '8.3' });
+	});
+
 	it('is refused when the Cycle Day was skipped in the meantime', async () => {
 		const { world } = await pushOpen();
 		const place = await cycleDayPlace(world, 1);

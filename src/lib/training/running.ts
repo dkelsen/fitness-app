@@ -118,6 +118,6 @@ export async function readPlansOf(
 			.addedTo(copyId)
 			.filter((record) => planArrived(record) && !slots.has(record.prescriptionId))
 			.map((record) => ({ ...record, parentId: copyId }));
-		return shownInSlots([...own, ...added]).map(joined.withEachSet);
+		return shownInSlots([...own, ...added]);
 	});
 }

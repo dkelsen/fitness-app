@@ -63,7 +63,7 @@ export interface StoreOptions {
 export interface Store {
 	readonly deviceId: string;
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
-	writeMany(writes: readonly RecordWrite[], removed?: readonly RecordKey[]): Promise<void>;
+	writeMany(writes: readonly RecordWrite[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
 	removeMany(records: readonly RecordKey[]): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
@@ -113,18 +113,17 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		}
 	}
 
-	async function writeMany(writes: readonly RecordWrite[], removed: readonly RecordKey[] = []) {
+	async function writeMany(writes: readonly RecordWrite[]) {
 		writes.forEach(assertKnownFields);
-		removed.forEach(({ recordType }) => assertKnownType(recordType));
-		const removals = removed.map(({ recordType, id }) => ({
-			recordType,
-			id,
-			fields: { [DELETED]: true }
-		}));
-		await addChanges([...removals, ...writes]);
+		await addChanges(writes);
 	}
 
-	const removeMany = (records: readonly RecordKey[]) => writeMany([], records);
+	async function removeMany(records: readonly RecordKey[]) {
+		records.forEach(({ recordType }) => assertKnownType(recordType));
+		await addChanges(
+			records.map(({ recordType, id }) => ({ recordType, id, fields: { [DELETED]: true } }))
+		);
+	}
 
 	async function addChanges(writes: readonly RecordWrite[]) {
 		await db.transaction('rw', db.tables, async () => {

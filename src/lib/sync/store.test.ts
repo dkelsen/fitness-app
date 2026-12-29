@@ -68,21 +68,6 @@ describe('the store', () => {
 		store.close();
 	});
 
-	it('writes and removes records in one step, or does neither', async () => {
-		const store = await open([note]);
-		const [old, next] = [newId(), newId()];
-		await store.write('note', old, { text: 'Bench' });
-		const writes = [{ recordType: 'note', id: next, fields: { text: 'Squat' } }];
-		const unknown = [{ recordType: 'nothing', id: old }];
-		await expect(store.writeMany(writes, unknown)).rejects.toThrow();
-		expect(await store.read('note')).toEqual([{ id: old, text: 'Bench' }]);
-
-		await store.writeMany(writes, [{ recordType: 'note', id: old }]);
-
-		expect(await store.read('note')).toEqual([{ id: next, text: 'Squat' }]);
-		store.close();
-	});
-
 	it('undeletes a record with the write deleted = false, but deletes only through remove', async () => {
 		const store = await open([note]);
 		const id = newId();

@@ -180,7 +180,7 @@ export function logSet(
 		const { page, running, slots, notes, row, current } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
 		const { exerciseId, number } = set;
-		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
+		if (!row || !(number >= 1 && number <= row.logged.length)) return refused(NO_SUCH_SET);
 		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
 		const setOf = (plannedExerciseId: string, savedAt: number): RecordWrite => ({
@@ -190,8 +190,7 @@ export function logSet(
 		});
 		if (page.inProgress) {
 			const savedAt = laterThan(current ? [current.savedAt] : [], now());
-			const replaced = current ? [{ recordType: SET.name, id: current.id }] : [];
-			await store.writeMany([setOf(row.id, savedAt)], replaced);
+			await store.writeMany([setOf(row.id, savedAt)]);
 			return { ok: true };
 		}
 		const sessionId = newId();

@@ -38,6 +38,7 @@ async function readSetIds(read: ReadRecords, rowId: string, number: number): Pro
 	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
 	return sets
 		.filter((set) => rowOf.has(String(set.plannedExerciseId)) && set.number === number)
+		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0))
 		.map(({ id }) => id);
 }
 

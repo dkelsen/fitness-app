@@ -9,26 +9,16 @@ import {
 import { joinedInto } from './state.js';
 
 async function join(read: ReadRecords) {
-	const { sets, planned, sessions } = await readLogged(read);
+	const { planned, sessions } = await readLogged(read);
 	const joined = joinedInto(sessions);
 	const trainingOf = ({ parentId }: Shown) => joined.get(String(parentId)) ?? String(parentId);
 	const addedTo = (sessionId: string) =>
 		planned.filter((record) => joined.get(String(record.parentId)) === sessionId);
 	const slotOf = (record: Shown) =>
 		[trainingOf(record), record.prescriptionId ?? record.id, record.exerciseId].join(' ');
-	const slots = new Map(planned.map((record) => [record.id, slotOf(record)]));
-	const highest = new Map<string, number>();
-	for (const { plannedExerciseId, number } of sets.filter(setArrived).map(loggedSet)) {
-		const slot = slots.get(plannedExerciseId);
-		if (slot) highest.set(slot, Math.max(number, highest.get(slot) ?? 0));
-	}
-	const withEachSet = (row: Shown): Shown => ({
-		...row,
-		sets: Math.max(Number(row.sets), highest.get(slotOf(row)) ?? 0)
-	});
 	const without = (all: readonly LiftingSession[], shown: LiftingSession | undefined) =>
 		shown ? all.filter(({ id }) => joined.get(id) !== shown.id) : [...all];
-	return { planned, slotOf, addedTo, trainingOf, withEachSet, without };
+	return { planned, slotOf, addedTo, trainingOf, without };
 }
 
 const joinedIn = new WeakMap<ReadRecords, ReturnType<typeof join>>();

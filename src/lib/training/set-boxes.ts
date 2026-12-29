@@ -47,9 +47,15 @@ export async function readLoggedRows(
 			return [{ ...set, plannedExerciseId: rowId, joined: rowId !== set.plannedExerciseId }];
 		})
 	);
+	const highest = new Map<string, number>();
+	for (const { plannedExerciseId: rowId, number } of shown.values()) {
+		highest.set(rowId, Math.max(number, highest.get(rowId) ?? 0));
+	}
 	return rows.map((row) => ({
 		...row,
-		logged: Array.from({ length: row.sets }, (_, at) => shown.get(setKey(row.id, at + 1)))
+		logged: Array.from({ length: Math.max(row.sets, highest.get(row.id) ?? 0) }, (_, at) =>
+			shown.get(setKey(row.id, at + 1))
+		)
 	}));
 }
 

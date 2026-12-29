@@ -16,11 +16,13 @@ import {
 	openLogging,
 	openRedo
 } from '#lib/testing/logging-world.js';
+import type { SyncResponse } from '#lib/sync/protocol.js';
 import { mustSwap, type SwapWorld } from '#lib/testing/swap-world.js';
 import { cycleDayPlace, holds, openCycleDay, prescriptionIn } from '#lib/testing/training-world.js';
 import {
 	both,
 	logsOffline,
+	openDevice,
 	openOnBoth,
 	type TwoDevicesWorld
 } from '#lib/testing/two-devices-world.js';
@@ -200,6 +202,95 @@ describe.each(ORDERS)('when the %s syncs before the %s', (...order) => {
 		await sync();
 		await expectBoth(['20 × 12', '25 × 8', '–']);
 	});
+});
+
+async function oneChangeAtATime(ids: Map<string, string>) {
+	const { ownerFetch } = await sharedSyncWorld();
+	let slow = false;
+	const device = await openDevice(ids, async (input, init) => {
+		const response = await ownerFetch(input, init);
+		if (!slow || !response.ok) return response;
+		const answer = (await response.json()) as SyncResponse;
+		const changes = answer.changes.slice(0, 1);
+		const nextSeq = changes[0]?.seq ?? answer.nextSeq;
+		return Response.json({ ...answer, changes, nextSeq, more: false });
+	});
+	await device.store.sync();
+	await openLogging(device, 1);
+	slow = true;
+	const firstBoxes = async () => {
+		const shown = [(await texts(device))[0]];
+		for (let change = 0; change < 15; change++) {
+			await device.store.sync();
+			const [text] = await texts(device);
+			if (text !== shown.at(-1)) shown.push(text);
+		}
+		return shown;
+	};
+	return { device, firstBoxes };
+}
+
+it('a sync that stops after each change goes straight from the old Set to the new one', async () => {
+	const { phone, sync } = await shared();
+	const { firstBoxes } = await oneChangeAtATime(phone.ids);
+	await log(phone, '10:10:00', 1, '22.5 × 9');
+	await sync();
+	expect(await firstBoxes()).toEqual(['20 × 12', '22.5 × 9']);
+	await clear(phone, '10:20:00', 1);
+	await sync();
+	expect(await firstBoxes()).toEqual(['22.5 × 9', '–']);
+	expect(await phone.undo()).toEqual({ ok: true });
+	await sync();
+	expect(await firstBoxes()).toEqual(['–', '22.5 × 9']);
+});
+
+it('a corrected Set counts once, and its old numbers show nowhere', async () => {
+	const { world, phone, laptop, sync } = await shared();
+	await log(phone, '10:10:00', 1, '22.5 × 9');
+	await log(laptop, '10:10:05', 1, '25 × 8');
+	await sync();
+	for (const device of both(world)) expect((await loggingPage(device)).missing).toBe(2);
+	await mustSwap(phone as SwapWorld, FLY, 'Dips');
+	await mustFinish(phone);
+	await sync();
+	for (const device of both(world)) {
+		const { results = [] } = await openCycleDay(device, 1);
+		expect(results[0].swappedOut[0].boxes.map((box) => box.text)).toEqual(['25 × 8']);
+		await openLogging(device, 2);
+		expect((await boxesOf(device, FLY)).map((box) => box.last)).toEqual([
+			'25 × 8',
+			undefined,
+			undefined
+		]);
+	}
+});
+
+it('an Exercise is in use until its corrected Set is cleared', async () => {
+	const { phone } = await shared();
+	const logged = () => phone.exercises.hasLoggedSets(catalogueId(FLY));
+	await log(phone, '10:10:00', 1, '22.5 × 9');
+	expect(await logged()).toBe(true);
+	await clear(phone, '10:20:00', 1);
+	expect(await logged()).toBe(false);
+});
+
+it('two corrections at the same time show the same one on both Devices', async () => {
+	const { phone, laptop, sync } = await shared();
+	await log(phone, '10:10:00', 1, '22.5 × 9');
+	await log(laptop, '10:10:00', 1, '25 × 8');
+	await sync();
+	const [shown] = await texts(phone);
+	expect(['22.5 × 9', '25 × 8']).toContain(shown);
+	expect(await texts(laptop)).toEqual([shown, '–', '–']);
+});
+
+it('the Cycle Day page keeps the planned Sets of a Lifting Session with a Set beyond them', async () => {
+	const { world } = await fewerSetsLater(ORDERS[0]);
+	for (const device of both(world)) {
+		const { inProgress, exercises } = await openCycleDay(device, 1);
+		expect(inProgress).toBe(true);
+		expect(exercises.map(({ sets }) => sets)).toEqual([2]);
+	}
 });
 
 async function note(device: LastTimeWorld, time: string, text: string) {

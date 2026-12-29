@@ -16,7 +16,7 @@ One person, the Owner, uses the app, often in a gym with no signal, on devices s
 - Conflict rules step in only when a change would break the data:
   - A deleted record that is still used, such as an Exercise in a Workout Session, shows as Archived. Otherwise it is hidden.
   - If two devices create an Exercise with the same name, the later one shows "(2)" after its name.
-  - If two devices start the same Workout Day, both Workout Sessions are kept, and the later one is a redo.
+  - If two devices start the same Workout Day, both Workout Sessions are kept, and the later one is a redo (see the addition of 2026-12-29 below).
 - These rules change only what the app shows and are never saved. All devices apply them to the same log, so all show the same result.
 
 _Added on 2026-12-29, from [Two Devices change the same Lifting Session](https://github.com/dkelsen/fitness-app/issues/217):_

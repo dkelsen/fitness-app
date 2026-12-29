@@ -320,7 +320,7 @@ describe('Home, when another Device skipped the Cycle Day in progress', () => {
 		await world.store.write(SKIPPED_CYCLE_DAY.name, 'elsewhere', { ...place, name: 'Push' });
 		const { currentWeek, inProgress, weeks } = await runningCycle(world);
 		expect(weeks[1][0].state).toBe('next');
-		expect(inProgress).toEqual({ ...place, name: 'Push' });
+		expect(inProgress).toEqual({ ...place, name: 'Push', redoOf: 'elsewhere' });
 		expect(currentWeek).toBe(1);
 	});
 });

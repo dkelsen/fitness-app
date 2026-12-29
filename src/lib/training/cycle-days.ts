@@ -35,6 +35,8 @@ export interface CycleDayPage {
 	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
+	canRedo: boolean;
+	redoOf: string | undefined;
 }
 
 export async function readCycleDay(
@@ -48,19 +50,29 @@ async function readResults(read: ReadRecords, rows: PlanRow[]): Promise<LoggedEx
 	return (await readLoggedRows(read, rows)).map((row) => ({ ...row, boxes: boxesOf(row) }));
 }
 
+export interface DayInCycle {
+	page: CycleDayPage;
+	redo: Pick<CycleDayPage, 'name' | 'workoutDayId' | 'exercises'>;
+	running: Running;
+}
+
 export async function readDayInCycle(
 	read: ReadRecords,
 	place: CycleDayPlace
-): Promise<{ page: CycleDayPage; running: Running } | null> {
+): Promise<DayInCycle | null> {
 	const { running } = await readLastCycle(read, await readPlans(read));
 	const cycleId = running?.cycle.id;
 	const placed = running?.days.find(
 		({ week, day }) => cycleId !== undefined && samePlace({ cycleId, week, day }, place)
 	);
 	if (!running || !placed) return null;
-	const { week, day, name, workoutDayId, state } = placed;
-	const [[held], known] = await Promise.all([readPlansOf(read, [placed]), read(EXERCISE.name)]);
+	const { week, day, name, workoutDayId, state, closedBy, now } = placed;
+	const [[held, heldNow], known] = await Promise.all([
+		readPlansOf(read, [placed, { ...now, copyId: undefined }]),
+		read(EXERCISE.name)
+	]);
 	const exercises = planRows(held, known);
+	const redo = { ...now, exercises: planRows(heldNow, known) };
 	const { session } = running;
 	const inProgress = session !== undefined && samePlace(session, place);
 	const isOpen = state === 'open' || state === 'next';
@@ -77,9 +89,11 @@ export async function readDayInCycle(
 		results,
 		inProgress,
 		canStart: canSkip && exercises.length > 0,
-		canSkip
+		canSkip,
+		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
+		redoOf: closedBy
 	};
-	return { page, running };
+	return { page, redo, running };
 }
 
 export function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWrite[] {

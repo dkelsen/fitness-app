@@ -7,10 +7,11 @@ import {
 	readLogged,
 	readSkips,
 	type Cycle,
-	type CycleDayPlace,
-	type LiftingSession
+	type LiftingSession,
+	type LoggingPlace
 } from './records.js';
 import {
+	closedBy,
 	currentWeekOf,
 	isFinished,
 	placedDays,
@@ -37,17 +38,21 @@ export async function readSessions(read: ReadRecords, programs: readonly MaybeAr
 	return { cycles, session, finished: sessions.filter((one) => one !== session) };
 }
 
-export interface InProgress extends CycleDayPlace {
+export interface InProgress extends LoggingPlace {
 	name: string;
 }
 
-export function inProgressOf({ cycleId, week, day, name }: LiftingSession): InProgress {
-	return { cycleId, week, day, name };
+export function inProgressOf(
+	{ cycleId, week, day, name }: LiftingSession,
+	redoOf: string | undefined
+): InProgress {
+	return { cycleId, week, day, name, redoOf };
 }
 
 export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
-	const { session } = await readSessions(read, await read(PROGRAM.name));
-	return session ? inProgressOf(session) : null;
+	const trained = await readTrained(read, await read(PROGRAM.name));
+	const { session } = trained;
+	return session ? inProgressOf(session, closedBy(session, trained)) : null;
 }
 
 export async function readHasFinished(read: ReadRecords): Promise<boolean> {
@@ -95,7 +100,7 @@ function planArrived(record: Shown): boolean {
 
 export async function readPlansOf(
 	read: ReadRecords,
-	days: readonly PlacedDay[]
+	days: readonly Pick<PlacedDay, 'copyId' | 'workoutDayId'>[]
 ): Promise<Shown[][]> {
 	const [prescriptions, planned] = await Promise.all([
 		read(PRESCRIPTION.name),

@@ -121,35 +121,54 @@ export interface Trained {
 	session?: LiftingSession;
 }
 
+interface Closed {
+	state: 'done' | 'skipped';
+	copy: LiftingSession | SkippedCycleDay;
+}
+
+function closedPlaces({ skips, finished }: Trained): Map<string, Closed> {
+	const skipped = shownSkips(skips).map((copy): Closed => ({ state: 'skipped', copy }));
+	const done = resultsOf(finished).map((copy): Closed => ({ state: 'done', copy }));
+	return new Map([...skipped, ...done].map((closed) => [placeKey(closed.copy), closed]));
+}
+
+export function closedBy(place: CycleDayPlace, trained: Trained): string | undefined {
+	return closedPlaces(trained).get(placeKey(place))?.copy.id;
+}
+
 export interface PlacedDay {
 	week: number;
 	day: number;
 	name: string;
 	workoutDayId: string;
 	copyId: string | undefined;
+	closedBy: string | undefined;
+	now: { name: string; workoutDayId: string };
 	state: CycleDay['state'];
 }
 
 export function placedDays(
 	cycle: Cycle,
 	rotation: readonly PlannedDay[],
-	{ skips, finished, session }: Trained
+	trained: Trained
 ): PlacedDay[] {
-	const shown = shownSkips(skips);
-	const results = new Map(resultsOf(finished).map((result) => [placeKey(result), result]));
+	const { session } = trained;
+	const closedAt = closedPlaces(trained);
 	const days = placesIn(cycle).map((here, place): PlacedDay => {
 		const { week, day } = here;
-		const skip = shown.find((one) => samePlace(one, here));
-		const result = results.get(placeKey(here));
-		const copy = session && samePlace(session, here) ? session : (result ?? skip);
+		const closed = closedAt.get(placeKey(here));
+		const copy = session && samePlace(session, here) ? session : closed?.copy;
 		const workoutDay = rotation[place % rotation.length];
+		const now = { name: workoutDay?.name ?? '', workoutDayId: workoutDay?.id ?? '' };
 		return {
 			week,
 			day,
-			name: (copy ?? workoutDay)?.name ?? '',
-			workoutDayId: copy?.workoutDayId ?? workoutDay?.id ?? '',
+			name: copy?.name ?? now.name,
+			workoutDayId: copy?.workoutDayId ?? now.workoutDayId,
 			copyId: copy?.id,
-			state: result ? 'done' : skip ? 'skipped' : 'open'
+			closedBy: closed?.copy.id,
+			now,
+			state: closed?.state ?? 'open'
 		};
 	});
 	const next = days.find((day) => day.state === 'open');

@@ -61,7 +61,12 @@
 				</span>
 			</a>
 			{#if start}
-				<a class="start state-layer" href={resolve(pathTo('/logging', place))}>{start}</a>
+				<a
+					class="start state-layer"
+					href={resolve(pathTo('/logging', start === 'Resume' ? cycle.inProgress! : place))}
+				>
+					{start}
+				</a>
 			{/if}
 		</li>
 	{/each}

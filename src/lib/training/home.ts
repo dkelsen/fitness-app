@@ -2,7 +2,7 @@ import { readPlans } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
 import { inProgressOf, readLastCycle, readPlansOf, type InProgress } from './running.js';
-import type { CycleDay } from './state.js';
+import { samePlace, type CycleDay } from './state.js';
 
 export interface RunningCycle {
 	id: string;
@@ -45,6 +45,8 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 		exercises: held[at].length,
 		state
 	}));
+	const trainedDay =
+		session && days.find(({ week, day }) => samePlace(session, { cycleId: cycle.id, week, day }));
 	return {
 		cycle: {
 			id: cycle.id,
@@ -54,7 +56,7 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 			weeks: Array.from({ length: cycle.weeks }, (_, at) =>
 				shown.filter((day) => day.week === at + 1)
 			),
-			inProgress: session && inProgressOf(session)
+			inProgress: session && inProgressOf(session, trainedDay?.closedBy)
 		},
 		finished: undefined,
 		startable

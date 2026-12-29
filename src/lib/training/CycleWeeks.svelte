@@ -3,7 +3,7 @@
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { resolve } from '$app/paths';
 	import { pathTo } from './cycle-day-address.js';
-	import { labelOnCard } from './start-label.js';
+	import { labelOnCard, showsAsSkipped } from './start-label.js';
 	import type { RunningCycle } from './training.js';
 
 	let { cycle }: { cycle: RunningCycle } = $props();
@@ -40,7 +40,7 @@
 		<li>
 			<a
 				class="card state-layer"
-				class:skipped={day.state === 'skipped'}
+				class:skipped={showsAsSkipped(day.state, start)}
 				href={resolve(pathTo('/cycle-day', place))}
 			>
 				<span class="text">
@@ -55,7 +55,7 @@
 					</span>
 				</span>
 				<span class="side">
-					{#if start}{:else if day.state === 'skipped'}Skipped{:else}<Icon
+					{#if start}{:else if showsAsSkipped(day.state, start)}Skipped{:else}<Icon
 							icon={FORWARD_ICON}
 						/>{/if}
 				</span>

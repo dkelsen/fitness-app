@@ -12,7 +12,7 @@
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { pathTo, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
-	import { labelOnPage } from '#lib/training/start-label.js';
+	import { labelOnPage, showsAsSkipped } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const place = placeIn(page.url.searchParams);
@@ -31,7 +31,7 @@
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
 	const subtitleOf = ({ day, state }: CycleDayPage) =>
-		`Cycle Day ${day}${state === 'skipped' ? ' · Skipped' : ''}`;
+		`Cycle Day ${day}${showsAsSkipped(state, start) ? ' · Skipped' : ''}`;
 
 	async function undo(log: TrainingLog) {
 		const undone = await log.undoSkip(place);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOnCard, labelOnPage } from './start-label.js';
+import { labelOnCard, labelOnPage, showsAsSkipped } from './start-label.js';
 
 const day = { week: 1, day: 2, name: 'Pull', exercises: 3, state: 'open' } as const;
 const inProgress = { week: 1, day: 2, name: 'Pull' };
@@ -25,5 +25,13 @@ describe('the button on the Cycle Day page', () => {
 		expect(labelOnPage({ inProgress: true, canStart: false })).toBe('Resume');
 		expect(labelOnPage({ inProgress: false, canStart: true })).toBe('Start');
 		expect(labelOnPage({ inProgress: false, canStart: false })).toBeUndefined();
+	});
+});
+
+describe('a skipped Cycle Day', () => {
+	it('shows as skipped, but not while it offers Resume', () => {
+		expect(showsAsSkipped('skipped', undefined)).toBe(true);
+		expect(showsAsSkipped('skipped', 'Resume')).toBe(false);
+		expect(showsAsSkipped('open', undefined)).toBe(false);
 	});
 });

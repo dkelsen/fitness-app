@@ -17,3 +17,7 @@ export function labelOnPage({
 	if (inProgress) return 'Resume';
 	return canStart ? 'Start' : undefined;
 }
+
+export function showsAsSkipped(state: CycleDay['state'], start: StartLabel | undefined): boolean {
+	return state === 'skipped' && start !== 'Resume';
+}

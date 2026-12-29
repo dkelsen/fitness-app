@@ -177,6 +177,34 @@ describe('a Swap in joined Lifting Sessions', () => {
 	});
 });
 
+it('last time takes the shown place, also when only the earlier Lifting Session logged it', async () => {
+	const world = {} as TwoDevicesWorld;
+	await openOnBoth(world);
+	const phone = swapping(world.devices.phone);
+	const laptop = swapping(world.devices.laptop);
+	await holds(phone, 'Push', ['Dips']);
+	await bothSync(world);
+	for (const device of both(world)) await openLogging(device, 1);
+	phone.time = at('10:00:00');
+	await mustSwap(phone, 'Dips', BENCH);
+	await mustLog(phone, { exercise: BENCH, number: 1, weight: '80', count: '8' });
+	laptop.time = at('10:00:05');
+	await mustSwap(laptop, FLY, BENCH);
+	await mustLog(laptop, { exercise: BENCH, number: 1, weight: '85', count: '6' });
+	await mustSwap(laptop, BENCH, 'Dumbbell Bench Press');
+	await mustSwap(laptop, 'Dips', BENCH);
+	await bothSync(world);
+	expect(await texts(laptop, BENCH)).toEqual(['80 × 8', '–', '–']);
+	await mustFinish(laptop);
+	await holds(laptop, 'Push', [BENCH]);
+	await openLogging(laptop, 4);
+	expect((await boxesOf(laptop, BENCH)).map((box) => box.last)).toEqual([
+		'80 × 8',
+		undefined,
+		undefined
+	]);
+});
+
 describe('clearing the only Set of the later Lifting Session', () => {
 	async function laterHasOnlyDips() {
 		const world = {} as TwoDevicesWorld;

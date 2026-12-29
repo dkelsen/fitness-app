@@ -34,7 +34,12 @@ export async function readLastTime(
 	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));
 		const session = startedLast(finished.filter(({ id }) => parents.has(id)));
-		const held = copies.filter((copy) => copy.parentId === session?.id).sort(byPlace);
+		if (!session) return undefined;
+		const isJoined = (copy: Shown) => Number(copy.parentId !== session.id);
+		const training = trainingOf({ id: session.id, parentId: session.id });
+		const held = copies
+			.filter((copy) => trainingOf(copy) === training)
+			.sort((a, b) => isJoined(a) - isJoined(b) || byPlace(a, b));
 		if (held.length < 2) return held[0];
 		const [plan] = await readPlansOf(read, [{ copyId: trainingOf(held[0]), workoutDayId: '' }]);
 		const shown = new Set(plan.map(slotOf));
@@ -54,7 +59,8 @@ export async function readLastTime(
 		);
 		const latest = await lastOf(same);
 		const copy = (await lastOf(same.filter((one) => sameRange(row, one)))) ?? latest;
-		if (!copy || trainingOf(copy) !== trainingOf(latest)) return { id: copy?.id ?? '', note: '' };
+		if (!copy || !latest) return { id: '', note: '' };
+		if (trainingOf(copy) !== trainingOf(latest)) return { id: copy.id, note: '' };
 		return { id: copy.id, note: noteOn(await notesOf(trainingOf(copy)), row.exerciseId) };
 	};
 	const last = await Promise.all(rows.map(async (row) => ({ ...row, ...(await lastTimeOf(row)) })));

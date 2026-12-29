@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { at, bothSync, closeSyncWorld, sharedSyncWorld } from '#lib/testing/exercise-world.js';
-import type { LastTimeWorld } from '#lib/testing/last-time-world.js';
-import { boxesOf, mustFinish, mustLog, openLogging } from '#lib/testing/logging-world.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
+import { planIn, type LastTimeWorld } from '#lib/testing/last-time-world.js';
+import {
+	boxesOf,
+	mustClear,
+	mustFinish,
+	mustLog,
+	openLogging
+} from '#lib/testing/logging-world.js';
 import { mustSwap, mustUpdate, todayAndProgram, type SwapWorld } from '#lib/testing/swap-world.js';
 import { holds, openCycleDay } from '#lib/testing/training-world.js';
 import {
@@ -10,6 +17,8 @@ import {
 	openOnBoth,
 	type TwoDevicesWorld
 } from '#lib/testing/two-devices-world.js';
+import { newId } from '#lib/sync/uuid.js';
+import { PLANNED_EXERCISE, SET } from './records.js';
 
 beforeAll(async () => {
 	await sharedSyncWorld();
@@ -116,6 +125,40 @@ describe('a Swap in joined Lifting Sessions', () => {
 			expect(await texts(device, 'Dips')).toEqual(['10 × 9', '–', '–']);
 	});
 
+	it('takes the range of an Exercise that only the earlier one plans', async () => {
+		const world = {} as TwoDevicesWorld;
+		await openOnBoth(world);
+		const { phone, laptop } = world.devices;
+		await holds(phone, 'Push', ['Dips']);
+		await planIn(phone, 'Push', 'Dips', { from: 5, to: 7 });
+		phone.time = at('10:00:00');
+		await openLogging(phone, 1);
+		await mustLog(phone, { exercise: 'Dips', number: 1, weight: '10', count: '6' });
+		await logsOffline(world, 'laptop', '10:00:05', { day: 1, weight: 25, count: 8 });
+		await bothSync(world);
+		await mustSwap(swapping(laptop), 'Dips', BENCH);
+		const { today } = await todayAndProgram(swapping(laptop), 'Push');
+		expect(today).toEqual([`${FLY} ${OLD}`, `${BENCH} 3 × 5–7 reps`]);
+	});
+
+	it('keeps the new plan at Undo when the earlier one logged the Exercise in the meantime', async () => {
+		const { world, phone, laptop } = await joined((phone) => mustSwap(phone, FLY, BENCH));
+		await mustSwap(laptop, FLY, BENCH);
+		await mustSwap(laptop, BENCH, FLY);
+		await mustUpdate(laptop, FLY, BENCH, PLAN);
+		const [{ id: plannedExerciseId }] = (await phone.store.read(PLANNED_EXERCISE.name)).filter(
+			(row) => row.exerciseId === catalogueId(BENCH)
+		);
+		const late = { plannedExerciseId, number: 1, weight: 60, count: 9, savedAt: at('10:05:00') };
+		await phone.store.write(SET.name, newId(), late);
+		await bothSync(world);
+		await undo(laptop);
+		await mustSwap(laptop, FLY, BENCH);
+		const { today } = await todayAndProgram(laptop, 'Push');
+		expect(today).toEqual([`${BENCH} ${NEW}`]);
+		expect(await texts(laptop, BENCH)).toEqual(['60 × 9', '–', '–', '–']);
+	});
+
 	it('shows no box and no Exercise for a slot that follows the Workout Day, also when done', async () => {
 		const { world, phone } = await joined();
 		await mustUpdate(phone, FLY, BENCH, PLAN);
@@ -131,6 +174,64 @@ describe('a Swap in joined Lifting Sessions', () => {
 				])
 			).toEqual([[BENCH, [FLY]]]);
 		}
+	});
+});
+
+describe('clearing the only Set of the later Lifting Session', () => {
+	async function laterHasOnlyDips() {
+		const world = {} as TwoDevicesWorld;
+		await openOnBoth(world);
+		await holds(world.devices.phone, 'Push', ['Dips']);
+		await bothSync(world);
+		await logsOffline(world, 'phone', '10:00:00', { day: 1, weight: 20, count: 12 });
+		await logsOffline(world, 'laptop', '10:00:05', { day: 1, weight: 10, count: 9 }, 'Dips');
+		await bothSync(world);
+		for (const device of both(world)) device.time = at('10:10:00');
+		return { world, laptop: swapping(world.devices.laptop) };
+	}
+
+	it('keeps its Swap for today, and the Sets of both Exercises', async () => {
+		const { world, laptop } = await laterHasOnlyDips();
+		await mustSwap(laptop, FLY, BENCH);
+		await mustClear(laptop, 'Dips', 1);
+		await bothSync(world);
+		await expectBoth(world, [`${BENCH} ${OLD}`, `Dips ${OLD}`], [`${FLY} ${OLD}`, `Dips ${OLD}`]);
+
+		await mustSwap(laptop, BENCH, FLY);
+		expect(await texts(laptop, FLY)).toEqual(['20 × 12', '–', '–']);
+		await mustSwap(laptop, FLY, BENCH);
+		await mustFinish(laptop);
+		await bothSync(world);
+		for (const device of both(world)) {
+			const { results } = await openCycleDay(device, 1);
+			expect(results?.[0]).toMatchObject({ exercise: BENCH, swappedOut: [{ exercise: FLY }] });
+		}
+	});
+
+	it('lets the Owner log the swapped-in Exercise', async () => {
+		const { world, laptop } = await laterHasOnlyDips();
+		await mustSwap(laptop, FLY, BENCH);
+		await mustClear(laptop, 'Dips', 1);
+		await mustLog(laptop, { exercise: BENCH, number: 1, weight: '60', count: '9' });
+		await bothSync(world);
+		await expectBoth(world, [`${BENCH} ${OLD}`, `Dips ${OLD}`], [`${FLY} ${OLD}`, `Dips ${OLD}`]);
+		for (const device of both(world))
+			expect(await texts(device, BENCH)).toEqual(['60 × 9', '–', '–']);
+	});
+
+	it('still allows the Undo of a Swap that updated the Workout Day', async () => {
+		const { world, laptop } = await laterHasOnlyDips();
+		await mustUpdate(laptop, FLY, BENCH, PLAN);
+		const undoUpdate = laptop.undo;
+		await mustClear(laptop, 'Dips', 1);
+		await bothSync(world);
+		const after = [`${BENCH} ${NEW}`, `Dips ${OLD}`];
+		await expectBoth(world, after, after);
+
+		expect(await undoUpdate()).toEqual({ ok: true });
+		await bothSync(world);
+		const before = [`${FLY} ${OLD}`, `Dips ${OLD}`];
+		await expectBoth(world, before, before);
 	});
 });
 

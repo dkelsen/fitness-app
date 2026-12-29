@@ -116,6 +116,22 @@ export function joinedInto(sessions: readonly LiftingSession[]): Map<string, str
 	return joined;
 }
 
+export function emptiedAfter(
+	sessions: readonly LiftingSession[],
+	emptied: readonly LiftingSession[]
+): Map<string, string> {
+	const joined = joinedInto(sessions);
+	return new Map(
+		emptied.flatMap((session): [string, string][] => {
+			const before = startedLast(
+				sessions.filter((one) => samePlace(one, session) && byStartTime(one, session) < 0)
+			);
+			const goesOn = before && !joined.has(before.id) && sameTraining(before, session);
+			return goesOn ? [[session.id, before.id]] : [];
+		})
+	);
+}
+
 export function hideClearedSets(records: Shown[], clockOf: ClockOf): Shown[] {
 	const clearedAt = new Map<string, string>();
 	const boxOf = (set: Shown) => setKey(String(set.plannedExerciseId), Number(set.number));

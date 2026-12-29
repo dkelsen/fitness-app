@@ -1,18 +1,30 @@
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { PLANNED_EXERCISE, readLogged, type LiftingSession } from './records.js';
-import { joinedInto } from './state.js';
+import { hasNumbers, PLANNED_EXERCISE, readLogged, type LiftingSession } from './records.js';
+import { emptiedAfter, joinedInto } from './state.js';
 
 async function join(read: ReadRecords) {
-	const { planned, sessions } = await readLogged(read);
+	const [{ planned, sessions, emptied }, all] = await Promise.all([
+		readLogged(read),
+		read(PLANNED_EXERCISE.name)
+	]);
 	const joined = joinedInto(sessions);
-	const trainingOf = ({ parentId }: Shown) => joined.get(String(parentId)) ?? String(parentId);
+	const emptiedInto = emptiedAfter(sessions, emptied);
+	const trainingOf = ({ parentId }: Shown) => {
+		const id = String(parentId);
+		return joined.get(id) ?? emptiedInto.get(id) ?? id;
+	};
 	const addedTo = (sessionId: string) =>
 		planned.filter((record) => joined.get(String(record.parentId)) === sessionId);
+	const swappedLater = all.filter(
+		(record) => emptiedInto.has(String(record.parentId)) && hasNumbers(record, 'swappedInAt')
+	);
+	const swappedAfter = (sessionId: string) =>
+		swappedLater.filter((record) => trainingOf(record) === sessionId);
 	const slotOf = (record: Shown) =>
 		[trainingOf(record), record.prescriptionId ?? record.id, record.exerciseId].join(' ');
 	const without = (all: readonly LiftingSession[], shown: LiftingSession | undefined) =>
 		shown ? all.filter(({ id }) => joined.get(id) !== shown.id) : [...all];
-	return { planned, slotOf, addedTo, trainingOf, without };
+	return { planned, slotOf, addedTo, swappedAfter, trainingOf, without };
 }
 
 const joinedIn = new WeakMap<ReadRecords, ReturnType<typeof join>>();

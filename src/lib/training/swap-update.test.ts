@@ -318,6 +318,8 @@ describe('a refused Swap that updates the Workout Day', () => {
 
 	it('is refused when its Program is Archived', async () => {
 		const world = await today([BENCH], BENCH);
+		await mustFinish(world);
+		await openLogging(world, 4);
 		const place = await loggingPlace(world);
 		const swap = await swapOf(world, BENCH, DUMBBELL);
 		const { programId } = (await workoutDayNamed(world, 'Push')).day;

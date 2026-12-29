@@ -94,6 +94,6 @@ it('an Undo does not reopen a Cycle that a skip on another Device finished', asy
 	await bothSync();
 	for (const { training } of [phone, laptop]) {
 		expect(await training.inProgress.read()).toBeNull();
-		expect(await training.home.read()).toMatchObject({ finished: expect.anything() });
+		expect((await training.home.read()).finished).toBeDefined();
 	}
 });

@@ -11,7 +11,7 @@
 	import { focusAfterBack } from './focus.js';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
-	import { closeMenuOfNoRow } from './OverflowMenu.svelte';
+	import { closeMenuOfNoRow } from './menus-on-page.svelte.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();

@@ -129,8 +129,8 @@
 	let noteWasOpen = false;
 
 	$effect(() => {
-		const notes = NOTE_LAYERS.map((name) => [name, !!openedNote]);
-		closeEmptySheets({ ...Object.fromEntries(notes), 'log-set': !!opened });
+		closeEmptySheets({ 'log-set': !!opened });
+		if (!openedNote) for (const name of NOTE_LAYERS) closeEmptySheets({ [name]: false });
 	});
 
 	$effect(() => {

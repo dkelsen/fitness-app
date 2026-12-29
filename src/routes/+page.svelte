@@ -19,7 +19,7 @@
 		programs = (await devicePrograms()).live();
 	});
 
-	let startCycle = $state<{ open: () => void }>();
+	let startCycle = $state<{ open: (programId?: string) => void }>();
 	let newProgram = $state<{ open: () => void }>();
 </script>
 
@@ -29,9 +29,12 @@
 			<CycleWeeks cycle={$home.cycle} />
 		{/key}
 	{:else if $home}
-		<EmptyCard title="No Cycle running" />
+		{@const { finished } = $home}
+		<EmptyCard title={finished ? 'Cycle finished' : 'No Cycle running'} text={finished?.program} />
 		{#if $home.startable.length}
-			<WideButton variant="primary" onclick={() => startCycle?.open()}>Start a Cycle</WideButton>
+			<WideButton variant="primary" onclick={() => startCycle?.open(finished?.pick)}>
+				Start a Cycle
+			</WideButton>
 		{:else}
 			<WideButton variant="primary" onclick={() => newProgram?.open()}>New Program</WideButton>
 		{/if}

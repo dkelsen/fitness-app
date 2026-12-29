@@ -12,7 +12,7 @@ import {
 	setsIn,
 	type CycleDayPlace
 } from './records.js';
-import { readCycleAndSession } from './running.js';
+import { readSessions } from './running.js';
 import { loggingBoxesOf, readLoggedRows, type LoggingBox } from './set-boxes.js';
 import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
@@ -155,10 +155,7 @@ export function logSet(
 
 async function readSessionToFinish(read: ReadRecords, place: CycleDayPlace) {
 	const programs = await read(PROGRAM.name);
-	const [{ session }, logged] = await Promise.all([
-		readCycleAndSession(read, programs),
-		readLogged(read)
-	]);
+	const [{ session }, logged] = await Promise.all([readSessions(read, programs), readLogged(read)]);
 	if (!session || !samePlace(session, place)) return null;
 	return {
 		id: session.id,

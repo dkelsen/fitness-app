@@ -3,14 +3,21 @@ import { planRows, readPlans, type CommandResult, type PlanRow } from '#lib/prog
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { PLANNED_EXERCISE, readSkips, SKIPPED_CYCLE_DAY, type CycleDayPlace } from './records.js';
-import { readPlansOf, readRunning, type Running } from './running.js';
+import {
+	PLANNED_EXERCISE,
+	readCycles,
+	readSkips,
+	SKIPPED_CYCLE_DAY,
+	type CycleDayPlace
+} from './records.js';
+import { readLastCycle, readPlansOf, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
-import { samePlace, type CycleDay } from './state.js';
+import { samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
 const CANT_SKIP = "This Cycle Day can't be skipped.";
+const REPLACED = 'Another Cycle started after this one.';
 
 export interface LoggedExercise extends PlanRow {
 	boxes: SetBox[];
@@ -45,7 +52,7 @@ export async function readDayInCycle(
 	read: ReadRecords,
 	place: CycleDayPlace
 ): Promise<{ page: CycleDayPage; running: Running } | null> {
-	const running = await readRunning(read, await readPlans(read));
+	const { running } = await readLastCycle(read, await readPlans(read));
 	const cycleId = running?.cycle.id;
 	const placed = running?.days.find(
 		({ week, day }) => cycleId !== undefined && samePlace({ cycleId, week, day }, place)
@@ -118,7 +125,10 @@ export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promis
 
 export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
 	return stored(async () => {
-		const skips = await store.snapshot(readSkips);
+		const [skips, cycles] = await store.snapshot((read) =>
+			Promise.all([readSkips(read), readCycles(read)])
+		);
+		if (startedLast(cycles)?.id !== place.cycleId) return { ok: false, problem: REPLACED };
 		await store.removeMany(
 			skips
 				.filter((skip) => samePlace(skip, place))

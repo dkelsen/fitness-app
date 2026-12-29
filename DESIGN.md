@@ -197,7 +197,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 ## Voice & Content
 
 - Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
-- **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"). A dialog body states consequences only.
+- **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"). "Cycle finished" on Home also names the Program. A dialog body states consequences only.
 - No sync failure is silent: Settings shows it.
 - Cycles are calendar-free, so a Program never asks for a date. A date picker may only change the date of a logged session in History, or filter History by a date range.
 

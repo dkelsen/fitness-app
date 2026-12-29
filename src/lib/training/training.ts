@@ -21,7 +21,7 @@ export {
 export type { ClearedSet, ClearResult, SetPlace, UndoResult } from './clear-set.js';
 export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
-export type { Home, RunningCycle } from './home.js';
+export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox } from './set-boxes.js';

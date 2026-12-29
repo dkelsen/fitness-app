@@ -14,6 +14,7 @@
 		openSheet,
 		openSheetName
 	} from '#lib/navigation/navigation.js';
+	import { closeSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import {
 		MAX_CYCLE_WEEKS,
 		STARTING_CYCLE_WEEKS,
@@ -43,6 +44,10 @@
 	const dirty = () =>
 		!saved && (draft.programId !== start.programId || draft.weeks !== start.weeks);
 
+	function showPicked(list: HTMLElement) {
+		list.querySelector('label:has(:checked)')?.scrollIntoView({ block: 'nearest' });
+	}
+
 	async function save() {
 		if (saved) return;
 		failed = undefined;
@@ -61,6 +66,7 @@
 			await openSheet('save-failed');
 			return;
 		}
+		closeSnackbar();
 		await closeSheet();
 		await goToPage('home');
 		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
@@ -89,6 +95,7 @@
 			<div
 				role="radiogroup"
 				class="programs"
+				{@attach showPicked}
 				aria-labelledby="cycle-program"
 				aria-describedby={errors.program ? 'cycle-program-error' : undefined}
 			>
@@ -158,6 +165,7 @@
 		align-items: center;
 		gap: 16px;
 		min-height: 64px;
+		scroll-margin-block-end: calc(16px + var(--safe-bottom));
 		cursor: pointer;
 	}
 	label:has(:global(input:focus-visible)) {

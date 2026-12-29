@@ -7,10 +7,10 @@ import {
 	PLANNED_EXERCISE,
 	SET,
 	setArrived,
-	type CycleDayPlace
+	type LoggingPlace
 } from './records.js';
 import { readSessions } from './running.js';
-import { CANT_LOG, NO_SUCH_SET, readDayToLog, refused } from './sessions.js';
+import { NO_SUCH_SET, NOT_RUNNING, readDayToLog, readWhyNot, refused } from './sessions.js';
 import { sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -18,7 +18,6 @@ const NOT_LOGGED = 'This Set is not logged any more.';
 const LOGGED_AGAIN = 'This Set was logged again.';
 const NEWER_SESSION = 'A newer Lifting Session has started.';
 const FINISHED = 'This Lifting Session is finished.';
-const CYCLE_OVER = 'This Cycle is not running any more.';
 
 export interface SetPlace {
 	prescriptionId: string;
@@ -37,14 +36,14 @@ export type UndoResult = { ok: true } | { ok: false; problem: string; final?: tr
 
 export function clearSet(
 	store: TrainingStore,
-	place: CycleDayPlace,
+	place: LoggingPlace,
 	{ prescriptionId, number }: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
 		const [found, sets] = await store.snapshot((read) =>
 			Promise.all([readDayToLog(read, place), read(SET.name)])
 		);
-		if (!found) return refused(CANT_LOG);
+		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place)));
 		const row = found.rows.find((one) => one.prescriptionId === prescriptionId);
 		const setIds = sets
 			.filter((set) => set.plannedExerciseId === row?.id && set.number === number)
@@ -70,7 +69,7 @@ async function readRefusal(
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
 	if (own.finished) return FINISHED;
-	if (sessionInProgress(cycles, programs, [own]) !== own) return CYCLE_OVER;
+	if (sessionInProgress(cycles, programs, [own]) !== own) return NOT_RUNNING;
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	const again = sets.some(

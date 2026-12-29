@@ -71,6 +71,49 @@ describe('the logging page', () => {
 		expect(await ids()).toEqual(before);
 	});
 
+	it('gives the Exercise Note of each Exercise, before and after the first Set', async () => {
+		const { world, log } = await pushOpen();
+		const notes = async () =>
+			(await loggingPage(world)).exercises.map(({ exerciseNote }) => exerciseNote);
+		expect(await notes()).toEqual(['', '']);
+		await world.exercises.saveNote(catalogueId('Push-Up'), 'Hands wide');
+		expect(await notes()).toEqual(['', 'Hands wide']);
+		await log(1);
+		expect(await notes()).toEqual(['', 'Hands wide']);
+		await world.exercises.saveNote(catalogueId('Push-Up'), '');
+		expect(await notes()).toEqual(['', '']);
+	});
+
+	it('follows an Exercise Note that changes while it is open', async () => {
+		const { world } = await pushOpen();
+		const place = await cycleDayPlace(world, world.loggingDay);
+		const seen: (string | undefined)[] = [];
+		const stop = world.training
+			.logging(place)
+			.live()
+			.subscribe((page) => seen.push(page?.exercises[0].exerciseNote));
+		await expect.poll(() => seen.at(-1)).toBe('');
+		await world.exercises.saveNote(catalogueId('Cable Fly'), 'Seat 4');
+		await expect.poll(() => seen.at(-1)).toBe('Seat 4');
+		stop();
+	});
+
+	it('tells which Exercise is Archived, and still gives its Exercise Note', async () => {
+		const { world } = await pushOpen();
+		await world.exercises.saveNote(catalogueId('Cable Fly'), 'Seat 3');
+		expect(await world.exercises.archive(catalogueId('Cable Fly'))).toEqual({ ok: true });
+		expect(
+			(await loggingPage(world)).exercises.map((one) => [
+				one.exerciseId,
+				one.exerciseNote,
+				one.exerciseArchived
+			])
+		).toEqual([
+			[catalogueId('Cable Fly'), 'Seat 3', true],
+			[catalogueId('Push-Up'), '', false]
+		]);
+	});
+
 	it('gives a logged Set as it was typed, so that the sheet can show it', async () => {
 		const { world, log } = await pushOpen();
 		await log(1, 'Cable Fly', '22,5', '6.5');
@@ -320,7 +363,7 @@ describe('Home, when another Device skipped the Cycle Day in progress', () => {
 		await world.store.write(SKIPPED_CYCLE_DAY.name, 'elsewhere', { ...place, name: 'Push' });
 		const { currentWeek, inProgress, weeks } = await runningCycle(world);
 		expect(weeks[1][0].state).toBe('next');
-		expect(inProgress).toEqual({ ...place, name: 'Push' });
+		expect(inProgress).toEqual({ ...place, name: 'Push', redoOf: 'elsewhere' });
 		expect(currentWeek).toBe(1);
 	});
 });

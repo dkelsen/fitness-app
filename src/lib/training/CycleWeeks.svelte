@@ -2,7 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { resolve } from '$app/paths';
-	import { pathTo } from './cycle-day-address.js';
+	import { loggingPath, pathTo } from './cycle-day-address.js';
 	import { isInProgress, labelOnCard, outcomeOf } from './start-label.js';
 	import type { RunningCycle } from './training.js';
 
@@ -61,7 +61,9 @@
 				</span>
 			</a>
 			{#if start}
-				<a class="start state-layer" href={resolve(pathTo('/logging', place))}>{start}</a>
+				<a class="start state-layer" href={resolve(loggingPath(cycle.id, day))}>
+					{start}
+				</a>
 			{/if}
 		</li>
 	{/each}

@@ -20,6 +20,8 @@ export type Sheet =
 	| 'cycle-start'
 	| 'cycle-end'
 	| 'log-set'
+	| 'exercise-note'
+	| 'exercise-note-edit'
 	| 'finish'
 	| 'workout-day-name'
 	| 'prescription-edit'

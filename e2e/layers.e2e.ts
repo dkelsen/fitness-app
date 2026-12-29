@@ -23,3 +23,34 @@ test('the controls of a menu and a dialog work while these still open', async ({
 
 	await expect(page.getByRole('tab', { name: 'Push', exact: true })).toBeVisible();
 });
+
+test('a menu and a dialog that Forward brings back while they leave have the focus again', async ({
+	page
+}) => {
+	await createProgram(page, 'Push Pull Legs', 4);
+	await dayMenu(page).click();
+	await expect(rename(page)).toBeFocused();
+	await makeSlow(page, '--motion-exit-duration');
+
+	const backAndForward = async (isLeaving: () => Promise<void>) => {
+		await page.goBack();
+		await isLeaving();
+		await page.goForward();
+	};
+	await backAndForward(() => expect(dayMenu(page)).toBeFocused());
+	await expect(rename(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dayMenu(page)).toHaveAttribute('aria-expanded', 'false');
+
+	const dialog = page.getByRole('alertdialog', { name: 'Rename Workout Day', exact: true });
+	const field = page.getByRole('textbox', { name: 'Workout Day name' });
+	await page.reload();
+	await dayMenu(page).click();
+	await rename(page).click();
+	await expect(field).toBeFocused();
+	await makeSlow(page, '--motion-exit-duration');
+	await backAndForward(() => expect(dialog).toHaveJSProperty('inert', true));
+	await expect(field).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveJSProperty('inert', true);
+});

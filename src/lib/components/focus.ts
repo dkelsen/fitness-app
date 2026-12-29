@@ -159,10 +159,28 @@ export function takeFocus(
 	const opener = openerNow();
 	if (box) openers.set(box, opener);
 	if (box && !box.contains(document.activeElement)) giveFocus((first && focusables(box)[0]) || box);
+	const stop = box && focusOnReturn(box);
 	return () => {
+		stop?.();
 		if (box) openers.delete(box);
 		if (inAnotherOpenDialog(box)) return;
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
+	};
+}
+
+export function focusOnReturn(box: HTMLElement): () => void {
+	const inside = () => (box.contains(document.activeElement) ? document.activeElement : null);
+	let last = inside();
+	const note = () => (last = inside());
+	const observer = new MutationObserver(() => {
+		if (box.inert || inside()) return;
+		giveFocus(last instanceof HTMLElement && last.isConnected ? last : box);
+	});
+	box.addEventListener('focusin', note);
+	observer.observe(box, { attributeFilter: ['inert'] });
+	return () => {
+		observer.disconnect();
+		box.removeEventListener('focusin', note);
 	};
 }
 

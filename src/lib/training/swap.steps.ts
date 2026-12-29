@@ -4,6 +4,7 @@ import { catalogueId } from '../testing/exercise-catalogue.js';
 import { asLastTime, logTexts, nextDay, shownAsLastTime } from '../testing/last-time-world.js';
 import {
 	boxesOf,
+	givenDone,
 	loggingPage,
 	mustFinish,
 	mustLog,
@@ -12,8 +13,11 @@ import {
 import {
 	givenPlanOfToday,
 	mustSwap,
+	mustUpdate,
 	swap,
+	swapAndUpdate,
 	swapOf,
+	todayAndProgram,
 	type SwapWorld as World
 } from '../testing/swap-world.js';
 import { cycleDayPlace, openCycleDay, workoutDayPlan } from '../testing/training-world.js';
@@ -201,3 +205,131 @@ Then('{string} offers Swap', async (world: World, exercise: string) => {
 	const swapped = await world.training.swap(place, await swapOf(world, exercise, 'Push-Up'));
 	expect(swapped).toEqual({ ok: true });
 });
+
+Given(
+	'Cycle Day {int}, {string}, is done with {string}, and {string} is in progress on Cycle Day {int}',
+	async (
+		world: World,
+		done: number,
+		name: string,
+		exercise: string,
+		open: string,
+		number: number
+	) => {
+		await givenPlanOfToday(world, [exercise, 'Cable Fly']);
+		await givenDone(world, done, name);
+		await openLogging(world, number);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+		const page = await loggingPage(world);
+		if (page.name !== open) throw new Error(`Cycle Day ${number} is ${page.name}, not ${open}`);
+	}
+);
+
+Given(
+	'the Owner just swapped {string} to {string} and updated the Workout Day',
+	async (world: World, from: string, to: string) => {
+		await givenPlanOfToday(world, [from], { sets: 3, from: 6, to: 8 });
+		await mustUpdate(world, from, to, { sets: 4, from: 8, to: 10 });
+	}
+);
+
+Given(
+	'the Owner picked {string} for a Swap that updates the Workout Day',
+	async (world: World, to: string) => {
+		await givenPlanOfToday(world, ['Barbell Bench Press']);
+		world.picked = to;
+	}
+);
+
+Given(
+	"{string} was swapped out for this Lifting Session only, so it is in {string} but not in today's plan",
+	async (world: World, exercise: string, day: string) => {
+		await givenPlanOfToday(world, ['Barbell Bench Press', exercise]);
+		const { name } = await loggingPage(world);
+		if (name !== day) throw new Error(`Cycle Day 1 is ${name}, not ${day}`);
+		await mustSwap(world, exercise, 'Push-Up');
+	}
+);
+
+Given(
+	'the Lifting Session {string} in progress with {string}',
+	async (world: World, name: string, exercise: string) => {
+		await givenPlanOfToday(world, [exercise, 'Cable Fly']);
+		const page = await loggingPage(world);
+		if (page.name !== name) throw new Error(`Cycle Day 1 is ${page.name}, not ${name}`);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+	}
+);
+
+When(
+	/^the Owner swaps "([^"]*)" to "([^"]*)" and updates the Workout Day with (\d+) Sets of (\d+)–(\d+)$/,
+	async (world: World, exercise: string, other: string, ...numbers: string[]) => {
+		const [sets, from, to] = numbers.map(Number);
+		await swapAndUpdate(world, exercise, other, { sets, from, to });
+	}
+);
+
+When(
+	'the Owner swaps {string} to {string} and updates the Workout Day',
+	async (world: World, from: string, to: string) => {
+		await swapAndUpdate(world, from, to);
+	}
+);
+
+When(
+	'the Owner swaps it to {string} and updates the Workout Day',
+	async (world: World, to: string) => {
+		await swapAndUpdate(world, world.swapping, to);
+	}
+);
+
+When(
+	'the Owner saves it with {int} Sets from {int} to {int}',
+	async (world: World, sets: number, from: number, to: number) => {
+		await swapAndUpdate(world, world.swapping, world.picked, { sets, from, to });
+	}
+);
+
+Then(
+	/^"([^"]*)" in the Program holds "([^"]*)" at (\d+ × \d+–\d+)$/,
+	async (world: World, day: string, exercise: string, plan: string) => {
+		const { program } = await todayAndProgram(world, day);
+		expect(program).toContain(`${exercise} ${plan} reps`);
+	}
+);
+
+Then(
+	'Cycle Day {int} still shows {string}',
+	async (world: World, day: number, exercise: string) => {
+		const { exercises } = await openCycleDay(world, day);
+		expect(exercises.map((one) => one.exercise)).toContain(exercise);
+	}
+);
+
+Then(
+	'today and {string} in the Program both hold {string} with its old Sets and range',
+	async (world: World, day: string, exercise: string) => {
+		const old = [`${exercise} 3 × 6–8 reps`];
+		expect(await todayAndProgram(world, day)).toEqual({ today: old, program: old });
+	}
+);
+
+async function expectBothHold(world: World, day: string, exercise: string) {
+	expect((await loggingPage(world)).exercises.map((one) => one.exercise)).toContain(exercise);
+	expect(await workoutDayPlan(world, day)).toContain(exercise);
+}
+
+Then(
+	'today and {string} in the Program still hold {string}',
+	async (world: World, day: string, exercise: string) => {
+		await expectBothHold(world, day, exercise);
+	}
+);
+
+Then(
+	'today and {string} in the Program both still hold {string}',
+	async (world: World, day: string, exercise: string) => {
+		world.restoreStorage?.();
+		await expectBothHold(world, day, exercise);
+	}
+);

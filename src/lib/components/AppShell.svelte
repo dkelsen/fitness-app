@@ -40,7 +40,7 @@
 
 	afterNavigate((navigation) => {
 		if (!snackbarHeight()) room = 0;
-		if (navigation.type === 'link') guardSecondTap();
+		if (navigation.type !== 'popstate' && !navigation.shallow) guardSecondTap();
 		if (navigation.type !== 'popstate' || navigation.delta >= 0) return;
 		const { from, to } = navigation;
 		if (from && to && from.url.pathname !== to.url.pathname)

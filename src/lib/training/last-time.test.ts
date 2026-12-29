@@ -147,6 +147,49 @@ describe("last time's numbers", () => {
 		expect(await lastAfter([])).toEqual(['80 × 8', undefined, undefined]);
 	});
 
+	it('come from its own places before those of a joined Lifting Session, when no place shows it', async () => {
+		const [BENCH, FLY] = ['Barbell Bench Press', 'Cable Fly'];
+		const world = {} as SwapWorld;
+		await givenPlanOfToday(world, [BENCH, FLY]);
+		await logTexts(world, BENCH, ['85 × 6']);
+		await mustSwap(world, BENCH, 'Dumbbell Bench Press');
+		await mustFinish(world);
+		const [session] = await world.store.read(LIFTING_SESSION.name);
+		const [set] = await world.store.read(SET.name);
+		const planned = await world.store.read(PLANNED_EXERCISE.name);
+		const bench = planned.find((one) => one.id === set.plannedExerciseId)!;
+		const other = planned.find((one) => one.prescriptionId !== bench.prescriptionId)!;
+		const startedAt = Number(session.startedAt) - HOUR;
+		await world.store.writeMany([
+			{
+				recordType: LIFTING_SESSION.name,
+				id: 'joined',
+				fields: { ...fieldsOf(session), startedAt }
+			},
+			{
+				recordType: PLANNED_EXERCISE.name,
+				id: 'joined-place',
+				fields: {
+					...fieldsOf(bench),
+					parentId: 'joined',
+					prescriptionId: other.prescriptionId,
+					sortKey: '0'
+				}
+			},
+			{
+				recordType: SET.name,
+				id: 'joined-set',
+				fields: { ...fieldsOf(set), plannedExerciseId: 'joined-place', weight: 80, count: 8 }
+			}
+		]);
+		await openNextDay(world, BENCH);
+		expect((await boxesOf(world, BENCH)).map((box) => box.last)).toEqual([
+			'85 × 6',
+			undefined,
+			undefined
+		]);
+	});
+
 	it('show bodyweight as BW, and seconds with their unit', async () => {
 		const { world, last } = await trained(['BW × 45', '102.25 × 120'], 'Plank');
 		await openNextDay(world, 'Plank');

@@ -24,4 +24,18 @@ describe('the support line of a Prescription row', () => {
 	it('starts with Archived for an Archived Exercise', () => {
 		expect(supportLineOf(prescription({ exerciseArchived: true }))).toBe('Archived · 3 × 8–12');
 	});
+
+	it('ends with the Exercise Note', () => {
+		expect(supportLineOf(prescription({ exerciseNote: 'Seat 5' }))).toBe('3 × 8–12 · Seat 5');
+	});
+
+	it('puts the Exercise Note of an Archived Exercise after its plan', () => {
+		expect(supportLineOf(prescription({ exerciseArchived: true, exerciseNote: 'Seat 5' }))).toBe(
+			'Archived · 3 × 8–12 · Seat 5'
+		);
+	});
+
+	it('is the plan alone for an empty Exercise Note', () => {
+		expect(supportLineOf(prescription({ exerciseNote: '' }))).toBe('3 × 8–12');
+	});
 });

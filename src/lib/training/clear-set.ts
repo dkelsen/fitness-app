@@ -1,5 +1,5 @@
 import { orSaveFailed, refused, type Refused, type UndoResult } from '#lib/commands.js';
-import { PROGRAM } from '#lib/programs/programs.js';
+import { PROGRAM, sameNumbers } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { readDayInCycle } from './cycle-days.js';
 import {
@@ -17,14 +17,7 @@ import {
 import { NOT_RUNNING, readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_LOGGED, readShownSet } from './open-day.js';
 import type { SetPlace } from './set-boxes.js';
-import {
-	planNumbers,
-	planArrived,
-	sameNumbers,
-	shownCopies,
-	shownRows,
-	swapTime
-} from './swapped-rows.js';
+import { planNumbers, planArrived, shownCopies, shownRows, swapTime } from './swapped-rows.js';
 import { isFinished, sessionInProgress, type Trained } from './state.js';
 import type { TrainingStore } from './training.js';
 

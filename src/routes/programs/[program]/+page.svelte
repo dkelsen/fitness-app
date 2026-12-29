@@ -40,7 +40,7 @@
 		workoutDayMenu,
 		type Prescription,
 		type PrescriptionAction,
-		type PrescriptionDraft,
+		type PrescriptionForm,
 		type Program,
 		type ProgramDraft,
 		type ProgramLibrary,
@@ -241,8 +241,8 @@
 	}
 
 	let editing = $state<Prescription>();
-	let prescriptionStart = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
-	let prescriptionDraft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
+	let prescriptionStart = $state<PrescriptionForm>({ sets: 0, from: 0, to: 0 });
+	let prescriptionDraft = $state<PrescriptionForm>({ sets: 0, from: 0, to: 0 });
 	const editedExercise = $derived(
 		editing && ($exercises ?? []).find((exercise) => exercise.id === editing?.exerciseId)
 	);
@@ -257,16 +257,23 @@
 	function startEditingPrescription(target: Prescription, from?: DOMRect) {
 		editing = target;
 		editFrom = from;
-		prescriptionStart = { sets: target.sets, from: target.from, to: target.to };
+		prescriptionStart = {
+			sets: target.sets,
+			from: target.from,
+			to: target.to,
+			exerciseNote: target.exerciseNote
+		};
 		prescriptionDraft = { ...prescriptionStart };
 		void openSheet('prescription-edit');
 	}
 
-	async function savePrescription(saved: PrescriptionDraft): Promise<boolean> {
+	async function savePrescription(saved: PrescriptionForm): Promise<boolean> {
 		if (!editing) return false;
 		const target = editing;
 		if (
-			!(await command("Couldn't save", (programs) => programs.editPrescription(target.id, saved)))
+			!(await command("Couldn't save", (programs) =>
+				programs.editPrescription(target.id, saved, target)
+			))
 		)
 			return false;
 		await closeSheet();
@@ -544,6 +551,7 @@
 		title={editing.exercise}
 		subtitle={editedSubtitle}
 		timed={editing.timed}
+		noteFixed={editing.exerciseArchived}
 		start={prescriptionStart}
 		from={editFrom}
 		bind:draft={prescriptionDraft}

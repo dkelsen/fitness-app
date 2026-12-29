@@ -201,7 +201,10 @@ function fieldsOf(draft: ExerciseDraft) {
 	};
 }
 
-function changedNote(before: Exercise, typed: string | undefined): { note?: string } {
+export function changedNote(
+	before: Pick<Exercise, 'note'>,
+	typed: string | undefined
+): { note?: string } {
 	const note = typed?.trim();
 	return note === undefined || note === before.note ? {} : { note };
 }

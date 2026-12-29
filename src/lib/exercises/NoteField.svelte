@@ -4,10 +4,12 @@
 	let {
 		label,
 		value = $bindable(),
+		hint,
 		field
 	}: {
 		label: string;
 		value: string | undefined;
+		hint?: string;
 		field?: Attachment<HTMLTextAreaElement>;
 	} = $props();
 
@@ -16,8 +18,15 @@
 
 <div class="text-field">
 	<label class="label" for={id}>{label}</label>
-	<textarea {id} rows="1" bind:value autocomplete="off" enterkeyhint="enter" {@attach field}
-	></textarea>
+	<textarea
+		{id}
+		rows="1"
+		bind:value
+		autocomplete="off"
+		enterkeyhint="enter"
+		aria-describedby={hint ? `${id}-hint` : undefined}
+		{@attach field}></textarea>
+	{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
 </div>
 
 <style>

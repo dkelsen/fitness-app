@@ -3,12 +3,14 @@
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import NumberField from '#lib/components/NumberField.svelte';
+	import NoteField from '#lib/exercises/NoteField.svelte';
 	import {
 		MAX_REPS,
 		MAX_SECONDS,
 		MAX_SETS,
 		prescriptionProblems,
-		type PrescriptionDraft,
+		sameNumbers,
+		type PrescriptionForm,
 		type PrescriptionProblems
 	} from './programs.js';
 
@@ -16,6 +18,7 @@
 		title,
 		subtitle,
 		timed,
+		noteFixed = false,
 		start,
 		draft = $bindable(),
 		from,
@@ -24,10 +27,11 @@
 		title: string;
 		subtitle: string;
 		timed: boolean;
-		start: PrescriptionDraft;
-		draft: PrescriptionDraft;
+		noteFixed?: boolean;
+		start: PrescriptionForm;
+		draft: PrescriptionForm;
 		from?: DOMRect;
-		onsave: (draft: PrescriptionDraft) => Promise<boolean>;
+		onsave: (draft: PrescriptionForm) => Promise<boolean>;
 	} = $props();
 
 	const unit = $derived(timed ? 'Seconds' : 'Reps');
@@ -40,7 +44,7 @@
 	let form = $state<HTMLFormElement>();
 
 	const dirty = () =>
-		!saved && (draft.sets !== start.sets || draft.from !== start.from || draft.to !== start.to);
+		!saved && (!sameNumbers(draft, start) || draft.exerciseNote !== start.exerciseNote);
 
 	async function save() {
 		if (saved) return;
@@ -110,6 +114,18 @@
 			{max}
 			error={errors.to}
 		/>
+		{#if draft.exerciseNote !== undefined && !noteFixed}
+			<NoteField
+				label="Exercise Note"
+				hint="Shows everywhere you do this Exercise"
+				bind:value={draft.exerciseNote}
+			/>
+		{:else if draft.exerciseNote}
+			<dl>
+				<dt class="label">Exercise Note</dt>
+				<dd>{draft.exerciseNote}</dd>
+			</dl>
+		{/if}
 	</form>
 </FullScreenDialog>
 
@@ -118,5 +134,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+	dl {
+		margin: 0;
+	}
+	dd {
+		margin: 4px 0 0;
+		font-size: 17px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 </style>

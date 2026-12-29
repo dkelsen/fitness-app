@@ -3,7 +3,8 @@
 	"plugins": ["@stryker-mutator/vitest-runner"],
 	"testRunner": "vitest",
 	"vitest": {
-		"configFile": "vitest.mutation.config.ts"
+		"configFile": "vitest.mutation.config.ts",
+		"pool": "forks"
 	},
 	"mutate_comment": "starters.ts is left out: it is almost all data, and pnpm test:starters guards it.",
 	"mutate": [

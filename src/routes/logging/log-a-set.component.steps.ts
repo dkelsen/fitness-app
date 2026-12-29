@@ -1,5 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { colorOf, colourOfToken, placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
@@ -70,6 +71,18 @@ When(
 	async (world: World, number: number, text: string, name: string) => {
 		await setBox(world, number).click();
 		await field(world, name).fill(text);
+		await logButton(world).click();
+	}
+);
+
+When(
+	'the Owner opens Set {int}, types {string} at once, taps Weight, types {string} and taps Log',
+	async (world: World, number: number, count: string, weight: string) => {
+		await setBox(world, number).click();
+		await expect.element(field(world, 'Reps')).toHaveFocus();
+		await userEvent.keyboard(count);
+		await field(world, 'Weight').click();
+		await userEvent.keyboard(weight);
 		await logButton(world).click();
 	}
 );

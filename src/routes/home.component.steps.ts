@@ -176,8 +176,8 @@ Then('Home shows', async (world: World) => {
 });
 
 Then('the logging page of {string} opens', async (world: World, name: string) => {
+	await expect.poll(() => page.url.pathname).toBe('/logging');
 	await expect.element(heading(world, name)).toBeVisible();
-	expect(page.url.pathname).toBe('/logging');
 });
 
 Then(

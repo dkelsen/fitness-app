@@ -1,10 +1,5 @@
-import { SAVE_FAILED } from '#lib/exercises/exercises.js';
-import {
-	PROGRAM,
-	readPlans,
-	type CommandResult,
-	type ProgramPlan
-} from '#lib/programs/programs.js';
+import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
+import { PROGRAM, readPlans, type ProgramPlan } from '#lib/programs/programs.js';
 import { finishFirst, type FinishFirst, type InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
@@ -106,13 +101,13 @@ export async function startCycle(
 	const problems = startProblems(draft);
 	const problem = problems.program ?? problems.weeks;
 	if (problem) return { ok: false, problem, problems };
-	try {
+	return orSaveFailed(async (): Promise<StartResult> => {
 		const [startable, latest] = await store.snapshot((read) =>
 			Promise.all([readStartable(read), readLatest(read)])
 		);
 		if (latest?.inProgress) return finishFirst(latest.inProgress, 'start a new Cycle');
 		const program = startable.find(({ id }) => id === draft.programId);
-		if (!program) return { ok: false, problem: "This Program can't start a Cycle." };
+		if (!program) return refused("This Program can't start a Cycle.");
 		const id = newId();
 		const fields = {
 			programId: program.id,
@@ -122,23 +117,19 @@ export async function startCycle(
 		};
 		await store.writeMany([...(latest?.end ?? []), { recordType: CYCLE.name, id, fields }]);
 		return { ok: true, id };
-	} catch {
-		return { ok: false, problem: SAVE_FAILED };
-	}
+	});
 }
 
-export async function endCycle(
+export function endCycle(
 	store: TrainingStore,
 	cycleId: string
 ): Promise<CommandResult | FinishFirst> {
-	try {
+	return orSaveFailed(async (): Promise<CommandResult | FinishFirst> => {
 		const latest = await store.snapshot(readLatest);
 		if (latest?.cycle.id !== cycleId || !latest.end.length) return { ok: true };
-		if (latest.removed) return { ok: false, problem: NOT_RUNNING };
+		if (latest.removed) return refused(NOT_RUNNING);
 		if (latest.inProgress) return finishFirst(latest.inProgress, 'end the Cycle');
 		await store.writeMany(latest.end);
 		return { ok: true };
-	} catch {
-		return { ok: false, problem: SAVE_FAILED };
-	}
+	});
 }

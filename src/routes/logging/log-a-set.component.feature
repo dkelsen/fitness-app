@@ -34,3 +34,9 @@ Feature: A tap on a Set box opens a sheet to log, correct or clear that Set
     When the Device can save again
     And the Owner taps Log a second time
     Then the sheet closes and the box of Set 1 shows "20 × 12"
+
+  @nominal @component
+  Scenario: Typing replaces the old numbers
+    Given Set 1 of "Barbell Bench Press" is logged at 80 × 7
+    When the Owner opens Set 1, types "8" at once, taps Weight, types "82.5" and taps Log
+    Then the sheet closes and the box shows "82.5 × 8" as logged

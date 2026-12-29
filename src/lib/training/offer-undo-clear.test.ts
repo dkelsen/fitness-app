@@ -10,7 +10,7 @@ import {
 import { offerUndoClear } from './offer-undo-clear.js';
 import type { UndoResult } from './training.js';
 
-const cleared = { plannedExerciseId: 'planned', number: 2, setIds: ['set'], finishedCycle: false };
+const cleared = { plannedExerciseId: 'planned', number: 2, setIds: ['set'] };
 const FAILED: UndoResult = { ok: false, problem: 'Not saved.' };
 const REFUSED: UndoResult = { ok: false, problem: 'Logged again.', final: true };
 

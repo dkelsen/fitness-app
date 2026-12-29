@@ -1,6 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import { SAVE_FAILED } from '#lib/commands.js';
 import { openStore, type Store } from '#lib/sync/store.js';
 import {
 	draftOf,
@@ -8,7 +9,6 @@ import {
 	exerciseLibrary,
 	exerciseSafetyRule,
 	nameTaken,
-	SAVE_FAILED,
 	type ExerciseStore
 } from './exercises.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';

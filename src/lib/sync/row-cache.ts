@@ -5,7 +5,7 @@ interface KeptRows {
 	rows: StoredRecord[];
 }
 
-export interface RowsWritten {
+interface RowsWritten {
 	recordType: string;
 	before: string | undefined;
 	after: string;

@@ -11,6 +11,7 @@ import {
 } from '#lib/snackbar/snackbar.svelte.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import type { LoggingWorld } from '#lib/testing/logging-world.js';
+import { idOfProgram } from '#lib/testing/program-world.js';
 import {
 	cycleDayPlace,
 	givenRunningCycle,
@@ -71,6 +72,18 @@ it('Undo of a skip does not come back when another Cycle started', async () => {
 	await startCycle(world, PROGRAM_NAME, 4);
 	await runSnackbarAction();
 	expect(currentProblem()).toMatchObject({ headline: "Couldn't undo" });
+	expect(text()).toBeUndefined();
+});
+
+it('Undo of a skip does not come back when the Program was removed', async () => {
+	const { world } = await skippedLastDay();
+	const removed = await world.programs.remove(await idOfProgram(world, PROGRAM_NAME));
+	expect(removed).toEqual({ ok: true });
+	await runSnackbarAction();
+	expect(currentProblem()).toMatchObject({
+		headline: "Couldn't undo",
+		text: 'This Cycle is not running any more.'
+	});
 	expect(text()).toBeUndefined();
 });
 

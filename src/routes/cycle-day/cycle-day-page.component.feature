@@ -34,3 +34,10 @@ Feature: The Cycle Day page shows the plan before the Cycle Day is done, and the
     When the Owner chooses Cycle Week 2
     And the Owner opens Cycle Day 1
     Then the page of the Cycle Day "Pull" has no ⋮ menu
+
+  @nominal @component
+  Scenario: Redo opens the logging page
+    Given Cycle Day 1 is done with "Barbell Bench Press" at 80 × 8 and 80 × 7, and Set 3 not logged
+    When the Owner opens it and taps "Redo this Cycle Day"
+    Then the logging page of "Push" opens
+    And no Set is logged there

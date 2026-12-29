@@ -106,7 +106,7 @@ describe.each<Removal>(['deleted', 'Archived'])('a Cycle whose Program is %s', (
 		expect(await training.log(open, set)).toEqual(REFUSED);
 		expect(await training.finish(open, undefined)).toEqual(REFUSED);
 		expect(await training.skip(open)).toEqual(REFUSED);
-		expect(await training.undoSkip(skipped)).toEqual(REFUSED);
+		expect(await training.undoSkip(skipped)).toEqual({ ...REFUSED, final: true });
 		expect(await training.end(open.cycleId)).toEqual(REFUSED);
 		await restore();
 		expect(await runningCycle(world)).toEqual(before);

@@ -29,3 +29,23 @@ Feature: A Swap for this Lifting Session only leaves the Program as it is
     Given the Owner swapped "Barbell Bench Press" to "Dumbbell Bench Press" on Cycle Day 1 before the first Set
     When the Owner leaves and opens Cycle Day 1 again
     Then the logging page shows "Dumbbell Bench Press"
+
+  @nominal @domain
+  Scenario: Another plan for today
+    Given the Lifting Session "Push" in progress, with "Barbell Bench Press" planned at 3 × 6–8
+    When the Owner swaps "Barbell Bench Press" to "Dumbbell Bench Press" for this Lifting Session only, with 4 Sets of 8–10
+    Then the logging page shows "Dumbbell Bench Press" at "8–10 reps" with 4 Set boxes
+    And "Push" in the Program still holds "Barbell Bench Press" at 3 × 6–8
+
+  @violation @domain
+  Scenario: The plan for today needs valid values
+    Given the Owner picked "Dumbbell Bench Press" for a Swap for this Lifting Session only
+    When the Owner saves it with 4 Sets from 10 to 8
+    Then the save is refused with "to": "To can't be lower than From (10)."
+    And today's plan still holds "Barbell Bench Press"
+
+  @limit @domain
+  Scenario: Swapping back to an Exercise with logged Sets
+    Given today "Barbell Bench Press" at 3 × 6–8 had 80 × 8 logged and was swapped to "Dumbbell Bench Press" at 4 × 8–10
+    When the Owner swaps "Dumbbell Bench Press" to "Barbell Bench Press"
+    Then the logging page shows "Barbell Bench Press" at "6–8 reps" with 3 Set boxes

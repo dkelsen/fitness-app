@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
+	chooseInMenu,
 	finishDay,
 	givenDayPlanned,
 	givenTrainableProgram,
@@ -75,6 +76,20 @@ When(
 	},
 	ABOVE_SHARED_STEP
 );
+
+When('the Owner opens it and taps {string}', async (world: World, item: string) => {
+	await world.opens!();
+	await chooseInMenu(world, 'More actions', item);
+});
+
+Then('no Set is logged there', async (world: World) => {
+	const boxes = main(world)
+		.getByRole('group', { name: /^Sets of / })
+		.getByRole('button');
+	await expect.element(boxes.first()).toBeVisible();
+	for (const box of boxes.elements())
+		await expect.element(box).toHaveAccessibleName(/^Set \d+, not logged(,|$)/);
+});
 
 Then('Home shows with the snackbar {string} and Undo', async (world: World, text: string) => {
 	await expect

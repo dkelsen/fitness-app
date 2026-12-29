@@ -7,6 +7,12 @@ import { workoutDayNamed } from './program-world.js';
 export interface SwapWorld extends LastTimeWorld {
 	swapping: string;
 	picked: string;
+	savePlan: (
+		world: SwapWorld,
+		from: string,
+		to: string,
+		plan: PrescriptionDraft
+	) => Promise<unknown>;
 }
 
 interface PlanOfToday {
@@ -33,16 +39,21 @@ export async function swapOf(world: SwapWorld, from: string, to: string) {
 	return { prescriptionId: planned.id, from: planned.exerciseId, to: catalogueId(to) };
 }
 
-export async function swap(world: SwapWorld, from: string, to: string) {
+export async function swap(world: SwapWorld, from: string, to: string, plan?: PrescriptionDraft) {
 	const place = await loggingPlace(world);
-	const swapped = await world.training.swap(place, await swapOf(world, from, to));
+	const swapped = await world.training.swap(place, await swapOf(world, from, to), plan);
 	world.action = 'swap';
 	world.result = swapped;
 	return swapped;
 }
 
-export async function mustSwap(world: SwapWorld, from: string, to: string) {
-	const swapped = await swap(world, from, to);
+export async function mustSwap(
+	world: SwapWorld,
+	from: string,
+	to: string,
+	plan?: PrescriptionDraft
+) {
+	const swapped = await swap(world, from, to, plan);
 	if (!swapped.ok) throw new Error(`could not swap ${from}: ${swapped.problem}`);
 }
 

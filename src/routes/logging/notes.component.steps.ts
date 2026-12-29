@@ -14,7 +14,9 @@ import {
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
 
-type NoteScreen = World & { exerciseId: string };
+type NoteName = 'Exercise Note' | 'Session Note';
+
+type NoteScreen = World & { exerciseId: string; changing: NoteName; editing: string };
 
 const PLAN = { sets: 3, from: 6, to: 8 };
 
@@ -79,15 +81,23 @@ async function openSessionNote(world: NoteScreen) {
 	await layer().getByRole('button', { name: 'Edit', exact: true }).click();
 }
 
-async function changeNote(world: NoteScreen, note: string) {
+async function openExerciseNote(world: NoteScreen) {
 	await openCard(world);
 	await noteLine(world).click();
 	await layer().getByRole('button', { name: 'Edit', exact: true }).click();
+}
+
+async function changeNote(world: NoteScreen, note: string) {
+	await openExerciseNote(world);
 	await saveTyped(note);
 }
 
 async function writeExerciseNote(world: NoteScreen, name: string, note: string) {
 	world.exerciseId = await exerciseId(name);
+	await changeExerciseNote(world, note);
+}
+
+async function changeExerciseNote(world: NoteScreen, note: string) {
 	const edit = { ...draftOf(await exerciseOf(world)), note };
 	const saved = await (await deviceExercises()).edit(world.exerciseId, edit);
 	if (!saved.ok) throw new Error(`could not save the Exercise Note: ${saved.problem}`);
@@ -140,7 +150,40 @@ Given(
 		await openSessionNote(world);
 		await expect.element(editor()).toHaveValue(before);
 		await editor().fill(typed);
+		world.editing = world.changing = 'Session Note';
 	}
+);
+
+Given(
+	'the Owner opened the Exercise Note {string} of {string} to change it',
+	async (world: NoteScreen, note: string, name: string) => {
+		await writeExerciseNote(world, name, note);
+		await openExerciseNote(world);
+		await expect.element(editor()).toHaveValue(note);
+		world.changing = 'Exercise Note';
+	}
+);
+
+Given(
+	'the Owner opened the Session Note {string} of {string} to change it',
+	async (world: NoteScreen, note: string, name: string) => {
+		const { exerciseId } = await planToday(world, name);
+		await writeSessionNote(exerciseId, note);
+		await openSessionNote(world);
+		await expect.element(editor()).toHaveValue(note);
+		world.changing = 'Session Note';
+	}
+);
+
+const writeOnAnotherDevice = (world: NoteScreen, note: string) =>
+	world.changing === 'Session Note'
+		? writeSessionNote(world.exerciseId, note)
+		: changeExerciseNote(world, note);
+
+Given('another Device changed that note to {string} in the meantime', writeOnAnotherDevice);
+
+Given('another Device removed that note in the meantime', (world: NoteScreen) =>
+	writeOnAnotherDevice(world, '')
 );
 
 When(
@@ -165,6 +208,25 @@ When(
 		await saveTyped(note);
 	}
 );
+
+When(
+	'the Owner adds the Exercise Note {string} from the menu',
+	async (world: NoteScreen, note: string) => {
+		await openLoggingPage(world);
+		await openMenu(world);
+		await menuItem(world, 'Add Exercise Note').click();
+		await saveTyped(note);
+	}
+);
+
+When('the Owner taps {string} on its card', async (world: NoteScreen, note: string) => {
+	await openLoggingPage(world);
+	await cardOf(world).getByText(note, { exact: true }).click();
+});
+
+When('the Owner taps Save without a change', async () => {
+	await layer().getByRole('button', { name: 'Save', exact: true }).click();
+});
 
 When('the Owner clears its Exercise Note and taps Save', async (world: NoteScreen) => {
 	await changeNote(world, '');
@@ -214,6 +276,21 @@ Then(
 		await expect.element(note).toBeVisible();
 		const boxes = card.getByRole('group', { name: /^Sets of / });
 		expect(boxOf(note.element()).top).toBeGreaterThanOrEqual(boxOf(boxes.element()).bottom);
+	}
+);
+
+Then('its card reads {string}', async (world: NoteScreen, line: string) => {
+	await expect.element(cardOf(world).getByText(line, { exact: true })).toBeVisible();
+});
+
+Then(
+	'a sheet shows {string} with {string}, and has no Edit',
+	async (world: NoteScreen, title: string, note: string) => {
+		const { name } = await exerciseOf(world);
+		const sheet = browser.getByRole('dialog', { name: `${title}, ${name}`, exact: true });
+		await expect.element(sheet.getByRole('heading', { name: title, exact: true })).toBeVisible();
+		await expect.element(sheet.getByText(note, { exact: true })).toBeVisible();
+		expect(sheet.getByRole('button', { name: 'Edit', exact: true }).elements()).toHaveLength(0);
 	}
 );
 

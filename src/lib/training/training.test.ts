@@ -2,7 +2,8 @@ import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { deviceSafetyRules, recordTypes, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE, exerciseLibrary, SAVE_FAILED } from '#lib/exercises/exercises.js';
+import { SAVE_FAILED } from '#lib/commands.js';
+import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import {
 	planOf,
 	PROGRAM,

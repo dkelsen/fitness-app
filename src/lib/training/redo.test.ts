@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { SAVE_FAILED } from '#lib/exercises/exercises.js';
+import { SAVE_FAILED } from '#lib/commands.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
 	NOTHING_SHOWN,

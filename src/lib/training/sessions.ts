@@ -1,3 +1,4 @@
+import { EXERCISE, noteOf } from '#lib/exercises/exercises.js';
 import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
@@ -32,7 +33,10 @@ const NO_SUCH_SET = 'This Set is not in the plan any more.';
 export interface LoggingExercise {
 	id: string;
 	label: string;
+	exerciseId: string;
 	exercise: string;
+	exerciseArchived: boolean;
+	exerciseNote: string;
 	timed: boolean;
 	supersetId: string;
 	range: string;
@@ -87,10 +91,14 @@ export async function readLogging(
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
 	const lastTime = await readLastTime(read, found.rows, found.running.finished);
+	const known = new Map((await read(EXERCISE.name)).map((record) => [record.id, record]));
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
+		exerciseId: row.exerciseId,
 		exercise: row.exercise,
+		exerciseArchived: row.exerciseArchived === true,
+		exerciseNote: noteOf(known.get(row.exerciseId)),
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),

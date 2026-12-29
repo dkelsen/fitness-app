@@ -9,8 +9,8 @@ import {
 	setArrived,
 	type LoggingPlace
 } from './records.js';
-import { readTrained } from './running.js';
-import { NO_SUCH_SET, NOT_RUNNING, readDayToLog, readWhyNot, refused } from './sessions.js';
+import { NOT_RUNNING, readRefusal, readTrained } from './running.js';
+import { CANT_LOG, NO_SUCH_SET, readDayToLog, refused } from './sessions.js';
 import { isFinished, sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -49,7 +49,8 @@ export function clearSet(
 				read(PROGRAM.name).then((programs) => readTrained(read, programs))
 			])
 		);
-		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place)));
+		if (!found)
+			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
 		const row = found.rows.find(
 			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
 		);
@@ -68,12 +69,13 @@ async function readWhyNotUndo(
 	{ plannedExerciseId, number, finishedCycle }: ClearedSet
 ): Promise<string | undefined> {
 	const programs = await read(PROGRAM.name);
-	const [planned, sessions, sets, { cycles, ...trained }] = await Promise.all([
+	const [planned, sessions, sets, trained] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		read(LIFTING_SESSION.name).then(liftingSessions),
 		read(SET.name),
 		readTrained(read, programs)
 	]);
+	const { cycles, session, finished } = trained;
 	const parentId = planned.find(({ id }) => id === plannedExerciseId)?.parentId;
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
@@ -81,7 +83,6 @@ async function readWhyNotUndo(
 	if (sessionInProgress(cycles, programs, [own]) !== own) return NOT_RUNNING;
 	const cycle = cycles.find(({ id }) => id === own.cycleId);
 	if (cycle && !finishedCycle && isFinished(cycle, trained)) return NOT_RUNNING;
-	const { session, finished } = trained;
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	const again = sets.some(

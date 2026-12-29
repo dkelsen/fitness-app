@@ -441,6 +441,21 @@ describe('a Swap is refused', () => {
 		});
 	});
 
+	it('while its Program is Archived, and works again after a restore', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustLog(world, { exercise: FLY, number: 1 });
+		const swapped = await swapOf(world, BENCH, DUMBBELL);
+		const place = await loggingPlace(world);
+		const [{ id }] = await world.programs.list();
+		expect(await world.programs.archive(id)).toMatchObject({ ok: true });
+		expect(await world.training.swap(place, swapped)).toEqual({
+			ok: false,
+			problem: 'This Cycle is not running any more.'
+		});
+		await world.programs.restore(id);
+		expect(await world.training.swap(place, swapped)).toEqual({ ok: true });
+	});
+
 	it('when the storage fails, with nothing changed', async () => {
 		const world = await today([BENCH]);
 		const restore = failStorageAfterRecords(0);

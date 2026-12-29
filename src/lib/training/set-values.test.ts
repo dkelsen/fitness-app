@@ -54,6 +54,14 @@ describe('the values of a typed Set', () => {
 		});
 	});
 
+	it('refuses a huge paste at once', () => {
+		const start = performance.now();
+		expect(checkSet({ weight: `${'1'.repeat(100_000)}x`, count: '8' }, false)).toMatchObject({
+			problems: { weight: 'Enter a number.' }
+		});
+		expect(performance.now() - start).toBeLessThan(500);
+	});
+
 	it('gives the problem of each field when both are bad', () => {
 		expect(checkSet({ weight: '1000', count: '' }, false)).toEqual({
 			ok: false,

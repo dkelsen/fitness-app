@@ -20,7 +20,7 @@ const NOT_A_NUMBER = 'Enter a number.';
 
 function numberIn(typed: string): number | undefined {
 	const text = typed.trim().replace(',', '.');
-	return /^(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : undefined;
+	return /^(\d+(\.\d*)?|\.\d+)$/.test(text) ? Number(text) : undefined;
 }
 
 function checkWeight(typed: string): Checked<number | null> {

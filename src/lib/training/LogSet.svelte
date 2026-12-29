@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { decimalOnly } from '#lib/components/decimal-field.js';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -92,6 +93,7 @@
 						oninput={() => (errors.weight = undefined)}
 						aria-invalid={!!errors.weight}
 						aria-describedby={errors.weight ? `${id}-weight-error` : undefined}
+						{@attach decimalOnly}
 						{@attach (field: HTMLElement) => focusWhenOpen(field)}
 					/>
 					<span class="unit" aria-hidden="true">kg</span>
@@ -106,6 +108,7 @@
 					oninput={() => (errors.count = undefined)}
 					aria-invalid={!!errors.count}
 					aria-describedby={errors.count ? `${id}-count-error` : undefined}
+					{@attach decimalOnly}
 				/>
 			</label>
 		</div>

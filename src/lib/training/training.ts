@@ -14,7 +14,8 @@ import {
 	undoSwapAndUpdate,
 	type SwappedInWorkoutDay
 } from './swap-update.js';
-import { swapExercise, undoSwap, type Swap } from './swaps.js';
+import type { Swap } from './swap-facts.js';
+import { swapExercise, undoSwap } from './swaps.js';
 import { readHome } from './home.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
@@ -39,7 +40,7 @@ export type { InProgress } from '#lib/problem/finish-first.js';
 export type { LoggingExercise, LoggingPage } from './logging-page.js';
 export type { LogResult, SetDraft } from './sessions.js';
 export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxes.js';
-export type { Swap } from './swaps.js';
+export type { Swap } from './swap-facts.js';
 export type {
 	NoWorkoutDayUpdate,
 	PlanForm,

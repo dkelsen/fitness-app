@@ -9,15 +9,8 @@ import {
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
 import { planNumbers, planArrived, sameNumbers, type Numbers } from './swapped-rows.js';
-import {
-	checkPlan,
-	NO_SUCH_EXERCISE,
-	readSwapFacts,
-	swapWrites,
-	whyArchived,
-	type SwapFacts,
-	type Swap
-} from './swaps.js';
+import { NO_SUCH_EXERCISE, readSwapFacts, type Swap, type SwapFacts } from './swap-facts.js';
+import { checkPlan, swapWrites, whyArchived } from './swaps.js';
 import type { TrainingStore } from './training.js';
 
 export interface PlanForm {
@@ -96,10 +89,10 @@ async function readUpdate(read: ReadRecords, place: LoggingPlace, swap: Swap) {
 	return { ok: true, facts, inDay, problem } as const;
 }
 
-const formOf = ({ timed, start, logged }: SwapFacts): PlanForm => ({
+const formOf = ({ timed, start, earlierWithSet }: SwapFacts): PlanForm => ({
 	timed,
 	start,
-	...(logged ? { logged: true } : {})
+	...(earlierWithSet ? { logged: true } : {})
 });
 
 export async function readWorkoutDayUpdate(
@@ -145,7 +138,11 @@ export function swapAndUpdate(
 			prescriptionWrite(swap.prescriptionId, became),
 			...(await swapWrites(facts, now, plan, swap.to))
 		]);
-		const copy = facts.before && { id: facts.before.id, ...planNumbers(facts.before) };
+		const { earlierInSession } = facts;
+		const copy = earlierInSession && {
+			id: earlierInSession.id,
+			...planNumbers(earlierInSession)
+		};
 		return {
 			ok: true,
 			swapped: {

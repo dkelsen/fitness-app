@@ -130,10 +130,6 @@ When('the Owner leaves and opens Cycle Day {int} again', async (world: World, da
 	await openLogging(world, day);
 });
 
-When('the Owner looks for Finish', async (world: World) => {
-	await openLogging(world, world.loggingDay);
-});
-
 Then(
 	'the logging page shows {string} at {string} with {int} Set boxes',
 	async (world: World, exercise: string, range: string, sets: number) => {

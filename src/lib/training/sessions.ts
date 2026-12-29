@@ -18,12 +18,13 @@ import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
-const CANT_LOG = "This Cycle Day can't be logged.";
+export const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
 const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
 export interface LoggingExercise {
 	id: string;
+	exerciseId: string;
 	label: string;
 	exercise: string;
 	timed: boolean;
@@ -43,15 +44,16 @@ export interface LoggingPage {
 
 export interface SetDraft extends TypedSet {
 	prescriptionId: string;
+	exerciseId: string;
 	number: number;
 }
 
 export type LogResult = { ok: true } | { ok: false; problem: string; problems?: SetProblems };
 
-async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
+export async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	const found = await readDayInCycle(read, place);
 	if (!found || !(found.page.canStart || found.page.inProgress)) return null;
-	const { page, running } = found;
+	const { page, running, slots, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -63,7 +65,7 @@ async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows };
+	return { page, running, rows, slots, keptIn, known };
 }
 
 export async function readLogging(
@@ -76,6 +78,7 @@ export async function readLogging(
 	const lastTime = await readLastTime(read, found.rows, found.running.finished);
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
+		exerciseId: row.exerciseId,
 		label: row.label,
 		exercise: row.exercise,
 		timed: row.timed,
@@ -87,7 +90,7 @@ export async function readLogging(
 	return { week, day, name, inProgress, missing, exercises };
 }
 
-const refused = (problem: string): CommandResult => ({ ok: false, problem });
+export const refused = (problem: string): CommandResult => ({ ok: false, problem });
 
 async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
@@ -97,20 +100,22 @@ export function logSet(
 	store: TrainingStore,
 	now: () => number,
 	place: CycleDayPlace,
-	{ prescriptionId, number, ...typed }: SetDraft
+	{ prescriptionId, exerciseId, number, ...typed }: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
 		const [found, starts] = await store.snapshot((read) =>
 			Promise.all([readDayToLog(read, place), readSessionStarts(read)])
 		);
 		if (!found) return refused(CANT_LOG);
-		const { page, running, rows } = found;
+		const { page, running, rows, slots } = found;
 		if (running.session && !page.inProgress) {
 			return refused(
 				`${running.session.name} is still in progress. Finish it before you start ${page.name}.`
 			);
 		}
-		const row = rows.find((one) => one.prescriptionId === prescriptionId);
+		const row = rows.find(
+			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
+		);
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
 		const checked = checkSet(typed, row.timed);
 		if (!checked.ok) return checked;
@@ -127,8 +132,10 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(starts, now());
-		const copy = copyOfPlan(sessionId, page.exercises);
-		const planned = copy.find((write) => write.fields.prescriptionId === row.id);
+		const copy = copyOfPlan(sessionId, slots);
+		const planned = copy.find(
+			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
+		);
 		if (!planned) return refused(NO_SUCH_SET);
 		const { cycleId, week, day } = place;
 		const { workoutDayId, name } = page;

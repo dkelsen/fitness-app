@@ -93,7 +93,7 @@ export type ExerciseAction = 'delete' | 'archive' | 'restore';
 
 const REFERRED = 'Something refers to this Exercise, so it can be archived but not deleted.';
 const NOT_REFERRED = 'Nothing refers to this Exercise, so delete it instead.';
-const ARCHIVED = 'This Exercise is Archived. Restore it first.';
+export const ARCHIVED = 'This Exercise is Archived. Restore it first.';
 const NOT_ARCHIVED = 'This Exercise is not Archived.';
 
 function toExercise(record: Shown): Exercise {

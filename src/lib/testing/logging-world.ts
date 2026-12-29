@@ -65,6 +65,7 @@ export async function logSet(
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
 	world.result = await world.training.log(place, {
 		prescriptionId: planned.id,
+		exerciseId: planned.exerciseId,
 		number,
 		weight,
 		count

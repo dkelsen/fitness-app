@@ -69,7 +69,13 @@ Given(
 		await browser.viewport(width, 800);
 		const [planned] = await givenDayPlanned(name, [{ exercise: 'Barbell Bench Press' }]);
 		const [weight, count] = text.split(' × ');
-		const set = { prescriptionId: planned.id, number: 1, weight, count };
+		const set = {
+			prescriptionId: planned.id,
+			exerciseId: planned.exerciseId,
+			number: 1,
+			weight,
+			count
+		};
 		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
 		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
 	}
@@ -79,7 +85,13 @@ Given(
 	'the Lifting Session {string} in progress on the logging page',
 	async (world: World, name: string) => {
 		const [planned] = await givenDayPlanned(name, [{ exercise: 'Cable Fly' }]);
-		const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
+		const set = {
+			prescriptionId: planned.id,
+			exerciseId: planned.exerciseId,
+			number: 1,
+			weight: '20',
+			count: '12'
+		};
 		const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
 		if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
 		await openLoggingPage(world);

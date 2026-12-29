@@ -68,7 +68,13 @@
 		saving = true;
 		problem = undefined;
 		errors = {};
-		const logged = await onlog({ prescriptionId: exercise.id, number: box.number, weight, count });
+		const logged = await onlog({
+			prescriptionId: exercise.id,
+			exerciseId: exercise.exerciseId,
+			number: box.number,
+			weight,
+			count
+		});
 		if (logged.ok) await closeSheet();
 		else {
 			if (logged.problems) errors = logged.problems;

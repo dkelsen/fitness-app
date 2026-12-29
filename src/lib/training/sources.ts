@@ -3,6 +3,7 @@ import { PROGRAM, type ProgramSources } from '#lib/programs/programs.js';
 import type { ReadRecords, Store } from '#lib/sync/store.js';
 import { readCycles, readLogged, readPlannedIn, readSkips } from './records.js';
 import { readCycleAndSession } from './running.js';
+import { planArrived, shownInSlots } from './slots.js';
 import { resultsOf, runningCycle, shownSkips } from './state.js';
 
 export const programSources: ProgramSources = {
@@ -32,6 +33,10 @@ export async function trainedExerciseIds(read: ReadRecords): Promise<ReadonlySet
 	]);
 	const copies = new Set([...shownSkips(skips), ...resultsOf(finished)].map((copy) => copy.id));
 	if (session) copies.add(session.id);
-	const shown = await readPlannedIn(read, copies);
+	const copied = await readPlannedIn(read, copies);
+	const shown = [
+		...shownInSlots(copied.filter(planArrived)),
+		...copied.filter((record) => !planArrived(record))
+	];
 	return new Set([...planned, ...shown].map((record) => String(record.exerciseId)));
 }

@@ -2,6 +2,13 @@ export const UUID_TEXT = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 export const UUID_PATTERN = new RegExp(`^${UUID_TEXT}$`);
 
+export async function derivedId(...parts: string[]): Promise<string> {
+	const text = new TextEncoder().encode(parts.join('\n'));
+	const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', text)).slice(0, 16);
+	bytes[6] = (bytes[6] & 0x0f) | 0x80;
+	return toUuid(bytes);
+}
+
 export function newId(now: number = Date.now()): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(16));
 	let time = now;
@@ -10,6 +17,10 @@ export function newId(now: number = Date.now()): string {
 		time = Math.floor(time / 256);
 	}
 	bytes[6] = (bytes[6] & 0x0f) | 0x70;
+	return toUuid(bytes);
+}
+
+function toUuid(bytes: Uint8Array): string {
 	bytes[8] = (bytes[8] & 0x3f) | 0x80;
 	const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;

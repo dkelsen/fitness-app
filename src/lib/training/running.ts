@@ -1,7 +1,6 @@
 import { PRESCRIPTION, PROGRAM, type ProgramPlan } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
-	hasNumbers,
 	PLANNED_EXERCISE,
 	readCycles,
 	readLogged,
@@ -10,6 +9,7 @@ import {
 	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
+import { planArrived, shownInSlots } from './slots.js';
 import {
 	currentWeekOf,
 	placedDays,
@@ -75,15 +75,6 @@ export async function readRunning(
 	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session, finished };
 }
 
-function planArrived(record: Shown): boolean {
-	return (
-		typeof record.exerciseId === 'string' &&
-		hasNumbers(record, 'sets', 'from', 'to') &&
-		typeof record.sortKey === 'string' &&
-		typeof record.supersetId === 'string'
-	);
-}
-
 export async function readPlansOf(
 	read: ReadRecords,
 	days: readonly PlacedDay[]
@@ -97,6 +88,6 @@ export async function readPlansOf(
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
 			? shown.filter((record) => record.workoutDayId === workoutDayId)
-			: copied.filter((record) => record.parentId === copyId)
+			: shownInSlots(copied.filter((record) => record.parentId === copyId))
 	);
 }

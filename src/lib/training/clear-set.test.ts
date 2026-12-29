@@ -320,6 +320,31 @@ describe('clearing the only Set of a redo', () => {
 		expect(await redone()).toBe(1);
 	});
 
+	it('leaves no Undo for a clear before the one that finished the Cycle', async () => {
+		const { world, clear, redone, cycleFinished } = await redoing(1);
+		await mustLog(world, { exercise: 'Cable Fly', number: 2 });
+		await givenSkipped(world, 4);
+		await clearSet(world, 'Cable Fly', 2);
+		const undoFirst = world.undo;
+		const undoLast = await clear();
+		expect(await cycleFinished()).toBe(true);
+		expect(await undoFirst()).toEqual(refusedFor('This Cycle is not running any more.'));
+		expect(await undoLast()).toEqual({ ok: true });
+		expect(await redone()).toBe(1);
+		expect(await undoFirst()).toEqual({ ok: true });
+	});
+
+	it('leaves no Undo after a skip was undone and finished the Cycle again', async () => {
+		const { world, clear, cycleFinished } = await redoing(1);
+		await givenSkipped(world, 4);
+		const undoSkip = world.undo;
+		const undo = await clear();
+		expect(await undoSkip()).toEqual({ ok: true });
+		await givenSkipped(world, 4);
+		expect(await undo()).toEqual(refusedFor('This Cycle is not running any more.'));
+		expect(await cycleFinished()).toBe(true);
+	});
+
 	it('leaves no Undo after another Cycle Day finished the Cycle', async () => {
 		const { world, clear, cycleFinished } = await redoing(1);
 		const undo = await clear();

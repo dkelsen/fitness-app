@@ -605,6 +605,32 @@ describe('the Program library, asked by the real sources', () => {
 	});
 });
 
+describe('a skip that arrived in part, because a pull stopped midway', () => {
+	async function half() {
+		const { store, training, running, states } = await open();
+		const { place } = await running(['Cable Fly'], 2, 1);
+		const whole = { ...place(1, 1), workoutDayId: newId(), name: 'Push' };
+		await store.write('skippedCycleDay', 'half', { ...whole, name: undefined });
+		const arrives = () => store.write('skippedCycleDay', 'half', whole);
+		return { training, place: place(1, 1), states, arrives };
+	}
+
+	it('is not shown without its name', async () => {
+		const { training, place, states, arrives } = await half();
+		expect(await training.cycleDay(place).read()).toMatchObject({ state: 'next', name: 'Day 1' });
+		await arrives();
+		expect(await states()).toEqual([['skipped', 'next']]);
+	});
+
+	it('goes with an Undo of the skip of that Cycle Day', async () => {
+		const { training, place, states, arrives } = await half();
+		expect(await training.skip(place)).toEqual({ ok: true });
+		expect(await training.undoSkip(place)).toEqual({ ok: true });
+		await arrives();
+		expect(await states()).toEqual([['next', 'open']]);
+	});
+});
+
 describe('a Cycle that arrived in part, because a pull stopped midway', () => {
 	it.each(['weeks', 'perWeek', 'startedAt'] as const)(
 		'is not shown without its "%s", and a new Cycle still starts and runs',

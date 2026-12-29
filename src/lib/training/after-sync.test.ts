@@ -18,7 +18,13 @@ import {
 } from '#lib/testing/logging-world.js';
 import type { SyncResponse } from '#lib/sync/protocol.js';
 import { mustSwap, type SwapWorld } from '#lib/testing/swap-world.js';
-import { cycleDayPlace, holds, openCycleDay, prescriptionIn } from '#lib/testing/training-world.js';
+import {
+	cycleDayPlace,
+	givenSkipped,
+	holds,
+	openCycleDay,
+	prescriptionIn
+} from '#lib/testing/training-world.js';
 import {
 	both,
 	logsOffline,
@@ -334,6 +340,20 @@ describe('two Lifting Sessions of one Cycle Day that ran at the same time', () =
 		for (const device of both(world)) expect(await texts(device)).toEqual(['25 × 8', '–', '–']);
 	});
 
+	it('show no old Set while a clear of a Set of both arrives one change at a time', async () => {
+		const { phone, laptop, sync } = await twoStarts();
+		await sync();
+		await log(laptop, '10:05:00', 1, '30 × 5');
+		await sync();
+		const { firstBoxes } = await oneChangeAtATime(phone.ids);
+		await clear(laptop, '10:10:00', 1);
+		await sync();
+		expect(await firstBoxes()).toEqual(['30 × 5', '–']);
+		expect(await laptop.undo()).toEqual({ ok: true });
+		await sync();
+		expect(await firstBoxes()).toEqual(['–', '30 × 5']);
+	});
+
 	it('are not each other’s last time', async () => {
 		const { world, phone, laptop, sync } = await twoStarts();
 		const lastOf = async (device: LastTimeWorld) =>
@@ -460,6 +480,36 @@ describe.each(ORDERS)('a Session Note when the %s syncs before the %s', (...orde
 		for (const device of both(world)) expect(await notesOf(device, 2)).toEqual(['', 'Seat 3']);
 	});
 });
+
+it.each(['finished', 'unfinished'])(
+	'Undo of a clear that emptied two redos brings both back, with the earlier one %s',
+	async (state) => {
+		const world = {} as TwoDevicesWorld;
+		await openOnBoth(world, 1);
+		const { phone, laptop } = world.devices;
+		const sync = () => syncFrom(world, ORDERS[0]);
+		await openLogging(phone, 1);
+		await log(phone, '09:30:00', 1, '20 × 12');
+		await mustFinish(phone);
+		for (const day of [2, 3]) await givenSkipped(phone, day);
+		await sync();
+		for (const device of both(world)) await openRedo(device, 1);
+		await log(phone, '10:00:00', 1, '30 × 5');
+		await log(laptop, '10:00:05', 1, '35 × 4');
+		phone.time = at('10:01:00');
+		if (state === 'finished') await mustFinish(phone);
+		await sync();
+		await givenSkipped(laptop, 4);
+		await clear(laptop, '10:10:00', 1);
+		expect((await laptop.training.home.read()).finished).toBeDefined();
+		expect(await laptop.undo()).toEqual({ ok: true });
+		await sync();
+		for (const device of both(world)) {
+			expect(await device.training.inProgress.read()).toMatchObject({ day: 1 });
+			expect((await texts(device))[0]).toBe('35 × 4');
+		}
+	}
+);
 
 it('a redo after the finish shows none of the Sets that it replaces', async () => {
 	const world = {} as TwoDevicesWorld;

@@ -1,7 +1,7 @@
 import type { PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { readRowOf } from './joined.js';
-import { loggedSet, SET, setArrived, type LoggedSet } from './records.js';
+import { loggedSets, SET, type LoggedSet } from './records.js';
 import { setText, type TypedSet } from './set-values.js';
 import { setKey, shownSets } from './state.js';
 
@@ -40,8 +40,7 @@ export async function readLoggedRows(
 		read(SET.name)
 	]);
 	const shown = shownSets(
-		sets.filter(setArrived).flatMap((record) => {
-			const set = loggedSet(record);
+		loggedSets(sets).flatMap((set) => {
 			const rowId = rowOf.get(set.plannedExerciseId);
 			if (!rowId) return [];
 			return [{ ...set, plannedExerciseId: rowId, joined: rowId !== set.plannedExerciseId }];

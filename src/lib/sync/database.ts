@@ -2,6 +2,7 @@ import { Dexie, type Collection, type PromiseExtended, type Table } from 'dexie'
 import { CLOCK_PATTERN, formatClock, laterClock } from './clock.js';
 import { merge, own, put, type FieldChange, type RecordFields, type State } from './merge.js';
 import type { Change } from './protocol.js';
+import { RowCache } from './row-cache.js';
 import { newId } from './uuid.js';
 
 export interface StoredChange extends Change {
@@ -87,7 +88,8 @@ function startingRow({ id, fields, deleted }: StartingRecord): StoredRecord {
 
 export class DeviceDb extends Dexie {
 	changes!: Table<StoredChange, string>;
-	meta!: Table<{ key: keyof Meta; value: unknown }, string>;
+	meta!: Table<{ key: string; value: unknown }, string>;
+	private readonly cache = new RowCache();
 	private readonly types: Map<string, ReadonlySet<string>>;
 	private readonly recordTypes: RecordType[];
 
@@ -110,9 +112,41 @@ export class DeviceDb extends Dexie {
 	recordsOf(recordTypes: readonly string[]): PromiseExtended<Map<string, StoredRecord[]>> {
 		if (!recordTypes.length) return Dexie.Promise.resolve(new Map<string, StoredRecord[]>());
 		const tables = recordTypes.map((name) => this.records(name));
-		return this.transaction('r', tables, () =>
-			Dexie.Promise.all(tables.map((table) => table.toArray()))
+		return this.transaction('r', [this.meta, ...tables], () =>
+			this.meta
+				.bulkGet(recordTypes.map(revisionKey))
+				.then((revisions) =>
+					Dexie.Promise.all(
+						recordTypes.map((name, at) =>
+							this.rowsAt(name, revisions[at]?.value as string | undefined)
+						)
+					)
+				)
 		).then((rows) => new Map(recordTypes.map((name, at) => [name, rows[at]])));
+	}
+
+	private rowsAt(
+		recordType: string,
+		revision: string | undefined
+	): PromiseExtended<StoredRecord[]> {
+		const kept = this.cache.find(recordType, revision);
+		if (kept) return Dexie.Promise.resolve(kept);
+		return this.records(recordType)
+			.toArray()
+			.then((rows) => {
+				this.cache.keep(recordType, revision, rows);
+				return rows;
+			});
+	}
+
+	private async noteWritten(recordType: string, rows: StoredRecord[]): Promise<void> {
+		const key = revisionKey(recordType);
+		const before = (await this.meta.get(key))?.value as string | undefined;
+		const after = newId();
+		Dexie.currentTransaction.on('complete', () =>
+			this.cache.follow({ recordType, before, after, rows })
+		);
+		await this.meta.put({ key, value: after });
 	}
 
 	fieldsOf(recordType: string): ReadonlySet<string> | undefined {
@@ -157,6 +191,7 @@ export class DeviceDb extends Dexie {
 		for (const type of this.recordTypes) {
 			await this.records(type.name).clear();
 			await this.records(type.name).bulkAdd((type.starting ?? []).map(startingRow));
+			await this.meta.put({ key: revisionKey(type.name), value: newId() });
 		}
 		await this.applyChanges(changes);
 	}
@@ -179,6 +214,7 @@ export class DeviceDb extends Dexie {
 		for (const [recordType, records] of Object.entries(merged)) {
 			const rows = Object.entries(records).map(([id, fields]) => ({ id, fields }));
 			await this.records(recordType).bulkPut(rows);
+			await this.noteWritten(recordType, rows);
 		}
 		let clock = await this.getMeta('clock');
 		for (const change of changes) clock = laterClock(clock, change.clock);
@@ -187,6 +223,10 @@ export class DeviceDb extends Dexie {
 }
 
 const RECORD_TABLE = 'record_';
+
+function revisionKey(recordType: string): string {
+	return `revision:${recordType}`;
+}
 
 function recordTableName(recordType: string): string {
 	return `${RECORD_TABLE}${recordType}`;

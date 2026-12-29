@@ -13,10 +13,12 @@ const topFiles = 10;
 export function report(parts: PartResult[], breakAt: number, runUrl: string): Report {
 	let detected = 0;
 	let missed = 0;
+	const empty: string[] = [];
 	const rows: { file: string; missed: number; total: number }[] = [];
 	for (const { files, json } of parts) {
 		for (const file of files.split(',')) {
 			const statuses = json?.files[file]?.mutants.map(({ status }) => status) ?? [];
+			if (json && statuses.length === 0) empty.push(`\`${file}\``);
 			const caught = statuses.filter((s) => s === 'Killed' || s === 'Timeout').length;
 			const lost = statuses.filter((s) => s === 'Survived' || s === 'NoCoverage').length;
 			detected += caught;
@@ -36,6 +38,7 @@ export function report(parts: PartResult[], breakAt: number, runUrl: string): Re
 		const names = incomplete.map(({ part }) => part).join(', ');
 		result.push(`No complete report from part: ${names}. The score leaves out their files.`, '');
 	}
+	if (empty.length > 0) result.push(`No mutants in: ${empty.join(', ')}`, '');
 
 	const table = (list: typeof rows) =>
 		list.length === 0

@@ -72,6 +72,20 @@ describe('report', () => {
 		expect(result.issue).toContain('No complete report from part: 2.');
 	});
 
+	it('names a mutated file that has no mutants in any part report', () => {
+		const files = { 'a.ts': mutants({ Killed: 10 }), 'empty.ts': mutants({}) };
+		const parts = [
+			{ ...part(1, files), files: 'a.ts,types.ts,empty.ts' },
+			{ part: 2, files: 'b.ts' }
+		];
+
+		const result = report(parts, 85, url);
+
+		expect(result.summary).toContain('No mutants in: `types.ts`, `empty.ts`\n');
+		expect(result.issue).toContain('No mutants in: `types.ts`, `empty.ts`\n');
+		expect(report(parts.slice(0, 1), 85, url).fail).toBe(false);
+	});
+
 	it('fails when there are no parts', () => {
 		const result = report([], 85, url);
 

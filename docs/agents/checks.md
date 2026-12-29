@@ -46,7 +46,7 @@ Stryker makes small bugs ("mutants") in the code, one at a time, and runs the Vi
 - **Way through:** add tests that catch the mutants that matter. If a part has no complete report, run `weekly.yml` again.
 - **On request:** `pnpm test:mutation:changed` mutates only the lines that your branch changed.
 - **The `break` value only goes up.** Never lower it.
-- **Old results:** Stryker can't see changes to dependencies, configs or shared test helpers. After a big change to these, run `weekly.yml` by hand with the `force` input. It tests every mutant again.
+- **Old results:** Stryker can't see changes to dependencies, configs or shared test helpers. After a big change to these, run `weekly.yml` by hand with the `force` input. It tests every mutant again. If a full run stops at the time limit, start a new run without `force`: "Re-run failed jobs" starts from zero.
 
 ## Tests kept
 

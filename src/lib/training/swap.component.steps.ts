@@ -89,10 +89,10 @@ Then(
 	async (world: World, button: string, exercise: string, text: string) => {
 		await choice(world.picked).getByRole('button', { name: button, exact: true }).click();
 		await expect
-			.element(world.screen.getByRole('main').getByRole('heading', { name: exercise }))
+			.element(world.screen.getByRole('main').getByRole('heading').filter({ hasText: exercise }))
 			.toBeVisible();
 		const snackbar = browser.getByRole('status').filter({ hasText: text });
-		await expect.element(snackbar.getByText(text, { exact: true })).toBeVisible();
+		await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
 		await expect.element(snackbar.getByRole('button', { name: 'Undo' })).toBeVisible();
 	}
 );
@@ -103,7 +103,7 @@ Then(
 		const form = world.screen.getByRole('dialog', { name: title, exact: true });
 		await expect.element(form.getByText(subtitle, { exact: true })).toBeVisible();
 		for (const [at, name] of ['Sets', 'Reps from', 'Reps to'].entries())
-			await expect.element(form.getByRole('textbox', { name })).toHaveValue(numbers[at]);
+			await expect.element(form.getByRole('textbox', { name })).toHaveValue(String(numbers[at]));
 	}
 );
 

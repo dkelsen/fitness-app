@@ -17,7 +17,6 @@
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
-	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
@@ -27,13 +26,13 @@
 	import { asShownNow } from '#lib/training/opened-exercise.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
+	import SwapExercise from '#lib/training/SwapExercise.svelte';
 	import type {
 		LoggingBox,
 		LoggingExercise,
 		LoggingPage,
 		SetDraft,
 		SetPlace,
-		Swap,
 		TrainingLog
 	} from '#lib/training/training.js';
 
@@ -74,44 +73,7 @@
 		return result;
 	}
 
-	let swapping = $state<LoggingExercise>();
-	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
-	const planned = $derived(new Set(shown?.exercises.map(({ exerciseId }) => exerciseId)));
-
-	function startSwap(exercise: LoggingExercise) {
-		swapping = exercise;
-		picks = { query: '', ids: [] };
-		void openSheet('exercise-picker');
-	}
-
-	function offerUndoSwap(log: TrainingLog, name: string, swap: Swap) {
-		const undo = async () => {
-			const undone = await log.undoSwap(place, swap);
-			if (undone.ok) return;
-			showProblem({ headline: "Couldn't undo", text: undone.problem });
-			if (!undone.final) offerUndoSwap(log, name, swap);
-		};
-		showSnackbar({
-			text: `Swapped to ${name}`,
-			subject: name,
-			action: { label: 'Undo', run: undo }
-		});
-	}
-
-	async function swapTo([to]: string[]): Promise<boolean> {
-		if (!training || !swapping) return false;
-		const swap = { prescriptionId: swapping.id, from: swapping.exerciseId, to };
-		const name = $exercises?.find(({ id }) => id === to)?.name ?? '';
-		const swapped = await training.swap(place, swap);
-		if (!swapped.ok) {
-			showProblem({ headline: "Couldn't swap", text: swapped.problem });
-			return false;
-		}
-		await closeSheetsFrom('exercise-picker');
-		offerUndoSwap(training, name, swap);
-		return true;
-	}
-
+	let swap = $state<{ start: (exercise: LoggingExercise) => void }>();
 	let cards = $state<{
 		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
 	}>();
@@ -128,7 +90,7 @@
 	const actions: Record<CardAction, (exercise: LoggingExercise) => unknown> = {
 		'read-exercise-note': (exercise) => openNote(exercise, 'read'),
 		'add-exercise-note': (exercise) => openNote(exercise, 'edit'),
-		'swap-exercise': startSwap
+		'swap-exercise': (exercise) => swap?.start(exercise)
 	};
 
 	async function saveExerciseNote(exerciseId: string, note: string) {
@@ -215,16 +177,14 @@
 	/>
 {/if}
 
-{#if shown && swapping && isSheetOpen('exercise-picker')}
-	<ExercisePicker
-		day={shown}
-		holds={planned}
+{#if training && shown}
+	<SwapExercise
+		bind:this={swap}
+		log={training}
+		{place}
+		page={shown}
 		exercises={$exercises ?? []}
-		bind:picks
-		onsave={swapTo}
-		title="Swap {swapping.exercise}"
-		save="Swap"
-		single
+		focusTarget={(exercise: LoggingExercise) => cards?.focusTarget(exercise)}
 	/>
 {/if}
 

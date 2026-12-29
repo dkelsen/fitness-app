@@ -23,6 +23,7 @@ export type Sheet =
 	| 'exercise-note'
 	| 'exercise-note-edit'
 	| 'finish'
+	| 'swap-choice'
 	| 'workout-day-name'
 	| 'prescription-edit'
 	| 'exercise-picker'

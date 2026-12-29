@@ -88,7 +88,7 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 			saveSessionNote(store, now, place, exerciseId, note),
 		finish: (place: CycleDayPlace, sessionId: string | undefined) =>
 			finishSession(store, now, place, sessionId),
-		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
+		skipCycleDay: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),
 		end: (cycleId: string) => endCycle(store, cycleId)

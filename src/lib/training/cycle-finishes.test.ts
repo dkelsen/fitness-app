@@ -130,7 +130,7 @@ describe('a finished Cycle', () => {
 		const place = { cycleId, week: 1, day: 1 };
 		expect(await world.training.cycleDay(place).read()).toBeNull();
 		expect(await world.training.logging(place).read()).toBeNull();
-		expect(await world.training.skip(place)).toMatchObject({ ok: false });
+		expect(await world.training.skipCycleDay(place)).toMatchObject({ ok: false });
 	});
 
 	it('frees the shape of its Program, and Undo locks it again', async () => {

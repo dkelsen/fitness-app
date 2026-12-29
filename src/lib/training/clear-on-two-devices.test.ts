@@ -71,7 +71,7 @@ it('an Undo does not reopen a Cycle that a skip on another Device finished', asy
 	await log(phone, 1, '12');
 	const cleared = await clear(phone, 1);
 	await bothSync();
-	expect(await laptop.training.skip(place)).toEqual({ ok: true });
+	expect(await laptop.training.skipCycleDay(place)).toEqual({ ok: true });
 	await bothSync();
 	expect(await phone.training.undoClear(cleared)).toEqual({
 		ok: false,

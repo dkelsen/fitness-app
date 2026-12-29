@@ -124,7 +124,7 @@ export async function openCycleDay(world: TrainingWorld, day: number, week?: num
 
 export async function skipCycleDay(world: TrainingWorld, day: number) {
 	const place = await cycleDayPlace(world, day);
-	const result = await world.training.skip(place);
+	const result = await world.training.skipCycleDay(place);
 	world.action = 'skip';
 	world.result = result;
 	world.undo = () => world.training.undoSkip(place);

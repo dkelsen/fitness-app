@@ -26,11 +26,11 @@ it('two Devices that skipped a Cycle Day offline show one copy, and one Undo ope
 	await laptop.store.sync();
 	const place = { cycleId: started.id, week: 1, day: 1 };
 
-	expect(await phone.training.skip(place)).toEqual({ ok: true });
+	expect(await phone.training.skipCycleDay(place)).toEqual({ ok: true });
 	const [fly] = await laptop.programs.prescriptions(push.id);
 	await laptop.programs.editPrescription(fly.id, { sets: 5, from: 4, to: 6 });
 	await laptop.programs.renameWorkoutDay(push.id, 'Push A');
-	expect(await laptop.training.skip(place)).toEqual({ ok: true });
+	expect(await laptop.training.skipCycleDay(place)).toEqual({ ok: true });
 	const shown = async ({ training }: typeof phone) => {
 		const page = await training.cycleDay(place).read();
 		return [page?.state, page?.name, page?.exercises.map(planOf)];

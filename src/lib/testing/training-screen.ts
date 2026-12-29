@@ -78,7 +78,7 @@ export async function finishCycleOf(programId: string) {
 	const training = await deviceTraining();
 	const { cycle } = await training.home.read();
 	for (const { week, day } of cycle?.weeks.flat() ?? []) {
-		const skipped = await training.skip({ cycleId: cycle!.id, week, day });
+		const skipped = await training.skipCycleDay({ cycleId: cycle!.id, week, day });
 		if (!skipped.ok) throw new Error(`could not skip a Cycle Day: ${skipped.problem}`);
 	}
 }
@@ -154,7 +154,7 @@ export async function skipUntil(week: number, day: number) {
 	const { cycle } = await training.home.read();
 	for (const before of cycle?.weeks.flat() ?? []) {
 		if (before.week === week && before.day === day) return;
-		const skipped = await training.skip(await placeOf(before.week, before.day));
+		const skipped = await training.skipCycleDay(await placeOf(before.week, before.day));
 		if (!skipped.ok) throw new Error(`could not skip a Cycle Day: ${skipped.problem}`);
 	}
 }

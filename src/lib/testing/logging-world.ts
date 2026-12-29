@@ -74,16 +74,19 @@ export interface TypedSet {
 	count?: string;
 }
 
+async function plannedAs(world: LoggingWorld, exercise: string) {
+	const planned = (await loggingPage(world)).exercises.find((one) => one.exercise === exercise);
+	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
+	return planned.id;
+}
+
 export async function logSet(
 	world: LoggingWorld,
 	{ exercise, number, weight = '20', count = '12' }: TypedSet
 ) {
 	const place = await loggingPlace(world);
-	const shown = await loggingPage(world);
-	const planned = shown.exercises.find((one) => one.exercise === exercise);
-	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
 	world.result = await world.training.log(place, {
-		prescriptionId: planned.id,
+		prescriptionId: await plannedAs(world, exercise),
 		number,
 		weight,
 		count
@@ -100,6 +103,20 @@ export async function mustLog(world: LoggingWorld, set: TypedSet) {
 	const logged = await logSet(world, set);
 	if (!logged.ok)
 		throw new Error(`could not log Set ${set.number} of ${set.exercise}: ${logged.problem}`);
+}
+
+export async function clearSet(world: LoggingWorld, exercise: string, number: number) {
+	const place = await loggingPlace(world);
+	const prescriptionId = await plannedAs(world, exercise);
+	const cleared = await world.training.clear(place, { prescriptionId, number });
+	world.result = cleared;
+	if (cleared.ok) world.undo = () => world.training.undoClear(cleared.cleared);
+	return cleared;
+}
+
+export async function mustClear(world: LoggingWorld, exercise: string, number: number) {
+	const cleared = await clearSet(world, exercise, number);
+	if (!cleared.ok) throw new Error(`could not clear Set ${number}: ${cleared.problem}`);
 }
 
 export async function givenInProgress(world: LoggingWorld, name: string, day?: number) {

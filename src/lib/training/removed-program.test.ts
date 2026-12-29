@@ -3,11 +3,13 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import {
 	boxesOf,
+	clearSet,
 	givenDone,
 	givenInProgress,
 	loggingPage,
 	logSet,
 	mustFinish,
+	mustClear,
 	mustLog,
 	openLogging,
 	type LoggingWorld
@@ -210,6 +212,32 @@ describe('a Cycle whose last open Cycle Day is in progress when its Program is A
 		expect((await world.training.home.read()).finished).toMatchObject({ program: PPL });
 		await startCycle(world, UPPER, 8);
 		expect(await world.training.endedEarly.read()).toEqual([]);
+	});
+});
+
+describe('a cleared Set whose Program is removed', () => {
+	it.each<Removal>(['deleted', 'Archived'])(
+		'does not come back while the Program is %s, and does after Restore',
+		async (removal) => {
+			const { world, remove, restore } = await cycleOf(removal);
+			await openLogging(world, 2);
+			await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+			await mustClear(world, 'Cable Fly', 1);
+			await remove();
+			expect(await world.undo()).toEqual({ ...REFUSED, final: true });
+			await restore();
+			expect(await world.training.inProgress.read()).toBeNull();
+			expect(await world.undo()).toEqual({ ok: true });
+			expect(await world.training.inProgress.read()).toMatchObject({ day: 2, name: 'Pull' });
+			expect((await boxesOf(world))[0].text).toBe('20 × 12');
+		}
+	);
+
+	it('can not be cleared while the Program is Archived', async () => {
+		const { world, programId, place, set } = await archivedWhileLogging();
+		expect(await world.training.clear(place, { ...set, number: 1 })).toEqual(REFUSED);
+		await world.programs.restore(programId);
+		expect(await clearSet(world, 'Cable Fly', 1)).toMatchObject({ ok: true });
 	});
 });
 

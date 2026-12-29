@@ -8,7 +8,8 @@ import {
 	readDayInCycle,
 	stored,
 	type CycleDayPage,
-	type DayInCycle
+	type DayInCycle,
+	type Refused
 } from './cycle-days.js';
 import { readLastTime } from './last-time.js';
 import {
@@ -26,9 +27,9 @@ import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
-const CANT_LOG = "This Cycle Day can't be logged.";
+export const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
-const NO_SUCH_SET = 'This Set is not in the plan any more.';
+export const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
 export interface LoggingExercise {
 	id: string;
@@ -64,7 +65,7 @@ function dayToLog({ page, redo }: DayInCycle, place: LoggingPlace): CycleDayPage
 	return page.canRedo && place.redoOf === page.redoOf ? { ...page, ...redo } : null;
 }
 
-async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
+export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
@@ -108,7 +109,7 @@ export async function readLogging(
 	return { week, day, name, inProgress, missing, exercises };
 }
 
-const refused = (problem: string): CommandResult => ({ ok: false, problem });
+export const refused = (problem: string): Refused => ({ ok: false, problem });
 
 async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));

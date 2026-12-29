@@ -8,6 +8,13 @@ Feature: Logged Sets protect the Exercise and the Program they belong to
     And "Cable Fly" can't change its Logged as
 
   @limit @domain
+  Scenario: Clearing the only Set takes the protection away
+    Given the only logged Set of "Push Pull Legs" is Set 1 of "Cable Fly", in the Lifting Session in progress
+    When the Owner clears it
+    Then "Push Pull Legs" offers Delete
+    And "Cable Fly" can change its Logged as
+
+  @limit @domain
   Scenario: An Exercise that no Program uses any more, but with logged Sets
     Given "Cable Fly" has logged Sets and is in no Workout Day
     When the Owner opens "Cable Fly" in the Exercise library

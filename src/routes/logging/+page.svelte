@@ -17,6 +17,7 @@
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import CardNote from '#lib/training/CardNote.svelte';
 	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
@@ -28,6 +29,7 @@
 		LoggingExercise,
 		LoggingPage,
 		SetDraft,
+		SetPlace,
 		TrainingLog
 	} from '#lib/training/training.js';
 
@@ -49,6 +51,21 @@
 	function open(exercise: LoggingExercise, box: LoggingBox) {
 		opened = { exercise, box };
 		void openSheet('log-set');
+	}
+
+	async function save(log: TrainingLog, draft: SetDraft) {
+		const result = await log.log(place, draft);
+		if (result.ok) await dropUndoClear(log);
+		return result;
+	}
+
+	async function clear(log: TrainingLog, exercise: LoggingExercise, set: SetPlace) {
+		const result = await log.clear(place, set);
+		if (result.ok) {
+			offerUndoClear(log, exercise.exercise, result.cleared);
+			refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+		}
+		return result;
 	}
 
 	let cards = $state<{
@@ -147,7 +164,12 @@
 
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
-	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+	{@const { exercise } = opened}
+	<LogSet
+		{...opened}
+		onlog={(draft: SetDraft) => save(log, draft)}
+		onclear={(at: SetPlace) => clear(log, exercise, at)}
+	/>
 {/if}
 
 {#if noted}

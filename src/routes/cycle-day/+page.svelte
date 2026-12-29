@@ -10,9 +10,9 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
 	import { askToFinishFirst, showProblem } from '#lib/problem/problem.svelte.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { loggingPath, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
+	import { anotherCycleRuns, offerUndo } from '#lib/training/offer-undo.js';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
 	import { startUnlessBlocked } from '#lib/training/start-unless-blocked.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
@@ -44,11 +44,6 @@
 		else await openAfreshAboveHome(logging);
 	}
 
-	async function undo(log: TrainingLog) {
-		const undone = await log.undoSkip(place);
-		if (!undone.ok) showProblem({ headline: "Couldn't undo", text: undone.problem });
-	}
-
 	async function skip() {
 		if (!training || !cycleDay || leaving) return;
 		const log = training;
@@ -60,11 +55,10 @@
 			showProblem({ headline: "Couldn't skip", text: skipped.problem });
 			return;
 		}
-		showSnackbar({
-			text: `${name} skipped`,
-			subject: name,
-			action: { label: 'Undo', run: () => undo(log) }
-		});
+		offerUndo(
+			{ text: `${name} skipped`, subject: name },
+			{ run: () => log.undoSkip(place), spent: () => anotherCycleRuns(log, place) }
+		);
 		await back();
 	}
 

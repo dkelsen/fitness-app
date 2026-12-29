@@ -23,7 +23,7 @@
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
 		pressed?: boolean;
-		onclick: () => void;
+		onclick: (event: MouseEvent) => void;
 		onkeydown?: (event: KeyboardEvent) => void;
 	} = $props();
 

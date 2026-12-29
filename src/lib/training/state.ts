@@ -37,7 +37,7 @@ export function startedLast<T extends Started>(all: readonly T[]): T | undefined
 	return [...all].sort(byStartTime).at(-1);
 }
 
-export function runningCycle(
+function trainableCycle(
 	cycles: readonly Cycle[],
 	programs: readonly MaybeArchived[]
 ): Cycle | undefined {
@@ -48,11 +48,28 @@ export function runningCycle(
 }
 
 export function sessionInProgress(
-	running: Cycle | undefined,
+	cycles: readonly Cycle[],
+	programs: readonly MaybeArchived[],
 	sessions: readonly LiftingSession[]
 ): LiftingSession | undefined {
 	const last = startedLast(sessions);
-	return last && !last.finished && last.cycleId === running?.id ? last : undefined;
+	const cycle = trainableCycle(cycles, programs);
+	return last && !last.finished && last.cycleId === cycle?.id ? last : undefined;
+}
+
+export function isFinished(cycle: Cycle, { skips, finished, session }: Trained): boolean {
+	if (session?.cycleId === cycle.id) return false;
+	const closed = new Set([...skips, ...finished].map(placeKey));
+	return placesIn(cycle).every((place) => closed.has(placeKey(place)));
+}
+
+export function runningCycle(
+	cycles: readonly Cycle[],
+	programs: readonly MaybeArchived[],
+	trained: Trained
+): Cycle | undefined {
+	const cycle = trainableCycle(cycles, programs);
+	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
 export function shownSets(sets: readonly LoggedSet[]): Map<string, LoggedSet> {
@@ -64,9 +81,12 @@ export function setKey(plannedExerciseId: string, number: number): string {
 	return `${plannedExerciseId} ${number}`;
 }
 
-export function endedEarly(cycles: readonly Cycle[]): Cycle[] {
+export function endedEarly(cycles: readonly Cycle[], trained: Trained): Cycle[] {
 	const last = startedLast(cycles);
-	return cycles.filter((cycle) => cycle !== last || cycle.endedEarlyInWeek !== undefined);
+	return cycles.filter(
+		(cycle) =>
+			(cycle !== last || cycle.endedEarlyInWeek !== undefined) && !isFinished(cycle, trained)
+	);
 }
 
 export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
@@ -75,6 +95,14 @@ export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
 
 function placeKey({ cycleId, week, day }: CycleDayPlace): string {
 	return `${cycleId} ${week} ${day}`;
+}
+
+function placesIn({ id, weeks, perWeek }: Cycle): CycleDayPlace[] {
+	return Array.from({ length: weeks * perWeek }, (_, place) => ({
+		cycleId: id,
+		week: Math.floor(place / perWeek) + 1,
+		day: (place % perWeek) + 1
+	}));
 }
 
 export function shownSkips(skips: readonly SkippedCycleDay[]): SkippedCycleDay[] {
@@ -109,10 +137,8 @@ export function placedDays(
 ): PlacedDay[] {
 	const shown = shownSkips(skips);
 	const results = new Map(resultsOf(finished).map((result) => [placeKey(result), result]));
-	const days = Array.from({ length: cycle.weeks * cycle.perWeek }, (_, place): PlacedDay => {
-		const week = Math.floor(place / cycle.perWeek) + 1;
-		const day = (place % cycle.perWeek) + 1;
-		const here = { cycleId: cycle.id, week, day };
+	const days = placesIn(cycle).map((here, place): PlacedDay => {
+		const { week, day } = here;
 		const skip = shown.find((one) => samePlace(one, here));
 		const result = results.get(placeKey(here));
 		const copy = session && samePlace(session, here) ? session : (result ?? skip);

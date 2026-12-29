@@ -12,9 +12,11 @@ import {
 import { planArrived, shownInSlots } from './slots.js';
 import {
 	currentWeekOf,
+	isFinished,
 	placedDays,
 	runningCycle,
 	sessionInProgress,
+	startedLast,
 	type MaybeArchived,
 	type PlacedDay,
 	type Trained
@@ -26,14 +28,13 @@ export interface Running {
 	days: PlacedDay[];
 	currentWeek: number;
 	session: LiftingSession | undefined;
-	finished: LiftingSession[];
+	finished: readonly LiftingSession[];
 }
 
-export async function readCycleAndSession(read: ReadRecords, programs: readonly MaybeArchived[]) {
+export async function readSessions(read: ReadRecords, programs: readonly MaybeArchived[]) {
 	const [cycles, { sessions }] = await Promise.all([readCycles(read), readLogged(read)]);
-	const cycle = runningCycle(cycles, programs);
-	const session = sessionInProgress(cycle, sessions);
-	return { cycle, session, finished: sessions.filter((one) => one !== session) };
+	const session = sessionInProgress(cycles, programs, sessions);
+	return { cycles, session, finished: sessions.filter((one) => one !== session) };
 }
 
 export interface InProgress extends CycleDayPlace {
@@ -45,34 +46,42 @@ export function inProgressOf({ cycleId, week, day, name }: LiftingSession): InPr
 }
 
 export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
-	const { session } = await readCycleAndSession(read, await read(PROGRAM.name));
+	const { session } = await readSessions(read, await read(PROGRAM.name));
 	return session ? inProgressOf(session) : null;
 }
 
 export async function readHasFinished(read: ReadRecords): Promise<boolean> {
-	return (await readTrained(read)).finished.length > 0;
+	return (await readSessions(read, await read(PROGRAM.name))).finished.length > 0;
 }
 
-export async function readTrained(read: ReadRecords): Promise<Trained> {
-	const [skips, { session, finished }] = await Promise.all([
-		readSkips(read),
-		read(PROGRAM.name).then((programs) => readCycleAndSession(read, programs))
-	]);
-	return { skips, finished, session };
+export async function readTrained(
+	read: ReadRecords,
+	programs: readonly MaybeArchived[]
+): Promise<Trained & { cycles: Cycle[] }> {
+	const [skips, sessions] = await Promise.all([readSkips(read), readSessions(read, programs)]);
+	return { skips, ...sessions };
 }
 
-export async function readRunning(
+export interface LastCycle {
+	running?: Running;
+	finished?: ProgramPlan;
+}
+
+export async function readLastCycle(
 	read: ReadRecords,
 	plans: readonly ProgramPlan[]
-): Promise<Running | undefined> {
-	const [skips, { cycle, session, finished }] = await Promise.all([
-		readSkips(read),
-		readCycleAndSession(read, plans)
-	]);
-	const plan = plans.find(({ id }) => id === cycle?.programId);
-	if (!cycle || !plan) return undefined;
-	const days = placedDays(cycle, plan.rotation, { skips, finished, session });
-	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session, finished };
+): Promise<LastCycle> {
+	const { cycles, ...trained } = await readTrained(read, plans);
+	const last = startedLast(cycles);
+	const plan = plans.find(({ id }) => id === last?.programId);
+	if (!last || !plan) return {};
+	if (isFinished(last, trained)) return { finished: plan };
+	const cycle = runningCycle(cycles, plans, trained);
+	if (!cycle) return {};
+	const days = placedDays(cycle, plan.rotation, trained);
+	const currentWeek = currentWeekOf(cycle, days);
+	const { session, finished } = trained;
+	return { running: { cycle, plan, days, currentWeek, session, finished } };
 }
 
 export async function readPlansOf(

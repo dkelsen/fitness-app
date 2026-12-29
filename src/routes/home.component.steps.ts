@@ -4,14 +4,18 @@ import { page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import { back } from '#lib/navigation/browser-history.js';
 import {
+	emptyProgram,
+	finishCycleOf,
 	finishDay,
 	givenProgramOnDevice,
 	givenTrainableProgram,
 	logSets,
 	openPage,
 	placeOf,
+	programChoice,
 	skipUntil,
 	startCycleOf,
+	weeksField,
 	type TrainingScreen
 } from '#lib/testing/training-screen.js';
 
@@ -38,6 +42,19 @@ Given(
 		await openPage(world, '/');
 		await button(world, name).click();
 		await expect.element(world.screen.getByRole('dialog', { name, exact: true })).toBeVisible();
+	}
+);
+
+Given('a finished Cycle of {string}', async (_world: World, name: string) => {
+	await finishCycleOf(await givenTrainableProgram(name));
+});
+
+Given(
+	'a finished Cycle of {string}, which is the only Program and now has no Exercises',
+	async (_world: World, name: string) => {
+		const programId = await givenTrainableProgram(name);
+		await finishCycleOf(programId);
+		await emptyProgram(programId);
 	}
 );
 
@@ -89,6 +106,15 @@ When('the Owner taps Start on the card of {string}', async (world: World, name: 
 	world.startedDay = name;
 });
 
+When(
+	'the Owner taps "Start a Cycle"',
+	async (world: World) => {
+		await openPage(world, '/');
+		await button(world, 'Start a Cycle').click();
+	},
+	ABOVE_SHARED_STEP
+);
+
 When('the Owner opens Home', async (world: World) => {
 	await openPage(world, '/');
 });
@@ -130,6 +156,14 @@ Then(
 	async (world: World, title: string, name: string) => {
 		await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
 		await expect.element(button(world, name)).toBeVisible();
+	}
+);
+
+Then(
+	'the form has {string} picked and {int} Cycle Weeks',
+	async (_world: World, name: string, weeks: number) => {
+		await expect.element(programChoice(name)).toBeChecked();
+		await expect.element(weeksField()).toHaveValue(String(weeks));
 	}
 );
 

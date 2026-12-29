@@ -125,13 +125,7 @@
 	back
 >
 	{#if shown}
-		<LoggingCards
-			exercises={shown.exercises}
-			onopen={open}
-			menuOf={(exercise: LoggingExercise) => [
-				{ label: 'Swap Exercise', run: () => startSwap(exercise) }
-			]}
-		/>
+		<LoggingCards exercises={shown.exercises} onopen={open} onswap={startSwap} />
 		{#if shown.inProgress}
 			<div class="finish">
 				<WideButton variant={shown.missing ? 'surface' : 'primary'} onclick={askToFinish}>

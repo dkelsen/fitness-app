@@ -306,6 +306,11 @@
 		margin: calc(-1 * var(--dialog-body-top)) calc(-1 * var(--page-margin)) 0;
 		padding: 16px var(--page-margin) 8px;
 	}
+	.warn {
+		margin: 8px 0 0;
+		font-size: 14px;
+		color: var(--danger);
+	}
 	.filtered {
 		animation: var(--motion-effects-duration) var(--motion-effects) both step-fade-in;
 	}

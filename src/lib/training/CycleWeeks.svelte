@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { FORWARD_ICON } from '#lib/components/icons.js';
+	import { exerciseCount } from '#lib/exercises/browse.js';
 	import { resolve } from '$app/paths';
 	import { loggingPath, pathTo } from './cycle-day-address.js';
 	import { isInProgress, labelOnCard, outcomeOf } from './start-label.js';
@@ -53,10 +54,7 @@
 						{#if day.state === 'next' && start !== 'Resume'}<span class="next">· Next</span>{/if}
 					</span>
 					<span class="name">{day.name}</span>
-					<span class="count">
-						{day.exercises}
-						{day.exercises === 1 ? 'Exercise' : 'Exercises'}
-					</span>
+					<span class="count">{exerciseCount(day.exercises)}</span>
 				</span>
 				<span class="side">
 					{#if start}{:else if outcome}{outcome}{:else}<Icon icon={FORWARD_ICON} />{/if}

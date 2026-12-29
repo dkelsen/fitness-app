@@ -2,7 +2,7 @@ import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { copyOfPlan, readDayInCycle, stored } from './cycle-days.js';
+import { copyOfPlan, readDayInCycle, stored, type Refused } from './cycle-days.js';
 import {
 	LIFTING_SESSION,
 	PLANNED_EXERCISE,
@@ -17,7 +17,7 @@ import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
-const CANT_LOG = "This Cycle Day can't be logged.";
+export const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
 const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
@@ -47,7 +47,7 @@ export interface SetDraft extends TypedSet {
 
 export type LogResult = { ok: true } | { ok: false; problem: string; problems?: SetProblems };
 
-async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
+export async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	const found = await readDayInCycle(read, place);
 	if (!found || !(found.page.canStart || found.page.inProgress)) return null;
 	const { page, running } = found;
@@ -85,7 +85,7 @@ export async function readLogging(
 	return { week, day, name, inProgress, missing, exercises };
 }
 
-const refused = (problem: string): CommandResult => ({ ok: false, problem });
+export const refused = (problem: string): Refused => ({ ok: false, problem });
 
 async function readSessionStarts(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));

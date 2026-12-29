@@ -136,6 +136,20 @@ function sessionArrived(record: Shown): boolean {
 	);
 }
 
+export function liftingSessions(records: readonly Shown[]): LiftingSession[] {
+	return records.filter(sessionArrived).map((record) => ({
+		id: record.id,
+		cycleId: String(record.cycleId),
+		week: Number(record.week),
+		day: Number(record.day),
+		programId: String(record.programId),
+		workoutDayId: String(record.workoutDayId),
+		name: String(record.name),
+		startedAt: Number(record.startedAt),
+		finished: typeof record.finishedAt === 'number'
+	}));
+}
+
 export async function readLogged(read: ReadRecords): Promise<Logged> {
 	const [sets, allPlanned, allSessions] = await Promise.all([
 		read(SET.name),
@@ -147,18 +161,7 @@ export async function readLogged(read: ReadRecords): Promise<Logged> {
 	const parents = new Set(planned.map((record) => record.parentId));
 	const withSets = allSessions.filter((record) => parents.has(record.id));
 	const programIds = new Set(withSets.map((record) => String(record.programId)));
-	const sessions = withSets.filter(sessionArrived).map((record) => ({
-		id: record.id,
-		cycleId: String(record.cycleId),
-		week: Number(record.week),
-		day: Number(record.day),
-		programId: String(record.programId),
-		workoutDayId: String(record.workoutDayId),
-		name: String(record.name),
-		startedAt: Number(record.startedAt),
-		finished: typeof record.finishedAt === 'number'
-	}));
-	return { sets, planned, sessions, programIds };
+	return { sets, planned, sessions: liftingSessions(withSets), programIds };
 }
 
 export function setsIn({ sets, planned }: Logged, sessionId: string): Shown[] {

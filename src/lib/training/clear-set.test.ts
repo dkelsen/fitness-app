@@ -1,0 +1,234 @@
+import { Dexie } from 'dexie';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { SAVE_FAILED } from '#lib/exercises/exercises.js';
+import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
+import {
+	boxesOf,
+	clearSet,
+	givenLoggingPage,
+	inProgress,
+	loggingPage,
+	logSet,
+	mustFinish,
+	mustLog,
+	openLogging,
+	type LoggingWorld
+} from '#lib/testing/logging-world.js';
+import { endCycle, holds, openCycleDay, prescriptionIn } from '#lib/testing/training-world.js';
+import { LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+
+Dexie.dependencies.indexedDB ??= new IDBFactory();
+Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
+
+const HOUR = 3_600_000;
+const NOT_LOGGED = { ok: false, problem: 'This Set is not logged any more.' };
+const TOO_LATE = {
+	ok: false,
+	problem: "This Set can't come back, because its Lifting Session is over."
+};
+
+async function pushLogged(...numbers: number[]) {
+	const world = {} as LoggingWorld;
+	await givenLoggingPage(world, 'Push', ['Cable Fly', 'Push-Up']);
+	const log = (number: number, count = '12', exercise = 'Cable Fly') =>
+		mustLog(world, { exercise, number, count });
+	for (const number of numbers) await log(number);
+	const clear = (number: number) => clearSet(world, 'Cable Fly', number);
+	const texts = async (exercise = 'Cable Fly') =>
+		(await boxesOf(world, exercise)).map((box) => box.text);
+	const startOf = async (name: string) => {
+		const sets = await world.store.read(SET.name);
+		const planned = await world.store.read(PLANNED_EXERCISE.name);
+		const parents = sets.map(
+			(set) => planned.find(({ id }) => id === set.plannedExerciseId)?.parentId
+		);
+		const sessions = await world.store.read(LIFTING_SESSION.name);
+		return sessions
+			.filter((session) => session.name === name && parents.includes(session.id))
+			.map((session) => session.startedAt);
+	};
+	const planSets = async (sets: number) => {
+		const { id } = await prescriptionIn(world, 'Push', 'Cable Fly');
+		const edited = await world.programs.editPrescription(id, { sets, from: 8, to: 12 });
+		if (!edited.ok) throw new Error(edited.problem);
+	};
+	return { world, log, clear, texts, startOf, planSets };
+}
+
+describe('clearing a Set', () => {
+	it('empties only that box, and Undo gives the Set back', async () => {
+		const { world, log, clear, texts } = await pushLogged(1, 2);
+		await log(2, '9');
+		await log(2, '15', 'Push-Up');
+		expect(await clear(2)).toMatchObject({ ok: true });
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
+		expect(await texts('Push-Up')).toEqual(['–', '20 × 15', '–']);
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await texts()).toEqual(['20 × 12', '20 × 9', '–']);
+	});
+
+	it('clears every Set with that number, also one that a pull brought in part', async () => {
+		const { world, clear, texts } = await pushLogged(2);
+		const [{ id, ...set }] = await world.store.read(SET.name);
+		const { plannedExerciseId, number } = set;
+		await world.store.writeMany([
+			{ recordType: SET.name, id: `${id}-twin`, fields: { ...set, savedAt: 1 } },
+			{ recordType: SET.name, id: `${id}-half`, fields: { plannedExerciseId, number } }
+		]);
+		await clear(2);
+		expect(await texts()).toEqual(['–', '–', '–']);
+		expect(await world.store.read(SET.name)).toEqual([]);
+	});
+
+	it.each([
+		['is not logged', 3],
+		['is not in the plan', 9]
+	])('is refused when the Set %s', async (_what, number) => {
+		const { clear, texts } = await pushLogged(1);
+		expect(await clear(number)).toEqual(NOT_LOGGED);
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
+	});
+
+	it('is refused for a finished Lifting Session', async () => {
+		const { world } = await pushLogged(1);
+		const [{ id }] = (await loggingPage(world)).exercises;
+		const { cycleId } = (await world.training.inProgress.read())!;
+		await mustFinish(world);
+		const place = { cycleId, week: 1, day: 1 };
+		expect(await world.training.clear(place, { prescriptionId: id, number: 1 })).toEqual({
+			ok: false,
+			problem: "This Cycle Day can't be logged."
+		});
+		const { results } = await openCycleDay(world, 1);
+		expect(results?.[0].boxes[0].text).toBe('20 × 12');
+	});
+
+	it('keeps the Set when the Device could not save the clear, and works again after that', async () => {
+		const { world, clear, texts } = await pushLogged(2);
+		const [{ id, ...set }] = await world.store.read(SET.name);
+		await world.store.write(SET.name, `${id}-twin`, set);
+		const restore = failStorageAfterRecords(1);
+		try {
+			expect(await clear(2)).toEqual({ ok: false, problem: SAVE_FAILED });
+		} finally {
+			restore();
+		}
+		expect(await world.store.read(SET.name)).toHaveLength(2);
+		expect(await clear(2)).toMatchObject({ ok: true });
+		expect(await texts()).toEqual(['–', '–', '–']);
+	});
+});
+
+describe('clearing the only Set', () => {
+	it('gives the Cycle Day back the plan of the Workout Day, and Undo the old copy and start', async () => {
+		const { world, clear, texts, startOf, planSets } = await pushLogged(1);
+		const start = world.time;
+		await planSets(5);
+		expect(await texts()).toHaveLength(3);
+		await clear(1);
+		expect(await texts()).toHaveLength(5);
+		expect(await openCycleDay(world, 1)).toMatchObject({
+			state: 'next',
+			inProgress: false,
+			canStart: true,
+			canSkip: true
+		});
+		world.time += HOUR;
+		await world.undo();
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
+		expect(await startOf('Push')).toEqual([start]);
+	});
+
+	it('lets the next first Set write a new start time and copy the plan again', async () => {
+		const { world, log, clear, texts, startOf, planSets } = await pushLogged(1);
+		await clear(1);
+		await planSets(4);
+		world.time += HOUR;
+		await log(2);
+		expect(await texts()).toEqual(['–', '20 × 12', '–', '–']);
+		expect(await startOf('Push')).toEqual([world.time]);
+	});
+});
+
+describe('Undo of a clear', () => {
+	it('that the Device could not save changes nothing, and works the second time', async () => {
+		const { world, log, clear, texts } = await pushLogged(1);
+		await clear(1);
+		await log(2, '9');
+		const restore = failStorageAfterRecords(1);
+		try {
+			expect(await world.undo()).toEqual({ ok: false, problem: SAVE_FAILED });
+		} finally {
+			restore();
+		}
+		expect(await texts()).toEqual(['–', '20 × 9', '–']);
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await texts()).toEqual(['20 × 12', '20 × 9', '–']);
+	});
+
+	it('shows the new Set when that box was logged again', async () => {
+		const { world, log, clear, texts } = await pushLogged(1, 2);
+		await clear(2);
+		world.time += HOUR;
+		await log(2, '9');
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await texts()).toEqual(['20 × 12', '20 × 9', '–']);
+	});
+
+	it('keeps the Sets logged after the only Set was cleared, with the old start and copy', async () => {
+		const { world, log, clear, texts, startOf } = await pushLogged(1);
+		const start = world.time;
+		await clear(1);
+		world.time += HOUR;
+		await log(1, '9');
+		await log(2, '8');
+		await log(3, '15', 'Push-Up');
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await inProgress(world)).toEqual(['Push']);
+		expect(await texts()).toEqual(['20 × 9', '20 × 8', '–']);
+		expect(await texts('Push-Up')).toEqual(['–', '–', '20 × 15']);
+		expect(await startOf('Push')).toEqual([start]);
+	});
+
+	it('is refused when the old copy has no box for a Set logged since', async () => {
+		const { world, log, clear, texts, planSets } = await pushLogged(1);
+		await clear(1);
+		await planSets(4);
+		await log(4);
+		expect(await world.undo()).toEqual(TOO_LATE);
+		expect(await texts()).toEqual(['–', '–', '–', '20 × 12']);
+	});
+
+	it('is refused when another Cycle Day was trained in the meantime', async () => {
+		const { world, clear } = await pushLogged(1);
+		await holds(world, 'Pull', ['Dips']);
+		await clear(1);
+		const { undo } = world;
+		world.time += HOUR;
+		await openLogging(world, 2);
+		await logSet(world, { exercise: 'Dips', number: 1 });
+		expect(await undo()).toEqual(TOO_LATE);
+		expect(await inProgress(world)).toEqual(['Pull']);
+		await mustFinish(world);
+		expect(await undo()).toEqual(TOO_LATE);
+		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'next' });
+	});
+
+	it('is refused after the Lifting Session is finished', async () => {
+		const { world, clear } = await pushLogged(1, 2);
+		await clear(2);
+		await mustFinish(world);
+		expect(await world.undo()).toEqual(TOO_LATE);
+		const { results } = await openCycleDay(world, 1);
+		expect(results?.[0].boxes.map((box) => box.text)).toEqual(['20 × 12', '–', '–']);
+	});
+
+	it('is refused after the Cycle ended', async () => {
+		const { world, clear } = await pushLogged(1);
+		await clear(1);
+		await endCycle(world);
+		expect(await world.undo()).toEqual(TOO_LATE);
+		expect(await world.store.read(SET.name)).toEqual([]);
+	});
+});

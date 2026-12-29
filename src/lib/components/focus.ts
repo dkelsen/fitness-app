@@ -148,7 +148,7 @@ function openerNow(): Element | null {
 }
 
 function inAnotherOpenDialog(box: HTMLElement | undefined): boolean {
-	const dialog = document.activeElement?.closest(DIALOG);
+	const dialog = document.activeElement?.closest<HTMLElement>(DIALOG);
 	return !!dialog && dialog !== box && !isLeaving(dialog);
 }
 

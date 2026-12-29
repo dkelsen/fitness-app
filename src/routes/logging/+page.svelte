@@ -17,6 +17,7 @@
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import { finishQuestion } from '#lib/training/finish-question.js';
+	import ExerciseNote from '#lib/training/ExerciseNote.svelte';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
@@ -46,6 +47,8 @@
 		opened = { exercise, box };
 		void openSheet('log-set');
 	}
+
+	let exerciseNote = $state<Record<'read' | 'edit', (exercise: LoggingExercise) => void>>();
 
 	const question = $derived(shown && finishQuestion(shown));
 
@@ -81,7 +84,12 @@
 	back
 >
 	{#if shown}
-		<LoggingCards exercises={shown.exercises} onopen={open} />
+		<LoggingCards
+			exercises={shown.exercises}
+			onopen={open}
+			onreadnote={(exercise: LoggingExercise) => exerciseNote?.read(exercise)}
+			onaddnote={(exercise: LoggingExercise) => exerciseNote?.edit(exercise)}
+		/>
 		{#if shown.inProgress}
 			<div class="finish">
 				<WideButton variant={shown.missing ? 'surface' : 'primary'} onclick={askToFinish}>
@@ -97,6 +105,10 @@
 {#if training && opened && isSheetOpen('log-set')}
 	{@const log = training}
 	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
+{/if}
+
+{#if shown}
+	<ExerciseNote bind:this={exerciseNote} exercises={shown.exercises} />
 {/if}
 
 {#if question && isSheetOpen('finish')}

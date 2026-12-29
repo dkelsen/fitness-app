@@ -182,6 +182,7 @@ export async function programCommand(
 	};
 	world.action = action;
 	world.result = await run[action](id);
+	if (action !== 'restore') world.undo = () => library.restore(id);
 }
 
 export async function programOffers(world: ProgramWorld, name: string) {

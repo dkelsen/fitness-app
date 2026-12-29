@@ -38,14 +38,29 @@ export function startedLast<T extends Started>(all: readonly T[]): T | undefined
 	return [...all].sort(byStartTime).at(-1);
 }
 
+export function hasProgram(cycle: Cycle, programs: readonly MaybeArchived[]): boolean {
+	return programs.some(({ id, archived }) => id === cycle.programId && archived !== true);
+}
+
 function trainableCycle(
 	cycles: readonly Cycle[],
 	programs: readonly MaybeArchived[]
 ): Cycle | undefined {
 	const last = startedLast(cycles);
-	if (last?.endedEarlyInWeek !== undefined) return undefined;
-	const program = programs.find(({ id }) => id === last?.programId);
-	return program && program.archived !== true ? last : undefined;
+	if (!last || last.endedEarlyInWeek !== undefined) return undefined;
+	return hasProgram(last, programs) ? last : undefined;
+}
+
+function openSession(
+	cycle: Cycle,
+	cycles: readonly Cycle[],
+	sessions: readonly LiftingSession[]
+): LiftingSession | undefined {
+	const later = new Set(
+		cycles.filter((other) => byStartTime(cycle, other) < 0).map((other) => other.id)
+	);
+	const last = startedLast(sessions.filter(({ cycleId }) => !later.has(cycleId)));
+	return last && !last.finished && last.cycleId === cycle.id ? last : undefined;
 }
 
 export function sessionInProgress(
@@ -53,23 +68,22 @@ export function sessionInProgress(
 	programs: readonly MaybeArchived[],
 	sessions: readonly LiftingSession[]
 ): LiftingSession | undefined {
-	const last = startedLast(sessions);
 	const cycle = trainableCycle(cycles, programs);
-	return last && !last.finished && last.cycleId === cycle?.id ? last : undefined;
+	return cycle && openSession(cycle, cycles, sessions);
 }
 
-export function isFinished(cycle: Cycle, { skips, finished, session }: Trained): boolean {
-	if (session?.cycleId === cycle.id) return false;
+export function isFinished(cycle: Cycle, trained: Trained): boolean {
+	const { cycles, skips, finished, session } = trained;
+	if (openSession(cycle, cycles, session ? [...finished, session] : finished)) return false;
 	const closed = new Set([...skips, ...finished].map(placeKey));
 	return placesIn(cycle).every((place) => closed.has(placeKey(place)));
 }
 
 export function runningCycle(
-	cycles: readonly Cycle[],
 	programs: readonly MaybeArchived[],
 	trained: Trained
 ): Cycle | undefined {
-	const cycle = trainableCycle(cycles, programs);
+	const cycle = trainableCycle(trained.cycles, programs);
 	return cycle && !isFinished(cycle, trained) ? cycle : undefined;
 }
 
@@ -82,7 +96,8 @@ export function setKey(plannedExerciseId: string, number: number): string {
 	return `${plannedExerciseId} ${number}`;
 }
 
-export function endedEarly(cycles: readonly Cycle[], trained: Trained): Cycle[] {
+export function endedEarly(trained: Trained): Cycle[] {
+	const { cycles } = trained;
 	const last = startedLast(cycles);
 	return cycles.filter(
 		(cycle) =>
@@ -117,6 +132,7 @@ export function resultsOf(finished: readonly LiftingSession[]): LiftingSession[]
 }
 
 export interface Trained {
+	cycles: readonly Cycle[];
 	skips: readonly SkippedCycleDay[];
 	finished: readonly LiftingSession[];
 	session?: LiftingSession;

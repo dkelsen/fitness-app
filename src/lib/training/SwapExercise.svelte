@@ -4,6 +4,7 @@
 	import { giveFocus, refocusWhenLost } from '#lib/components/focus.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import {
+		closeEmptySheets,
 		closeSheet,
 		closeSheetIfOnTop,
 		closeSheetsFrom,
@@ -112,6 +113,14 @@
 		else await swapForToday(picked);
 		busy = false;
 	}
+
+	$effect(() =>
+		closeEmptySheets({
+			'exercise-picker': !!swapping,
+			'swap-choice': !!picked,
+			'prescription-edit': !!picked && !!form
+		})
+	);
 
 	const refusal = $derived(
 		$update && !$update.ok && !$update.onlyToday ? $update.problem : undefined

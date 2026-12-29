@@ -1,4 +1,13 @@
 <script lang="ts" module>
+	import { SvelteSet } from 'svelte/reactivity';
+
+	const onPage = new SvelteSet<Sheet>();
+
+	export function closeMenuOfNoRow(): void {
+		const name = openSheetName();
+		if (name?.startsWith('row-menu:') && !onPage.has(name)) void closeSheetIfOnTop(name);
+	}
+
 	export interface MenuItem {
 		label: string;
 		run: () => unknown;
@@ -8,7 +17,13 @@
 </script>
 
 <script lang="ts">
-	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
+	import {
+		closeSheet,
+		closeSheetIfOnTop,
+		openSheet,
+		openSheetName,
+		type Sheet
+	} from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
 	import { giveFocus } from './focus.js';
 	import { exit, guardSecondTap } from './motion.js';
@@ -28,6 +43,12 @@
 	const tooltip = new TooltipState();
 	const sheet = $derived(`${name}:${id}` as Sheet);
 	const open = $derived(openSheetName() === sheet);
+
+	$effect(() => {
+		const name = sheet;
+		onPage.add(name);
+		return () => onPage.delete(name);
+	});
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);

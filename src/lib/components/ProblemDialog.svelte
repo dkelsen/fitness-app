@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { closeSheet, isSheetOpen, openSheet, openSheetName } from '#lib/navigation/navigation.js';
+	import {
+		closeEmptySheets,
+		closeSheet,
+		isSheetOpen,
+		openSheet,
+		openSheetName
+	} from '#lib/navigation/navigation.js';
 	import { closeProblem, currentProblem } from '#lib/problem/problem.svelte.js';
 	import { goToSession } from '#lib/training/go-to-session.js';
 	import type { InProgress } from '#lib/problem/finish-first.js';
@@ -19,6 +25,8 @@
 			closeProblem();
 		}
 	});
+
+	$effect(() => closeEmptySheets({ problem: !!problem }));
 
 	let going = false;
 

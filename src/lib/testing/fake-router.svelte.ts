@@ -131,6 +131,8 @@ export const goto: typeof Navigation.goto = (url, options = {}) => {
 	return Promise.resolve();
 };
 
+export const preloadCode: typeof Navigation.preloadCode = () => Promise.resolve();
+
 export const pushState: typeof Navigation.pushState = (url, state) => {
 	push({ url: url === '' ? page.url.href : hrefOf(url), state });
 	return Promise.resolve();

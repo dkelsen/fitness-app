@@ -10,9 +10,9 @@
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
+		closeEmptySheets,
 		closeSheet,
 		closeSheetIfOnTop,
-		closeSheetsFrom,
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
@@ -115,22 +115,23 @@
 		return saved.ok ? undefined : saved.problem;
 	}
 
-	const noteLayer = $derived(
-		(
-			[
-				'exercise-note',
-				'exercise-note-edit',
-				'session-note',
-				'session-note-edit',
-				'last-note'
-			] as const
-		).find((name) => isSheetOpen(name))
-	);
+	const NOTE_LAYERS = [
+		'exercise-note',
+		'exercise-note-edit',
+		'session-note',
+		'session-note-edit',
+		'last-note'
+	] as const;
+	const noteLayer = $derived(NOTE_LAYERS.find((name) => isSheetOpen(name)));
 	let noteWasOpen = false;
 
 	$effect(() => {
+		const notes = NOTE_LAYERS.map((name) => [name, !!openedNote]);
+		closeEmptySheets({ ...Object.fromEntries(notes), 'log-set': !!opened });
+	});
+
+	$effect(() => {
 		const exercise = openedNote;
-		if (noteLayer && !exercise) void closeSheetsFrom(noteLayer);
 		if (noteWasOpen && !noteLayer && exercise) {
 			refocusWhenLost(
 				document.body,

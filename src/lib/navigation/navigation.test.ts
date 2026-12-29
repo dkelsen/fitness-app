@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
+	closeEmptySheets,
+	closeSheet,
 	goToPage,
 	isPassingPages,
 	leaveAppFor,
@@ -11,15 +13,28 @@ const history = vi.hoisted(() => ({
 	entries: ['/'],
 	forward: [] as string[],
 	shown: [] as string[],
+	loading: false,
+	whileCodeLoads: () => {},
 	page: { url: new URL('http://app.test/'), state: {} }
 }));
 
 function show() {
+	if (history.loading) return;
+	history.page.state = {};
 	history.page.url = new URL(history.entries.at(-1)!, 'http://app.test');
 }
 
 vi.mock('$app/state', () => ({ page: history.page }));
+vi.mock('$app/paths', () => ({
+	resolve: (path: string) => path,
+	match: ({ pathname }: URL) => Promise.resolve({ id: pathname })
+}));
 vi.mock('$app/navigation', () => ({
+	preloadCode: (id: string) => {
+		history.shown.push(`code of ${id}`);
+		history.whileCodeLoads();
+		return Promise.resolve();
+	},
 	goto: (url: string, { replace = false } = {}) => {
 		if (replace) history.entries.pop();
 		else history.forward = [];
@@ -38,7 +53,6 @@ vi.mock('./browser-history.js', () => ({
 	go: async (delta: number) => {
 		await new Promise((resolve) => setTimeout(resolve));
 		history.forward.unshift(...history.entries.splice(delta));
-		history.page.state = {};
 		show();
 	}
 }));
@@ -51,6 +65,8 @@ beforeEach(() => {
 	history.page.state = {};
 	history.forward = [];
 	history.shown = [];
+	history.loading = false;
+	history.whileCodeLoads = () => {};
 });
 
 it.each([
@@ -78,7 +94,10 @@ it('a page opened afresh from the same page with another address shows Home betw
 	history.entries = ['/', '/logging?cycle=c&week=1&day=1'];
 	show();
 	await openAfreshAboveHome(LOGGING);
-	expect(history).toMatchObject({ entries: ['/', LOGGING], shown: ['/', LOGGING] });
+	expect(history).toMatchObject({
+		entries: ['/', LOGGING],
+		shown: ['code of /logging', '/', LOGGING]
+	});
 });
 
 it('says that it passes pages until the page is open', async () => {
@@ -125,4 +144,43 @@ it('leaving the app from an Exercise opened in a group replaces Home', async () 
 	show();
 	await leaveAppFor('http://elsewhere.test/');
 	expect(history.entries).toEqual(['http://elsewhere.test/']);
+});
+
+it.each([
+	['a destination', () => goToPage('programs')],
+	['a close', closeSheet]
+])('%s counts no sheet of a page that Back just left', async (_what, act) => {
+	history.entries = ['/', '/cycle-day'];
+	show();
+	history.page.state = { sheets: ['row-menu:cycle-day'] };
+	history.loading = true;
+	history.entries = ['/'];
+	await act();
+	expect(history.entries[0]).toBe('/');
+});
+
+it.each([openAboveHome, openAfreshAboveHome])(
+	'the page to open stays closed when the Owner goes Back while its code loads',
+	async (open) => {
+		history.entries = ['/', '/cycle-day'];
+		show();
+		history.whileCodeLoads = () => {
+			history.entries = ['/'];
+			show();
+		};
+		await open(LOGGING);
+		expect(history.entries).toEqual(['/']);
+	}
+);
+
+it.each([
+	['closes a sheet without content and all above it', false, ['/', '/logging']],
+	['keeps a sheet with content', true, ['/', '/logging', '/logging', '/logging']]
+])('%s', async (_what, content, left) => {
+	history.entries = ['/', '/logging', '/logging', '/logging'];
+	show();
+	history.page.state = { sheets: ['exercise-picker', 'exercise-picker-group'] };
+	closeEmptySheets({ 'exercise-picker': content });
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	expect(history.entries).toEqual(left);
 });

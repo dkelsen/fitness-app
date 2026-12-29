@@ -14,7 +14,6 @@
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
 	import { anotherCycleRuns, offerUndo } from '#lib/training/offer-undo.js';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
-	import { startUnlessBlocked } from '#lib/training/start-unless-blocked.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const { cycleId, week, day } = placeIn(page.url.searchParams);
@@ -37,11 +36,19 @@
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
 		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
-	async function redo() {
-		if (!cycleDay || !logging) return;
-		const { blockedBy, name } = cycleDay;
-		if (blockedBy) askToFinishFirst(blockedBy, `start ${name}`);
-		else await openAfreshAboveHome(logging);
+	let opening = false;
+
+	async function openLogging() {
+		if (!training || !cycleDay || !logging || opening) return;
+		const { blockedBy, redoOf } = cycleDay;
+		opening = true;
+		try {
+			if (!blockedBy) return await openAfreshAboveHome(logging);
+			const toLog = await training.logging({ ...place, redoOf }).read();
+			askToFinishFirst(blockedBy, `start ${(toLog ?? cycleDay).name}`);
+		} finally {
+			opening = false;
+		}
 	}
 
 	async function skip() {
@@ -64,7 +71,7 @@
 
 	const items = $derived.by((): MenuItem[] => {
 		if (cycleDay?.canSkip) return [{ label: 'Skip this Cycle Day', run: skip }];
-		if (cycleDay?.canRedo) return [{ label: 'Redo this Cycle Day', run: redo }];
+		if (cycleDay?.canRedo) return [{ label: 'Redo this Cycle Day', run: openLogging }];
 		return [];
 	});
 </script>
@@ -77,8 +84,11 @@
 	<a
 		class="start state-layer"
 		href={logging}
-		data-sveltekit-replacestate
-		onclick={cycleDay && startUnlessBlocked(cycleDay.blockedBy, cycleDay.name)}
+		onclick={(event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+			event.preventDefault();
+			void openLogging();
+		}}
 	>
 		{start}
 	</a>

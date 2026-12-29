@@ -29,6 +29,7 @@
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import PrescriptionRow from '#lib/programs/PrescriptionRow.svelte';
 	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
+	import SupersetSign from '#lib/programs/SupersetSign.svelte';
 	import {
 		canAddWorkoutDay,
 		daysLine,
@@ -430,6 +431,8 @@
 					{#if day}
 						<ul class="prescriptions" aria-label="Exercises in {day.name}" bind:this={list}>
 							{#each rows as prescription, at (prescription.id)}
+								{@const below = rows[at + 1]}
+								{@const linked = linkedToNext(rows, at)}
 								<li
 									data-row
 									animate:slideRow={{
@@ -441,29 +444,30 @@
 										{prescription}
 										readonly={program.archived}
 										lifted={dragging === prescription.id}
-										grouped={linkedToNext(rows, at - 1) || linkedToNext(rows, at)}
+										grouped={linkedToNext(rows, at - 1) || linked}
 										menu={rowMenu(prescription)}
 										onopen={(from?: DOMRect) => startEditingPrescription(prescription, from)}
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
 										onmove={(way: 'up' | 'down') => moveByKey(prescription, way)}
 										onremove={() => removePrescription(prescription)}
 									/>
-									{#if !program.archived}
-										{@const below = rows[at + 1]}
-										{@const linked = linkedToNext(rows, at)}
-										<div class="joint" class:on={linked}>
-											{#if below && !dragging}
-												<span class="link">
+									<div class="joint" class:on={linked}>
+										{#if below && !dragging && (linked || !program.archived)}
+											{@const label = `Superset ${prescription.exercise} with ${below.exercise}`}
+											<span class="link">
+												{#if program.archived}
+													<SupersetSign {label} />
+												{:else}
 													<IconButton
 														icon={LINK_ICON}
-														label="Superset {prescription.exercise} with {below.exercise}"
+														{label}
 														pressed={linked}
 														onclick={() => void toggleSuperset(prescription, below, linked)}
 													/>
-												</span>
-											{/if}
-										</div>
-									{/if}
+												{/if}
+											</span>
+										{/if}
+									</div>
 								</li>
 							{/each}
 						</ul>
@@ -569,12 +573,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.prescriptions li + li {
-		border-top: 1px solid var(--line);
-	}
-	.prescriptions:has(.joint) li + li {
-		border-top: 0;
 	}
 	.joint {
 		position: relative;

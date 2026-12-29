@@ -6,6 +6,7 @@ import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { colorOf, colorOfToken } from '#lib/testing/measure.js';
 import { exerciseId } from '#lib/testing/program-screen.js';
 import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
@@ -202,5 +203,11 @@ Then(
 		]) {
 			await expect.element(world.screen.getByRole('button', { name })).not.toBeInTheDocument();
 		}
+		const sign = main(world).getByRole('img', {
+			name: 'Superset Barbell Bench Press with Dumbbell Fly',
+			exact: true
+		});
+		await expect.element(sign).toBeVisible();
+		expect(colorOf(sign.element())).toBe(colorOfToken('--accent'));
 	}
 );

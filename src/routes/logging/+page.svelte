@@ -17,8 +17,8 @@
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
+	import { closeSpentSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import CardNote from '#lib/training/CardNote.svelte';
 	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
@@ -61,7 +61,7 @@
 
 	async function save(log: TrainingLog, draft: SetDraft) {
 		const result = await log.log(place, draft);
-		if (result.ok) await dropUndoClear(log);
+		if (result.ok) await closeSpentSnackbar();
 		return result;
 	}
 

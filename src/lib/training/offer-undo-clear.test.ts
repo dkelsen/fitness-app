@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { closeProblem, currentProblem } from '#lib/problem/problem.svelte.js';
 import {
 	closeSnackbar,
+	closeSpentSnackbar,
 	currentSnackbar,
 	runSnackbarAction,
 	showSnackbar
 } from '#lib/snackbar/snackbar.svelte.js';
-import { dropUndoClear, offerUndoClear } from './offer-undo-clear.js';
+import { offerUndoClear } from './offer-undo-clear.js';
 import type { UndoResult } from './training.js';
 
 const cleared = { plannedExerciseId: 'planned', number: 2, setIds: ['set'], finishedCycle: false };
@@ -49,14 +50,14 @@ describe('the snackbar with Undo after a clear', () => {
 		['stays when the Device could not check it', FAILED, 'Cable Fly Set 2 cleared']
 	])('%s', async (_what, result, shown) => {
 		offerUndoClear(answering(result), 'Cable Fly', cleared);
-		await dropUndoClear(answering(result));
+		await closeSpentSnackbar();
 		expect(text()).toBe(shown);
 	});
 
 	it('leaves the snackbar of something else', async () => {
 		offerUndoClear(answering(REFUSED), 'Cable Fly', cleared);
 		showSnackbar({ text: 'Pull skipped' });
-		await dropUndoClear(answering(REFUSED));
+		await closeSpentSnackbar();
 		expect(text()).toBe('Pull skipped');
 	});
 });

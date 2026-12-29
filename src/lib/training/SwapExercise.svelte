@@ -14,8 +14,7 @@
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import type { PrescriptionDraft } from '#lib/programs/programs.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { undoAction } from './offer-undo.js';
+	import { anotherCycleRuns, offerUndo } from './offer-undo.js';
 	import SwapChoice, { type SwapFor } from './SwapChoice.svelte';
 	import type {
 		LoggingExercise,
@@ -77,16 +76,11 @@
 		return true;
 	}
 
-	function offerUndo(name: string, undo: () => Promise<UndoResult>) {
-		showSnackbar({
-			text: `Swapped to ${name}`,
-			subject: name,
-			action: undoAction(undo, () => offerUndo(name, undo))
-		});
-	}
-
 	function swapped({ name, old }: Picked, undo: () => Promise<UndoResult>) {
-		offerUndo(name, undo);
+		offerUndo(
+			{ text: `Swapped to ${name}`, subject: name },
+			{ run: undo, spent: () => anotherCycleRuns(log, place) }
+		);
 		refocusWhenLost(document.body, () => focusTarget(old));
 	}
 

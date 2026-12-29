@@ -6,6 +6,8 @@ import { back, page } from '#lib/testing/fake-router.svelte.js';
 import { searchOf } from '#lib/training/cycle-day-address.js';
 import {
 	chooseInMenu,
+	fillProgram,
+	givenProgramOnDevice,
 	givenPushInProgress,
 	givenTrainableProgram,
 	openCycleDayPage,
@@ -110,9 +112,11 @@ Given(
 Given(
 	'the form "Start a Cycle" is open with {string} picked and {int} Cycle Weeks',
 	async (world: World, name: string, weeks: number) => {
+		await fillProgram(await givenProgramOnDevice('Full Body', ['Day 1']));
 		await openPage(world, '/programs');
-		await chooseInMenu(world, ofProgram(name), 'Start a Cycle');
+		await chooseInMenu(world, ofProgram('Full Body'), 'Start a Cycle');
 		await browser.getByRole('button', { name: 'Continue', exact: true }).click();
+		await programChoice(name).click();
 		await expect.element(programChoice(name)).toBeChecked();
 		await weeksField().fill(String(weeks));
 	}

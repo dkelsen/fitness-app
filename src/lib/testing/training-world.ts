@@ -65,6 +65,11 @@ export async function prescriptionIn(world: TrainingWorld, day: string, exercise
 	return found;
 }
 
+export async function workoutDayPlan(world: TrainingWorld, day: string) {
+	const { id } = (await workoutDayNamed(world, day)).day;
+	return (await world.programs.prescriptions(id)).map(({ exercise }) => exercise);
+}
+
 export async function givenRotation(world: TrainingWorld, name: string, days = ROTATIONS[name]) {
 	await openTraining(world);
 	return givenWorkoutDays(world, name, days);

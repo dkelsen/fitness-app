@@ -16,7 +16,8 @@ import {
 	runningCycle,
 	sessionInProgress,
 	type MaybeArchived,
-	type PlacedDay
+	type PlacedDay,
+	type Trained
 } from './state.js';
 
 export interface Running {
@@ -30,7 +31,8 @@ export interface Running {
 export async function readCycleAndSession(read: ReadRecords, programs: readonly MaybeArchived[]) {
 	const [cycles, { sessions }] = await Promise.all([readCycles(read), readLogged(read)]);
 	const cycle = runningCycle(cycles, programs);
-	return { cycle, session: sessionInProgress(cycle, sessions) };
+	const session = sessionInProgress(cycle, sessions);
+	return { cycle, session, finished: sessions.filter((one) => one !== session) };
 }
 
 export interface InProgress extends CycleDayPlace {
@@ -46,22 +48,35 @@ export async function readInProgress(read: ReadRecords): Promise<InProgress | nu
 	return session ? inProgressOf(session) : null;
 }
 
+export async function readHasFinished(read: ReadRecords): Promise<boolean> {
+	return (await readTrained(read)).finished.length > 0;
+}
+
+export async function readTrained(read: ReadRecords): Promise<Trained> {
+	const [skips, { session, finished }] = await Promise.all([
+		readSkips(read),
+		read(PROGRAM.name).then((programs) => readCycleAndSession(read, programs))
+	]);
+	return { skips, finished, session };
+}
+
 export async function readRunning(
 	read: ReadRecords,
 	plans: readonly ProgramPlan[]
 ): Promise<Running | undefined> {
-	const [skips, { cycle, session }] = await Promise.all([
+	const [skips, { cycle, session, finished }] = await Promise.all([
 		readSkips(read),
 		readCycleAndSession(read, plans)
 	]);
 	const plan = plans.find(({ id }) => id === cycle?.programId);
 	if (!cycle || !plan) return undefined;
-	const days = placedDays(cycle, plan.rotation, skips, session);
+	const days = placedDays(cycle, plan.rotation, { skips, finished, session });
 	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session };
 }
 
-function prescriptionArrived(record: Shown): boolean {
+function planArrived(record: Shown): boolean {
 	return (
+		typeof record.exerciseId === 'string' &&
 		hasNumbers(record, 'sets', 'from', 'to') &&
 		typeof record.sortKey === 'string' &&
 		typeof record.supersetId === 'string'
@@ -76,10 +91,11 @@ export async function readPlansOf(
 		read(PRESCRIPTION.name),
 		read(PLANNED_EXERCISE.name)
 	]);
-	const arrived = prescriptions.filter(prescriptionArrived);
+	const shown = prescriptions.filter(planArrived);
+	const copied = planned.filter(planArrived);
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
-			? arrived.filter((record) => record.workoutDayId === workoutDayId)
-			: planned.filter((record) => record.parentId === copyId)
+			? shown.filter((record) => record.workoutDayId === workoutDayId)
+			: copied.filter((record) => record.parentId === copyId)
 	);
 }

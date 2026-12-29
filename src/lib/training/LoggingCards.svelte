@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { LINK_ICON } from '#lib/components/icons.js';
 	import { inSupersets } from '#lib/programs/programs.js';
+	import SetBoxes from './SetBoxes.svelte';
 	import type { LoggingExercise, SetBox } from './training.js';
 
 	let {
@@ -16,18 +17,11 @@
 {#snippet card(exercise: LoggingExercise)}
 	<h2><span class="letter">{exercise.label}</span> {exercise.exercise}</h2>
 	<p class="range">{exercise.range}</p>
-	<div class="boxes" role="group" aria-label={`Sets of ${exercise.exercise}`}>
-		{#each exercise.boxes as box (box.number)}
-			<button
-				class="box state-layer"
-				class:logged={box.logged}
-				aria-label={`Set ${box.number}, ${box.logged ? box.text : 'not logged'}`}
-				onclick={() => onopen(exercise, box)}
-			>
-				{box.text}
-			</button>
-		{/each}
-	</div>
+	<SetBoxes
+		exercise={exercise.exercise}
+		boxes={exercise.boxes}
+		onopen={(box: SetBox) => onopen(exercise, box)}
+	/>
 {/snippet}
 
 <ul aria-label="Exercises">
@@ -77,29 +71,6 @@
 		margin: 4px 0 10px;
 		font-size: 14px;
 		color: var(--muted);
-	}
-	.boxes {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-		gap: 8px;
-	}
-	.box {
-		min-width: 0;
-		min-height: 48px;
-		padding: 4px 0;
-		border-radius: var(--radius);
-		background-color: var(--bg);
-		font: 13px/1.3 var(--font-num);
-		color: var(--muted);
-	}
-	.box:active {
-		color: var(--ink);
-		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
-	}
-	.box.logged {
-		background-color: var(--line);
-		font-weight: 700;
-		color: var(--ink);
 	}
 	.linked {
 		display: flex;

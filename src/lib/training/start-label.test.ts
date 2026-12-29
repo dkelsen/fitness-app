@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOnCard, labelOnPage, showsAsSkipped } from './start-label.js';
+import { labelOnCard, labelOnPage, outcomeOf } from './start-label.js';
 
 const day = { week: 1, day: 2, name: 'Pull', exercises: 3, state: 'open' } as const;
 const inProgress = { cycleId: 'cycle', week: 1, day: 2, name: 'Pull' };
@@ -30,8 +30,19 @@ describe('the button on the Cycle Day page', () => {
 
 describe('a skipped Cycle Day', () => {
 	it('shows as skipped, but not while it is in progress', () => {
-		expect(showsAsSkipped('skipped', false)).toBe(true);
-		expect(showsAsSkipped('skipped', true)).toBe(false);
-		expect(showsAsSkipped('open', false)).toBe(false);
+		expect(outcomeOf('skipped', false)).toBe('Skipped');
+		expect(outcomeOf('skipped', true)).toBeUndefined();
+		expect(outcomeOf('open', false)).toBeUndefined();
+	});
+});
+
+describe('a done Cycle Day', () => {
+	it('shows as done, but not while it is in progress', () => {
+		expect(outcomeOf('done', false)).toBe('Done');
+		expect(outcomeOf('done', true)).toBeUndefined();
+	});
+
+	it('has no button', () => {
+		expect(labelOnCard({ ...day, state: 'done' }, undefined)).toBeUndefined();
 	});
 });

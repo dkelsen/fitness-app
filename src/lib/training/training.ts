@@ -2,9 +2,9 @@ import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay, skipCycleDay, undoSkip } from './cycle-days.js';
-import { logSet, readLogging, type SetDraft } from './sessions.js';
+import { finishSession, logSet, readLogging, type SetDraft } from './sessions.js';
 import { readHome } from './home.js';
-import { readInProgress } from './running.js';
+import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace } from './records.js';
 
 export {
@@ -17,11 +17,12 @@ export {
 	type StartableProgram,
 	type StartResult
 } from './cycles.js';
-export type { CycleDayPage } from './cycle-days.js';
+export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
 export type { Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
-export type { LoggingExercise, LoggingPage, LogResult, SetBox, SetDraft } from './sessions.js';
+export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
+export type { SetBox } from './set-boxes.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -40,11 +41,13 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 	return {
 		home: view(store, readHome),
 		inProgress: view(store, readInProgress),
+		hasFinished: view(store, readHasFinished),
 		startable: view(store, readStartable),
 		endedEarly: view(store, readEndedEarly),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
 		logging: (place: CycleDayPlace) => view(store, (read) => readLogging(read, place)),
 		log: (place: CycleDayPlace, set: SetDraft) => logSet(store, now, place, set),
+		finish: (place: CycleDayPlace) => finishSession(store, now, place),
 		skip: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),

@@ -2,7 +2,8 @@ import { SAVE_FAILED } from '#lib/exercises/exercises.js';
 import { readPlans, type CommandResult, type ProgramPlan } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { CYCLE, readCycles, readSkips, type Cycle } from './records.js';
+import { CYCLE, readCycles, type Cycle } from './records.js';
+import { readTrained } from './running.js';
 import { endedEarly, laterThan, startedLast, weekReached } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -45,11 +46,11 @@ export async function readStartable(read: ReadRecords): Promise<StartableProgram
 }
 
 export async function readEndedEarly(read: ReadRecords): Promise<EndedCycle[]> {
-	const [cycles, skips] = await Promise.all([readCycles(read), readSkips(read)]);
+	const [cycles, trained] = await Promise.all([readCycles(read), readTrained(read)]);
 	return endedEarly(cycles).map((cycle) => ({
 		id: cycle.id,
 		programId: cycle.programId,
-		week: weekReached(cycle, skips)
+		week: weekReached(cycle, trained)
 	}));
 }
 
@@ -59,10 +60,10 @@ interface Latest {
 }
 
 async function readLatest(read: ReadRecords): Promise<Latest | undefined> {
-	const [cycles, skips] = await Promise.all([readCycles(read), readSkips(read)]);
+	const [cycles, trained] = await Promise.all([readCycles(read), readTrained(read)]);
 	const cycle = startedLast(cycles);
 	if (!cycle) return undefined;
-	const fields = { endedEarlyInWeek: weekReached(cycle, skips) };
+	const fields = { endedEarlyInWeek: weekReached(cycle, trained) };
 	const ended = cycle.endedEarlyInWeek !== undefined;
 	return { cycle, end: ended ? [] : [{ recordType: CYCLE.name, id: cycle.id, fields }] };
 }

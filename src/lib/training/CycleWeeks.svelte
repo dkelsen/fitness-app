@@ -3,7 +3,7 @@
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { resolve } from '$app/paths';
 	import { pathTo } from './cycle-day-address.js';
-	import { isInProgress, labelOnCard, showsAsSkipped } from './start-label.js';
+	import { isInProgress, labelOnCard, outcomeOf } from './start-label.js';
 	import type { RunningCycle } from './training.js';
 
 	let { cycle }: { cycle: RunningCycle } = $props();
@@ -37,9 +37,14 @@
 	{#each days as day (day.day)}
 		{@const place = { cycleId: cycle.id, week, day: day.day }}
 		{@const start = labelOnCard(day, cycle.inProgress)}
-		{@const skipped = showsAsSkipped(day.state, isInProgress(day, cycle.inProgress))}
+		{@const outcome = outcomeOf(day.state, isInProgress(day, cycle.inProgress))}
 		<li>
-			<a class="card state-layer" class:skipped href={resolve(pathTo('/cycle-day', place))}>
+			<a
+				class="card state-layer"
+				class:over={outcome}
+				class:skipped={outcome === 'Skipped'}
+				href={resolve(pathTo('/cycle-day', place))}
+			>
 				<span class="text">
 					<span class="label">
 						Cycle Day {day.day}
@@ -52,7 +57,7 @@
 					</span>
 				</span>
 				<span class="side">
-					{#if start}{:else if skipped}Skipped{:else}<Icon icon={FORWARD_ICON} />{/if}
+					{#if start}{:else if outcome}{outcome}{:else}<Icon icon={FORWARD_ICON} />{/if}
 				</span>
 			</a>
 			{#if start}
@@ -171,7 +176,7 @@
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
-	.skipped .name {
+	.over .name {
 		color: var(--muted);
 	}
 	.count {

@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { decimalOnly } from '#lib/components/decimal-field.js';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import type { CommandResult } from '#lib/programs/programs.js';
-	import { setValues } from './set-values.js';
-	import type { LoggingExercise, SetBox, SetDraft } from './training.js';
+	import type { LoggingExercise, LogResult, SetBox, SetDraft, SetProblems } from './training.js';
 
 	let {
 		exercise,
@@ -18,24 +17,28 @@
 	}: {
 		exercise: LoggingExercise;
 		box: SetBox;
-		onlog: (set: SetDraft) => Promise<CommandResult>;
+		onlog: (set: SetDraft) => Promise<LogResult>;
 	} = $props();
+
+	const id = $props.id();
 
 	// svelte-ignore state_referenced_locally
 	let weight = $state(box.logged?.weight ?? '');
 	// svelte-ignore state_referenced_locally
 	let count = $state(box.logged?.count ?? '');
+	let errors = $state<SetProblems>({});
 	let problem = $state<string>();
 	let saving = false;
 	let weightField = $state<HTMLInputElement>();
 	let countField = $state<HTMLInputElement>();
-	let problemLine = $state<HTMLElement>();
+	let problemLines = $state<HTMLElement>();
 	let logHeight = $state(0);
 
 	function keepFieldInView() {
 		const field = [weightField, countField].find((one) => one === document.activeElement);
 		if (!field) return;
-		if (problem) problemLine?.scrollIntoView({ block: 'nearest' });
+		if (problem || errors.weight || errors.count)
+			problemLines?.scrollIntoView({ block: 'nearest' });
 		field.scrollIntoView({ block: 'nearest' });
 	}
 
@@ -44,10 +47,9 @@
 
 	async function showRefusal(form: HTMLFormElement) {
 		await tick();
-		if (!form.contains(document.activeElement)) {
-			const field = setValues({ weight, count: '1' }) ? countField : weightField;
-			field?.focus();
-		}
+		const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+		if (wrong) wrong.focus();
+		else if (!form.contains(document.activeElement)) countField?.focus();
 		keepFieldInView();
 	}
 
@@ -57,10 +59,12 @@
 		if (saving) return;
 		saving = true;
 		problem = undefined;
+		errors = {};
 		const logged = await onlog({ prescriptionId: exercise.id, number: box.number, weight, count });
 		if (logged.ok) await closeSheet();
 		else {
-			problem = logged.problem;
+			if (logged.problems) errors = logged.problems;
+			else problem = logged.problem;
 			await showRefusal(form);
 		}
 		saving = false;
@@ -86,6 +90,10 @@
 						inputmode="decimal"
 						bind:value={weight}
 						bind:this={weightField}
+						oninput={() => (errors.weight = undefined)}
+						aria-invalid={!!errors.weight}
+						aria-describedby={errors.weight ? `${id}-weight-error` : undefined}
+						{@attach decimalOnly}
 						{@attach (field: HTMLElement) => focusWhenOpen(field)}
 					/>
 					<span class="unit" aria-hidden="true">kg</span>
@@ -97,10 +105,22 @@
 					inputmode={exercise.timed ? 'numeric' : 'decimal'}
 					bind:value={count}
 					bind:this={countField}
+					oninput={() => (errors.count = undefined)}
+					aria-invalid={!!errors.count}
+					aria-describedby={errors.count ? `${id}-count-error` : undefined}
+					{@attach decimalOnly}
 				/>
 			</label>
 		</div>
-		<p class="problem" role="alert" bind:this={problemLine}>{problem}</p>
+		<div class="problems" role="alert" bind:this={problemLines}>
+			{problem}
+			{#if errors.weight}
+				<p class="of-field" id="{id}-weight-error">{errors.weight}</p>
+			{/if}
+			{#if errors.count}
+				<p class="of-field count" id="{id}-count-error">{errors.count}</p>
+			{/if}
+		</div>
 		<div
 			class="log"
 			{@attach (bar: HTMLElement) => watchHeight(bar, (height) => (logHeight = height))}
@@ -156,12 +176,22 @@
 		bottom: 0;
 		background: var(--raised);
 	}
-	.problem {
+	.problems {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		column-gap: 12px;
 		scroll-margin-bottom: var(--log-height);
 		min-height: 2lh;
 		margin-top: 8px;
 		font-size: 14px;
 		line-height: 1.43;
 		color: var(--danger);
+	}
+	.of-field {
+		min-width: calc(50% - 6px);
+	}
+	.count {
+		margin-left: auto;
 	}
 </style>

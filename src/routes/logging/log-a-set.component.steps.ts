@@ -1,11 +1,23 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
 	openLoggingPage,
 	setBox,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
+
+type SheetScreen = World & { before: ReturnType<typeof places> };
+
+const sheet = (world: World) => world.screen.getByRole('dialog');
+const field = (world: World, name: string) =>
+	sheet(world).getByRole('textbox', { name, exact: true });
+const logButton = (world: World) => sheet(world).getByRole('button', { name: 'Log', exact: true });
+const places = (world: World) => ({
+	sheet: placeOf(sheet(world).element()),
+	log: placeOf(logButton(world).element())
+});
 
 Given(
 	'the logging page with {string} at {int}–{int} s',
@@ -14,6 +26,22 @@ Given(
 		await openLoggingPage(world);
 	}
 );
+
+Given(
+	'the sheet of Set {int} of {string} is open with Reps empty',
+	async (world: SheetScreen, number: number, exercise: string) => {
+		await givenDayPlanned('Push', [{ exercise }]);
+		await openLoggingPage(world);
+		await setBox(world, number).click();
+		await expect.element(field(world, 'Weight')).toHaveFocus();
+		await expect.element(field(world, 'Reps')).toHaveValue('');
+		world.before = places(world);
+	}
+);
+
+When('the Owner taps Log', async (world: World) => {
+	await logButton(world).click();
+});
 
 When('the Owner taps the box of Set {int}', async (world: World, number: number) => {
 	await setBox(world, number).click();
@@ -39,28 +67,22 @@ When(
 	'the Owner types {float} × {float} for Set {int} and taps Log',
 	async (world: World, weight: number, count: number, number: number) => {
 		await setBox(world, number).click();
-		const dialog = world.screen.getByRole('dialog');
-		await dialog.getByRole('textbox', { name: 'Weight', exact: true }).fill(String(weight));
-		await dialog.getByRole('textbox', { name: 'Reps', exact: true }).fill(String(count));
-		await dialog.getByRole('button', { name: 'Log', exact: true }).click();
+		await field(world, 'Weight').fill(String(weight));
+		await field(world, 'Reps').fill(String(count));
+		await logButton(world).click();
 	}
 );
 
 When('the Owner taps Log a second time', async (world: World) => {
-	await world.screen.getByRole('dialog').getByRole('button', { name: 'Log', exact: true }).click();
+	await logButton(world).click();
 });
 
 Then(
 	'the sheet stays open with {string} and {float} × {float}',
 	async (world: World, problem: string, weight: number, count: number) => {
-		const dialog = world.screen.getByRole('dialog');
-		await expect.element(dialog.getByText(problem, { exact: true })).toBeVisible();
-		await expect
-			.element(dialog.getByRole('textbox', { name: 'Weight', exact: true }))
-			.toHaveValue(String(weight));
-		await expect
-			.element(dialog.getByRole('textbox', { name: 'Reps', exact: true }))
-			.toHaveValue(String(count));
+		await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
+		await expect.element(field(world, 'Weight')).toHaveValue(String(weight));
+		await expect.element(field(world, 'Reps')).toHaveValue(String(count));
 	}
 );
 
@@ -71,3 +93,13 @@ Then(
 		await expect.element(setBox(world, number)).toHaveTextContent(text);
 	}
 );
+
+Then('Reps shows {string} and has the focus', async (world: World, problem: string) => {
+	await expect.element(field(world, 'Reps')).toHaveAccessibleDescription(problem);
+	await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
+	await expect.element(field(world, 'Reps')).toHaveFocus();
+});
+
+Then('the Log button is at the same place as before', (world: SheetScreen) => {
+	expect(places(world)).toEqual(world.before);
+});

@@ -14,7 +14,9 @@ import {
 import { LOGGED_AS_FIXED } from '../exercises/exercises.js';
 import { openApp, openCycleDay, prescriptionIn, runningCycle } from '../testing/training-world.js';
 
-const typed = (cell: string) => (cell === 'none' ? '' : cell);
+const typed = (cell: string) => (cell === 'none' ? '' : cell.replaceAll('"', ''));
+
+const FIELDS: Record<string, string> = { Weight: 'weight', Reps: 'count', Seconds: 'count' };
 
 Given(
 	'the logging page of Cycle Day {int}, {string}, with nothing logged',
@@ -208,6 +210,17 @@ Then(
 		expect(boxes.filter((box) => !box.logged).map((box) => box.number)).toEqual(missing);
 	}
 );
+
+Then(
+	'the Set is refused with {string}: {string}',
+	(world: World, field: string, problem: string) => {
+		expect(world.result).toEqual({ ok: false, problem, problems: { [FIELDS[field]]: problem } });
+	}
+);
+
+Then('Set {int} is not logged', async (world: World, number: number) => {
+	expect((await boxesOf(world))[number - 1].logged).toBeUndefined();
+});
 
 Then(
 	'the logging page shows {int} Set boxes for {string}',

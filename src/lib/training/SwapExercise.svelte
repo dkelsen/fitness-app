@@ -47,6 +47,7 @@
 		swap: Swap;
 		name: string;
 		old: LoggingExercise;
+		typed?: PrescriptionDraft;
 	}
 
 	const FOR_TODAY = 'This Lifting Session only';
@@ -109,7 +110,7 @@
 
 	async function askForPlan(asked: NonNullable<typeof form>) {
 		form = asked;
-		draft = { ...asked.start };
+		draft = { ...(picked?.typed ?? asked.start) };
 		await closeSheet();
 		await openSheet('prescription-edit');
 	}
@@ -157,6 +158,7 @@
 			return true;
 		}
 		if (done.onlyToday) {
+			picked = { ...chosen, typed: plan };
 			await closeSheetsFrom('prescription-edit');
 			await openSheet('swap-choice');
 		}

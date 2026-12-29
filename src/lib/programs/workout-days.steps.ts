@@ -13,10 +13,9 @@ import {
 	type ProgramWorld
 } from '../testing/program-world.js';
 import { factsLine, type WorkoutDayMenu } from './programs.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 type World = ProgramWorld & { menus: Map<string, WorkoutDayMenu> };
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 async function runCycle(world: World, name: string) {
 	world.cycles.add((await programNamed(world, name)).id);

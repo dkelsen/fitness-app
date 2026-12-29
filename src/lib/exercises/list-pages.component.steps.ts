@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { colorOf, colourOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
+import { colorOf, colorOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
 import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
@@ -521,13 +521,13 @@ Then(
 	'the counts of {string} and {string} are in the muted colour',
 	async (world: World, ...names: string[]) => {
 		for (const name of names) {
-			expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+			expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
 		}
 	}
 );
 
 Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
-	expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+	expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
 });
 
 Then('the page has no {string} link', async (world: World, name: string) => {
@@ -573,10 +573,10 @@ Then(
 		const region = world.screen.getByRole('region', { name: muscle, exact: true });
 		const header = region.getByText(new RegExp(`^${muscle} · \\d+$`));
 		await expect.element(header).toBeVisible();
-		expect(colorOf(header.element())).toBe(colourOfToken('--accent'));
+		expect(colorOf(header.element())).toBe(colorOfToken('--accent'));
 		const count = region.getByText(/^· \d+$/);
 		await expect.element(count).toBeVisible();
-		expect(colorOf(count.element())).toBe(colourOfToken('--muted'));
+		expect(colorOf(count.element())).toBe(colorOfToken('--muted'));
 	}
 );
 

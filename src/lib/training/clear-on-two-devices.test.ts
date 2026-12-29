@@ -1,37 +1,20 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE } from '#lib/exercises/exercises.js';
-import { programLibrary } from '#lib/programs/programs.js';
-import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
-import { createSyncWorld, type SyncWorld } from '#lib/testing/sync-world.js';
-import { trainingLog } from './training.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
+import type { SyncWorld } from '#lib/testing/sync-world.js';
+import { createTrainingSyncWorld, openTrainingDevice } from '#lib/testing/two-devices-world.js';
 
 let world: SyncWorld;
 
 beforeEach(async () => {
-	world = await createSyncWorld({
-		recordTypes: recordTypes.map((type) =>
-			type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
-		),
-		safetyRules
-	});
+	world = await createTrainingSyncWorld();
 });
 
 afterEach(async () => {
 	await world?.close();
 });
 
-async function openDevice() {
-	const store = await world.device({ schemaVersion });
-	return {
-		store,
-		programs: programLibrary(store),
-		training: trainingLog(store, { now: () => 1000 })
-	};
-}
-
 async function trainedOnBoth(weeks: number) {
-	const [phone, laptop] = [await openDevice(), await openDevice()];
+	const [phone, laptop] = [await openTrainingDevice(world), await openTrainingDevice(world)];
 	const bothSync = async () => {
 		for (const { store } of [phone, laptop, phone]) await store.sync();
 	};

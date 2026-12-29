@@ -17,6 +17,7 @@ import {
 	type ProgramWorld
 } from './program-world.js';
 import { catalogueId } from './exercise-catalogue.js';
+import { ROTATIONS } from './rotations.js';
 
 export interface TrainingWorld extends ProgramWorld {
 	training: TrainingLog;
@@ -27,11 +28,6 @@ export interface TrainingWorld extends ProgramWorld {
 	programNames: string[];
 	undo: () => Promise<CommandResult>;
 }
-
-const ROTATIONS: Record<string, string[]> = {
-	'Push Pull Legs': ['Push', 'Pull', 'Legs'],
-	'Upper Lower': ['Upper', 'Lower']
-};
 
 const MONDAY = Date.parse('2030-03-18T10:00:00Z');
 

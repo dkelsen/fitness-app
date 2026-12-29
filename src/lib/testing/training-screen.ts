@@ -14,6 +14,7 @@ import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import { goto, openAppFromElsewhere } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
+import { ROTATIONS } from './rotations.js';
 import RoutedPages from './RoutedPages.svelte';
 
 export interface TrainingScreen {
@@ -27,11 +28,6 @@ const PAGES: Record<string, Component> = {
 	'/history': HistoryPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
-};
-
-const ROTATIONS: Record<string, string[]> = {
-	'Push Pull Legs': ['Push', 'Pull', 'Legs'],
-	'Upper Lower': ['Upper', 'Lower']
 };
 
 export async function openPage(world: TrainingScreen, path: string) {

@@ -1,7 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { colorOf, colourOfToken, placeOf } from '#lib/testing/measure.js';
+import { colorOf, colorOfToken, placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
 	givenLastTime,
@@ -94,7 +94,7 @@ Then(
 		const box = setBox(world, 1);
 		await expect.element(box).toHaveAccessibleName(`Set 1, ${text}`);
 		await expect.element(box).toHaveTextContent(text);
-		await expect.poll(() => colorOf(box.element())).toBe(colourOfToken('--ink'));
+		await expect.poll(() => colorOf(box.element())).toBe(colorOfToken('--ink'));
 	}
 );
 

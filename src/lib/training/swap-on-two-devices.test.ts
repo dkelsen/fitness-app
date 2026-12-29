@@ -1,11 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE } from '#lib/exercises/exercises.js';
-import { programLibrary } from '#lib/programs/programs.js';
-import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
-import { createSyncWorld, type SyncWorld } from '#lib/testing/sync-world.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
+import type { SyncWorld } from '#lib/testing/sync-world.js';
+import { createTrainingSyncWorld, openTrainingDevice } from '#lib/testing/two-devices-world.js';
 import type { CycleDayPlace } from './records.js';
-import { trainingLog } from './training.js';
 
 const BENCH = 'Barbell Bench Press';
 const DUMBBELL = 'Dumbbell Bench Press';
@@ -13,22 +10,15 @@ const DUMBBELL = 'Dumbbell Bench Press';
 let world: SyncWorld;
 
 beforeAll(async () => {
-	world = await createSyncWorld({
-		recordTypes: recordTypes.map((type) =>
-			type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
-		),
-		safetyRules
-	});
+	world = await createTrainingSyncWorld();
 });
 
 afterAll(async () => {
 	await world?.close();
 });
 
-async function openDevice() {
-	const store = await world.device({ schemaVersion });
-	const clock = { time: 1000 };
-	const training = trainingLog(store, { now: () => clock.time });
+async function openSwapDevice() {
+	const { clock, store, programs, training } = await openTrainingDevice(world);
 	const planned = async (place: CycleDayPlace, name: string) => {
 		const page = await training.logging(place).read();
 		const found = page?.exercises.find(({ exercise }) => exercise === name);
@@ -41,7 +31,7 @@ async function openDevice() {
 	};
 	return {
 		store,
-		programs: programLibrary(store),
+		programs,
 		training,
 		swapOf,
 		async swap(place: CycleDayPlace, names: [string, string], time: number) {
@@ -64,7 +54,7 @@ async function openDevice() {
 }
 
 async function bothOnBench() {
-	const [phone, laptop] = [await openDevice(), await openDevice()];
+	const [phone, laptop] = [await openSwapDevice(), await openSwapDevice()];
 	const created = await phone.programs.create({ name: 'Push', perWeek: 1 });
 	if (!created.ok) throw new Error(created.problem);
 	const [push] = await phone.programs.workoutDays(created.id);

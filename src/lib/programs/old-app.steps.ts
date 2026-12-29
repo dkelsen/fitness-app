@@ -4,12 +4,12 @@ import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '../testing/exercise-catalogue.js';
 import { alias, deviceOf, update, type DeviceWorld } from '../testing/device-world.js';
 import { deviceSafetyRules } from '#lib/device-records.js';
-import { PROGRAM_RECORD_TYPES, sourcesOf } from '../testing/program-world.js';
+import { TEST_RECORD_TYPES, sourcesOf } from '../testing/program-world.js';
 import { planOf, programLibrary } from './programs.js';
 import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 const withPrograms = () => ({
-	recordTypes: PROGRAM_RECORD_TYPES,
+	recordTypes: TEST_RECORD_TYPES,
 	safetyRules: deviceSafetyRules(sourcesOf(new Set()))
 });
 const BEFORE_PROGRAMS = { recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }] };

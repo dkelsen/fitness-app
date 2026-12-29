@@ -4,7 +4,7 @@ import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
 import { hasLeftTheApp, page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms } from '#lib/device-store.js';
-import { colorOf, colourOfToken } from '#lib/testing/measure.js';
+import { colorOf, colorOfToken } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
 	givenLastTime,
@@ -167,7 +167,7 @@ Then(
 		const card = main(world).getByRole('listitem').filter({ hasText: exercise });
 		await expect.element(card.getByText(range, { exact: true })).toBeVisible();
 		const boxes = await expectBoxes(world, exercise, texts);
-		expect(boxes.map(colorOf)).toEqual(texts.map(() => colourOfToken('--muted')));
+		expect(boxes.map(colorOf)).toEqual(texts.map(() => colorOfToken('--muted')));
 	}
 );
 

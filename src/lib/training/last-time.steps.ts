@@ -13,6 +13,7 @@ import {
 } from '../testing/last-time-world.js';
 import { openLogging } from '../testing/logging-world.js';
 import { endCycle, givenSkipped } from '../testing/training-world.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 const MONDAY_TO_THURSDAY = 3;
 
@@ -158,6 +159,6 @@ Then(
 );
 
 Then(/^the boxes show, as last time: (.+)$/, async (world: World, texts: string) => {
-	const expected = [...texts.matchAll(/"([^"]*)"/g)].map(([, text]) => asLastTime(text));
+	const expected = quoted(texts).map(asLastTime);
 	expect(await shownAsLastTime(world)).toEqual(expected);
 });

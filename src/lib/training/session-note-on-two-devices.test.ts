@@ -1,36 +1,26 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
-import { EXERCISE } from '#lib/exercises/exercises.js';
-import { programLibrary } from '#lib/programs/programs.js';
-import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
-import { createSyncWorld, type SyncWorld } from '#lib/testing/sync-world.js';
+import { catalogueId } from '#lib/testing/exercise-catalogue.js';
+import type { SyncWorld } from '#lib/testing/sync-world.js';
+import { createTrainingSyncWorld, openTrainingDevice } from '#lib/testing/two-devices-world.js';
 import type { CycleDayPlace } from './records.js';
-import { trainingLog } from './training.js';
 
 const FLY = catalogueId('Cable Fly');
 
 let world: SyncWorld;
 
 beforeAll(async () => {
-	world = await createSyncWorld({
-		recordTypes: recordTypes.map((type) =>
-			type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
-		),
-		safetyRules
-	});
+	world = await createTrainingSyncWorld();
 });
 
 afterAll(async () => {
 	await world?.close();
 });
 
-async function openDevice() {
-	const store = await world.device({ schemaVersion });
-	const clock = { time: 1000 };
-	const training = trainingLog(store, { now: () => clock.time });
+async function openNoteDevice() {
+	const { clock, store, programs, training } = await openTrainingDevice(world);
 	return {
 		store,
-		programs: programLibrary(store),
+		programs,
 		training,
 		async write(place: CycleDayPlace, note: string, time: number) {
 			clock.time = time;
@@ -62,7 +52,7 @@ async function openDevice() {
 }
 
 async function bothOnFly() {
-	const [phone, laptop] = [await openDevice(), await openDevice()];
+	const [phone, laptop] = [await openNoteDevice(), await openNoteDevice()];
 	const created = await phone.programs.create({ name: 'Push', perWeek: 1 });
 	if (!created.ok) throw new Error(created.problem);
 	const [push] = await phone.programs.workoutDays(created.id);

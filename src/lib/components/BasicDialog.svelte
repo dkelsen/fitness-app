@@ -3,7 +3,7 @@
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { takeDialogLayer } from './dialog-layers.js';
-	import { exit } from './motion.js';
+	import { exit, guardSecondTap } from './motion.js';
 
 	let {
 		headline,
@@ -21,8 +21,10 @@
 	const { layer, release } = takeDialogLayer();
 
 	onMount(() => {
+		const unguard = guardSecondTap();
 		const giveBack = takeFocus(box, { first: true });
 		return () => {
+			unguard();
 			release();
 			giveBack();
 		};

@@ -16,7 +16,7 @@
 	} from '#lib/navigation/navigation.js';
 	import { isFinishFirst } from '#lib/problem/finish-first.js';
 	import { showFinishFirst } from '#lib/problem/problem.svelte.js';
-	import { closeSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { closeSpentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import {
 		MAX_CYCLE_WEEKS,
 		STARTING_CYCLE_WEEKS,
@@ -69,7 +69,7 @@
 			await openSheet('save-failed');
 			return;
 		}
-		closeSnackbar();
+		await closeSpentSnackbar();
 		await closeSheet();
 		await goToPage('home');
 		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));

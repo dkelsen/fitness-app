@@ -11,6 +11,7 @@
 	import { focusAfterBack } from './focus.js';
 	import { fabHeight } from './fab.svelte.js';
 	import NavBar from './NavBar.svelte';
+	import { closeMenuOfNoRow } from './menus-on-page.svelte.js';
 	import { snackbarHeight } from './snackbar-height.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -48,6 +49,8 @@
 	onMount(async () => {
 		inProgress = (await deviceTraining()).inProgress.live();
 	});
+
+	$effect(closeMenuOfNoRow);
 
 	const navBar = $derived(showsNavBar(page.url.pathname));
 	const failed = $derived(page.status >= 400);

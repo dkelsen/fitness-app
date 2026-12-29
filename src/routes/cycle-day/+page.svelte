@@ -10,11 +10,10 @@
 	import { back } from '#lib/navigation/browser-history.js';
 	import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
 	import { askToFinishFirst, showProblem } from '#lib/problem/problem.svelte.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { loggingPath, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
+	import { anotherCycleRuns, offerUndo } from '#lib/training/offer-undo.js';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
-	import { startUnlessBlocked } from '#lib/training/start-unless-blocked.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
 
 	const { cycleId, week, day } = placeIn(page.url.searchParams);
@@ -37,16 +36,19 @@
 	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
 		[`Cycle Day ${day}`, outcomeOf(state, inProgress)].filter(Boolean).join(' ·\u00a0');
 
-	async function redo() {
-		if (!cycleDay || !logging) return;
-		const { blockedBy, name } = cycleDay;
-		if (blockedBy) askToFinishFirst(blockedBy, `start ${name}`);
-		else await openAfreshAboveHome(logging);
-	}
+	let opening = false;
 
-	async function undo(log: TrainingLog) {
-		const undone = await log.undoSkip(place);
-		if (!undone.ok) showProblem({ headline: "Couldn't undo", text: undone.problem });
+	async function openLogging() {
+		if (!training || !cycleDay || !logging || opening) return;
+		const { blockedBy, redoOf } = cycleDay;
+		opening = true;
+		try {
+			if (!blockedBy) return await openAfreshAboveHome(logging);
+			const toLog = await training.logging({ ...place, redoOf }).read();
+			askToFinishFirst(blockedBy, `start ${(toLog ?? cycleDay).name}`);
+		} finally {
+			opening = false;
+		}
 	}
 
 	async function skip() {
@@ -60,17 +62,16 @@
 			showProblem({ headline: "Couldn't skip", text: skipped.problem });
 			return;
 		}
-		showSnackbar({
-			text: `${name} skipped`,
-			subject: name,
-			action: { label: 'Undo', run: () => undo(log) }
-		});
+		offerUndo(
+			{ text: `${name} skipped`, subject: name },
+			{ run: () => log.undoSkip(place), spent: () => anotherCycleRuns(log, place) }
+		);
 		await back();
 	}
 
 	const items = $derived.by((): MenuItem[] => {
 		if (cycleDay?.canSkip) return [{ label: 'Skip this Cycle Day', run: skip }];
-		if (cycleDay?.canRedo) return [{ label: 'Redo this Cycle Day', run: redo }];
+		if (cycleDay?.canRedo) return [{ label: 'Redo this Cycle Day', run: openLogging }];
 		return [];
 	});
 </script>
@@ -83,8 +84,11 @@
 	<a
 		class="start state-layer"
 		href={logging}
-		data-sveltekit-replacestate
-		onclick={cycleDay && startUnlessBlocked(cycleDay.blockedBy, cycleDay.name)}
+		onclick={(event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+			event.preventDefault();
+			void openLogging();
+		}}
 	>
 		{start}
 	</a>

@@ -37,8 +37,8 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		height: var(--resume-bar-height);
-		padding: 0 var(--page-margin);
+		min-height: var(--resume-bar-height);
+		padding: 4px var(--page-margin);
 		border-top: 1px solid var(--line);
 		background-color: var(--surface);
 		font-size: 14px;

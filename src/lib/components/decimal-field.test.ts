@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decimalOnly } from './decimal-field.js';
 
 class Field extends EventTarget {
 	value = '';
 	selectionStart = 0;
+	selectionEnd: number | undefined;
 
 	setSelectionRange(start: number) {
 		this.selectionStart = start;
@@ -68,5 +69,43 @@ describe('a field for a decimal number', () => {
 		field.dispatchEvent(new Event('compositionend'));
 		field.insert('y');
 		expect(field.value).toBe('xy');
+	});
+});
+
+describe('a key or a paste in a field for a decimal number', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	function beforeInput(value: string, at: [number, number], data: string, how = 'insertText') {
+		const { field } = fieldWith(value, at[0]);
+		field.selectionEnd = at[1];
+		const commands: unknown[][] = [];
+		vi.stubGlobal('document', { execCommand: (...command: unknown[]) => commands.push(command) });
+		const event = Object.assign(new Event('beforeinput', { cancelable: true }), {
+			data,
+			inputType: how
+		});
+		field.dispatchEvent(event);
+		expect(field.value).toBe(value);
+		return event.defaultPrevented ? commands : 'as typed';
+	}
+
+	it.each([
+		['80', [2, 2], '5', 'as typed'],
+		['22', [2, 2], '.', 'as typed'],
+		['22', [2, 2], ',', [['insertText', false, '.']]],
+		['22.5', [4, 4], ',', []],
+		['22.5', [0, 0], '.', []],
+		['22.5', [0, 4], ',', [['insertText', false, '.']]],
+		['80', [2, 2], 'x', []],
+		['80', [0, 2], 'x', [['delete']]],
+		['9'.repeat(29), [29, 29], '12', [['insertText', false, '1']]]
+	] as const)('holding "%s" with %j selected, takes "%s" as %j', (value, at, data, done) => {
+		expect(beforeInput(value, [at[0], at[1]], data)).toEqual(done);
+	});
+
+	it('cleans a paste, and leaves other ways to insert to the clean-up after them', () => {
+		const pasted = beforeInput('', [0, 0], ' 22,5 kg', 'insertFromPaste');
+		expect(pasted).toEqual([['insertText', false, '22.5']]);
+		expect(beforeInput('', [0, 0], 'x', 'insertCompositionText')).toBe('as typed');
 	});
 });

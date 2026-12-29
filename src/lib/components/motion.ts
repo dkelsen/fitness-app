@@ -44,14 +44,35 @@ export interface ExitOptions {
 }
 
 const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_SLOP = 40;
 
-function guardTaps(ms: number) {
+let lastPress: { x: number; y: number } | undefined;
+
+if (typeof window !== 'undefined') {
+	const press = ({ clientX, clientY }: PointerEvent) => (lastPress = { x: clientX, y: clientY });
+	addEventListener('pointerdown', press, true);
+	addEventListener('keydown', () => (lastPress = undefined), true);
+}
+
+export function guardSecondTap(): () => void {
+	if (!lastPress) return () => {};
+	const { x, y } = lastPress;
+	const size = `${2 * DOUBLE_TAP_SLOP}px`;
+	const place = `left: ${x - DOUBLE_TAP_SLOP}px; top: ${y - DOUBLE_TAP_SLOP}px;`;
+	return guardTaps(DOUBLE_TAP_MS, `${place} width: ${size}; height: ${size};`);
+}
+
+function guardTaps(ms: number, area = 'inset: 0;'): () => void {
 	const guard = document.createElement('div');
 	guard.setAttribute('aria-hidden', 'true');
-	guard.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; touch-action: none;';
+	guard.style.cssText = `position: fixed; ${area} z-index: 2147483647; touch-action: none;`;
 	guard.addEventListener('mousedown', (event) => event.preventDefault());
 	document.body.append(guard);
-	setTimeout(() => guard.remove(), ms);
+	const timer = setTimeout(() => guard.remove(), ms);
+	return () => {
+		clearTimeout(timer);
+		guard.remove();
+	};
 }
 
 const leaving = new WeakSet<Element>();

@@ -1,5 +1,5 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { goto, preloadCode } from '$app/navigation';
+import { match, resolve } from '$app/paths';
 import { page } from '$app/state';
 
 import { entryUrl, go, isNewEntry, leaveFor, replaceEntry } from './browser-history.js';
@@ -82,6 +82,10 @@ function openSheets(): Sheet[] {
 	return page.state.sheets ?? [];
 }
 
+function sheetsOfEntry(): Sheet[] {
+	return page.url.href === entryUrl().href ? openSheets() : [];
+}
+
 export function openSheetName(): Sheet | undefined {
 	return openSheets().at(-1);
 }
@@ -112,21 +116,27 @@ export function openSheet(name: Sheet): Promise<void> {
 
 export function closeSheet(): Promise<void> {
 	return inTurn(async () => {
-		if (openSheets().length) await go(-1);
+		if (sheetsOfEntry().length) await go(-1);
 	});
 }
 
 export function closeSheetIfOnTop(name: Sheet): Promise<void> {
 	return inTurn(async () => {
-		if (openSheetName() === name) await go(-1);
+		if (sheetsOfEntry().at(-1) === name) await go(-1);
 	});
 }
 
 export function closeSheetsFrom(name: Sheet): Promise<void> {
 	return inTurn(async () => {
-		const at = openSheets().indexOf(name);
-		if (at >= 0) await go(at - openSheets().length);
+		const open = sheetsOfEntry();
+		const at = open.indexOf(name);
+		if (at >= 0) await go(at - open.length);
 	});
+}
+
+export function closeEmptySheets(hasContent: Partial<Record<Sheet, boolean>>): void {
+	const empty = openSheets().find((name) => hasContent[name] === false);
+	if (empty) void closeSheetsFrom(empty);
 }
 
 export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
@@ -138,7 +148,7 @@ export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
 }
 
 function stepsTo(level: number): number {
-	return openSheets().length + Math.max(0, levelOf(entryUrl().pathname) - level);
+	return sheetsOfEntry().length + Math.max(0, levelOf(entryUrl().pathname) - level);
 }
 
 async function climbTo(level: number): Promise<void> {
@@ -159,6 +169,17 @@ export function cameByMenuTo(pathname: string): boolean {
 
 export function isPassingPages(): boolean {
 	return passing;
+}
+
+async function loadCodeOf(url: string): Promise<void> {
+	const route = await match(new URL(url, entryUrl()));
+	if (route) await preloadCode(route.id);
+}
+
+async function stayedWhileLoading(url: string): Promise<boolean> {
+	const from = entryUrl().href;
+	await loadCodeOf(url).catch(() => {});
+	return entryUrl().href === from;
 }
 
 function passPages(leave: () => Promise<void>): Promise<void> {
@@ -187,6 +208,7 @@ export function goToPage(name: Page): Promise<void> {
 
 export function openAboveHome(url: string): Promise<void> {
 	return passPages(async () => {
+		if (!(await stayedWhileLoading(url))) return;
 		const level = levelOf(entryUrl().pathname);
 		await climbTo(1);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
@@ -196,6 +218,7 @@ export function openAboveHome(url: string): Promise<void> {
 
 export function openAfreshAboveHome(url: string): Promise<void> {
 	return passPages(async () => {
+		if (!(await stayedWhileLoading(url))) return;
 		const samePage = entryUrl().pathname === new URL(url, entryUrl()).pathname;
 		await climbTo(0);
 		if (samePage) await goto(resolve('/'), { replace: true });

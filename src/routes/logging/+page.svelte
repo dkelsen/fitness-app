@@ -10,15 +10,15 @@
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
+		closeEmptySheets,
 		closeSheet,
 		closeSheetIfOnTop,
-		closeSheetsFrom,
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
-	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
+	import { closeSpentSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import CardNote from '#lib/training/CardNote.svelte';
 	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
@@ -59,9 +59,12 @@
 		void openSheet('log-set');
 	}
 
+	const focusMainWhenLost = () =>
+		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+
 	async function save(log: TrainingLog, draft: SetDraft) {
 		const result = await log.log(place, draft);
-		if (result.ok) await dropUndoClear(log);
+		if (result.ok) await closeSpentSnackbar();
 		return result;
 	}
 
@@ -69,7 +72,7 @@
 		const result = await log.clear(place, set);
 		if (result.ok) {
 			offerUndoClear(log, exercise.exercise, result.cleared);
-			refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+			focusMainWhenLost();
 		}
 		return result;
 	}
@@ -115,22 +118,23 @@
 		return saved.ok ? undefined : saved.problem;
 	}
 
-	const noteLayer = $derived(
-		(
-			[
-				'exercise-note',
-				'exercise-note-edit',
-				'session-note',
-				'session-note-edit',
-				'last-note'
-			] as const
-		).find((name) => isSheetOpen(name))
-	);
+	const NOTE_LAYERS = [
+		'exercise-note',
+		'exercise-note-edit',
+		'session-note',
+		'session-note-edit',
+		'last-note'
+	] as const;
+	const noteLayer = $derived(NOTE_LAYERS.find((name) => isSheetOpen(name)));
 	let noteWasOpen = false;
 
 	$effect(() => {
+		closeEmptySheets({ 'log-set': !!opened });
+		if (!openedNote) for (const name of NOTE_LAYERS) closeEmptySheets({ [name]: false });
+	});
+
+	$effect(() => {
 		const exercise = openedNote;
-		if (noteLayer && !exercise) void closeSheetsFrom(noteLayer);
 		if (noteWasOpen && !noteLayer && exercise) {
 			refocusWhenLost(
 				document.body,
@@ -151,7 +155,8 @@
 	}
 
 	$effect(() => {
-		if (shown !== undefined && !question && isSheetOpen('finish')) void closeSheetIfOnTop('finish');
+		if (shown === undefined || question || !isSheetOpen('finish')) return;
+		void closeSheetIfOnTop('finish').then(focusMainWhenLost);
 	});
 
 	async function finish() {

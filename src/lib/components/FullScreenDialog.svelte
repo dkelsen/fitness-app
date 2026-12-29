@@ -10,7 +10,7 @@
 	import BasicDialog from './BasicDialog.svelte';
 	import IconButton from './IconButton.svelte';
 	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
-	import { exit, motionMs } from './motion.js';
+	import { exit, guardSecondTap, motionMs } from './motion.js';
 	import { watchHeight } from './watch-height.js';
 	import {
 		closeSheet,
@@ -72,12 +72,14 @@
 	});
 
 	onMount(() => {
+		const unguard = guardSecondTap();
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
 		const kept = field === undefined ? undefined : fieldsIn(box)[field];
 		if (kept) giveFocus(kept);
 		if (grows && from && box) grow(box, from);
 		return () => {
+			unguard();
 			const focused = lastField;
 			giveBack();
 			if (discarded || !dirty()) return;

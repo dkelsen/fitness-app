@@ -19,7 +19,7 @@ export {
 } from './cycles.js';
 export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
-export type { Home, RunningCycle } from './home.js';
+export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';
 export type { LoggingExercise, LoggingPage, LogResult, SetDraft } from './sessions.js';
 export type { SetBox } from './set-boxes.js';

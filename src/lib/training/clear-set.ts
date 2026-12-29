@@ -1,5 +1,5 @@
 import { PROGRAM } from '#lib/programs/programs.js';
-import type { ReadRecords } from '#lib/sync/store.js';
+import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { readDayInCycle, stored } from './cycle-days.js';
 import { readRowOf } from './joined.js';
 import {
@@ -40,12 +40,11 @@ export type UndoResult = { ok: true } | { ok: false; problem: string; final?: tr
 const closersOf = ({ id }: Cycle, { skips, finished }: Trained) =>
 	[...skips, ...finished].filter(({ cycleId }) => cycleId === id).map((closer) => closer.id);
 
-async function readSetIds(read: ReadRecords, rowId: string, number: number): Promise<string[]> {
+async function readSets(read: ReadRecords, rowId: string, number: number): Promise<Shown[]> {
 	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
 	return sets
 		.filter((set) => rowOf.has(String(set.plannedExerciseId)) && set.number === number)
-		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0))
-		.map(({ id }) => id);
+		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
 }
 
 export function clearSet(
@@ -54,11 +53,11 @@ export function clearSet(
 	set: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
-		const [{ shown: found, setIds }, trained, logged] = await store.snapshot((read) =>
+		const [{ shown: found, sets }, trained, logged] = await store.snapshot((read) =>
 			Promise.all([
 				readShownSet(read, place, set).then(async (shown) => ({
 					shown,
-					setIds: shown.ok && shown.row ? await readSetIds(read, shown.row.id, set.number) : []
+					sets: shown.ok && shown.row ? await readSets(read, shown.row.id, set.number) : []
 				})),
 				read(PROGRAM.name).then((programs) => readTrained(read, programs)),
 				readLogged(read)
@@ -69,7 +68,11 @@ export function clearSet(
 		if (!row) return refused(NO_SUCH_SET);
 		if (!current) return refused(NOT_LOGGED);
 		const { number } = set;
-		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
+		const setIds = sets.map(({ id }) => id);
+		const shownIn = sets.find(({ id }) => id === current.id)?.plannedExerciseId;
+		const inShownRow = (set: Shown) => Number(set.plannedExerciseId === shownIn);
+		const shownLast = [...sets].sort((a, b) => inShownRow(a) - inShownRow(b));
+		await store.removeMany(shownLast.map(({ id }) => ({ recordType: SET.name, id })));
 		const { session } = trained;
 		const goesOn = session && setsIn(logged, session.id).some(({ id }) => !setIds.includes(id));
 		const { cycle } = found.running;

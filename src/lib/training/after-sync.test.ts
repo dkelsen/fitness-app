@@ -334,6 +334,20 @@ describe('two Lifting Sessions of one Cycle Day that ran at the same time', () =
 		for (const device of both(world)) expect(await texts(device)).toEqual(['25 × 8', '–', '–']);
 	});
 
+	it('show no old Set while a clear of a Set of both arrives one change at a time', async () => {
+		const { phone, laptop, sync } = await twoStarts();
+		await sync();
+		await log(laptop, '10:05:00', 1, '30 × 5');
+		await sync();
+		const { firstBoxes } = await oneChangeAtATime(phone.ids);
+		await clear(laptop, '10:10:00', 1);
+		await sync();
+		expect(await firstBoxes()).toEqual(['30 × 5', '–']);
+		expect(await laptop.undo()).toEqual({ ok: true });
+		await sync();
+		expect(await firstBoxes()).toEqual(['–', '30 × 5']);
+	});
+
 	it('are not each other’s last time', async () => {
 		const { world, phone, laptop, sync } = await twoStarts();
 		const lastOf = async (device: LastTimeWorld) =>

@@ -1,11 +1,14 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
 import { commands, page as browser } from 'vitest/browser';
+import { LINK_ICON } from '#lib/components/icons.js';
 import { boxOf, middleOf, twoFrames } from '#lib/testing/measure.js';
 import {
 	chooseInMenu,
+	expectOneCard,
 	finishDay,
 	givenDayPlanned,
+	givenSupersetPlanned,
 	givenTrainableProgram,
 	logSets,
 	openCycleDayPage,
@@ -15,6 +18,8 @@ import {
 	startCycleOf,
 	type TrainingScreen as World
 } from '#lib/testing/training-screen.js';
+
+type SupersetScreen = World & { together: string[] };
 
 const ABOVE_SHARED_STEP = 1;
 
@@ -33,6 +38,15 @@ Given('the page of the next Cycle Day, {string}', async (world: World, name: str
 	await startCycleOf(await givenTrainableProgram('Push Pull Legs'));
 	await openNextDay(world, name);
 });
+
+Given(
+	'the next Cycle Day, {string}, plans {string} and {string} as a Superset',
+	async (world: SupersetScreen, name: string, ...exercises: string[]) => {
+		await givenSupersetPlanned(name, exercises);
+		world.together = exercises;
+		world.opens = () => openCycleDayPage(world, 1, 1);
+	}
+);
 
 const SIX_EXERCISES = [
 	'Barbell Bench Press',
@@ -199,3 +213,17 @@ Then('no Set can be tapped', (world: World) => {
 	expect(list.getByRole('link').elements()).toHaveLength(0);
 	expect(list.element().querySelectorAll('[tabindex], [onclick]')).toHaveLength(0);
 });
+
+Then(
+	'one card holds both, with a link between them, and a screen reader hears {string}',
+	async (world: SupersetScreen, label: string) => {
+		const group = await expectOneCard(world, world.together, label);
+		const [upper, lower] = world.together.map((exercise) =>
+			boxOf(group.getByText(exercise, { exact: false }).element())
+		);
+		const links = [...group.element().querySelectorAll(`path[d="${LINK_ICON.d}"]`)].map(boxOf);
+		expect(links).toHaveLength(1);
+		expect(links[0].top).toBeGreaterThanOrEqual(upper.bottom);
+		expect(links[0].bottom).toBeLessThanOrEqual(lower.top);
+	}
+);

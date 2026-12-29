@@ -3,11 +3,12 @@ import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
 import { hasLeftTheApp, page } from '#lib/testing/fake-router.svelte.js';
-import { devicePrograms } from '#lib/device-store.js';
 import { colorOf, colorOfToken } from '#lib/testing/measure.js';
 import {
+	expectOneCard,
 	givenDayPlanned,
 	givenLastTime,
+	givenSupersetPlanned,
 	logSets,
 	openLoggingPage,
 	openPage,
@@ -57,12 +58,7 @@ Given(
 Given(
 	'{string} plans {string} and {string} as a Superset',
 	async (world: LoggingScreen, name: string, ...exercises: string[]) => {
-		const [upper, lower] = await givenDayPlanned(
-			name,
-			exercises.map((exercise) => ({ exercise }))
-		);
-		const joined = await (await devicePrograms()).joinSuperset(upper.id, lower.id);
-		if (!joined.ok) throw new Error(`could not join ${name}: ${joined.problem}`);
+		await givenSupersetPlanned(name, exercises);
 		world.together = exercises;
 	}
 );
@@ -237,11 +233,7 @@ Then('Home shows, not the Cycle Day page', async (world: World) => {
 Then(
 	'one card holds both, and a screen reader hears {string}',
 	async (world: LoggingScreen, label: string) => {
-		const cards = main(world).getByRole('list', { name: 'Exercises' }).getByRole('listitem');
-		const [upper, lower] = world.together;
-		const both = cards.filter({ hasText: upper }).filter({ hasText: lower });
-		await expect.element(both).toBeVisible();
-		await expect.element(both.getByRole('group', { name: label, exact: true })).toBeInTheDocument();
+		await expectOneCard(world, world.together, label);
 	}
 );
 

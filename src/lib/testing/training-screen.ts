@@ -143,6 +143,31 @@ export async function givenDayPlanned(name: string, held: readonly Planned[]) {
 	return prescriptions;
 }
 
+export async function givenSupersetPlanned(name: string, exercises: readonly string[]) {
+	const [upper, lower] = await givenDayPlanned(
+		name,
+		exercises.map((exercise) => ({ exercise }))
+	);
+	const joined = await (await devicePrograms()).joinSuperset(upper.id, lower.id);
+	if (!joined.ok) throw new Error(`could not join ${name}: ${joined.problem}`);
+}
+
+export async function expectOneCard(
+	world: TrainingScreen,
+	[upper, lower]: readonly string[],
+	label: string
+) {
+	const cards = world.screen
+		.getByRole('main')
+		.getByRole('list', { name: 'Exercises' })
+		.getByRole('listitem');
+	const both = cards.filter({ hasText: upper }).filter({ hasText: lower });
+	await expect.element(both).toBeVisible();
+	const group = both.getByRole('group', { name: label, exact: true });
+	await expect.element(group).toBeInTheDocument();
+	return group;
+}
+
 export async function placeOf(week: number, day: number): Promise<CycleDayPlace> {
 	const { cycle } = await (await deviceTraining()).home.read();
 	if (!cycle) throw new Error('no Cycle runs');

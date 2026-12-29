@@ -48,3 +48,9 @@ Feature: The Cycle Day page shows the plan before the Cycle Day is done, and the
     When the Owner taps Start twice at the same place, 200 ms apart
     Then the logging page of "Push" opens
     And no dialog is open
+
+  @nominal @component
+  Scenario: A Superset is one card
+    Given the next Cycle Day, "Push", plans "Incline Dumbbell Press" and "Cable Lateral Raise" as a Superset
+    When the Owner opens it
+    Then one card holds both, with a link between them, and a screen reader hears "Superset"

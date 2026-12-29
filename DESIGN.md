@@ -207,6 +207,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm, for the normal next step, has a `muted` dismiss. A `danger` confirm, for an action that loses or ends something (Discard, ending a Cycle, finishing with Sets missing), has an `accent` dismiss.
+- "End Cycle" in the ⋮ menu is neutral, because it only opens a question. The confirm button of that question is `danger`.
 - **App rule:** two icon buttons side by side keep their 48px tap areas, without the 8px gap between them. The same goes for the line with the Exercise Note next to a Set box or a button. This replaces `touch-targets-and-accessibility.md` rule 2 there, so that a card stays short.
 
 ### Items and lists
@@ -224,6 +225,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - **App rule:** `ButtonGroup` is M3's segmented button. This replaces "Do not build a segmented button" in `selection-controls.md` rule 4 and the shape change in rule 12; the rest of both rules stays.
 - **App rule:** both Muscle sheets (radio buttons for the primary Muscle, checkboxes for the secondary) have a Done button. A tap only marks a Muscle. Done, or Enter on a primary Muscle, confirms and closes the sheet; every other way to close it changes nothing. For these sheets, this replaces the skill's advice on Done and close buttons, on a full-screen dialog for a choice saved with a button, and on the five-option limit for radio buttons.
 - **App rule:** in New Exercise, the primary Muscle starts empty ("Pick one") and Save asks for one, because a pre-selected Muscle could be saved by mistake. This replaces "pre-select one option" in `selection-controls.md` rule 9.
+- **App rule:** "Start a Cycle" shows every Program as a radio button, also when there are more than five. This replaces the five-option limit in `selection-controls.md` rule 3 for now.
 
 ### Motion
 

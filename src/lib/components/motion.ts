@@ -55,8 +55,8 @@ function guardTaps(ms: number) {
 
 const leaving = new WeakSet<Element>();
 
-export function isLeaving(element: Element): boolean {
-	return leaving.has(element);
+export function isLeaving(element: HTMLElement): boolean {
+	return leaving.has(element) && element.inert;
 }
 
 export function exit(

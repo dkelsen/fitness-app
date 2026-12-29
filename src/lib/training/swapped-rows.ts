@@ -12,7 +12,7 @@ import {
 	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
-import { sameTraining, samePlace, startedLast } from './state.js';
+import { latestByKey, sameTraining, samePlace, startedLast } from './state.js';
 
 export const FOLLOWS_WORKOUT_DAY = '';
 export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
@@ -63,23 +63,14 @@ function isLater(a: MaybeSwappedIn, b: MaybeSwappedIn): boolean {
 	return exerciseA === exerciseB ? a.id > b.id : exerciseA > exerciseB;
 }
 
-function latestByKey<T extends MaybeSwappedIn>(rows: readonly T[], keyOf: (row: T) => string): T[] {
-	const latest = new Map<string, T>();
-	for (const row of rows) {
-		const other = latest.get(keyOf(row));
-		if (!other || isLater(row, other)) latest.set(keyOf(row), row);
-	}
-	return [...latest.values()];
-}
-
 export function shownCopies(copied: readonly Shown[]): Shown[] {
-	return latestByKey(copied, ({ id, parentId, prescriptionId }) =>
-		typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id
-	);
+	const keyOf = ({ id, parentId, prescriptionId }: Shown) =>
+		typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id;
+	return [...latestByKey(copied, keyOf, isLater).values()];
 }
 
 export function shownRows(rows: readonly CopiedRow[]): CopiedRow[] {
-	return latestByKey(rows, ({ id }) => id);
+	return [...latestByKey(rows, ({ id }) => id, isLater).values()];
 }
 
 export function keptParent({ cycleId, week, day }: CycleDayPlace, last?: LiftingSession): string {
@@ -104,12 +95,12 @@ export async function readKeptRows(
 		read(LIFTING_SESSION.name)
 	]);
 	const sinceLast = sessions.filter(
-		({ id, cycleId, week, day, startedAt }) =>
-			cycleId === place.cycleId &&
-			week === place.week &&
-			day === place.day &&
-			Number(startedAt) > (last?.startedAt ?? -Infinity) &&
-			(!upTo || id === upTo.id || sameTraining(upTo, { startedAt: Number(startedAt) }))
+		(session) =>
+			samePlace(session, place) &&
+			Number(session.startedAt) > (last?.startedAt ?? -Infinity) &&
+			(!upTo ||
+				session.id === upTo.id ||
+				sameTraining(upTo, { startedAt: Number(session.startedAt) }))
 	);
 	const parents = new Set<unknown>([keptParent(place, last), ...sinceLast.map(({ id }) => id)]);
 	return planned.filter((record) => parents.has(record.parentId));

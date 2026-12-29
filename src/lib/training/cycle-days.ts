@@ -236,10 +236,7 @@ export async function undoSkip(store: TrainingStore, place: CycleDayPlace): Prom
 		if (!hasProgram(last, programs)) return refused(NOT_RUNNING);
 		await store.removeMany(
 			skips
-				.filter(
-					({ cycleId, week, day }) =>
-						cycleId === place.cycleId && week === place.week && day === place.day
-				)
+				.filter((skip) => samePlace(skip, place))
 				.map(({ id }) => ({ recordType: SKIPPED_CYCLE_DAY.name, id }))
 		);
 		return { ok: true } as const;

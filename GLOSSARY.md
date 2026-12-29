@@ -95,7 +95,7 @@ One performed effort of an **Exercise** within a **Lifting Session**: an optiona
 _Avoid_: Entry, rep
 
 **Planned Exercise**:
-The planned target for one **Exercise** in one **Lifting Session** or skipped **Cycle Day**: a number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). It comes from a **Prescription**. A later change to the Prescription does not change it.
+The planned target for one **Exercise** in one **Lifting Session** or skipped **Cycle Day**: a number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**). It starts from a **Prescription**, or from a **Swap**. A later change to the Prescription does not change it.
 _Avoid_: Copied prescription, slot
 
 **Lifting Session Note**:

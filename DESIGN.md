@@ -163,7 +163,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                       |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
-- A step that keeps the data (Sign out), empties a value with Undo (Clear) or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
+- A step that keeps the data (Sign out), empties a value or skips something with Undo (Clear, Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography
@@ -210,7 +210,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
 - **App rule:** the second tap of a double tap never acts on what the first tap opened: the same place takes no tap for 300 ms, also on the scrim (`guardSecondTap`). This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm has a `muted` dismiss. A `danger` confirm has an `accent` dismiss.
-- **App rule:** 48px tap areas may touch, without the 8px gap, where the gap would make a card or row taller or its text narrower. This replaces `touch-targets-and-accessibility.md` rule 2 there.
+- **App rule:** inside a card or row, icon buttons may touch each other, and a text line that opens something may touch the control next to it, so that the card stays short. Filled controls keep the 8px gap. This replaces `touch-targets-and-accessibility.md` rule 2 there.
 
 ### Items and lists
 
@@ -225,9 +225,8 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - A selected list item or filter chip shows it through its control or check mark, and optionally a selected container. Its label stays `ink`, because an `accent` label looks like a group name.
 - **App rule:** `ButtonGroup` is M3's segmented button. This replaces "Do not build a segmented button" in `selection-controls.md` rule 4 and the shape change in rule 12; the rest of both rules stays.
 - **App rule:** both Muscle sheets (radio buttons for the primary Muscle, checkboxes for the secondary) have a Done button. A tap only marks a Muscle. Done, or Enter on a primary Muscle, confirms and closes the sheet; every other way to close it changes nothing. For these sheets, this replaces the skill's advice on Done and close buttons, and on a full-screen dialog for a choice saved with a button.
-- **App rule:** in New Exercise, the primary Muscle starts empty ("Pick one") and Save asks for one, because a pre-selected Muscle could be saved by mistake. This replaces "pre-select one option" in `selection-controls.md` rule 9.
 - **App rule:** a short form that the Owner fills in many times in a row, while the page behind it still matters, is a bottom sheet (logging a Set). It opens at its whole height, so that its button stays in view. This replaces the start at half height or less in `bottom-sheet.md` rule 4, and the full-screen dialog in rule 8.
-- **App rule:** a choice of one item from the app's own lists (a Program, an Exercise, a Muscle) uses radio buttons, also with more than five options. A tap only marks the item; the confirm button applies it. This replaces the five-option limit in `selection-controls.md` rule 3.
+- **App rule (for now):** in a form saved with a button, a choice of one Program, Exercise or Muscle uses radio buttons, also with more than five options. With no known choice, none is marked and saving asks for one, because a pre-selected item could be saved by mistake. This replaces the five-option limit in `selection-controls.md` rule 3 and "pre-select one option" in rule 9. A filter or a setting follows the skill.
 
 ### Motion
 

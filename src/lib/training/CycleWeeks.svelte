@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { loggingPath, pathTo } from './cycle-day-address.js';
 	import { isInProgress, labelOnCard, outcomeOf } from './start-label.js';
+	import { blockerOf } from './state.js';
 	import { startUnlessBlocked } from './start-unless-blocked.js';
 	import type { RunningCycle } from './training.js';
 
@@ -65,7 +66,7 @@
 				<a
 					class="start state-layer"
 					href={resolve(loggingPath(cycle.id, day))}
-					onclick={start === 'Start' ? startUnlessBlocked(cycle.inProgress, day.name) : undefined}
+					onclick={startUnlessBlocked(blockerOf(place, cycle.inProgress), day.name)}
 				>
 					{start}
 				</a>

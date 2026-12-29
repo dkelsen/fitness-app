@@ -1,5 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { goToPage, leaveAppFor, openAboveHome, openAfreshAboveHome } from './navigation.js';
+import {
+	goToPage,
+	isPassingPages,
+	leaveAppFor,
+	openAboveHome,
+	openAfreshAboveHome
+} from './navigation.js';
 
 const history = vi.hoisted(() => ({
 	entries: ['/'],
@@ -73,6 +79,16 @@ it('a page opened afresh from the same page with another address shows Home betw
 	show();
 	await openAfreshAboveHome(LOGGING);
 	expect(history).toMatchObject({ entries: ['/', LOGGING], shown: ['/', LOGGING] });
+});
+
+it('says that it passes pages until the page is open', async () => {
+	history.entries = ['/', '/programs'];
+	show();
+	const opening = openAfreshAboveHome(LOGGING);
+	await Promise.resolve();
+	expect(isPassingPages()).toBe(true);
+	await opening;
+	expect(isPassingPages()).toBe(false);
 });
 
 it('closes an open sheet on the way', async () => {

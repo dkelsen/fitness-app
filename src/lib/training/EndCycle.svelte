@@ -7,6 +7,7 @@
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
+	import { isFinishFirst } from '#lib/problem/finish-first.js';
 	import { askToFinishFirst, showRefused } from '#lib/problem/problem.svelte.js';
 	import type { RunningCycle } from './training.js';
 
@@ -36,7 +37,7 @@
 
 	async function end(cycleId: string) {
 		const result = await (await deviceTraining()).end(cycleId);
-		if (result.ok || 'inProgress' in result) await closeSheetIfOnTop('cycle-end');
+		if (result.ok || isFinishFirst(result)) await closeSheetIfOnTop('cycle-end');
 		if (!result.ok) showRefused("Couldn't end the Cycle", result);
 	}
 

@@ -153,6 +153,10 @@ export function cameByMenuTo(pathname: string): boolean {
 	return came;
 }
 
+export function isPassingPages(): boolean {
+	return passing;
+}
+
 function passPages(leave: () => Promise<void>): Promise<void> {
 	return inTurn(async () => {
 		passing = true;

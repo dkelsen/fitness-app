@@ -8,7 +8,8 @@
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
-	import { showRefused } from '#lib/problem/problem.svelte.js';
+	import { isFinishFirst } from '#lib/problem/finish-first.js';
+	import { showFinishFirst } from '#lib/problem/problem.svelte.js';
 	import type {
 		LoggingBox,
 		LoggingExercise,
@@ -73,10 +74,8 @@
 		errors = {};
 		const saved = await write();
 		if (saved.ok) await closeSheet();
-		else if ('inProgress' in saved) {
-			await closeSheet();
-			showRefused("Couldn't log the Set", saved);
-		} else {
+		else if (isFinishFirst(saved)) showFinishFirst(saved);
+		else {
 			if (saved.problems) errors = saved.problems;
 			else problem = saved.problem;
 			await showRefusal(form);

@@ -1,4 +1,10 @@
-import { finishFirst, type BlockedStep, type InProgress } from './finish-first.js';
+import {
+	finishFirst,
+	isFinishFirst,
+	type BlockedStep,
+	type FinishFirst,
+	type InProgress
+} from './finish-first.js';
 
 export interface Problem {
 	headline: string;
@@ -18,15 +24,17 @@ export function showProblem(problem: Problem): void {
 	shown = problem;
 }
 
-export function showRefused(
-	headline: string,
-	{ problem, inProgress }: { problem: string; inProgress?: InProgress }
-): void {
-	showProblem({ headline: inProgress ? FINISH_FIRST : headline, text: problem, inProgress });
+export function showFinishFirst({ problem, inProgress }: FinishFirst): void {
+	showProblem({ headline: FINISH_FIRST, text: problem, inProgress });
+}
+
+export function showRefused(headline: string, refusal: { problem: string } | FinishFirst): void {
+	if (isFinishFirst(refusal)) showFinishFirst(refusal);
+	else showProblem({ headline, text: refusal.problem });
 }
 
 export function askToFinishFirst(inProgress: InProgress, step: BlockedStep): void {
-	showRefused(FINISH_FIRST, finishFirst(inProgress, step));
+	showFinishFirst(finishFirst(inProgress, step));
 }
 
 export function closeProblem(): void {

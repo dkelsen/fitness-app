@@ -29,7 +29,7 @@ import {
 	type CopiedRow,
 	type KeptSwap
 } from './slots.js';
-import { hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
+import { blockerOf, hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
@@ -152,7 +152,7 @@ export async function readDayInCycle(
 		canSkip,
 		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
 		redoOf: closedBy,
-		blockedBy: inProgress ? undefined : running.inProgress
+		blockedBy: blockerOf(place, running.inProgress)
 	};
 	return { page, redo, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
 }

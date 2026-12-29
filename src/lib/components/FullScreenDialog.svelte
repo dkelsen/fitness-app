@@ -15,6 +15,7 @@
 	import {
 		closeSheet,
 		closeSheetsFrom,
+		isPassingPages,
 		isSheetOpen,
 		openSheet,
 		openSheetName,
@@ -81,7 +82,7 @@
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
-				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
+				if (isPassingPages() || entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
 				returning.to = name;
 				returning.field = focused >= 0 ? focused : undefined;

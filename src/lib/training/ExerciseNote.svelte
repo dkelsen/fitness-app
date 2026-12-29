@@ -36,8 +36,7 @@
 		if (!saved.ok) return saved.problem;
 		await closeSheet();
 		const card = () => document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`);
-		const page = document.querySelector('main');
-		if (page) refocusWhenLost(page, () => card()?.querySelector('button'));
+		refocusWhenLost(document.body, () => card()?.querySelector('button'));
 	}
 </script>
 

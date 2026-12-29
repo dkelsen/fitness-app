@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
+	import { refocusWhenLost } from '#lib/components/focus.js';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
@@ -10,6 +11,7 @@
 	import {
 		closeSheet,
 		closeSheetIfOnTop,
+		closeSheetsFrom,
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
@@ -49,30 +51,47 @@
 		void openSheet('log-set');
 	}
 
-	let cards = $state<{ keepFocusOn: (exercise: LoggingExercise) => void }>();
+	let cards = $state<{
+		focusTarget: (exercise: LoggingExercise) => HTMLElement | null | undefined;
+	}>();
 	let exerciseNote = $state<Record<'read' | 'edit', () => void>>();
 	let openedNote = $state<LoggingExercise>();
 	const noted = $derived(
 		shown?.exercises.find(({ exerciseId }) => exerciseId === openedNote?.exerciseId) ?? openedNote
 	);
 
-	const actions: Record<CardAction, (exercise: LoggingExercise) => void> = {
-		'read-exercise-note'(exercise) {
-			openedNote = exercise;
-			exerciseNote?.read();
-		},
-		'add-exercise-note'(exercise) {
-			openedNote = exercise;
-			exerciseNote?.edit();
-		}
+	async function openNote(exercise: LoggingExercise, how: 'read' | 'edit') {
+		openedNote = exercise;
+		await tick();
+		exerciseNote?.[how]();
+	}
+
+	const actions: Record<CardAction, (exercise: LoggingExercise) => unknown> = {
+		'read-exercise-note': (exercise) => openNote(exercise, 'read'),
+		'add-exercise-note': (exercise) => openNote(exercise, 'edit')
 	};
 
-	async function saveExerciseNote(note: string) {
-		if (!openedNote) return;
-		const saved = await (await deviceExercises()).saveNote(openedNote.exerciseId, note);
-		if (!saved.ok) return saved.problem;
-		cards?.keepFocusOn(openedNote);
+	async function saveExerciseNote(exerciseId: string, note: string) {
+		const saved = await (await deviceExercises()).saveNote(exerciseId, note);
+		return saved.ok ? undefined : saved.problem;
 	}
+
+	const noteLayer = $derived(
+		(['exercise-note', 'exercise-note-edit'] as const).find((name) => isSheetOpen(name))
+	);
+	let noteWasOpen = false;
+
+	$effect(() => {
+		const exercise = openedNote;
+		if (noteLayer && !exercise) void closeSheetsFrom(noteLayer);
+		if (noteWasOpen && !noteLayer && exercise) {
+			refocusWhenLost(
+				document.body,
+				() => cards?.focusTarget(exercise) ?? document.querySelector<HTMLElement>('main')
+			);
+		}
+		noteWasOpen = !!noteLayer;
+	});
 
 	const question = $derived(shown && finishQuestion(shown));
 
@@ -131,15 +150,18 @@
 	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
 {/if}
 
-<CardNote
-	bind:this={exerciseNote}
-	name="exercise-note"
-	title="Exercise Note"
-	exercise={noted?.exercise ?? ''}
-	note={noted?.exerciseNote ?? ''}
-	editable={!!noted && canEditExerciseNote(noted)}
-	onsave={saveExerciseNote}
-/>
+{#if noted}
+	{@const { exerciseId } = noted}
+	<CardNote
+		bind:this={exerciseNote}
+		name="exercise-note"
+		title="Exercise Note"
+		exercise={noted.exercise}
+		note={noted.exerciseNote}
+		editable={canEditExerciseNote(noted)}
+		onsave={(note: string) => saveExerciseNote(exerciseId, note)}
+	/>
+{/if}
 
 {#if question && isSheetOpen('finish')}
 	<BasicDialog headline={question}>

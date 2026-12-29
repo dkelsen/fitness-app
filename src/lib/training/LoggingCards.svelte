@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { LINK_ICON } from '#lib/components/icons.js';
-	import { refocusWhenLost } from '#lib/components/focus.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
+	import { cardLine } from './card-line.js';
 	import { exerciseMenu, type CardAction } from './exercise-menu.js';
 	import SetBoxes from './SetBoxes.svelte';
 	import type { LoggingExercise, LoggingBox } from './training.js';
@@ -20,14 +20,14 @@
 
 	const cards: Record<string, HTMLElement | null> = {};
 
-	export function keepFocusOn({ id }: LoggingExercise) {
-		refocusWhenLost(document.body, () => cards[id]?.querySelector('button'));
+	export function focusTarget({ id }: LoggingExercise) {
+		return cards[id]?.querySelector('button');
 	}
 </script>
 
 {#snippet card(exercise: LoggingExercise)}
 	{@const menu = exerciseMenu(exercise)}
-	{@const withNote = `${exercise.range} · ${exercise.exerciseNote}`}
+	{@const line = cardLine(exercise)}
 	<div bind:this={cards[exercise.id]}>
 		<div class="head">
 			<div class="title">
@@ -35,14 +35,14 @@
 				{#if exercise.exerciseNote}
 					<button
 						class="range note"
-						aria-label={`${withNote}, Exercise Note of ${exercise.exercise}`}
+						aria-label={`${line}, Exercise Note of ${exercise.exercise}`}
 						aria-haspopup="dialog"
 						onclick={() => onaction(exercise, 'read-exercise-note')}
 					>
-						{withNote}
+						{line}
 					</button>
 				{:else}
-					<p class="range">{exercise.range}</p>
+					<p class="range">{line}</p>
 				{/if}
 			</div>
 			{#if menu.length}

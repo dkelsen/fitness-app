@@ -3,7 +3,8 @@
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { resolve } from '$app/paths';
 	import { pathTo } from './cycle-day-address.js';
-	import type { CycleDay, RunningCycle } from './training.js';
+	import { labelOnCard } from './start-label.js';
+	import type { RunningCycle } from './training.js';
 
 	let { cycle, opensOn }: { cycle: RunningCycle; opensOn?: number } = $props();
 
@@ -11,11 +12,6 @@
 	let chosen = $state(opensOn);
 	const week = $derived(chosen ?? cycle.currentWeek);
 	const days = $derived(cycle.weeks[week - 1] ?? []);
-
-	function startOf({ week, day, state, exercises }: CycleDay): 'Start' | 'Resume' | undefined {
-		if (cycle.inProgress?.week === week && cycle.inProgress.day === day) return 'Resume';
-		return state === 'next' && exercises > 0 ? 'Start' : undefined;
-	}
 
 	const showWhenChosen = (on: boolean) => (button: HTMLElement) => {
 		if (on) button.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -41,7 +37,7 @@
 <ul aria-label={`Cycle Days of Cycle Week ${week}`}>
 	{#each days as day (day.day)}
 		{@const place = { cycleId: cycle.id, week, day: day.day }}
-		{@const start = startOf(day)}
+		{@const start = labelOnCard(day, cycle.inProgress)}
 		<li>
 			<a
 				class="card state-layer"
@@ -167,6 +163,10 @@
 		font-weight: 700;
 		color: var(--accent);
 		text-decoration: none;
+	}
+	.start:active,
+	.card:active {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.next {
 		white-space: nowrap;

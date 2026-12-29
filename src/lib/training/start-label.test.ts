@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { labelOnCard, labelOnPage } from './start-label.js';
+
+const day = { week: 1, day: 2, name: 'Pull', exercises: 3, state: 'open' } as const;
+const inProgress = { week: 1, day: 2, name: 'Pull' };
+
+describe('the button on a card of Home', () => {
+	it('is Start on the next Cycle Day only, and only with an Exercise', () => {
+		expect(labelOnCard({ ...day, state: 'next' }, undefined)).toBe('Start');
+		expect(labelOnCard({ ...day, state: 'next', exercises: 0 }, undefined)).toBeUndefined();
+		expect(labelOnCard(day, undefined)).toBeUndefined();
+		expect(labelOnCard({ ...day, state: 'skipped' }, undefined)).toBeUndefined();
+	});
+
+	it('is Resume on the Cycle Day in progress only', () => {
+		expect(labelOnCard(day, inProgress)).toBe('Resume');
+		expect(labelOnCard({ ...day, state: 'next' }, inProgress)).toBe('Resume');
+		expect(labelOnCard({ ...day, week: 2 }, inProgress)).toBeUndefined();
+		expect(labelOnCard({ ...day, day: 3 }, inProgress)).toBeUndefined();
+	});
+});
+
+describe('the button on the Cycle Day page', () => {
+	it('is Resume in progress, Start when it can start, and else not there', () => {
+		expect(labelOnPage({ inProgress: true, canStart: false })).toBe('Resume');
+		expect(labelOnPage({ inProgress: false, canStart: true })).toBe('Start');
+		expect(labelOnPage({ inProgress: false, canStart: false })).toBeUndefined();
+	});
+});

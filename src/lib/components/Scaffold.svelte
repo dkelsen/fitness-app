@@ -15,6 +15,7 @@
 		search,
 		variant,
 		fab,
+		footer,
 		inert = false,
 		children
 	}: {
@@ -27,6 +28,7 @@
 		search?: SearchAction;
 		variant?: 'medium';
 		fab?: Snippet;
+		footer?: Snippet;
 		inert?: boolean;
 		children: Snippet;
 	} = $props();
@@ -34,7 +36,13 @@
 	let region = $state<HTMLElement>();
 </script>
 
-<main {inert} aria-hidden={inert || undefined} tabindex="-1" bind:this={region}>
+<main
+	class:footed={!!footer}
+	{inert}
+	aria-hidden={inert || undefined}
+	tabindex="-1"
+	bind:this={region}
+>
 	<TopAppBar
 		{title}
 		{subtitle}
@@ -46,6 +54,7 @@
 		{variant}
 	/>
 	<div class="content" class:fab={!!fab}>{@render children()}</div>
+	{#if footer}<div class="footer">{@render footer()}</div>{/if}
 </main>
 <Snackbar fallback={() => region} />
 <ProblemDialog />
@@ -57,6 +66,20 @@
 	}
 	.content {
 		padding: 0 var(--page-margin) calc(20px + var(--snackbar-room));
+	}
+	.footed {
+		display: flex;
+		flex-direction: column;
+		min-height: calc(100dvh - var(--nav-height));
+	}
+	.footed .content {
+		flex: 1 0 auto;
+	}
+	.footer {
+		position: sticky;
+		bottom: var(--snackbar-room);
+		padding: 12px var(--page-margin);
+		background: var(--bg);
 	}
 	.content.fab {
 		padding-bottom: calc(var(--fab-room) + var(--snackbar-room));

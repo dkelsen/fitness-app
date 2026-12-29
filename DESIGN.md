@@ -177,14 +177,14 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 - Page sides use `--page-margin`, also in sheets, full-screen dialogs, the search bar and the search view. Leave 28px (`lg`) between sections, and 8px or 12px (`xs`, `sm`) between items in a row or stack.
 - Place anything from the shell variables in `global.css`, never from a fixed number.
 - A sub-page's search bar sits at the top of its content, right under the top app bar.
-- Main actions other than the FAB go near the bottom, where the thumb is.
+- Main actions other than the FAB go near the bottom, where the thumb is. A page's one main button goes in the `footer` of `Scaffold`, which stays at the bottom of the screen.
 - **App rule:** the FAB is M3's 56px FAB, not the 80px medium FAB that M3 recommends most (`fab-and-add.md` rule 3).
 - **App rule:** the FAB comes after the page content (`main`) in focus order. This replaces the first half of `fab-and-add.md` rule 11. `scroll-padding-bottom` in `AppShell` keeps a focused item out from under the FAB.
 
 ## Navigation
 
 - Every sub-page has ←, which does what system Back does. A top-level page has no leading button.
-- The Cycle Day page shows no navigation bar (`showsNavBar` in `src/lib/navigation/destinations.ts`). ← goes back to Home.
+- The Cycle Day page and the logging page show no navigation bar (`showsNavBar` in `src/lib/navigation/destinations.ts`). ← goes back to Home.
 - Only `src/lib/navigation/destinations.ts` names the top-level destinations. A destination with several features is a hub page that links to its sub-pages, as Exercises does.
 - Open and close a sheet or dialog with `openSheet()` and `closeSheet()` (`src/lib/navigation/navigation.ts`). They put it in the browser history, so Back closes it.
 - A global action that is no destination, such as an account, is a trailing `IconButton` on the top-level pages.
@@ -224,6 +224,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - **App rule:** `ButtonGroup` is M3's segmented button. This replaces "Do not build a segmented button" in `selection-controls.md` rule 4 and the shape change in rule 12; the rest of both rules stays.
 - **App rule:** both Muscle sheets (radio buttons for the primary Muscle, checkboxes for the secondary) have a Done button. A tap only marks a Muscle. Done, or Enter on a primary Muscle, confirms and closes the sheet; every other way to close it changes nothing. For these sheets, this replaces the skill's advice on Done and close buttons, on a full-screen dialog for a choice saved with a button, and on the five-option limit for radio buttons.
 - **App rule:** in New Exercise, the primary Muscle starts empty ("Pick one") and Save asks for one, because a pre-selected Muscle could be saved by mistake. This replaces "pre-select one option" in `selection-controls.md` rule 9.
+- **App rule:** the sheet that logs a Set is a bottom sheet, although it has a form that needs the keyboard, because the Owner logs many Sets and still sees the Exercise cards behind it. It opens at its whole height, and its Log button stays in view. This replaces the full-screen dialog in `bottom-sheet.md` rule 8.
 
 ### Motion
 

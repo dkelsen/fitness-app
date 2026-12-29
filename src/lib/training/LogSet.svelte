@@ -36,7 +36,7 @@
 	}
 </script>
 
-<Sheet label={`${exercise.exercise}, Set ${box.number}`}>
+<Sheet label={`${exercise.exercise}, Set ${box.number}`} wholeAtOnce>
 	<form onsubmit={log} novalidate autocomplete="off" {@attach enterMovesOn}>
 		<h2>{exercise.exercise}</h2>
 		<p class="set">Set {box.number}</p>
@@ -58,7 +58,7 @@
 			</label>
 		</div>
 		<p class="problem" role="alert">{problem}</p>
-		<WideButton variant="primary" type="submit">Log</WideButton>
+		<div class="log"><WideButton variant="primary" type="submit">Log</WideButton></div>
 	</form>
 </Sheet>
 
@@ -88,6 +88,7 @@
 	.text-field input {
 		width: 100%;
 		min-width: 0;
+		scroll-margin-bottom: 96px;
 		font-family: var(--font-num);
 	}
 	.weight {
@@ -102,11 +103,16 @@
 		right: 12px;
 		transform: translateY(-50%);
 	}
+	.log {
+		position: sticky;
+		bottom: 0;
+		background: var(--raised);
+	}
 	.problem {
-		min-height: 20px;
+		min-height: 2lh;
 		margin-top: 8px;
 		font-size: 14px;
-		line-height: 20px;
+		line-height: 1.43;
 		color: var(--danger);
 	}
 </style>

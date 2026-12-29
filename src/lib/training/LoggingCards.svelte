@@ -92,6 +92,9 @@
 		font: 13px/1.3 var(--font-num);
 		color: var(--muted);
 	}
+	.box:active {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
 	.box.logged {
 		background-color: var(--line);
 		font-weight: 700;

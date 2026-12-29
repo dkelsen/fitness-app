@@ -1,4 +1,4 @@
-import type { CommandResult } from '../programs/programs.js';
+import type { CommandResult } from '../commands.js';
 import { programSources } from '../training/sources.js';
 import {
 	trainingLog,

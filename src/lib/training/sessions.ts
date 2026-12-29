@@ -1,17 +1,10 @@
+import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
 import { noteOf } from '#lib/exercises/exercises.js';
-import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import { finishFirst, type FinishFirst } from '#lib/problem/finish-first.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import {
-	copyOfPlan,
-	readDayInCycle,
-	stored,
-	type CycleDayPage,
-	type DayInCycle,
-	type Refused
-} from './cycle-days.js';
+import { copyOfPlan, readDayInCycle, type CycleDayPage, type DayInCycle } from './cycle-days.js';
 import { noteOn } from './day-notes.js';
 import { readJoined } from './joined.js';
 import { readLastTime } from './last-time.js';
@@ -131,8 +124,6 @@ export async function readLogging(
 	return { week, day, name, inProgress, sessionId, missing, exercises };
 }
 
-export const refused = (problem: string): Refused => ({ ok: false, problem });
-
 async function readSessionTimes(read: ReadRecords): Promise<number[]> {
 	return (await read(LIFTING_SESSION.name)).flatMap(({ startedAt, finishedAt }) => [
 		Number(startedAt),
@@ -172,7 +163,7 @@ export function logSet(
 	place: LoggingPlace,
 	set: SetDraft
 ): Promise<LogResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const [found, times] = await store.snapshot((read) =>
 			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
 		);
@@ -242,7 +233,7 @@ export function finishSession(
 	place: CycleDayPlace,
 	sessionId: string | undefined
 ): Promise<CommandResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const found = await store.snapshot((read) => readSessionToFinish(read, place));
 		if (!found || found.id !== sessionId) {
 			const problem = sessionId === undefined ? CANT_FINISH : CLOSED;

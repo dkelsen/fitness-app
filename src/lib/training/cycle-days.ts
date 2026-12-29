@@ -1,11 +1,6 @@
-import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
-import {
-	PROGRAM,
-	planRows,
-	readPlans,
-	type CommandResult,
-	type PlanRow
-} from '#lib/programs/programs.js';
+import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
+import { EXERCISE } from '#lib/exercises/exercises.js';
+import { PROGRAM, planRows, readPlans, type PlanRow } from '#lib/programs/programs.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
@@ -203,22 +198,12 @@ export function copyOfPlan(
 	});
 }
 
-export type Refused = Extract<CommandResult, { ok: false }>;
-
-export async function stored<T extends CommandResult>(run: () => Promise<T>): Promise<T | Refused> {
-	try {
-		return await run();
-	} catch {
-		return { ok: false, problem: SAVE_FAILED };
-	}
-}
-
 export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const shown = await store.snapshot((read) => readDayInCycle(read, place));
 		if (!shown?.page.canSkip) {
 			const problem = await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_SKIP));
-			return { ok: false, problem };
+			return refused(problem);
 		}
 		const id = newId();
 		const { cycleId, week, day } = place;
@@ -236,13 +221,13 @@ export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promis
 }
 
 export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const [skips, cycles, programs] = await store.snapshot((read) =>
 			Promise.all([read(SKIPPED_CYCLE_DAY.name), readCycles(read), read(PROGRAM.name)])
 		);
 		const last = startedLast(cycles);
-		if (last?.id !== place.cycleId) return { ok: false, problem: REPLACED };
-		if (!hasProgram(last, programs)) return { ok: false, problem: NOT_RUNNING };
+		if (last?.id !== place.cycleId) return refused(REPLACED);
+		if (!hasProgram(last, programs)) return refused(NOT_RUNNING);
 		await store.removeMany(
 			skips
 				.filter(

@@ -1,6 +1,7 @@
+import { orSaveFailed, refused, type Refused, type UndoResult } from '#lib/commands.js';
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
-import { readDayInCycle, stored } from './cycle-days.js';
+import { readDayInCycle } from './cycle-days.js';
 import { readRowOf } from './joined.js';
 import {
 	LIFTING_SESSION,
@@ -15,7 +16,7 @@ import {
 	type LoggingPlace
 } from './records.js';
 import { NOT_RUNNING, readTrained } from './running.js';
-import { NO_SUCH_SET, NOT_LOGGED, readShownSet, refused } from './sessions.js';
+import { NO_SUCH_SET, NOT_LOGGED, readShownSet } from './sessions.js';
 import type { SetPlace } from './set-boxes.js';
 import { numbersOf, planArrived, sameNumbers, shownInSlots, shownRows, swapTime } from './slots.js';
 import { isFinished, sessionInProgress, type Trained } from './state.js';
@@ -33,9 +34,7 @@ export interface ClearedSet {
 	cycleClosedBy?: string[];
 }
 
-export type ClearResult = { ok: true; cleared: ClearedSet } | { ok: false; problem: string };
-
-export type UndoResult = { ok: true } | { ok: false; problem: string; final?: true };
+export type ClearResult = { ok: true; cleared: ClearedSet } | Refused;
 
 const closersOf = ({ id }: Cycle, { skips, finished }: Trained) =>
 	[...skips, ...finished].filter(({ cycleId }) => cycleId === id).map((closer) => closer.id);
@@ -52,7 +51,7 @@ export function clearSet(
 	place: LoggingPlace,
 	set: SetPlace
 ): Promise<ClearResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const [{ shown: found, sets }, trained, logged] = await store.snapshot((read) =>
 			Promise.all([
 				readShownSet(read, place, set).then(async (shown) => ({
@@ -134,14 +133,14 @@ async function readWhyNotUndo(
 }
 
 export function canUndoClear(store: TrainingStore, cleared: ClearedSet): Promise<UndoResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const problem = await store.snapshot((read) => readWhyNotUndo(read, cleared));
-		return problem ? { ok: false, problem, final: true } : { ok: true };
+		return problem ? { ...refused(problem), final: true } : { ok: true };
 	});
 }
 
 export function undoClear(store: TrainingStore, cleared: ClearedSet): Promise<UndoResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const allowed = await canUndoClear(store, cleared);
 		if (!allowed.ok) return allowed;
 		await store.writeMany(

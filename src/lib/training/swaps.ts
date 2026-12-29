@@ -1,20 +1,24 @@
-import { ARCHIVED, SAVE_FAILED } from '#lib/exercises/exercises.js';
+import {
+	finalUnlessUnsaved,
+	orSaveFailed,
+	refused,
+	type Refused,
+	type UndoResult
+} from '#lib/commands.js';
+import { ARCHIVED } from '#lib/exercises/exercises.js';
 import {
 	alreadyInProblem,
 	PRESCRIPTION,
 	prescriptionProblems,
-	type CommandResult,
 	type PlanRow,
 	type PrescriptionDraft,
 	type PrescriptionProblems
 } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
-import type { UndoResult } from './clear-set.js';
-import { stored, type Refused } from './cycle-days.js';
 import { readJoined } from './joined.js';
 import { PLANNED_EXERCISE, SET, type LoggingPlace } from './records.js';
-import { readOpenDay, refused } from './sessions.js';
+import { readOpenDay } from './sessions.js';
 import {
 	FOLLOWS_WORKOUT_DAY,
 	NOT_PLANNED,
@@ -188,7 +192,7 @@ export function swapExercise(
 	swap: Swap,
 	draft?: PrescriptionDraft
 ): Promise<SwapResult> {
-	return stored(async (): Promise<SwapResult> => {
+	return orSaveFailed(async (): Promise<SwapResult> => {
 		const slot = await store.snapshot((read) => readSlot(read, place, swap));
 		if (!slot.ok) return slot;
 		const problem = whyArchived(slot.exercise);
@@ -203,17 +207,13 @@ export function swapExercise(
 	});
 }
 
-export function finalUnlessUnsaved(undone: CommandResult): UndoResult {
-	return undone.ok || undone.problem === SAVE_FAILED ? undone : { ...undone, final: true };
-}
-
 export async function undoSwap(
 	store: TrainingStore,
 	now: () => number,
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ): Promise<UndoResult> {
-	const undone = await stored(async () => {
+	const undone = await orSaveFailed(async () => {
 		const swap = { prescriptionId, from: to, to: from };
 		const slot = await store.snapshot((read) => readSlot(read, place, swap));
 		if (!slot.ok) return slot;

@@ -1,3 +1,4 @@
+import { finalUnlessUnsaved, orSaveFailed, refused, type UndoResult } from '#lib/commands.js';
 import {
 	alreadyInProblem,
 	PRESCRIPTION,
@@ -6,14 +7,10 @@ import {
 	type PrescriptionProblems
 } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
-import type { UndoResult } from './clear-set.js';
-import { stored } from './cycle-days.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
-import { refused } from './sessions.js';
 import { numbersOf, planArrived, sameNumbers, type Numbers } from './slots.js';
 import {
 	checkPlan,
-	finalUnlessUnsaved,
 	NO_SUCH_EXERCISE,
 	readSlot,
 	swapWrites,
@@ -132,7 +129,7 @@ export function swapAndUpdate(
 	swap: Swap,
 	draft: PrescriptionDraft
 ): Promise<SwapAndUpdateResult> {
-	return stored(async (): Promise<SwapAndUpdateResult> => {
+	return orSaveFailed(async (): Promise<SwapAndUpdateResult> => {
 		const found = await store.snapshot((read) => readUpdate(read, place, swap));
 		if (!found.ok) {
 			if (!('slot' in found)) return found;
@@ -170,7 +167,7 @@ export async function undoSwapAndUpdate(
 	{ swap, was, became, today, chosen, copy }: SwappedInWorkoutDay
 ): Promise<UndoResult> {
 	const { prescriptionId, from, to } = swap;
-	const undone = await stored(async () => {
+	const undone = await orSaveFailed(async () => {
 		const [slot, inDay] = await store.snapshot((read) =>
 			Promise.all([
 				readSlot(read, place, { prescriptionId, from: to, to: from }),

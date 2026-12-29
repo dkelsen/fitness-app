@@ -1,11 +1,11 @@
 import { derived, type Readable } from 'svelte/store';
+import { refused, save, SAVE_FAILED, type CommandResult } from '#lib/commands.js';
 import {
 	EXERCISE,
 	librarySafetyRule,
 	nameTaken,
 	normalizeName,
-	sameName,
-	SAVE_FAILED
+	sameName
 } from '#lib/exercises/exercises.js';
 import { finishFirst, type FinishFirst, type InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
@@ -119,7 +119,6 @@ export type Way = 'left' | 'right';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CopyResult = { ok: true; id: string; name: string } | { ok: false; problem: string };
-export type CommandResult = { ok: true } | { ok: false; problem: string };
 export type EditResult =
 	{ ok: true } | { ok: false; problem: string; problems?: PrescriptionProblems };
 export type AddResult = { ok: true } | { ok: false; problem: string; deletedElsewhere?: true };
@@ -175,18 +174,6 @@ const EXERCISE_NOT_HERE = 'This Exercise is not on this Device.';
 const PRESCRIPTION_NOT_HERE = 'This Prescription is not on this Device.';
 
 const saved = { ok: true } as const;
-function refused(problem: string) {
-	return { ok: false, problem } as const;
-}
-
-async function stored(write: () => Promise<unknown>): Promise<CommandResult> {
-	try {
-		await write();
-	} catch {
-		return refused(SAVE_FAILED);
-	}
-	return saved;
-}
 
 export function daysLine(program: Program): string {
 	const days = program.workoutDays;
@@ -627,19 +614,16 @@ export function programLibrary(store: ProgramStore) {
 		return { ok: true, held, at, beside: held[at + 1]?.id === below } as const;
 	}
 
-	async function writeSupersetIds(rows: readonly (readonly [Shown, string])[]) {
-		try {
-			await store.writeMany(
+	function writeSupersetIds(rows: readonly (readonly [Shown, string])[]) {
+		return save(() =>
+			store.writeMany(
 				rows.map(([row, supersetId]) => ({
 					recordType: PRESCRIPTION.name,
 					id: row.id,
 					fields: { supersetId }
 				}))
-			);
-		} catch {
-			return refused(SAVE_FAILED);
-		}
-		return saved;
+			)
+		);
 	}
 
 	return {
@@ -716,12 +700,7 @@ export function programLibrary(store: ProgramStore) {
 					}
 				};
 			});
-			try {
-				await store.writeMany(writes);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return saved;
+			return save(() => store.writeMany(writes));
 		},
 
 		async editPrescription(id: string, draft: PrescriptionDraft): Promise<EditResult> {
@@ -734,7 +713,7 @@ export function programLibrary(store: ProgramStore) {
 			const problems = prescriptionProblems(draft, exercise?.timed === true);
 			const problem = problems.sets ?? problems.from ?? problems.to;
 			if (problem) return { ok: false, problem, problems };
-			return stored(() =>
+			return save(() =>
 				store.write(PRESCRIPTION.name, id, {
 					sets: draft.sets,
 					from: draft.from,
@@ -831,8 +810,8 @@ export function programLibrary(store: ProgramStore) {
 				.sort()
 				.at(-1);
 			const id = newId();
-			try {
-				await store.writeMany([
+			const created = await save(() =>
+				store.writeMany([
 					{
 						recordType: PROGRAM.name,
 						id,
@@ -852,11 +831,9 @@ export function programLibrary(store: ProgramStore) {
 							sortKey: keyBetween(undefined, undefined)
 						}
 					}
-				]);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return { ok: true, id };
+				])
+			);
+			return created.ok ? { ok: true, id } : created;
 		},
 
 		async duplicate(id: string): Promise<CopyResult> {
@@ -879,8 +856,8 @@ export function programLibrary(store: ProgramStore) {
 				dayKey = keyBetween(dayKey, undefined);
 				return copyOfDay(day, copyId, dayKey, prescriptions, supersets);
 			});
-			try {
-				await store.writeMany([
+			const written = await save(() =>
+				store.writeMany([
 					{
 						recordType: PROGRAM.name,
 						id: copyId,
@@ -892,11 +869,9 @@ export function programLibrary(store: ProgramStore) {
 						}
 					},
 					...copied
-				]);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return { ok: true, id: copyId, name };
+				])
+			);
+			return written.ok ? { ok: true, id: copyId, name } : written;
 		},
 
 		async addWorkoutDay(programId: string, name: string): Promise<CreateResult> {
@@ -907,7 +882,7 @@ export function programLibrary(store: ProgramStore) {
 			if (!normalizeName(name)) return refused(NO_NAME);
 			const last = rotationOf(await store.read(WORKOUT_DAY.name), programId).at(-1);
 			const id = newId();
-			const written = await stored(() =>
+			const written = await save(() =>
 				store.write(WORKOUT_DAY.name, id, {
 					programId,
 					name: normalizeName(name),
@@ -921,7 +896,7 @@ export function programLibrary(store: ProgramStore) {
 			const found = await dayInProgram(id);
 			if (!found.ok) return found;
 			if (!normalizeName(name)) return refused(NO_NAME);
-			return stored(() => store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) }));
+			return save(() => store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) }));
 		},
 
 		async moveWorkoutDay(id: string, way: Way): Promise<CommandResult> {
@@ -962,7 +937,7 @@ export function programLibrary(store: ProgramStore) {
 			if (before.cycleRunning && draft.perWeek !== before.perWeek) return refused(SHAPE_LOCKED);
 			const problem = draftProblem(draft, all, before);
 			if (problem) return refused(problem);
-			return stored(() =>
+			return save(() =>
 				store.write(PROGRAM.name, id, {
 					name: normalizeName(draft.name),
 					perWeek: draft.perWeek

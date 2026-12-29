@@ -1,6 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { SAVE_FAILED } from '../exercises/exercises.js';
+import { SAVE_FAILED } from '../commands.js';
 import { planOf } from '../programs/programs.js';
 import { logSet, mustFinish, openLogging, type LoggingWorld } from '../testing/logging-world.js';
 import { programNamed, workoutDayNamed } from '../testing/program-world.js';

@@ -1,10 +1,9 @@
-import type { CommandResult } from '#lib/programs/programs.js';
+import { orSaveFailed, refused, type CommandResult } from '#lib/commands.js';
 import type { RecordWrite } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
-import { stored } from './cycle-days.js';
 import { noteFields, noteOn } from './day-notes.js';
 import { PLANNED_EXERCISE, readPlannedIn, type LoggingPlace } from './records.js';
-import { readOpenDay, refused } from './sessions.js';
+import { readOpenDay } from './sessions.js';
 import { NOT_PLANNED } from './slots.js';
 import { laterThan } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -16,7 +15,7 @@ export function saveSessionNote(
 	exerciseId: string,
 	typed: string
 ): Promise<CommandResult> {
-	return stored(async () => {
+	return orSaveFailed(async () => {
 		const [found, planned] = await store.snapshot(async (read) => {
 			const day = await readOpenDay(read, place);
 			const session = day.ok && day.page.inProgress ? day.running.session : undefined;

@@ -49,11 +49,12 @@
 		place-items: center;
 		min-width: 0;
 		min-height: 48px;
-		padding: 4px;
+		padding: 4px 2px;
 		border-radius: var(--radius);
 		background-color: var(--bg);
 		font: 13px/1.3 var(--font-num);
 		text-align: center;
+		text-wrap: balance;
 		color: var(--muted);
 	}
 	button.box:active {

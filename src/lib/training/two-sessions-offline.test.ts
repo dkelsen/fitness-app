@@ -11,11 +11,19 @@ import {
 	openRedo,
 	setPlace
 } from '#lib/testing/logging-world.js';
-import { cycleDayPlace, openCycleDay, runningCycle } from '#lib/testing/training-world.js';
+import {
+	cycleDayPlace,
+	endedEarlyOf,
+	openCycleDay,
+	runningCycle,
+	startCycle
+} from '#lib/testing/training-world.js';
 import {
 	both,
+	logsFirstSet,
 	logsOffline,
 	openOnBoth,
+	startsOffline,
 	type TwoDevicesWorld
 } from '#lib/testing/two-devices-world.js';
 import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
@@ -302,4 +310,51 @@ it('the earlier one goes on until the later one has arrived whole', async () => 
 	expect(await phone.training.finish(place, sessionId)).toEqual(CLOSED);
 	expect((await openCycleDay(phone, 1)).results?.[0].boxes[0].text).toBe('20 × 12');
 	expect(await phone.store.read(SET.name)).toHaveLength(2);
+});
+
+describe('a Set logged offline in the old Cycle after another Device started a new one', () => {
+	const newCycleOnLaptop = async () => {
+		const world = {} as TwoDevicesWorld;
+		const phone = await startsOffline(world, 'phone', 'Push Pull Legs', '10:00:00');
+		await bothSync(world);
+		const laptop = await startsOffline(world, 'laptop', 'Upper Lower', '10:00:05');
+		await logsFirstSet(laptop, { day: 1, ...LAPTOP });
+		const phoneLogs = async () => {
+			phone.time = at('10:10:00');
+			await logsFirstSet(phone, { day: 1, ...PHONE });
+			await bothSync(world);
+		};
+		return { world, phone, laptop, phoneLogs };
+	};
+
+	it('leaves the Lifting Session of the new Cycle in progress', async () => {
+		const { world, laptop, phoneLogs } = await newCycleOnLaptop();
+		const [name] = await inProgress(laptop);
+		await phoneLogs();
+
+		expect(await inProgressOnBoth(world)).toEqual([name, name]);
+		for (const device of both(world)) {
+			expect((await runningCycle(device)).program).toBe('Upper Lower');
+			expect(await endedEarlyOf(device, 'Push Pull Legs')).toHaveLength(1);
+			expect(await startCycle(device, 'Push Pull Legs', 1)).toMatchObject({
+				ok: false,
+				inProgress: { name }
+			});
+		}
+		await mustFinish(laptop);
+		await bothSync(world);
+		expect(await inProgressOnBoth(world)).toEqual([]);
+	});
+
+	it('does not stop the Undo of a clear in the new Cycle', async () => {
+		const { world, laptop, phoneLogs } = await newCycleOnLaptop();
+		const before = await inProgress(laptop);
+		await mustClear(laptop, 'Cable Fly', 1);
+		await phoneLogs();
+		expect(await inProgressOnBoth(world)).toEqual([]);
+
+		expect(await laptop.undo()).toEqual({ ok: true });
+		await bothSync(world);
+		expect(await inProgressOnBoth(world)).toEqual([...before, ...before]);
+	});
 });

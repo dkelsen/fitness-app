@@ -23,3 +23,11 @@ Feature: Home shows the running Cycle, or how to start one
     Given no Program that can start a Cycle, and the Owner tapped "New Program" on Home
     When the Owner goes Back
     Then Home shows
+
+  @nominal @component
+  Scenario: Back from a Cycle Day shows the current Cycle Week
+    Given Home with a running Cycle of "Push Pull Legs"
+    When the Owner chooses Cycle Week 2
+    And the Owner opens Cycle Day 1
+    And the Owner goes Back
+    Then Home shows the Cycle of "Push Pull Legs" with 10 Cycle Weeks and Cycle Week 1 chosen

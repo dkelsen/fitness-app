@@ -19,3 +19,15 @@ Feature: The form "Start a Cycle" starts a Cycle and shows it on Home, or says w
     When the Owner taps Start in the form
     Then the form says "Pick a Program" and "Enter the number of Cycle Weeks"
     And the first Program has the focus
+
+  @violation @component
+  Scenario: The Device can't save the start of a Cycle
+    Given the form "Start a Cycle" with "Upper Lower" picked and 6 Cycle Weeks
+    And the Device can't save
+    When the Owner taps Start in the form
+    Then the dialog says "Couldn't start the Cycle" and "This Device could not save it. Try again."
+    When the Device can save again
+    And the Owner taps "Keep editing"
+    Then the form still has "Upper Lower" picked and 6 Cycle Weeks
+    When the Owner taps Start in the form
+    Then Home shows the Cycle of "Upper Lower" with 6 Cycle Weeks and Cycle Week 1 chosen

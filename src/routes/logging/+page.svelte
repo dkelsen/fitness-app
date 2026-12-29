@@ -6,7 +6,6 @@
 	import { deviceTraining } from '#lib/device-store.js';
 	import { isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
-	import { keepWeek } from '#lib/training/kept-week.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
@@ -23,7 +22,6 @@
 	let live = $state<Readable<LoggingPage | null | undefined>>();
 
 	onMount(async () => {
-		keepWeek(place);
 		training = await deviceTraining();
 		live = training.logging(place).live();
 	});

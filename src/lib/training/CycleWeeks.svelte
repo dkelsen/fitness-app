@@ -6,10 +6,9 @@
 	import { labelOnCard } from './start-label.js';
 	import type { RunningCycle } from './training.js';
 
-	let { cycle, opensOn }: { cycle: RunningCycle; opensOn?: number } = $props();
+	let { cycle }: { cycle: RunningCycle } = $props();
 
-	// svelte-ignore state_referenced_locally
-	let chosen = $state(opensOn);
+	let chosen = $state<number>();
 	const week = $derived(chosen ?? cycle.currentWeek);
 	const days = $derived(cycle.weeks[week - 1] ?? []);
 

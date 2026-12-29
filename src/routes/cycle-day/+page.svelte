@@ -11,7 +11,6 @@
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { pathTo, placeIn } from '#lib/training/cycle-day-address.js';
-	import { forgetWeek, keepWeek } from '#lib/training/kept-week.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
 	import { labelOnPage } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
@@ -22,7 +21,6 @@
 	let live = $state<Readable<CycleDayPage | null | undefined>>();
 
 	onMount(async () => {
-		keepWeek(place);
 		training = await deviceTraining();
 		live = training.cycleDay(place).live();
 	});
@@ -51,7 +49,6 @@
 			showProblem({ headline: "Couldn't skip", text: skipped.problem });
 			return;
 		}
-		forgetWeek();
 		showSnackbar({
 			text: `${name} skipped`,
 			subject: name,

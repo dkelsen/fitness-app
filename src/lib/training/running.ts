@@ -7,10 +7,11 @@ import {
 	readLogged,
 	readSkips,
 	type Cycle,
-	type CycleDayPlace,
-	type LiftingSession
+	type LiftingSession,
+	type LoggingPlace
 } from './records.js';
 import {
+	closedBy,
 	currentWeekOf,
 	isFinished,
 	placedDays,
@@ -28,6 +29,7 @@ export interface Running {
 	days: PlacedDay[];
 	currentWeek: number;
 	session: LiftingSession | undefined;
+	inProgress: InProgress | undefined;
 	finished: readonly LiftingSession[];
 }
 
@@ -37,17 +39,19 @@ export async function readSessions(read: ReadRecords, programs: readonly MaybeAr
 	return { cycles, session, finished: sessions.filter((one) => one !== session) };
 }
 
-export interface InProgress extends CycleDayPlace {
+export interface InProgress extends LoggingPlace {
 	name: string;
 }
 
-export function inProgressOf({ cycleId, week, day, name }: LiftingSession): InProgress {
-	return { cycleId, week, day, name };
+function inProgressIn(trained: Trained): InProgress | undefined {
+	const { session } = trained;
+	if (!session) return undefined;
+	const { cycleId, week, day, name } = session;
+	return { cycleId, week, day, name, redoOf: closedBy(session, trained) };
 }
 
 export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
-	const { session } = await readSessions(read, await read(PROGRAM.name));
-	return session ? inProgressOf(session) : null;
+	return inProgressIn(await readTrained(read, await read(PROGRAM.name))) ?? null;
 }
 
 export async function readHasFinished(read: ReadRecords): Promise<boolean> {
@@ -81,7 +85,8 @@ export async function readLastCycle(
 	const days = placedDays(cycle, plan.rotation, trained);
 	const currentWeek = currentWeekOf(cycle, days);
 	const { session, finished } = trained;
-	return { running: { cycle, plan, days, currentWeek, session, finished } };
+	const inProgress = inProgressIn(trained);
+	return { running: { cycle, plan, days, currentWeek, session, inProgress, finished } };
 }
 
 function planArrived(record: Shown): boolean {
@@ -95,7 +100,7 @@ function planArrived(record: Shown): boolean {
 
 export async function readPlansOf(
 	read: ReadRecords,
-	days: readonly PlacedDay[]
+	days: readonly Pick<PlacedDay, 'copyId' | 'workoutDayId'>[]
 ): Promise<Shown[][]> {
 	const [prescriptions, planned] = await Promise.all([
 		read(PRESCRIPTION.name),

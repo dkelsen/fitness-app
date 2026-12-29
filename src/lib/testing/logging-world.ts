@@ -1,9 +1,10 @@
-import type { LoggingPage } from '../training/training.js';
+import type { LoggingPage, LoggingPlace } from '../training/training.js';
 import {
 	cycleDayPlace,
 	givenRotation,
 	givenRunningCycle,
 	holds,
+	openCycleDay,
 	runningCycle,
 	startCycle,
 	type TrainingWorld
@@ -11,6 +12,7 @@ import {
 
 export interface LoggingWorld extends TrainingWorld {
 	loggingDay: number;
+	redo?: LoggingPlace;
 	leave: () => void;
 }
 
@@ -27,7 +29,24 @@ export async function givenLoggingPage(world: LoggingWorld, name: string, exerci
 
 export async function openLogging(world: LoggingWorld, day: number) {
 	world.loggingDay = day;
-	const page = world.training.logging(await cycleDayPlace(world, day)).live();
+	world.redo = undefined;
+	await showLogging(world);
+}
+
+export async function openRedo(world: LoggingWorld, day: number, week?: number) {
+	const { redoOf, canRedo } = await openCycleDay(world, day, week);
+	if (!canRedo) throw new Error(`Cycle Day ${day} offers no redo`);
+	world.loggingDay = day;
+	world.redo = { ...(await cycleDayPlace(world, day, week)), redoOf };
+	await showLogging(world);
+}
+
+async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
+	return world.redo ?? cycleDayPlace(world, world.loggingDay);
+}
+
+async function showLogging(world: LoggingWorld) {
+	const page = world.training.logging(await loggingPlace(world)).live();
 	await new Promise<void>((resolve) => {
 		const stop = page.subscribe((shown) => shown !== undefined && resolve());
 		world.leave = stop;
@@ -35,7 +54,7 @@ export async function openLogging(world: LoggingWorld, day: number) {
 }
 
 export async function loggingPage(world: LoggingWorld): Promise<LoggingPage> {
-	const place = await cycleDayPlace(world, world.loggingDay);
+	const place = await loggingPlace(world);
 	const page = await world.training.logging(place).read();
 	if (!page) throw new Error(`Cycle Day ${world.loggingDay} can't be logged`);
 	return page;
@@ -59,7 +78,7 @@ export async function logSet(
 	world: LoggingWorld,
 	{ exercise, number, weight = '20', count = '12' }: TypedSet
 ) {
-	const place = await cycleDayPlace(world, world.loggingDay);
+	const place = await loggingPlace(world);
 	const shown = await loggingPage(world);
 	const planned = shown.exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
@@ -93,7 +112,7 @@ export async function givenInProgress(world: LoggingWorld, name: string, day?: n
 }
 
 export async function finish(world: LoggingWorld) {
-	world.result = await world.training.finish(await cycleDayPlace(world, world.loggingDay));
+	world.result = await world.training.finish(await loggingPlace(world));
 	return world.result as Awaited<ReturnType<typeof world.training.finish>>;
 }
 

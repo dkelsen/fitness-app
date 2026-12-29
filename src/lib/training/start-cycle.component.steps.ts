@@ -1,8 +1,8 @@
 import { After, Given, Then, When } from 'quickpickle';
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { page } from 'vitest/browser';
-import { isRecordTable } from '#lib/sync/database.js';
 import { back } from '#lib/testing/fake-router.svelte.js';
+import { beforeEachRecordWrite } from '#lib/testing/record-writes.js';
 import {
 	givenProgramOnDevice,
 	givenTrainableProgram,
@@ -58,8 +58,6 @@ Given(
 	}
 );
 
-type Write = (this: IDBObjectStore, ...args: unknown[]) => IDBRequest;
-
 let saveAgain = () => {};
 
 After(() => {
@@ -68,15 +66,9 @@ After(() => {
 });
 
 Given("the Device can't save", () => {
-	const store = IDBObjectStore.prototype as unknown as Record<'put' | 'add', Write>;
-	const spies = (['put', 'add'] as const).map((method) => {
-		const original = store[method];
-		return vi.spyOn(store, method).mockImplementation(function (this: IDBObjectStore, ...args) {
-			if (isRecordTable(this.name)) throw new DOMException('Disk full', 'QuotaExceededError');
-			return original.apply(this, args);
-		});
+	saveAgain = beforeEachRecordWrite(IDBObjectStore.prototype, () => {
+		throw new DOMException('Disk full', 'QuotaExceededError');
 	});
-	saveAgain = () => spies.forEach((spy) => spy.mockRestore());
 });
 
 When('the Device can save again', () => saveAgain());

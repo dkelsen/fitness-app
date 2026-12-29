@@ -645,7 +645,13 @@ When('the pointer leaves and 1.5 s pass', (world: World) => {
 	}
 });
 
+const listIsComplete = (world: World) =>
+	expect
+		.element(world.screen.getByRole('button', { name: /^More actions for / }).last())
+		.toBeVisible();
+
 When('the Owner tabs to the {string} button', async (world: World, label: string) => {
+	await listIsComplete(world);
 	const button = world.screen.getByRole('button', { name: label, exact: true });
 	await userEvent.hover(world.screen.getByRole('navigation', { name: 'Main' }));
 	await expect.element(tooltip(world, label)).not.toBeInTheDocument();

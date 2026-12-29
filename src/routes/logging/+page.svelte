@@ -61,7 +61,10 @@
 
 	async function clear(log: TrainingLog, exercise: LoggingExercise, set: SetPlace) {
 		const result = await log.clear(place, set);
-		if (result.ok) offerUndoClear(log, exercise.exercise, result.cleared);
+		if (result.ok) {
+			offerUndoClear(log, exercise.exercise, result.cleared);
+			refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+		}
 		return result;
 	}
 

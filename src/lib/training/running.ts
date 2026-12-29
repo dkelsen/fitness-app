@@ -1,6 +1,7 @@
 import { PRESCRIPTION, type ProgramPlan } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
+	hasNumbers,
 	PLANNED_EXERCISE,
 	readCycles,
 	readLogged,
@@ -49,9 +50,10 @@ export async function readPlansOf(
 		read(PRESCRIPTION.name),
 		read(PLANNED_EXERCISE.name)
 	]);
+	const arrived = prescriptions.filter((record) => hasNumbers(record, 'sets', 'from', 'to'));
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
-			? prescriptions.filter((record) => record.workoutDayId === workoutDayId)
+			? arrived.filter((record) => record.workoutDayId === workoutDayId)
 			: planned.filter((record) => record.parentId === copyId)
 	);
 }

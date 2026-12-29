@@ -8,6 +8,7 @@ import {
 	loggedSet,
 	PLANNED_EXERCISE,
 	SET,
+	setArrived,
 	type CycleDayPlace,
 	type LoggedSet
 } from './records.js';
@@ -58,7 +59,9 @@ async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	);
 	const onPage = new Set(page.exercises.map((row) => row.id));
 	const logged = shownSets(
-		sets.filter((record) => onPage.has(String(record.plannedExerciseId))).map(loggedSet)
+		sets
+			.filter((record) => onPage.has(String(record.plannedExerciseId)) && setArrived(record))
+			.map(loggedSet)
 	);
 	const rows = page.exercises.map((row) => ({
 		...row,

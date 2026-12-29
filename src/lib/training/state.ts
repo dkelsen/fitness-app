@@ -26,7 +26,7 @@ interface Started {
 }
 
 export function laterThan(earlier: readonly number[], now: number): number {
-	return earlier.reduce((time, one) => Math.max(time, one + 1), now);
+	return earlier.filter(Number.isFinite).reduce((time, one) => Math.max(time, one + 1), now);
 }
 
 export function startedLast<T extends Started>(all: readonly T[]): T | undefined {

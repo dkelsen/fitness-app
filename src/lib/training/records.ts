@@ -75,8 +75,15 @@ export interface Cycle {
 	endedEarlyInWeek: number | undefined;
 }
 
+export function hasNumbers(record: Shown, ...fields: string[]): boolean {
+	return fields.every((field) => Number.isFinite(record[field]));
+}
+
 export async function readCycles(read: ReadRecords): Promise<Cycle[]> {
-	return (await read(CYCLE.name)).map((record) => ({
+	const arrived = (await read(CYCLE.name)).filter((record) =>
+		hasNumbers(record, 'weeks', 'perWeek', 'startedAt')
+	);
+	return arrived.map((record) => ({
 		id: record.id,
 		programId: String(record.programId),
 		weeks: Number(record.weeks),
@@ -96,6 +103,10 @@ export async function readSkips(read: ReadRecords): Promise<SkippedCycleDay[]> {
 		workoutDayId: String(record.workoutDayId),
 		name: String(record.name)
 	}));
+}
+
+export function setArrived(record: Shown): boolean {
+	return record.weight !== undefined && hasNumbers(record, 'number', 'count', 'savedAt');
 }
 
 export function loggedSet(record: Shown): LoggedSet {

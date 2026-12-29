@@ -2,7 +2,8 @@ import { Dexie } from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
-import { PROGRAM } from '#lib/programs/programs.js';
+import { PRESCRIPTION, PROGRAM } from '#lib/programs/programs.js';
+import type { RecordType, Shown } from '#lib/sync/store.js';
 import { catalogueId } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
@@ -306,4 +307,52 @@ describe('the Exercises of a Lifting Session', () => {
 		await world.store.remove(PROGRAM.name, id);
 		expect(await world.programs.list()).toMatchObject([{ archived: true, logged: true }]);
 	});
+});
+
+describe('records that arrived in part, because a pull stopped midway', () => {
+	const without = (type: RecordType, record: Shown | undefined, missing?: string) =>
+		Object.fromEntries(
+			type.fields.filter((field) => field !== missing).map((field) => [field, record?.[field]])
+		);
+
+	it('give a new Lifting Session a start time, also when one has none yet', async () => {
+		const { world, log, texts } = await pushOpen();
+		const { cycleId, week, day } = await cycleDayPlace(world, 1);
+		await world.store.write(LIFTING_SESSION.name, 'half', { cycleId, week, day });
+		expect(await log(2)).toEqual({ ok: true });
+		const sessions = await world.store.read(LIFTING_SESSION.name);
+		expect(sessions.find(({ id }) => id !== 'half')?.startedAt).toBe(world.time);
+		expect(await texts()).toEqual(['–', '20 × 12', '–']);
+	});
+
+	it.each(['weight', 'count', 'savedAt'])(
+		'leave the box of a Set without its %s empty, and a new Set there is saved whole',
+		async (missing) => {
+			const { world, log, texts } = await pushOpen();
+			await log(1);
+			const [set] = await world.store.read(SET.name);
+			const half = { ...without(SET, set, missing), number: 2 };
+			await world.store.write(SET.name, 'half', half);
+			expect(await texts()).toEqual(['20 × 12', '–', '–']);
+			world.time += HOUR;
+			expect(await log(2, 'Cable Fly', '30', '5')).toEqual({ ok: true });
+			await world.store.write(SET.name, 'half', { ...without(SET, set), number: 2 });
+			expect(await texts()).toEqual(['20 × 12', '30 × 5', '–']);
+		}
+	);
+
+	it.each(['sets', 'from', 'to'])(
+		'leave a Prescription without its "%s" out of the copied plan',
+		async (missing) => {
+			const { world, log } = await pushOpen();
+			const { id } = await prescriptionIn(world, 'Push', 'Cable Fly');
+			const all = await world.store.read(PRESCRIPTION.name);
+			const whole = all.find((one) => one.id === id);
+			const half = { ...without(PRESCRIPTION, whole, missing), exerciseId: catalogueId('Dips') };
+			await world.store.write(PRESCRIPTION.name, 'half', half);
+			expect(await log(1)).toEqual({ ok: true });
+			const planned = await world.store.read(PLANNED_EXERCISE.name);
+			expect(planned.map((one) => one.sets)).toEqual([3, 3]);
+		}
+	);
 });

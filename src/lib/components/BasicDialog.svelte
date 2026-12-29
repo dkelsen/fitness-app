@@ -57,8 +57,8 @@
 	out:exit
 	onkeydown={keydown}
 >
+	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
 	<div class="content">
-		{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
 		{#if text}<p id="{id}-text">{text}</p>{/if}
 		{#if field}<div class="field">{@render field()}</div>{/if}
 	</div>
@@ -97,21 +97,26 @@
 		outline: none;
 	}
 	.content {
-		flex: 0 1 auto;
-		min-height: 0;
+		flex: 0 1000 auto;
+		min-height: 1lh;
 		display: flex;
 		flex-direction: column;
 		margin: -4px -24px;
 		padding: 4px 24px;
 		overflow-y: auto;
 	}
+	.content:has(.field) {
+		min-height: 72px;
+	}
 	h2 {
+		flex: 0 1 auto;
+		min-height: 1lh;
+		overflow-y: auto;
 		margin: 0 0 16px;
 		overflow-wrap: anywhere;
 		font-size: 22px;
 		font-weight: 700;
 	}
-	h2,
 	.actions {
 		flex: none;
 	}

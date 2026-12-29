@@ -139,7 +139,10 @@ describe('a plan for today, chosen in a Lifting Session', () => {
 	it('never changes an Exercise with logged Sets', async () => {
 		const world = await today(BENCH);
 		await mustSwap(world, BENCH, DUMBBELL, PLAN);
-		expect(await formOf(world, DUMBBELL, BENCH)).toMatchObject({ logged: true });
+		expect(await formOf(world, DUMBBELL, BENCH)).toMatchObject({
+			logged: true,
+			start: { sets: 3, from: 6, to: 8 }
+		});
 		await mustSwap(world, DUMBBELL, BENCH, OTHER);
 		await shows(world, `${BENCH} 3 × 6–8 reps`);
 	});
@@ -233,6 +236,45 @@ describe.each([undefined, FLY])(
 		});
 	}
 );
+
+it('an update of the Workout Day ends the Swaps and the plan for today before it', async () => {
+	const world = await today();
+	await mustSwap(world, BENCH, DUMBBELL);
+	await mustSwap(world, DUMBBELL, BENCH, PLAN);
+	await mustSwap(world, BENCH, DUMBBELL);
+	await mustUpdate(world, DUMBBELL, BENCH, OTHER);
+	await shows(world, `${BENCH} 5 × 4–6 reps`, `${BENCH} 5 × 4–6 reps`);
+
+	await mustSwap(world, BENCH, DUMBBELL);
+	await edit(world, BENCH, PLAN);
+	await shows(world, `${DUMBBELL} 4 × 8–10 reps`, `${BENCH} 4 × 8–10 reps`);
+	await mustSwap(world, DUMBBELL, 'Dips');
+	await edit(world, BENCH, OTHER);
+	await shows(world, 'Dips 5 × 4–6 reps', `${BENCH} 5 × 4–6 reps`);
+});
+
+it('a plan for today stays with its place when another place had the same Exercise before', async () => {
+	const world = await today();
+	await mustSwap(world, BENCH, 'Dips');
+	await mustSwap(world, 'Dips', BENCH, OTHER);
+	world.time += 60_000;
+	await mustSwap(world, FLY, 'Dips', PLAN);
+	await mustSwap(world, 'Dips', DUMBBELL);
+	expect(await todayAndProgram(world, 'Push')).toMatchObject({
+		today: [`${BENCH} 5 × 4–6 reps`, `${DUMBBELL} 4 × 8–10 reps`]
+	});
+});
+
+it('an Exercise with Sets in an older Lifting Session still takes a plan for today', async () => {
+	const world = await today();
+	await mustSwap(world, BENCH, DUMBBELL);
+	await mustLog(world, { exercise: DUMBBELL, number: 1 });
+	await mustFinish(world);
+	await openLogging(world, 4);
+	await mustLog(world, { exercise: FLY, number: 1 });
+	await mustSwap(world, BENCH, DUMBBELL, PLAN);
+	await shows(world, `${DUMBBELL} 4 × 8–10 reps`);
+});
 
 it('the form for today is filled in when the Prescription was removed', async () => {
 	const world = await today(FLY);

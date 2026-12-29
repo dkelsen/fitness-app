@@ -19,7 +19,7 @@ import {
 	todayAndProgram,
 	type SwapWorld as World
 } from '../testing/swap-world.js';
-import { logTexts } from '../testing/last-time-world.js';
+import { givenCycleWith, logTexts } from '../testing/last-time-world.js';
 import { workoutDayNamed } from '../testing/program-world.js';
 import { holds, openCycleDay, prescriptionIn } from '../testing/training-world.js';
 
@@ -352,6 +352,66 @@ describe('Undo of a Swap that updated the Workout Day', () => {
 
 		expect(await world.undo()).toEqual(CHANGED);
 		await shows(world, [`${DUMBBELL} 5 × 8–10 reps`], [`${DUMBBELL} 5 × 8–10 reps`]);
+	});
+
+	it.each([
+		['lower', { ...PLAN, from: 7 }, '7–10'],
+		['upper', { ...PLAN, to: 12 }, '8–12']
+	])('keeps a newer change of only the %s end of the range', async (_end, plan, range) => {
+		const world = await today([BENCH]);
+		await mustUpdate(world, BENCH, DUMBBELL, PLAN);
+		await edit(world, DUMBBELL, plan);
+
+		expect(await world.undo()).toEqual(CHANGED);
+		const kept = [`${DUMBBELL} 4 × ${range} reps`];
+		await shows(world, kept, kept);
+	});
+
+	it('keeps a newer Exercise with the same plan, set from another Cycle Day', async () => {
+		const world = await today([BENCH, FLY], FLY);
+		await mustUpdate(world, BENCH, DUMBBELL, PLAN);
+		const undo = world.undo;
+		await openLogging(world, 4);
+		await mustUpdate(world, DUMBBELL, 'Dips', PLAN);
+
+		expect(await undo()).toEqual(CHANGED);
+		const kept = ['Dips 4 × 8–10 reps', `${FLY} 3 × 8–12 reps`];
+		await shows(world, kept, kept);
+	});
+
+	it('gives a swapped-out Exercise its old plan back, for the Undo of an older Swap', async () => {
+		const world = await today([BENCH, FLY], FLY);
+		await mustSwap(world, BENCH, DUMBBELL);
+		const undoOlder = await undoSwapOf(world, DUMBBELL, BENCH);
+		await mustUpdate(world, BENCH, DUMBBELL, PLAN);
+		expect(await world.undo()).toEqual({ ok: true });
+
+		expect(await undoOlder()).toEqual({ ok: true });
+		const fly = `${FLY} 3 × 8–12 reps`;
+		await shows(world, [`${DUMBBELL} 3 × 6–8 reps`, fly], [`${BENCH} 3 × 6–8 reps`, fly]);
+	});
+
+	it('names the Exercise and the Workout Day that refuse it', async () => {
+		const world = await today([BENCH, FLY]);
+		await openLogging(world, 2);
+		expect(await updateOf(world, FLY, DUMBBELL)).toMatchObject({ ok: true, day: 'Pull' });
+		await mustUpdate(world, FLY, DUMBBELL, PLAN);
+		await holds(world, 'Pull', [FLY]);
+		expect(await world.undo()).toEqual(refusal(`${FLY} is already in Pull.`));
+	});
+
+	it('is refused, as a Swap is, when another Device deleted the old Exercise', async () => {
+		const world = {} as World;
+		await givenCycleWith(world, [BENCH], 'Push', ['Push']);
+		await openLogging(world, 1);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustUpdate(world, DUMBBELL, 'Dips', PLAN);
+		const place = await loggingPlace(world);
+		const back = await swapOf(world, 'Dips', BENCH);
+		await world.store.remove('exercise', catalogueId(BENCH));
+		const problem = 'This Exercise is not in the Exercise library any more.';
+		expect(await world.undo()).toEqual(refusal(problem));
+		expect(await world.training.swap(place, back)).toEqual({ ok: false, problem });
 	});
 
 	it('is refused when the Prescription was removed', async () => {

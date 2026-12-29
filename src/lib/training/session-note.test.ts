@@ -341,6 +341,16 @@ describe("last session's note", () => {
 	});
 });
 
+it('a Session Note can go on an Exercise that was swapped in and out again', async () => {
+	const world = await today([BENCH, FLY]);
+	await mustLog(world, { exercise: FLY, number: 1 });
+	await mustSwap(world, BENCH, DUMBBELL);
+	await mustSwap(world, DUMBBELL, 'Dips');
+	await mustWriteNote(world, DUMBBELL, 'Left shoulder tight');
+	await mustSwap(world, 'Dips', DUMBBELL);
+	expect(await noteOn(world, DUMBBELL)).toBe('Left shoulder tight');
+});
+
 describe('a Session Note is refused', () => {
 	it('when the Exercise is not in the plan any more', async () => {
 		const world = await today([FLY, BENCH]);

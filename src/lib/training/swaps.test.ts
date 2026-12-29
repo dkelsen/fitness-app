@@ -291,6 +291,15 @@ describe('a kept Swap to an Exercise that joins the Workout Day', () => {
 		expect(await onCycleDay(world, 1)).toEqual([BENCH, FLY, DUMBBELL]);
 	});
 
+	it('leaves the Swap of another Exercise as it is', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustSwap(world, FLY, 'Dips');
+		const { day } = await workoutDayNamed(world, 'Push');
+		await world.programs.addPrescriptions(day, [catalogueId(DUMBBELL)]);
+		expect(await onCycleDay(world, 1)).toEqual([BENCH, 'Dips', DUMBBELL]);
+	});
+
 	it('still applies when that Exercise was swapped out of its own place', async () => {
 		const world = await today([BENCH, FLY]);
 		await mustSwap(world, BENCH, DUMBBELL);
@@ -453,6 +462,42 @@ it('a Swap with a slow clock wins over the Swap of an emptied Lifting Session', 
 	world.time -= 60_000;
 	await mustSwap(world, DUMBBELL, 'Dips');
 	expect(await onCycleDay(world, 1)).toEqual(['Dips', FLY]);
+});
+
+it('a Swap on another Cycle Day leaves the Lifting Session in progress as it is', async () => {
+	const world = await today([BENCH, FLY]);
+	await mustLog(world, { exercise: FLY, number: 1 });
+	await openLogging(world, 4);
+	await mustSwap(world, BENCH, DUMBBELL);
+	expect(await onCycleDay(world, 4)).toEqual([DUMBBELL, FLY]);
+	expect(await onCycleDay(world, 1)).toEqual([BENCH, FLY]);
+});
+
+it('shows whether a swapped-in Exercise is Archived', async () => {
+	const world = await today([BENCH]);
+	await mustSwap(world, BENCH, DUMBBELL);
+	const isArchived = async () => (await loggingPage(world)).exercises[0].exerciseArchived;
+	expect(await isArchived()).toBe(false);
+	await world.store.write('exercise', catalogueId(DUMBBELL), { archived: true });
+	expect(await isArchived()).toBe(true);
+});
+
+it('refuses a Set and a Swap for an Exercise that stands in another place by now', async () => {
+	const world = await today([BENCH, FLY]);
+	const place = await loggingPlace(world);
+	const old = await swapOf(world, BENCH, DUMBBELL);
+	const set = { ...(await setPlace(world, BENCH, 1)), weight: '80', count: '8' };
+	await mustSwap(world, BENCH, 'Dips');
+	await mustSwap(world, FLY, BENCH);
+	expect(await world.training.swap(place, old)).toEqual({
+		ok: false,
+		problem: 'This Exercise is not in the plan any more.'
+	});
+	expect(await world.training.log(place, set)).toEqual({
+		ok: false,
+		problem: 'This Set is not in the plan any more.'
+	});
+	expect(await onCycleDay(world, 1)).toEqual(['Dips', BENCH]);
 });
 
 describe('a Swap is refused', () => {

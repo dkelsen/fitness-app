@@ -1,6 +1,7 @@
-import { Given, Then, When } from 'quickpickle';
-import { expect } from 'vitest';
+import { After, Given, Then, When } from 'quickpickle';
+import { expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { isRecordTable } from '#lib/sync/database.js';
 import { back } from '#lib/testing/fake-router.svelte.js';
 import {
 	givenProgramOnDevice,
@@ -57,6 +58,24 @@ Given(
 	}
 );
 
+let saveAgain = () => {};
+
+After(() => saveAgain());
+
+Given("the Device can't save", () => {
+	const store = IDBObjectStore.prototype;
+	const spies = (['put', 'add'] as const).map((method) => {
+		const original = store[method];
+		return vi.spyOn(store, method).mockImplementation(function (this: IDBObjectStore, ...args) {
+			if (isRecordTable(this.name)) throw new DOMException('Disk full', 'QuotaExceededError');
+			return original.apply(this, args);
+		});
+	});
+	saveAgain = () => spies.forEach((spy) => spy.mockRestore());
+});
+
+When('the Device can save again', () => saveAgain());
+
 When(
 	'the Owner taps {string} in the menu of {string}',
 	async (world: World, item: string, name: string) => {
@@ -96,6 +115,12 @@ Then('Continue opens the form with {string} picked', async (_world: World, name:
 	await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
 	await expect.element(startForm()).toBeVisible();
 	await expect.element(programChoice(name)).toBeChecked();
+});
+
+Then('the question closes and the focus is in the form "Start a Cycle"', async () => {
+	await expect.element(startForm()).toBeVisible();
+	await expect.element(endQuestion()).not.toBeInTheDocument();
+	expect(startForm().element().contains(document.activeElement)).toBe(true);
 });
 
 Then('"End Cycle" in the dialog ends the Cycle', async (world: World) => {

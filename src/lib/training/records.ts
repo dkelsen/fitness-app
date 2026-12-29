@@ -161,6 +161,13 @@ export async function readLogged(read: ReadRecords): Promise<Logged> {
 	return { sets, planned, sessions, programIds };
 }
 
+export function setsIn({ sets, planned }: Logged, sessionId: string): Shown[] {
+	const own = new Set(
+		planned.filter((record) => record.parentId === sessionId).map((record) => record.id)
+	);
+	return sets.filter((record) => own.has(String(record.plannedExerciseId)));
+}
+
 export async function readPlannedIn(
 	read: ReadRecords,
 	parents: ReadonlySet<string>

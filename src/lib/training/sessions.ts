@@ -8,6 +8,7 @@ import {
 	PLANNED_EXERCISE,
 	readLogged,
 	SET,
+	setsIn,
 	type CycleDayPlace
 } from './records.js';
 import { readCycleAndSession } from './running.js';
@@ -152,18 +153,17 @@ export function logSet(
 
 async function readSessionToFinish(read: ReadRecords, place: CycleDayPlace) {
 	const programs = await read(PROGRAM.name);
-	const [{ session }, { planned, sets }] = await Promise.all([
+	const [{ session }, logged] = await Promise.all([
 		readCycleAndSession(read, programs),
 		readLogged(read)
 	]);
 	if (!session || !samePlace(session, place)) return null;
-	const own = new Set(
-		planned.filter((record) => record.parentId === session.id).map((record) => record.id)
-	);
-	const saved = sets.filter((record) => own.has(String(record.plannedExerciseId)));
 	return {
 		id: session.id,
-		times: [session.startedAt, ...saved.map((record) => Number(record.savedAt))]
+		times: [
+			session.startedAt,
+			...setsIn(logged, session.id).map((record) => Number(record.savedAt))
+		]
 	};
 }
 

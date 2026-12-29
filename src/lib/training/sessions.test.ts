@@ -368,7 +368,7 @@ describe('the bar on the other pages', () => {
 });
 
 describe('the Exercises of a Lifting Session', () => {
-	it('are referred to while it is in progress, also without a Set', async () => {
+	it('are referred to while it is in progress and after it is finished, also without a Set', async () => {
 		const { world, log, offers } = await pushOpen();
 		await log(1);
 		for (const name of ['Cable Fly', 'Push-Up']) {

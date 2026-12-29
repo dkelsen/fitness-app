@@ -13,6 +13,7 @@ export interface CycleDay {
 	name: string;
 	exercises: number;
 	state: 'next' | 'open' | 'done' | 'skipped';
+	redoOf?: string;
 }
 
 export interface MaybeArchived {

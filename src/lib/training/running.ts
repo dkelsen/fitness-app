@@ -29,6 +29,7 @@ export interface Running {
 	days: PlacedDay[];
 	currentWeek: number;
 	session: LiftingSession | undefined;
+	inProgress: InProgress | undefined;
 	finished: readonly LiftingSession[];
 }
 
@@ -42,17 +43,15 @@ export interface InProgress extends LoggingPlace {
 	name: string;
 }
 
-export function inProgressOf(
-	{ cycleId, week, day, name }: LiftingSession,
-	redoOf: string | undefined
-): InProgress {
-	return { cycleId, week, day, name, redoOf };
+function inProgressIn(trained: Trained): InProgress | undefined {
+	const { session } = trained;
+	if (!session) return undefined;
+	const { cycleId, week, day, name } = session;
+	return { cycleId, week, day, name, redoOf: closedBy(session, trained) };
 }
 
 export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
-	const trained = await readTrained(read, await read(PROGRAM.name));
-	const { session } = trained;
-	return session ? inProgressOf(session, closedBy(session, trained)) : null;
+	return inProgressIn(await readTrained(read, await read(PROGRAM.name))) ?? null;
 }
 
 export async function readHasFinished(read: ReadRecords): Promise<boolean> {
@@ -86,7 +85,8 @@ export async function readLastCycle(
 	const days = placedDays(cycle, plan.rotation, trained);
 	const currentWeek = currentWeekOf(cycle, days);
 	const { session, finished } = trained;
-	return { running: { cycle, plan, days, currentWeek, session, finished } };
+	const inProgress = inProgressIn(trained);
+	return { running: { cycle, plan, days, currentWeek, session, inProgress, finished } };
 }
 
 function planArrived(record: Shown): boolean {

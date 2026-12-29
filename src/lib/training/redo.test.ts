@@ -25,6 +25,7 @@ import {
 	prescriptionIn,
 	runningCycle
 } from '#lib/testing/training-world.js';
+import { loggingPath, pathTo, placeIn } from './cycle-day-address.js';
 import { SET } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
@@ -193,6 +194,30 @@ describe('a redo', () => {
 		}
 		expect(await offers(1)).toEqual({ ...NOTHING, canRedo: true });
 		expect(await results(1)).toEqual(['20 × 12', '–', '–']);
+	});
+});
+
+describe('the address of the logging page', () => {
+	const readBack = (path: string) => placeIn(new URL(path, 'https://app.test').searchParams);
+
+	it('names the result to redo, from the Cycle Day page and from a card of Home', async () => {
+		const { world, log } = await pushDone();
+		await openRedo(world, 1);
+		const { cycleId } = world.redo!;
+		const onPage = async () => readBack(loggingPath(cycleId, await openCycleDay(world, 1)));
+		const onCard = async () =>
+			readBack(loggingPath(cycleId, (await runningCycle(world)).weeks[0][0]));
+		expect(await onPage()).toEqual(world.redo);
+		await log('25');
+		expect(await onPage()).toEqual(world.redo);
+		expect(await onCard()).toEqual(world.redo);
+	});
+
+	it('names no result for a Cycle Day that is open', async () => {
+		const { world } = await pushDone();
+		const place = await cycleDayPlace(world, 2);
+		const [, next] = (await runningCycle(world)).weeks[0];
+		expect(loggingPath(place.cycleId, next)).toBe(pathTo('/logging', place));
 	});
 });
 

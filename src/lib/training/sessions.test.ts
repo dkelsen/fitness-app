@@ -216,10 +216,16 @@ describe('logging a Set', () => {
 		async (_what, count) => {
 			const { world } = await pushOpen();
 			const place = await cycleDayPlace(world, 1);
-			const [{ id }] = (await loggingPage(world)).exercises;
+			const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 			await skipCycleDay(world, 1);
 			expect(
-				await world.training.log(place, { prescriptionId: id, number: 1, weight: '', count })
+				await world.training.log(place, {
+					prescriptionId: id,
+					exerciseId,
+					number: 1,
+					weight: '',
+					count
+				})
 			).toEqual({ ok: false, problem: "This Cycle Day can't be logged." });
 		}
 	);

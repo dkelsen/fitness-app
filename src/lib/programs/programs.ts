@@ -162,7 +162,7 @@ function loggedProblem(name: string) {
 function notArchivedProblem(name: string) {
 	return `${name} is not Archived.`;
 }
-function alreadyInProblem(exercise: string, day: string) {
+export function alreadyInProblem(exercise: string, day: string) {
 	return `${exercise} is already in ${day}.`;
 }
 function deletedElsewhereProblem(day: string) {
@@ -213,7 +213,7 @@ export function planOf(prescription: Pick<PlanRow, 'sets' | 'from' | 'to' | 'tim
 	return `${prescription.sets} × ${numbersOf(prescription)}${prescription.timed ? ' s' : ''}`;
 }
 
-type Range = Pick<PlanRow, 'from' | 'to' | 'timed'>;
+export type Range = Pick<PlanRow, 'from' | 'to' | 'timed'>;
 
 function numbersOf({ from, to }: Range): string {
 	return from === to ? `${from}` : `${from}–${to}`;

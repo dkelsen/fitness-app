@@ -141,8 +141,8 @@ describe('a done Cycle Day', () => {
 		});
 		expect(await world.training.logging(place).read()).toBeNull();
 		expect(await skipCycleDay(world, 1)).toMatchObject({ ok: false });
-		const { id } = await prescriptionIn(world, 'Push', 'Cable Fly');
-		const set = { prescriptionId: id, number: 2, weight: '20', count: '12' };
+		const { id, exerciseId } = await prescriptionIn(world, 'Push', 'Cable Fly');
+		const set = { prescriptionId: id, exerciseId, number: 2, weight: '20', count: '12' };
 		expect(await world.training.log(place, set)).toMatchObject({ ok: false });
 		expect(await sessions()).toHaveLength(1);
 		expect(await world.store.read(SET.name)).toHaveLength(1);

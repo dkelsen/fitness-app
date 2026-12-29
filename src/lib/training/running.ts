@@ -2,7 +2,6 @@ import { PRESCRIPTION, PROGRAM, readPlans, type ProgramPlan } from '#lib/program
 import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
-	hasNumbers,
 	PLANNED_EXERCISE,
 	readCycles,
 	readLogged,
@@ -10,6 +9,7 @@ import {
 	type Cycle,
 	type LiftingSession
 } from './records.js';
+import { planArrived, shownInSlots } from './slots.js';
 import {
 	closedBy,
 	currentWeekOf,
@@ -96,15 +96,6 @@ export async function readRefusal(
 	return running?.cycle.id === cycleId ? whileRunning : NOT_RUNNING;
 }
 
-function planArrived(record: Shown): boolean {
-	return (
-		typeof record.exerciseId === 'string' &&
-		hasNumbers(record, 'sets', 'from', 'to') &&
-		typeof record.sortKey === 'string' &&
-		typeof record.supersetId === 'string'
-	);
-}
-
 export async function readPlansOf(
 	read: ReadRecords,
 	days: readonly Pick<PlacedDay, 'copyId' | 'workoutDayId'>[]
@@ -118,6 +109,6 @@ export async function readPlansOf(
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
 			? shown.filter((record) => record.workoutDayId === workoutDayId)
-			: copied.filter((record) => record.parentId === copyId)
+			: shownInSlots(copied.filter((record) => record.parentId === copyId))
 	);
 }

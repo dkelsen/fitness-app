@@ -62,8 +62,10 @@ When(
 	async (world: World, day: number, week: number) => {
 		if (world.redo?.day !== day || world.redo.week !== week)
 			throw new Error(`no redo of Cycle Day ${day} of Cycle Week ${week} is open`);
+		const { id, exerciseId } = await prescriptionIn(world, 'Push', 'Cable Fly');
 		world.result = await world.training.log(world.redo, {
-			prescriptionId: (await prescriptionIn(world, 'Push', 'Cable Fly')).id,
+			prescriptionId: id,
+			exerciseId,
 			number: 1,
 			weight: '20',
 			count: '12'

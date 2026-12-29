@@ -84,7 +84,11 @@
 		saving = false;
 	}
 
-	const place = () => ({ prescriptionId: exercise.id, number: box.number });
+	const place = () => ({
+		prescriptionId: exercise.id,
+		exerciseId: exercise.exerciseId,
+		number: box.number
+	});
 
 	function log(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();

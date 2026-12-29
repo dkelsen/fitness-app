@@ -45,18 +45,16 @@
 					<p class="range">{line}</p>
 				{/if}
 			</div>
-			{#if menu.length}
-				<div class="actions">
-					<OverflowMenu
-						name={`row-menu:${exercise.id}`}
-						label={`More actions for ${exercise.exercise}`}
-						items={menu.map(({ label, action }) => ({
-							label,
-							run: () => onaction(exercise, action)
-						}))}
-					/>
-				</div>
-			{/if}
+			<div class="actions">
+				<OverflowMenu
+					name={`row-menu:${exercise.id}`}
+					label={`More actions for ${exercise.exercise}`}
+					items={menu.map(({ label, action }) => ({
+						label,
+						run: () => onaction(exercise, action)
+					}))}
+				/>
+			</div>
 		</div>
 		<SetBoxes
 			exercise={exercise.exercise}

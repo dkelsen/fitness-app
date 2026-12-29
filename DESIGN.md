@@ -230,6 +230,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - **App rule:** in New Exercise, the primary Muscle starts empty ("Pick one") and Save asks for one, because a pre-selected Muscle could be saved by mistake. This replaces "pre-select one option" in `selection-controls.md` rule 9.
 - **App rule:** the sheet that logs a Set is a bottom sheet, although it has a form that needs the keyboard, because the Owner logs many Sets and still sees the Exercise cards behind it. It opens at its whole height, so that its Log button stays in view. This replaces the start at half height or less in `bottom-sheet.md` rule 4, and the full-screen dialog in rule 8.
 - **App rule:** "Start a Cycle" shows every Program as a radio button, also when there are more than five. This replaces the five-option limit in `selection-controls.md` rule 3 for now.
+- **App rule:** "Swap Exercise" uses the Exercise picker with radio buttons, also with more than five Exercises. A tap only marks an Exercise, and Swap confirms. This replaces the five-option limit in `selection-controls.md` rule 3.
 
 ### Motion
 

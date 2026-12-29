@@ -100,7 +100,13 @@ export async function archiveTrained(programId: string) {
 	await startCycleOf(programId);
 	const [day] = await (await devicePrograms()).workoutDays(programId);
 	const [planned] = await (await devicePrograms()).prescriptions(day.id);
-	const set = { prescriptionId: planned.id, number: 1, weight: '20', count: '12' };
+	const set = {
+		prescriptionId: planned.id,
+		exerciseId: planned.exerciseId,
+		number: 1,
+		weight: '20',
+		count: '12'
+	};
 	const logged = await (await deviceTraining()).log(await placeOf(1, 1), set);
 	if (!logged.ok) throw new Error(`could not log a Set: ${logged.problem}`);
 	await finishDay(await placeOf(1, 1));
@@ -173,7 +179,13 @@ export async function logSets(
 	const training = await deviceTraining();
 	for (const [at, text] of texts.entries()) {
 		const [weight, count] = text.split(' × ');
-		const set = { prescriptionId: planned.id, number: at + 1, weight, count };
+		const set = {
+			prescriptionId: planned.id,
+			exerciseId: planned.exerciseId,
+			number: at + 1,
+			weight,
+			count
+		};
 		const logged = await training.log(place ?? (await placeOf(1, 1)), set);
 		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
 	}

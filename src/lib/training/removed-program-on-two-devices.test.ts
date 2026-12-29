@@ -44,7 +44,13 @@ async function bothOpen(weeks: number) {
 	await bothSync();
 	const place = { cycleId: started.id, week: 1, day: 1 };
 	const [fly] = await laptop.programs.prescriptions(push.id);
-	const set = { prescriptionId: fly.id, number: 1, weight: '20', count: '12' };
+	const set = {
+		prescriptionId: fly.id,
+		exerciseId: fly.exerciseId,
+		number: 1,
+		weight: '20',
+		count: '12'
+	};
 	return { phone, laptop, bothSync, programId: created.id, place, set };
 }
 

@@ -1,4 +1,5 @@
-import { EXERCISE, noteOf } from '#lib/exercises/exercises.js';
+import type { SetPlace } from './clear-set.js';
+import { noteOf } from '#lib/exercises/exercises.js';
 import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import { finishFirst, type FinishFirst } from '#lib/problem/finish-first.js';
@@ -54,10 +55,7 @@ export interface LoggingPage {
 	exercises: LoggingExercise[];
 }
 
-export interface SetDraft extends TypedSet {
-	prescriptionId: string;
-	number: number;
-}
+export interface SetDraft extends TypedSet, SetPlace {}
 
 export type LogResult =
 	{ ok: true } | { ok: false; problem: string; problems?: SetProblems } | FinishFirst;
@@ -71,7 +69,7 @@ export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
-	const { running } = found;
+	const { running, slots, swaps, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -83,7 +81,7 @@ export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows };
+	return { page, running, rows, slots, swaps, keptIn, known };
 }
 
 export async function readLogging(
@@ -94,7 +92,7 @@ export async function readLogging(
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
 	const lastTime = await readLastTime(read, found.rows, found.running.finished);
-	const known = new Map((await read(EXERCISE.name)).map((record) => [record.id, record]));
+	const known = new Map(found.known.map((record) => [record.id, record]));
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
@@ -121,7 +119,7 @@ export function logSet(
 	store: TrainingStore,
 	now: () => number,
 	place: LoggingPlace,
-	{ prescriptionId, number, ...typed }: SetDraft
+	{ prescriptionId, exerciseId, number, ...typed }: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
 		const [found, starts] = await store.snapshot((read) =>
@@ -129,9 +127,11 @@ export function logSet(
 		);
 		if (!found)
 			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
-		const { page, running, rows } = found;
+		const { page, running, rows, slots } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
-		const row = rows.find((one) => one.prescriptionId === prescriptionId);
+		const row = rows.find(
+			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
+		);
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
 		const checked = checkSet(typed, row.timed);
 		if (!checked.ok) return checked;
@@ -148,8 +148,10 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(starts, now());
-		const copy = copyOfPlan(sessionId, page.exercises);
-		const planned = copy.find((write) => write.fields.prescriptionId === row.id);
+		const copy = copyOfPlan(sessionId, slots);
+		const planned = copy.find(
+			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
+		);
 		if (!planned) return refused(NO_SUCH_SET);
 		const { cycleId, week, day } = place;
 		const { workoutDayId, name } = page;

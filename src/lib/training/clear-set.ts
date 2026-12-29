@@ -21,6 +21,7 @@ const FINISHED = 'This Lifting Session is finished.';
 
 export interface SetPlace {
 	prescriptionId: string;
+	exerciseId: string;
 	number: number;
 }
 
@@ -38,7 +39,7 @@ export type UndoResult = { ok: true } | { ok: false; problem: string; final?: tr
 export function clearSet(
 	store: TrainingStore,
 	place: LoggingPlace,
-	{ prescriptionId, number }: SetPlace
+	{ prescriptionId, exerciseId, number }: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
 		const [found, sets, trained] = await store.snapshot((read) =>
@@ -50,7 +51,9 @@ export function clearSet(
 		);
 		if (!found)
 			return refused(await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_LOG)));
-		const row = found.rows.find((one) => one.prescriptionId === prescriptionId);
+		const row = found.rows.find(
+			(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
+		);
 		const setIds = sets
 			.filter((set) => set.plannedExerciseId === row?.id && set.number === number)
 			.map(({ id }) => id);

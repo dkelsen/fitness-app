@@ -10,15 +10,18 @@ it('the Exercise Note can change, but not when the Exercise is Archived', () => 
 });
 
 describe('the menu of an Exercise on the logging page', () => {
-	it('offers "Add Exercise Note" while there is none', () => {
-		expect(labels({ exerciseNote: '', exerciseArchived: false })).toEqual(['Add Exercise Note']);
+	it('offers "Add Exercise Note" while there is none, before "Swap Exercise"', () => {
+		expect(labels({ exerciseNote: '', exerciseArchived: false })).toEqual([
+			'Add Exercise Note',
+			'Swap Exercise'
+		]);
 	});
 
 	it('does not offer it when there is one', () => {
-		expect(labels({ exerciseNote: 'Seat 4', exerciseArchived: false })).toEqual([]);
+		expect(labels({ exerciseNote: 'Seat 4', exerciseArchived: false })).toEqual(['Swap Exercise']);
 	});
 
 	it('does not offer it for an Archived Exercise', () => {
-		expect(labels({ exerciseNote: '', exerciseArchived: true })).toEqual([]);
+		expect(labels({ exerciseNote: '', exerciseArchived: true })).toEqual(['Swap Exercise']);
 	});
 });

@@ -1,5 +1,11 @@
 import { EXERCISE, SAVE_FAILED } from '#lib/exercises/exercises.js';
-import { planRows, readPlans, type CommandResult, type PlanRow } from '#lib/programs/programs.js';
+import {
+	PROGRAM,
+	planRows,
+	readPlans,
+	type CommandResult,
+	type PlanRow
+} from '#lib/programs/programs.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
@@ -10,9 +16,9 @@ import {
 	SKIPPED_CYCLE_DAY,
 	type CycleDayPlace
 } from './records.js';
-import { readLastCycle, readPlansOf, type Running } from './running.js';
+import { NOT_RUNNING, readLastCycle, readPlansOf, readRefusal, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
-import { samePlace, startedLast, type CycleDay } from './state.js';
+import { hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
@@ -121,7 +127,10 @@ export async function stored<T extends CommandResult>(run: () => Promise<T>): Pr
 export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
 	return stored(async () => {
 		const shown = await store.snapshot((read) => readCycleDay(read, place));
-		if (!shown?.canSkip) return { ok: false, problem: CANT_SKIP };
+		if (!shown?.canSkip) {
+			const problem = await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_SKIP));
+			return { ok: false, problem };
+		}
 		const id = newId();
 		const { cycleId, week, day } = place;
 		const { workoutDayId, name, exercises } = shown;
@@ -139,10 +148,12 @@ export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promis
 
 export function undoSkip(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
 	return stored(async () => {
-		const [skips, cycles] = await store.snapshot((read) =>
-			Promise.all([readSkips(read), readCycles(read)])
+		const [skips, cycles, programs] = await store.snapshot((read) =>
+			Promise.all([readSkips(read), readCycles(read), read(PROGRAM.name)])
 		);
-		if (startedLast(cycles)?.id !== place.cycleId) return { ok: false, problem: REPLACED };
+		const last = startedLast(cycles);
+		if (last?.id !== place.cycleId) return { ok: false, problem: REPLACED };
+		if (!hasProgram(last, programs)) return { ok: false, problem: NOT_RUNNING };
 		await store.removeMany(
 			skips
 				.filter((skip) => samePlace(skip, place))

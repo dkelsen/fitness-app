@@ -91,10 +91,11 @@ export function exit(
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const duration = motionMs('--motion-exit-duration');
 	if (guard && duration > 0) guardTaps(duration + DOUBLE_TAP_MS);
+	const look = reduced ? (shown: number) => `opacity: ${shown}` : style;
 	return {
 		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
-		css: reduced ? (shown) => `opacity: ${shown}` : style
+		css: (shown) => (skip() ? 'opacity: 0' : look(shown))
 	};
 }
 

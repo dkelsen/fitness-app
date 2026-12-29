@@ -29,7 +29,7 @@ export function laterThan(earlier: readonly number[], now: number): number {
 	return earlier.reduce((time, one) => Math.max(time, one + 1), now);
 }
 
-function startedLast<T extends Started>(all: readonly T[]): T | undefined {
+export function startedLast<T extends Started>(all: readonly T[]): T | undefined {
 	return [...all].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).at(-1);
 }
 
@@ -38,6 +38,7 @@ export function runningCycle(
 	programs: readonly MaybeArchived[]
 ): Cycle | undefined {
 	const last = startedLast(cycles);
+	if (last?.endedEarlyInWeek !== undefined) return undefined;
 	const program = programs.find(({ id }) => id === last?.programId);
 	return program && program.archived !== true ? last : undefined;
 }
@@ -57,6 +58,11 @@ export function shownSets(sets: readonly LoggedSet[]): Map<string, LoggedSet> {
 
 export function setKey(plannedExerciseId: string, number: number): string {
 	return `${plannedExerciseId} ${number}`;
+}
+
+export function endedEarly(cycles: readonly Cycle[]): Cycle[] {
+	const last = startedLast(cycles);
+	return cycles.filter((cycle) => cycle !== last || cycle.endedEarlyInWeek !== undefined);
 }
 
 export function samePlace(a: CycleDayPlace, b: CycleDayPlace): boolean {
@@ -107,4 +113,8 @@ export function placedDays(
 
 export function currentWeekOf(cycle: Cycle, days: readonly PlacedDay[]): number {
 	return days.find((day) => day.state === 'next')?.week ?? cycle.weeks;
+}
+
+export function weekReached(cycle: Cycle, skips: readonly SkippedCycleDay[]): number {
+	return cycle.endedEarlyInWeek ?? currentWeekOf(cycle, placedDays(cycle, [], skips));
 }

@@ -18,6 +18,7 @@ export type Sheet =
 	| 'program-add'
 	| 'program-edit'
 	| 'cycle-start'
+	| 'cycle-end'
 	| 'log-set'
 	| 'workout-day-name'
 	| 'prescription-edit'

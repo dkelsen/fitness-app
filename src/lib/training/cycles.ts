@@ -1,8 +1,9 @@
 import { SAVE_FAILED } from '#lib/exercises/exercises.js';
-import { readPlans, type ProgramPlan } from '#lib/programs/programs.js';
-import type { ReadRecords } from '#lib/sync/store.js';
+import { readPlans, type CommandResult, type ProgramPlan } from '#lib/programs/programs.js';
+import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
-import { CYCLE } from './records.js';
+import { CYCLE, readCycles, readSkips, type Cycle } from './records.js';
+import { endedEarly, laterThan, startedLast, weekReached } from './state.js';
 import type { TrainingStore } from './training.js';
 
 export const STARTING_CYCLE_WEEKS = 10;
@@ -27,6 +28,12 @@ export interface StartableProgram {
 	perWeek: number;
 }
 
+export interface EndedCycle {
+	id: string;
+	programId: string;
+	week: number;
+}
+
 export function startableOf(plans: readonly ProgramPlan[]): StartableProgram[] {
 	return plans
 		.filter((plan) => !plan.archived && plan.rotation.some((day) => day.exercises > 0))
@@ -35,6 +42,29 @@ export function startableOf(plans: readonly ProgramPlan[]): StartableProgram[] {
 
 export async function readStartable(read: ReadRecords): Promise<StartableProgram[]> {
 	return startableOf(await readPlans(read));
+}
+
+export async function readEndedEarly(read: ReadRecords): Promise<EndedCycle[]> {
+	const [cycles, skips] = await Promise.all([readCycles(read), readSkips(read)]);
+	return endedEarly(cycles).map((cycle) => ({
+		id: cycle.id,
+		programId: cycle.programId,
+		week: weekReached(cycle, skips)
+	}));
+}
+
+interface Latest {
+	cycle: Cycle;
+	end: RecordWrite[];
+}
+
+async function readLatest(read: ReadRecords): Promise<Latest | undefined> {
+	const [cycles, skips] = await Promise.all([readCycles(read), readSkips(read)]);
+	const cycle = startedLast(cycles);
+	if (!cycle) return undefined;
+	const fields = { endedEarlyInWeek: weekReached(cycle, skips) };
+	const ended = cycle.endedEarlyInWeek !== undefined;
+	return { cycle, end: ended ? [] : [{ recordType: CYCLE.name, id: cycle.id, fields }] };
 }
 
 export function startProblems({ programId, weeks }: CycleDraft): CycleProblems {
@@ -55,17 +85,30 @@ export async function startCycle(
 	const problem = problems.program ?? problems.weeks;
 	if (problem) return { ok: false, problem, problems };
 	try {
-		const startable = await store.snapshot(readStartable);
+		const [startable, latest] = await store.snapshot((read) =>
+			Promise.all([readStartable(read), readLatest(read)])
+		);
 		const program = startable.find(({ id }) => id === draft.programId);
 		if (!program) return { ok: false, problem: "This Program can't start a Cycle." };
 		const id = newId();
-		await store.write(CYCLE.name, id, {
+		const fields = {
 			programId: program.id,
 			weeks: draft.weeks,
 			perWeek: program.perWeek,
-			startedAt: now()
-		});
+			startedAt: laterThan(latest ? [latest.cycle.startedAt] : [], now())
+		};
+		await store.writeMany([...(latest?.end ?? []), { recordType: CYCLE.name, id, fields }]);
 		return { ok: true, id };
+	} catch {
+		return { ok: false, problem: SAVE_FAILED };
+	}
+}
+
+export async function endCycle(store: TrainingStore, cycleId: string): Promise<CommandResult> {
+	try {
+		const latest = await store.snapshot(readLatest);
+		if (latest?.cycle.id === cycleId) await store.writeMany(latest.end);
+		return { ok: true };
 	} catch {
 		return { ok: false, problem: SAVE_FAILED };
 	}

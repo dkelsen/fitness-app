@@ -2,7 +2,7 @@ import type { ReadRecords, RecordType, Shown } from '#lib/sync/store.js';
 
 export const CYCLE: RecordType = {
 	name: 'cycle',
-	fields: ['programId', 'weeks', 'perWeek', 'startedAt']
+	fields: ['programId', 'weeks', 'perWeek', 'startedAt', 'endedEarlyInWeek']
 };
 
 export const SKIPPED_CYCLE_DAY: RecordType = {
@@ -72,6 +72,7 @@ export interface Cycle {
 	weeks: number;
 	perWeek: number;
 	startedAt: number;
+	endedEarlyInWeek: number | undefined;
 }
 
 export async function readCycles(read: ReadRecords): Promise<Cycle[]> {
@@ -80,7 +81,9 @@ export async function readCycles(read: ReadRecords): Promise<Cycle[]> {
 		programId: String(record.programId),
 		weeks: Number(record.weeks),
 		perWeek: Number(record.perWeek),
-		startedAt: Number(record.startedAt)
+		startedAt: Number(record.startedAt),
+		endedEarlyInWeek:
+			record.endedEarlyInWeek === undefined ? undefined : Number(record.endedEarlyInWeek)
 	}));
 }
 

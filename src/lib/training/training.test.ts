@@ -148,14 +148,107 @@ describe('starting a Cycle', () => {
 	});
 });
 
-describe('Home', () => {
-	it('shows the Cycle that started last, by its start time', async () => {
+describe('starting a Cycle while another one runs', () => {
+	it('runs the new one, also when the clock of the Device went back', async () => {
 		const { training, clock, create } = await open();
 		const [push, upper] = [await create('Push Pull Legs'), await create('Upper Lower')];
 		clock.time = 5000;
 		await training.start({ programId: push, weeks: 10 });
 		clock.time = 3000;
 		await training.start({ programId: upper, weeks: 8 });
+		expect((await training.home.read()).cycle).toMatchObject({ program: 'Upper Lower' });
+		expect(await training.endedEarly.read()).toMatchObject([{ programId: push, week: 1 }]);
+	});
+
+	it('leaves the running one as it was when the start is refused', async () => {
+		const { training, create, running } = await open();
+		const { programId } = await running();
+		const empty = await create('Empty', []);
+		expect(await training.start({ programId: empty, weeks: 8 })).toMatchObject({ ok: false });
+		expect((await training.home.read()).cycle).toMatchObject({ programId });
+		expect(await training.endedEarly.read()).toEqual([]);
+	});
+
+	it('keeps the Cycle Week in which each earlier one ended', async () => {
+		const { training, running } = await open();
+		const { programId, place } = await running(undefined, 1, 3);
+		await training.skip(place(1, 1));
+		const { cycleId: first } = place(1, 1);
+		const second = await training.start({ programId, weeks: 2 });
+		if (!second.ok) throw new Error(second.problem);
+		await training.start({ programId, weeks: 2 });
+		expect(await training.endedEarly.read()).toEqual([
+			{ id: first, programId, week: 2 },
+			{ id: second.id, programId, week: 1 }
+		]);
+	});
+});
+
+describe('ending a Cycle', () => {
+	it('shows no Cycle, also when an earlier one started and was never ended', async () => {
+		const { store, training, create, running } = await open();
+		const upper = await create('Upper Lower');
+		await store.write('cycle', newId(), {
+			programId: upper,
+			weeks: 10,
+			perWeek: 4,
+			startedAt: 500
+		});
+		const { place } = await running();
+		expect(await training.end(place(1, 1).cycleId)).toEqual({ ok: true });
+		expect((await training.home.read()).cycle).toBeUndefined();
+		expect(await training.endedEarly.read()).toHaveLength(2);
+	});
+
+	it('leaves a Cycle that started later running', async () => {
+		const { training, running, clock } = await open();
+		const { programId, place } = await running();
+		clock.time = 2000;
+		const later = await training.start({ programId, weeks: 3 });
+		if (!later.ok) throw new Error(later.problem);
+		expect(await training.end(place(1, 1).cycleId)).toEqual({ ok: true });
+		expect((await training.home.read()).cycle).toMatchObject({ id: later.id });
+	});
+
+	it('stays ended when its Program is archived and restored', async () => {
+		const { store, training, running } = await open();
+		const { programId, place } = await running();
+		await training.end(place(1, 1).cycleId);
+		await store.write(PROGRAM.name, programId, { archived: true });
+		await store.write(PROGRAM.name, programId, { archived: false });
+		expect((await training.home.read()).cycle).toBeUndefined();
+	});
+
+	it('says so when the Device could not save it, and the Cycle still runs', async () => {
+		const { training, running } = await open();
+		const { programId, place } = await running();
+		const restore = failStorageAfterRecords(0);
+		try {
+			expect(await training.end(place(1, 1).cycleId)).toEqual({
+				ok: false,
+				problem: SAVE_FAILED
+			});
+		} finally {
+			restore();
+		}
+		expect((await training.home.read()).cycle).toMatchObject({ programId });
+	});
+
+	it('says so when the Device could not read it', async () => {
+		const { store, training, running } = await open();
+		const { place } = await running();
+		store.close();
+		expect(await training.end(place(1, 1).cycleId)).toEqual({ ok: false, problem: SAVE_FAILED });
+	});
+});
+
+describe('Home', () => {
+	it('shows the Cycle that started last, by its start time', async () => {
+		const { store, training, create } = await open();
+		const [push, upper] = [await create('Push Pull Legs'), await create('Upper Lower')];
+		const cycle = { weeks: 10, perWeek: 4 };
+		await store.write('cycle', newId(), { ...cycle, programId: push, startedAt: 5000 });
+		await store.write('cycle', newId(), { ...cycle, programId: upper, startedAt: 3000 });
 		expect((await training.home.read()).cycle).toMatchObject({ program: 'Push Pull Legs' });
 	});
 

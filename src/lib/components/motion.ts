@@ -53,11 +53,18 @@ function guardTaps(ms: number) {
 	setTimeout(() => guard.remove(), ms);
 }
 
+const leaving = new WeakSet<Element>();
+
+export function isLeaving(element: HTMLElement): boolean {
+	return leaving.has(element) && element.inert;
+}
+
 export function exit(
 	node: HTMLElement,
 	{ style = (shown) => `opacity: ${shown}`, skip = () => false, guard = false }: ExitOptions = {}
 ): Motion {
 	node.inert = true;
+	leaving.add(node);
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const duration = motionMs('--motion-exit-duration');

@@ -11,6 +11,11 @@ describe('the menu of a Program', () => {
 		expect(labels(menu)).toEqual(['Start a Cycle', 'Duplicate', 'Delete']);
 	});
 
+	it('starts with "End Cycle" when its Cycle runs', () => {
+		const menu = programMenu({ cycle: { label: 'End Cycle', run }, duplicate: run, remove });
+		expect(labels(menu)).toEqual(['End Cycle', 'Duplicate', 'Delete']);
+	});
+
 	it('starts with "Duplicate" when the Program can not start a Cycle', () => {
 		expect(labels(programMenu({ duplicate: run, remove }))).toEqual(['Duplicate', 'Delete']);
 	});

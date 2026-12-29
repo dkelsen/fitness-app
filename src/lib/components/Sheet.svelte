@@ -37,8 +37,8 @@
 	});
 
 	onMount(() => {
-		const free = sheet ? inertBehind(sheet, scrim) : () => {};
 		const giveBack = takeFocus(sheet);
+		const free = sheet ? inertBehind(sheet, scrim) : () => {};
 		return () => {
 			free();
 			giveBack();

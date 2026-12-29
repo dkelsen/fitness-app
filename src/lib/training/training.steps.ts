@@ -1,9 +1,13 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { SAVE_FAILED } from '../exercises/exercises.js';
 import { planOf } from '../programs/programs.js';
 import { logSet, openLogging, type LoggingWorld } from '../testing/logging-world.js';
-import { workoutDayNamed } from '../testing/program-world.js';
+import { programNamed, workoutDayNamed } from '../testing/program-world.js';
 import {
+	endCycle,
+	endedEarlyOf,
+	givenCycleInWeek,
 	givenRotation,
 	givenRunningCycle,
 	givenSkipped,
@@ -77,9 +81,33 @@ Given(
 	}
 );
 
-Given('a running Cycle of {string} in Cycle Week 1', async (world: World, name: string) => {
+Given('a running Cycle of {string}', async (world: World, name: string) => {
+	await givenTrainableProgram(world, 'Upper Lower');
 	await givenRunningCycle(world, name);
 });
+
+Given(
+	'a running Cycle of {string} in Cycle Week {int}',
+	async (world: World, name: string, week: number) => {
+		await givenTrainableProgram(world, 'Upper Lower');
+		await givenCycleInWeek(world, name, week);
+	}
+);
+
+Given(
+	'a running Cycle of {string} with {int} Cycle Weeks, in Cycle Week {int}',
+	async (world: World, name: string, weeks: number, week: number) => {
+		await givenCycleInWeek(world, name, week, weeks);
+	}
+);
+
+Given(
+	'a Cycle of {string} that the Owner ended in Cycle Week {int}',
+	async (world: World, name: string, week: number) => {
+		await givenCycleInWeek(world, name, week);
+		mustSucceed(await endCycle(world));
+	}
+);
 
 Given(
 	'a running Cycle of {string} in Cycle Week 1, where {string} holds nothing',
@@ -130,6 +158,14 @@ When(
 		await startCycle(world, name, weeks === 'no' ? undefined : Number(weeks));
 	}
 );
+
+When('the Owner starts a Cycle of {string}', async (world: World, name: string) => {
+	await startCycle(world, name, 10);
+});
+
+When('the Owner ends the Cycle', async (world: World) => {
+	await endCycle(world);
+});
 
 When('the Owner opens the Programs that can start a Cycle', async (world: World) => {
 	world.startable = await (await trainingOf(world)).startable.read();
@@ -196,6 +232,60 @@ Then(
 		]);
 	}
 );
+
+Then(
+	'Home shows {string} with {int} Cycle Weeks',
+	async (world: World, program: string, weeks: number) => {
+		const cycle = await runningCycle(world);
+		expect(cycle.program).toBe(program);
+		expect(cycle.weeks).toHaveLength(weeks);
+	}
+);
+
+Then(
+	'Home shows {int} Cycle Weeks, open on Cycle Week {int}',
+	async (world: World, weeks: number, week: number) => {
+		const cycle = await runningCycle(world);
+		expect(cycle.weeks).toHaveLength(weeks);
+		expect(cycle.currentWeek).toBe(week);
+	}
+);
+
+Then('no Cycle Day is done or skipped', async (world: World) => {
+	const states = (await runningCycle(world)).weeks.flat().map((day) => day.state);
+	expect(states.filter((state) => !['next', 'open'].includes(state))).toEqual([]);
+});
+
+Then('Home shows "No Cycle running"', async (world: World) => {
+	expect((await (await trainingOf(world)).home.read()).cycle).toBeUndefined();
+});
+
+Then(
+	'the Cycle is recorded as ended early in Cycle Week {int}',
+	async (world: World, week: number) => {
+		expect((await world.training.endedEarly.read()).map((cycle) => cycle.week)).toEqual([week]);
+	}
+);
+
+Then(
+	'the Cycle of {string} is recorded as ended early in Cycle Week {int}',
+	async (world: World, name: string, week: number) => {
+		expect((await endedEarlyOf(world, name)).map((cycle) => cycle.week)).toEqual([week]);
+	}
+);
+
+Then('the shape of {string} can change again', async (world: World, name: string) => {
+	const { id, perWeek } = await programNamed(world, name);
+	expect(await world.programs.edit(id, { name, perWeek: perWeek + 1 })).toEqual({ ok: true });
+});
+
+Then('the step is refused because it could not be saved', (world: World) => {
+	expect(world.result).toEqual({ ok: false, problem: SAVE_FAILED });
+});
+
+Then('the Cycle of {string} still runs', async (world: World, name: string) => {
+	expect((await runningCycle(world)).program).toBe(name);
+});
 
 Then('no Cycle runs', async (world: World) => {
 	expect((await (await trainingOf(world)).home.read()).cycle).toBeUndefined();

@@ -62,7 +62,6 @@ export async function logSet(
 	const shown = await loggingPage(world);
 	const planned = shown.exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
-	world.action = 'step';
 	world.result = await world.training.log(place, {
 		prescriptionId: planned.id,
 		number,

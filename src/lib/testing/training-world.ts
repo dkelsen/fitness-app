@@ -92,6 +92,18 @@ export async function runningCycle(world: TrainingWorld) {
 	return cycle;
 }
 
+export async function endCycle(world: TrainingWorld) {
+	const result = await world.training.end((await runningCycle(world)).id);
+	world.action = 'end';
+	world.result = result;
+	return result;
+}
+
+export async function endedEarlyOf(world: TrainingWorld, name: string) {
+	const programId = await idOfProgram(world, name);
+	return (await world.training.endedEarly.read()).filter((cycle) => cycle.programId === programId);
+}
+
 export async function cycleDayPlace(world: TrainingWorld, day: number, week?: number) {
 	const cycle = await runningCycle(world);
 	return { cycleId: cycle.id, week: week ?? cycle.currentWeek, day };
@@ -115,4 +127,15 @@ export async function skipCycleDay(world: TrainingWorld, day: number) {
 export async function givenSkipped(world: TrainingWorld, day: number) {
 	const skipped = await skipCycleDay(world, day);
 	if (!skipped.ok) throw new Error(`could not skip Cycle Day ${day}: ${skipped.problem}`);
+}
+
+export async function givenCycleInWeek(
+	world: TrainingWorld,
+	name: string,
+	week: number,
+	weeks?: number
+) {
+	await givenRunningCycle(world, name, weeks);
+	const { weeks: planned } = await runningCycle(world);
+	for (const { day } of planned.slice(0, week - 1).flat()) await givenSkipped(world, day);
 }

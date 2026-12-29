@@ -1,7 +1,13 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { SyncRequest, SyncResponse } from './protocol.js';
-import { openStore, type RecordType, type SafetyRule, type Shown } from './store.js';
+import {
+	openStore,
+	ownRecordsRule,
+	type RecordType,
+	type SafetyRule,
+	type Shown
+} from './store.js';
 import { newId } from './uuid.js';
 
 const note: RecordType = { name: 'note', fields: ['text'] };
@@ -114,6 +120,37 @@ describe('a safety rule and deleted records', () => {
 		]);
 		store.close();
 	});
+});
+
+it('a rule on its own records alone runs again only after they change', async () => {
+	let runs = 0;
+	const store = await openStore({
+		indexedDB: new IDBFactory(),
+		IDBKeyRange,
+		recordTypes: [note],
+		fetch: () => Promise.reject(new Error('offline')),
+		safetyRules: {
+			note: ownRecordsRule((records) => {
+				runs++;
+				return numberDuplicates(
+					records,
+					() => undefined,
+					() => Promise.resolve([])
+				) as Shown[];
+			})
+		}
+	});
+	const textsOf = async () => (await store.read('note')).map(({ text }) => text);
+	await store.write('note', newId(1_800_000_000_000), { text: 'Bench' });
+	await textsOf();
+	runs = 0;
+	expect(await textsOf()).toEqual(['Bench']);
+	expect(runs).toBe(0);
+	await store.write('note', newId(1_800_000_000_001), { text: 'Bench' });
+	expect(await textsOf()).toEqual(['Bench', 'Bench (2)']);
+	expect(await textsOf()).toEqual(['Bench', 'Bench (2)']);
+	expect(runs).toBe(1);
+	store.close();
 });
 
 describe('a safety rule and clocks', () => {

@@ -223,6 +223,19 @@ describe('a Swap that updates the Workout Day in a Lifting Session', () => {
 		await shows(world, [`${FLY} 4 × 8–10 reps`], [`${FLY} 4 × 8–10 reps`]);
 	});
 
+	it('refuses the Undo of a clear before it, until its own Undo', async () => {
+		const world = await today([BENCH], BENCH);
+		await mustClear(world, BENCH, 1);
+		const undoClear = world.undo;
+		await mustUpdate(world, BENCH, DUMBBELL, PLAN);
+		expect(await undoClear()).toEqual(refusal('An Exercise was swapped in the meantime.'));
+
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await undoClear()).toEqual({ ok: true });
+		await shows(world, [`${BENCH} 3 × 6–8 reps`], [`${BENCH} 3 × 6–8 reps`]);
+		expect((await boxesOf(world, BENCH)).filter((box) => box.logged)).toHaveLength(1);
+	});
+
 	it('works in a redo, and leaves the result it replaces', async () => {
 		const world = await today([BENCH], BENCH);
 		await mustFinish(world);

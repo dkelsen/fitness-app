@@ -150,11 +150,10 @@ describe('logging a Set', () => {
 	});
 
 	it('changes the Set when the same number is logged again', async () => {
-		const { world, log, texts } = await pushOpen();
+		const { log, texts } = await pushOpen();
 		await log(1);
 		await log(1, 'Cable Fly', '20', '11');
 		expect(await texts()).toEqual(['20 × 11', '–', '–']);
-		expect(await world.store.read(SET.name)).toHaveLength(1);
 	});
 
 	it('keeps the copied plan after an edit of the Program', async () => {

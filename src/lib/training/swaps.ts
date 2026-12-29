@@ -4,6 +4,7 @@ import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
 import type { UndoResult } from './clear-set.js';
 import { stored, type Refused } from './cycle-days.js';
+import { readJoined } from './joined.js';
 import { PLANNED_EXERCISE, SET, type LoggingPlace } from './records.js';
 import { readOpenDay, refused } from './sessions.js';
 import { FOLLOWS_WORKOUT_DAY, NOT_PLANNED, planArrived, startingRange, swapTime } from './slots.js';
@@ -40,11 +41,12 @@ export async function readSlot(
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ) {
-	const [found, planned, prescriptions, sets] = await Promise.all([
+	const [found, planned, prescriptions, sets, { trainingOf, slotOf }] = await Promise.all([
 		readOpenDay(read, place),
 		read(PLANNED_EXERCISE.name),
 		read(PRESCRIPTION.name),
-		read(SET.name)
+		read(SET.name),
+		readJoined(read)
 	]);
 	if (!found.ok) return found;
 	const { page, running, rows, keptIn, known } = found;
@@ -57,7 +59,7 @@ export async function readSlot(
 
 	const parentId = page.inProgress && running.session ? running.session.id : keptIn;
 	const inSlot = planned.filter(
-		(record) => record.parentId === parentId && record.prescriptionId === prescriptionId
+		(record) => trainingOf(record) === parentId && record.prescriptionId === prescriptionId
 	);
 	const times = [
 		...found.swaps.filter((swap) => swap.prescriptionId === prescriptionId),
@@ -66,12 +68,16 @@ export async function readSlot(
 	const prescription = prescriptions.find(
 		(record) => record.id === prescriptionId && planArrived(record)
 	);
+	const withSet = new Set(sets.map((set) => set.plannedExerciseId));
 	const copied = page.inProgress ? inSlot.filter(planArrived) : [];
+	const own = copied.filter((record) => record.parentId === parentId);
 	const old = copied.find(({ id }) => id === row.id);
-	const before = copied.find((record) => record.exerciseId === to);
-	const ranges = old ? copied : prescription ? [prescription] : [];
-	const start = before
-		? numbersOf(before)
+	const before = own.find((record) => record.exerciseId === to);
+	const logged = copied.find((record) => record.exerciseId === to && withSet.has(record.id));
+	const planBefore = before ?? logged;
+	const ranges = old ? [...own, old] : prescription ? [prescription] : [];
+	const start = planBefore
+		? numbersOf(planBefore)
 		: { sets: row.sets, ...rangeInSlot(ranges, known, exercise.timed === true) };
 	const { name } = page;
 	return {
@@ -87,7 +93,11 @@ export async function readSlot(
 		old,
 		before,
 		start,
-		hasSets: (id: string) => sets.some((set) => set.plannedExerciseId === id)
+		logged,
+		hasSets: (id: string) => {
+			const slots = planned.filter((record) => record.id === id).map(slotOf);
+			return planned.some((record) => withSet.has(record.id) && slots.includes(slotOf(record)));
+		}
 	} as const;
 }
 
@@ -99,7 +109,8 @@ export async function swapWrites(
 	plan?: Numbers,
 	inWorkoutDay: unknown = slot.prescription?.exerciseId
 ): Promise<RecordWrite[]> {
-	const { parentId, prescriptionId, exercise, times, old, before, start } = slot;
+	const { parentId, prescriptionId, exercise, times, old, before, start, logged } = slot;
+	const numbers = logged ? undefined : plan;
 	const swappedInAt = laterThan(times, now());
 	const swappedIn = async (exerciseId: string, copy = {}): Promise<RecordWrite> => ({
 		recordType: PLANNED_EXERCISE.name,
@@ -108,11 +119,11 @@ export async function swapWrites(
 	});
 	const writes: RecordWrite[] = [];
 	if (before) {
-		const fields = { ...(slot.hasSets(before.id) ? {} : plan), swappedInAt };
+		const fields = { ...numbers, swappedInAt };
 		writes.push({ recordType: PLANNED_EXERCISE.name, id: before.id, fields });
 	} else if (old) {
 		const { sortKey, supersetId } = old;
-		writes.push(await swappedIn(exercise.id, { ...(plan ?? start), sortKey, supersetId }));
+		writes.push(await swappedIn(exercise.id, { ...(numbers ?? start), sortKey, supersetId }));
 	}
 	if (inWorkoutDay === exercise.id) writes.push(await swappedIn(FOLLOWS_WORKOUT_DAY));
 	else if (!old) writes.push(await swappedIn(exercise.id));

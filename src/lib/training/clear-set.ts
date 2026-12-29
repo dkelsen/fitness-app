@@ -1,20 +1,24 @@
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
-import { stored } from './cycle-days.js';
+import { readDayInCycle, stored } from './cycle-days.js';
+import { readRowOf } from './joined.js';
 import {
 	LIFTING_SESSION,
 	liftingSessions,
 	PLANNED_EXERCISE,
 	SET,
 	setArrived,
+	type LiftingSession,
 	type LoggingPlace
 } from './records.js';
 import { NOT_RUNNING, readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_LOGGED, readShownSet, refused } from './sessions.js';
 import type { SetPlace } from './set-boxes.js';
+import { planArrived, shownInSlots, shownRows, swapTime } from './slots.js';
 import { isFinished, sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
 
+const SWAPPED = 'An Exercise was swapped in the meantime.';
 const LOGGED_AGAIN = 'This Set was logged again.';
 const NEWER_SESSION = 'A newer Lifting Session has started.';
 const FINISHED = 'This Lifting Session is finished.';
@@ -30,29 +34,51 @@ export type ClearResult = { ok: true; cleared: ClearedSet } | { ok: false; probl
 
 export type UndoResult = { ok: true } | { ok: false; problem: string; final?: true };
 
+async function readSetIds(read: ReadRecords, rowId: string, number: number): Promise<string[]> {
+	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
+	return sets
+		.filter((set) => rowOf.has(String(set.plannedExerciseId)) && set.number === number)
+		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0))
+		.map(({ id }) => id);
+}
+
 export function clearSet(
 	store: TrainingStore,
 	place: LoggingPlace,
 	set: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
-		const [found, sets, trained] = await store.snapshot((read) =>
+		const [{ shown: found, setIds }, trained] = await store.snapshot((read) =>
 			Promise.all([
-				readShownSet(read, place, set),
-				read(SET.name),
+				readShownSet(read, place, set).then(async (shown) => ({
+					shown,
+					setIds: shown.ok && shown.row ? await readSetIds(read, shown.row.id, set.number) : []
+				})),
 				read(PROGRAM.name).then((programs) => readTrained(read, programs))
 			])
 		);
 		if (!found.ok) return found;
 		const { row, current } = found;
-		if (!row || !current) return refused(NOT_LOGGED);
+		if (!row) return refused(NO_SUCH_SET);
+		if (!current) return refused(NOT_LOGGED);
 		const { number } = set;
-		const setIds = sets
-			.filter((one) => one.plannedExerciseId === row.id && one.number === number)
-			.map(({ id }) => id);
 		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
 		const finishedCycle = isFinished(found.running.cycle, { ...trained, session: undefined });
 		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, finishedCycle } };
+	});
+}
+
+async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
+	const [today, planned] = await Promise.all([
+		readDayInCycle(read, own),
+		read(PLANNED_EXERCISE.name)
+	]);
+	if (!today || today.page.inProgress) return false;
+	const kept = new Map(shownRows(today.slots).map((row) => [row.id, row]));
+	const copied = planned.filter((row) => row.parentId === own.id && planArrived(row));
+	return shownInSlots(copied).some((row) => {
+		const now = kept.get(String(row.prescriptionId));
+		return now && now.exerciseId !== row.exerciseId && swapTime(now) > swapTime(row);
 	});
 }
 
@@ -71,12 +97,13 @@ async function readWhyNotUndo(
 	const parentId = planned.find(({ id }) => id === plannedExerciseId)?.parentId;
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
-	if (own.finished) return FINISHED;
+	if (own.finishedAt !== undefined) return FINISHED;
 	if (sessionInProgress(cycles, programs, [own]) !== own) return NOT_RUNNING;
 	const cycle = cycles.find(({ id }) => id === own.cycleId);
 	if (cycle && !finishedCycle && isFinished(cycle, trained)) return NOT_RUNNING;
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
+	if (await readNewerSwap(read, own)) return SWAPPED;
 	const again = sets.some(
 		(set) => set.plannedExerciseId === plannedExerciseId && set.number === number && setArrived(set)
 	);

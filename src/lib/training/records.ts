@@ -61,7 +61,7 @@ export interface LiftingSession extends CycleDayPlace {
 	workoutDayId: string;
 	name: string;
 	startedAt: number;
-	finished: boolean;
+	finishedAt: number | undefined;
 }
 
 export interface LoggedSet {
@@ -153,7 +153,7 @@ export function liftingSessions(records: readonly Shown[]): LiftingSession[] {
 		workoutDayId: String(record.workoutDayId),
 		name: String(record.name),
 		startedAt: Number(record.startedAt),
-		finished: typeof record.finishedAt === 'number'
+		finishedAt: typeof record.finishedAt === 'number' ? record.finishedAt : undefined
 	}));
 }
 

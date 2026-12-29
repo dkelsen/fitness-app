@@ -13,6 +13,7 @@ import {
 	type Refused
 } from './cycle-days.js';
 import { noteOn } from './day-notes.js';
+import { readJoined } from './joined.js';
 import { readLastTime } from './last-time.js';
 import {
 	LIFTING_SESSION,
@@ -107,9 +108,11 @@ export async function readLogging(
 	const found = await readDayToLog(read, place);
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
-	const lastTime = await readLastTime(read, found.rows, found.running.finished);
 	const known = new Map(found.known.map((record) => [record.id, record]));
 	const sessionId = inProgress ? found.running.session?.id : undefined;
+	const { without } = await readJoined(read);
+	const before = without(found.running.finished, inProgress ? found.running.session : undefined);
+	const lastTime = await readLastTime(read, found.rows, before);
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
@@ -130,8 +133,11 @@ export async function readLogging(
 
 export const refused = (problem: string): Refused => ({ ok: false, problem });
 
-async function readSessionStarts(read: ReadRecords): Promise<number[]> {
-	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
+async function readSessionTimes(read: ReadRecords): Promise<number[]> {
+	return (await read(LIFTING_SESSION.name)).flatMap(({ startedAt, finishedAt }) => [
+		Number(startedAt),
+		Number(finishedAt)
+	]);
 }
 
 function whyChanged(current: LoggedSet | undefined, { shown }: SetPlace): string | undefined {
@@ -167,28 +173,28 @@ export function logSet(
 	set: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
-		const [found, starts] = await store.snapshot((read) =>
-			Promise.all([readShownSet(read, place, set), readSessionStarts(read)])
+		const [found, times] = await store.snapshot((read) =>
+			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
 		);
 		if (!found.ok) return found;
 		const { page, running, slots, notes, row, current } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
 		const { exerciseId, number } = set;
-		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
+		if (!row || !(number >= 1 && number <= row.logged.length)) return refused(NO_SUCH_SET);
 		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
-		const setOf = (plannedExerciseId: string, savedAt: number, id = newId()): RecordWrite => ({
+		const setOf = (plannedExerciseId: string, savedAt: number): RecordWrite => ({
 			recordType: SET.name,
-			id,
-			fields: { plannedExerciseId, number, ...checked.values, savedAt, deleted: false }
+			id: newId(),
+			fields: { plannedExerciseId, number, ...checked.values, savedAt }
 		});
 		if (page.inProgress) {
 			const savedAt = laterThan(current ? [current.savedAt] : [], now());
-			await store.writeMany([setOf(row.id, savedAt, current?.id)]);
+			await store.writeMany([setOf(row.id, savedAt)]);
 			return { ok: true };
 		}
 		const sessionId = newId();
-		const startedAt = laterThan(starts, now());
+		const startedAt = laterThan(times, now());
 		const copy = copyOfPlan(sessionId, slots, notes);
 		const planned = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId

@@ -12,7 +12,7 @@ import {
 	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
-import { samePlace, startedLast } from './state.js';
+import { sameTraining, samePlace, startedLast } from './state.js';
 
 export const FOLLOWS_WORKOUT_DAY = '';
 export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
@@ -89,12 +89,12 @@ export async function readKeptRows(
 		read(LIFTING_SESSION.name)
 	]);
 	const sinceLast = sessions.filter(
-		({ cycleId, week, day, startedAt }) =>
+		({ id, cycleId, week, day, startedAt }) =>
 			cycleId === place.cycleId &&
 			week === place.week &&
 			day === place.day &&
 			Number(startedAt) > (last?.startedAt ?? -Infinity) &&
-			Number(startedAt) <= (upTo?.startedAt ?? Infinity)
+			(!upTo || id === upTo.id || sameTraining(upTo, { startedAt: Number(startedAt) }))
 	);
 	const parents = new Set<unknown>([keptParent(place, last), ...sinceLast.map(({ id }) => id)]);
 	return planned.filter((record) => parents.has(record.parentId));

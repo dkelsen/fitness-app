@@ -53,7 +53,13 @@ describe('the logging page', () => {
 			['B', 'Plank', '30–45 s']
 		]);
 		expect(page.exercises[0].boxes).toEqual(
-			[1, 2, 3].map((number) => ({ number, logged: undefined, text: '–' }))
+			[1, 2, 3].map((number) => ({
+				number,
+				logged: undefined,
+				text: '–',
+				start: { weight: '', count: '' },
+				weightKnown: false
+			}))
 		);
 	});
 

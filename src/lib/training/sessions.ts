@@ -3,6 +3,7 @@ import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { copyOfPlan, readDayInCycle, stored, type Refused } from './cycle-days.js';
+import { readLastTime } from './last-time.js';
 import {
 	LIFTING_SESSION,
 	PLANNED_EXERCISE,
@@ -12,14 +13,14 @@ import {
 	type CycleDayPlace
 } from './records.js';
 import { readCycleAndSession } from './running.js';
-import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
+import { loggingBoxesOf, readLoggedRows, type LoggingBox } from './set-boxes.js';
 import { checkSet, type SetProblems, type TypedSet } from './set-values.js';
 import { laterThan, samePlace } from './state.js';
 import type { TrainingStore } from './training.js';
 
 export const CANT_LOG = "This Cycle Day can't be logged.";
 const CANT_FINISH = 'There is no Lifting Session to finish here.';
-const NO_SUCH_SET = 'This Set is not in the plan any more.';
+export const NO_SUCH_SET = 'This Set is not in the plan any more.';
 
 export interface LoggingExercise {
 	id: string;
@@ -28,7 +29,7 @@ export interface LoggingExercise {
 	timed: boolean;
 	supersetId: string;
 	range: string;
-	boxes: SetBox[];
+	boxes: LoggingBox[];
 }
 
 export interface LoggingPage {
@@ -72,14 +73,15 @@ export async function readLogging(
 	const found = await readDayToLog(read, place);
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
-	const exercises = found.rows.map((row) => ({
+	const lastTime = await readLastTime(read, found.rows, found.running.finished);
+	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
 		label: row.label,
 		exercise: row.exercise,
 		timed: row.timed,
 		supersetId: row.supersetId,
 		range: rangeOf(row),
-		boxes: boxesOf(row)
+		boxes: loggingBoxesOf(row, lastTime[at])
 	}));
 	const missing = exercises.flatMap((one) => one.boxes).filter((box) => !box.logged).length;
 	return { week, day, name, inProgress, missing, exercises };

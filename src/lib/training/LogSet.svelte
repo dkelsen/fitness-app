@@ -9,9 +9,9 @@
 	import { watchHeight } from '#lib/components/watch-height.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import type {
+		LoggingBox,
 		LoggingExercise,
 		LogResult,
-		SetBox,
 		SetDraft,
 		SetPlace,
 		SetProblems
@@ -24,7 +24,7 @@
 		onclear
 	}: {
 		exercise: LoggingExercise;
-		box: SetBox;
+		box: LoggingBox;
 		onlog: (set: SetDraft) => Promise<LogResult>;
 		onclear: (set: SetPlace) => Promise<LogResult>;
 	} = $props();
@@ -32,9 +32,11 @@
 	const id = $props.id();
 
 	// svelte-ignore state_referenced_locally
-	let weight = $state(box.logged?.weight ?? '');
+	let weight = $state(box.start.weight);
 	// svelte-ignore state_referenced_locally
-	let count = $state(box.logged?.count ?? '');
+	let count = $state(box.start.count);
+	// svelte-ignore state_referenced_locally
+	const { weightKnown } = box;
 	let errors = $state<SetProblems>({});
 	let problem = $state<string>();
 	let saving = false;
@@ -111,10 +113,11 @@
 						bind:value={weight}
 						bind:this={weightField}
 						oninput={() => (errors.weight = undefined)}
+						onfocus={(event) => event.currentTarget.select()}
 						aria-invalid={!!errors.weight}
 						aria-describedby={errors.weight ? `${id}-weight-error` : undefined}
 						{@attach decimalOnly}
-						{@attach (field: HTMLElement) => focusWhenOpen(field)}
+						{@attach (field: HTMLElement) => focusWhenOpen(field, () => !weightKnown)}
 					/>
 					<span class="unit" aria-hidden="true">kg</span>
 				</span>
@@ -126,14 +129,16 @@
 					bind:value={count}
 					bind:this={countField}
 					oninput={() => (errors.count = undefined)}
+					onfocus={(event) => event.currentTarget.select()}
 					aria-invalid={!!errors.count}
 					aria-describedby={errors.count ? `${id}-count-error` : undefined}
 					{@attach decimalOnly}
+					{@attach (field: HTMLElement) => focusWhenOpen(field, () => weightKnown)}
 				/>
 			</label>
 		</div>
 		<div class="problems" role="alert" bind:this={problemLines}>
-			{problem}
+			{#if problem}<p class="whole">{problem}</p>{/if}
 			{#if errors.weight}
 				<p class="of-field" id="{id}-weight-error">{errors.weight}</p>
 			{/if}
@@ -166,10 +171,18 @@
 		margin: 4px 0 16px;
 		color: var(--muted);
 	}
-	.fields {
+	.fields,
+	.problems {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
+	}
+	@media (max-width: 411px) {
+		.fields,
+		.problems {
+			grid-template-columns: 12fr 7fr;
+			gap: 8px;
+		}
 	}
 	.text-field {
 		min-width: 0;
@@ -179,6 +192,7 @@
 	.text-field input {
 		width: 100%;
 		min-width: 0;
+		padding-inline: 8px;
 		scroll-margin-block: 8px calc(var(--log-height) + 8px);
 		font-family: var(--font-num);
 	}
@@ -186,12 +200,12 @@
 		position: relative;
 	}
 	.weight input {
-		padding-right: 40px;
+		padding-right: calc(0.8em + 10px);
 	}
 	.unit {
 		position: absolute;
 		top: 50%;
-		right: 12px;
+		right: 8px;
 		transform: translateY(-50%);
 	}
 	.log {
@@ -205,10 +219,7 @@
 		flex: 1;
 	}
 	.problems {
-		display: flex;
-		flex-wrap: wrap;
-		align-content: flex-start;
-		column-gap: 12px;
+		align-content: start;
 		scroll-margin-bottom: var(--log-height);
 		min-height: 2lh;
 		margin-top: 8px;
@@ -216,10 +227,14 @@
 		line-height: 1.43;
 		color: var(--danger);
 	}
+	.whole {
+		grid-column: 1 / -1;
+	}
 	.of-field {
-		min-width: calc(50% - 6px);
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.count {
-		margin-left: auto;
+		grid-column: 2;
 	}
 </style>

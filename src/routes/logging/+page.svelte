@@ -21,9 +21,9 @@
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
 		ClearedSet,
+		LoggingBox,
 		LoggingExercise,
 		LoggingPage,
-		SetBox,
 		SetDraft,
 		SetPlace,
 		TrainingLog
@@ -42,9 +42,9 @@
 	let leaving = $state<LoggingPage>();
 	const shown = $derived(leaving ?? $live);
 
-	let opened = $state<{ exercise: LoggingExercise; box: SetBox }>();
+	let opened = $state<{ exercise: LoggingExercise; box: LoggingBox }>();
 
-	function open(exercise: LoggingExercise, box: SetBox) {
+	function open(exercise: LoggingExercise, box: LoggingBox) {
 		opened = { exercise, box };
 		void openSheet('log-set');
 	}

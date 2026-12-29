@@ -1,6 +1,12 @@
 Feature: A tap on a Set box opens a sheet to log, correct or clear that Set
 
   @nominal @component
+  Scenario: Logging
+    Given the logging page with last time 80 × 8 for Set 1 of "Barbell Bench Press"
+    When the Owner taps the box of Set 1, types "7" in Reps and taps Log
+    Then the sheet closes and the box shows "80 × 7" as logged
+
+  @nominal @component
   Scenario: Clearing, with Undo
     Given Set 1 of "Barbell Bench Press" is logged at 80 × 7
     When the Owner opens Set 1 and taps Clear

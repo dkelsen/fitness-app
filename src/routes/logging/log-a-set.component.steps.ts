@@ -1,8 +1,9 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { placeOf } from '#lib/testing/measure.js';
+import { colorOf, colourOfToken, placeOf } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
+	givenLastTime,
 	logSets,
 	openLoggingPage,
 	setBox,
@@ -49,10 +50,40 @@ Given(
 	}
 );
 
+Given(
+	'the logging page with last time {float} × {float} for Set {int} of {string}',
+	async (world: World, weight: number, count: number, number: number, exercise: string) => {
+		if (number !== 1) throw new Error('last time has Set 1 only');
+		const [planned] = await givenDayPlanned('Push', [{ exercise }]);
+		await givenLastTime(planned, [`${weight} × ${count}`]);
+		await openLoggingPage(world);
+	}
+);
+
 When('the Owner opens Set {int} and taps Clear', async (world: World, number: number) => {
 	await setBox(world, number).click();
 	await sheet(world).getByRole('button', { name: 'Clear', exact: true }).click();
 });
+
+When(
+	'the Owner taps the box of Set {int}, types {string} in {word} and taps Log',
+	async (world: World, number: number, text: string, name: string) => {
+		await setBox(world, number).click();
+		await field(world, name).fill(text);
+		await logButton(world).click();
+	}
+);
+
+Then(
+	'the sheet closes and the box shows {string} as logged',
+	async (world: World, text: string) => {
+		await expect.element(sheet(world)).not.toBeInTheDocument();
+		const box = setBox(world, 1);
+		await expect.element(box).toHaveAccessibleName(`Set 1, ${text}`);
+		await expect.element(box).toHaveTextContent(text);
+		await expect.poll(() => colorOf(box.element())).toBe(colourOfToken('--ink'));
+	}
+);
 
 When('the Owner taps Log', async (world: World) => {
 	await logButton(world).click();

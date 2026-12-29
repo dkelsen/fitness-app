@@ -4,8 +4,10 @@ import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
 import { page } from '#lib/testing/fake-router.svelte.js';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
+import { colorOf, colourOfToken } from '#lib/testing/measure.js';
 import {
 	givenDayPlanned,
+	givenLastTime,
 	logSets,
 	openLoggingPage,
 	openPage,
@@ -20,6 +22,33 @@ const main = (world: World) => world.screen.getByRole('main');
 const title = (world: World, name: string) =>
 	main(world).getByRole('heading', { level: 1, name, exact: true });
 const resume = (world: World) => world.screen.getByRole('button', { name: /Resume$/ });
+
+const boxesOf = (world: World, exercise: string) =>
+	main(world)
+		.getByRole('group', { name: `Sets of ${exercise}`, exact: true })
+		.getByRole('button');
+
+async function expectBoxes(world: World, exercise: string, texts: string[]) {
+	const boxes = boxesOf(world, exercise);
+	await expect.poll(() => boxes.elements().map((box) => box.textContent.trim())).toEqual(texts);
+	return boxes.elements();
+}
+
+Given(
+	/^"([^"]*)" plans "([^"]*)" at (\d+) × (\d+)–(\d+), last time (.+), and "([^"]*)" at (\d+) × (\d+)–(\d+), never done$/,
+	async (_world: World, name: string, first: string, ...cells: string[]) => {
+		const [sets, from, to, texts, second, otherSets, otherFrom, otherTo] = cells;
+		const plan = (...numbers: string[]) => {
+			const [planned, lowest, highest] = numbers.map(Number);
+			return { sets: planned, from: lowest, to: highest };
+		};
+		const [done] = await givenDayPlanned(name, [
+			{ exercise: first, plan: plan(sets, from, to) },
+			{ exercise: second, plan: plan(otherSets, otherFrom, otherTo) }
+		]);
+		await givenLastTime(done, texts.split(', '));
+	}
+);
 
 Given(
 	'{string} plans {string} and {string} as a Superset',
@@ -112,6 +141,32 @@ When('the Owner goes Back and opens Programs', async (world: World) => {
 
 When('the Owner opens the logging page', async (world: World) => {
 	await openLoggingPage(world);
+});
+
+Then(
+	'{string} shows {string} and the muted boxes {string}, {string}, {string}',
+	async (world: World, exercise: string, range: string, ...texts: string[]) => {
+		const card = main(world).getByRole('listitem').filter({ hasText: exercise });
+		await expect.element(card.getByText(range, { exact: true })).toBeVisible();
+		const boxes = await expectBoxes(world, exercise, texts);
+		expect(boxes.map(colorOf)).toEqual(texts.map(() => colourOfToken('--muted')));
+	}
+);
+
+Then(
+	'{string} shows the boxes {string} and {string}',
+	async (world: World, exercise: string, ...texts: string[]) => {
+		await expectBoxes(world, exercise, texts);
+	}
+);
+
+Then('the page has no Finish', async (world: World) => {
+	await expect.element(setBox(world, 1).first()).toBeVisible();
+	expect(
+		main(world)
+			.getByRole('button', { name: /Finish/ })
+			.elements()
+	).toEqual([]);
 });
 
 Then('Programs shows {string} with Resume', async (world: World, text: string) => {

@@ -24,7 +24,7 @@ Two checks enforce this in `pnpm lint`. Both are ratchets: old comments are allo
 
 Both checks fail when a file has more comments than its allowance, and also when it has fewer, so that the allowance goes down. Never add to an allowance.
 
-Today `.ts`, `.js` and Svelte files have no comments, so `eslint-suppressions.json` does not exist and ESLint allows no comment at all. The only allowance left is the `--help` text at the top of `scripts/setup.sh` and `scripts/restore.sh`, which the scripts print.
+Today `.ts`, `.js` and Svelte files have one comment: `src/lib/training/records.ts` says why a **Planned Exercise** keeps its range, because spec #195 asks for the reason in the code. An `eslint-disable-next-line` with a reason allows it. `eslint-suppressions.json` does not exist, so ESLint allows no other comment. The only allowance left is the `--help` text at the top of `scripts/setup.sh` and `scripts/restore.sh`, which the scripts print.
 
 ## Code
 

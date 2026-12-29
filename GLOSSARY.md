@@ -42,7 +42,7 @@ _Avoid_: Region, body part
 
 **Prescription**:
 The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**).
-_Avoid_: Planned exercise, target, slot
+_Avoid_: Target, slot
 
 **Rep Range**:
 The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.
@@ -93,6 +93,10 @@ _Avoid_: Cardio workout, activity
 **Set**:
 One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only.
 _Avoid_: Entry, rep
+
+**Planned Exercise**:
+The copy of one **Prescription** in a **Lifting Session** or a skipped **Cycle Day**. It keeps the **Rep Range** or **Time Range** that its **Sets** were logged at, also after the Prescription changes.
+_Avoid_: Copied prescription, slot
 
 **Lifting Session Note**:
 A note on one **Exercise** in one **Lifting Session**, such as "felt easy, go heavier". It shows once more the next time, with that Exercise's **Sets** from last time. The app calls it "Session Note".

@@ -8,7 +8,6 @@
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
-	import { back } from '#lib/navigation/browser-history.js';
 	import {
 		closeEmptySheets,
 		closeSheet,
@@ -16,13 +15,13 @@
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
-	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { closeSpentSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import type { CardAction, NoteAction } from '#lib/training/exercise-menu.js';
 	import ExerciseNotes from '#lib/training/ExerciseNotes.svelte';
 	import { finishQuestion } from '#lib/training/finish-question.js';
+	import { leaveAfter } from '#lib/training/leave-after.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import SwapExercise from '#lib/training/SwapExercise.svelte';
@@ -103,17 +102,17 @@
 
 	async function finish() {
 		if (!training || !shown || leaving) return;
+		const log = training;
 		leaving = shown;
-		const finished = await training.finish(place, sessionToFinish);
-		if (!finished.ok) {
-			leaving = undefined;
-			showProblem({ headline: "Couldn't finish", text: finished.problem });
-			return;
-		}
-		const { name } = leaving;
-		showSnackbar({ text: `${name} finished`, subject: name });
-		await closeSheetIfOnTop('finish');
-		await back();
+		const { name } = shown;
+		const left = await leaveAfter(() => log.finish(place, sessionToFinish), {
+			headline: "Couldn't finish",
+			beforeBack: () => {
+				showSnackbar({ text: `${name} finished`, subject: name });
+				return closeSheetIfOnTop('finish');
+			}
+		});
+		if (!left) leaving = undefined;
 	}
 </script>
 

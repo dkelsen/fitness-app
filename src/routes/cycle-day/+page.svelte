@@ -8,11 +8,11 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { deviceTraining } from '#lib/device-store.js';
-	import { back } from '#lib/navigation/browser-history.js';
 	import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
-	import { askToFinishFirst, showProblem } from '#lib/problem/problem.svelte.js';
+	import { askToFinishFirst } from '#lib/problem/problem.svelte.js';
 	import { loggingPath, placeIn } from '#lib/training/cycle-day-address.js';
 	import CycleDayPlan from '#lib/training/CycleDayPlan.svelte';
+	import { leaveAfter } from '#lib/training/leave-after.js';
 	import { anotherCycleRuns, offerUndo } from '#lib/training/offer-undo.js';
 	import { labelOnPage, outcomeOf } from '#lib/training/start-label.js';
 	import type { CycleDayPage, TrainingLog } from '#lib/training/training.js';
@@ -57,17 +57,15 @@
 		const log = training;
 		const { name } = cycleDay;
 		leaving = cycleDay;
-		const skipped = await log.skip(place);
-		if (!skipped.ok) {
-			leaving = undefined;
-			showProblem({ headline: "Couldn't skip", text: skipped.problem });
-			return;
-		}
-		offerUndo(
-			{ text: `${name} skipped`, subject: name },
-			{ run: () => log.undoSkip(place), spent: () => anotherCycleRuns(log, place) }
-		);
-		await back();
+		const left = await leaveAfter(() => log.skip(place), {
+			headline: "Couldn't skip",
+			beforeBack: () =>
+				offerUndo(
+					{ text: `${name} skipped`, subject: name },
+					{ run: () => log.undoSkip(place), spent: () => anotherCycleRuns(log, place) }
+				)
+		});
+		if (!left) leaving = undefined;
 	}
 
 	const items = $derived.by((): MenuItem[] => {

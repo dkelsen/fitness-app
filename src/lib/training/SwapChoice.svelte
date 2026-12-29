@@ -29,15 +29,17 @@
 	{#snippet field()}
 		<div role="radiogroup" aria-label="How long the Swap lasts">
 			{#each options as { value, label } (value)}
-				<label>
-					<span>{label}</span>
-					<Radio
-						name="swap-for"
-						{value}
-						checked={choice === value}
-						onchange={() => (marked = value)}
-					/>
-				</label>
+				<div class="option">
+					<label class="state-layer">
+						<span>{label}</span>
+						<Radio
+							name="swap-for"
+							{value}
+							checked={choice === value}
+							onchange={() => (marked = value)}
+						/>
+					</label>
+				</div>
 			{/each}
 		</div>
 	{/snippet}
@@ -52,11 +54,12 @@
 		justify-content: space-between;
 		gap: 16px;
 		min-height: 56px;
-		padding-block: 8px;
+		margin: 0 -24px;
+		padding: 8px 24px;
 		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
-	label + label {
+	.option + .option {
 		border-top: 1px solid var(--line);
 	}
 	label:has(:global(input:focus-visible)) {

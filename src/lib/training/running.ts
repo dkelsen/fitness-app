@@ -1,4 +1,4 @@
-import { PRESCRIPTION, PROGRAM, type ProgramPlan } from '#lib/programs/programs.js';
+import { PRESCRIPTION, PROGRAM, readPlans, type ProgramPlan } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
 	hasNumbers,
@@ -87,6 +87,17 @@ export async function readLastCycle(
 	const { session, finished } = trained;
 	const inProgress = inProgressIn(trained);
 	return { running: { cycle, plan, days, currentWeek, session, inProgress, finished } };
+}
+
+export const NOT_RUNNING = 'This Cycle is not running any more.';
+
+export async function readRefusal(
+	read: ReadRecords,
+	cycleId: string,
+	whileRunning: string
+): Promise<string> {
+	const { running } = await readLastCycle(read, await readPlans(read));
+	return running?.cycle.id === cycleId ? whileRunning : NOT_RUNNING;
 }
 
 function planArrived(record: Shown): boolean {

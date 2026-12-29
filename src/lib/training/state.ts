@@ -38,14 +38,17 @@ export function startedLast<T extends Started>(all: readonly T[]): T | undefined
 	return [...all].sort(byStartTime).at(-1);
 }
 
+export function hasProgram(cycle: Cycle, programs: readonly MaybeArchived[]): boolean {
+	return programs.some(({ id, archived }) => id === cycle.programId && archived !== true);
+}
+
 function trainableCycle(
 	cycles: readonly Cycle[],
 	programs: readonly MaybeArchived[]
 ): Cycle | undefined {
 	const last = startedLast(cycles);
-	if (last?.endedEarlyInWeek !== undefined) return undefined;
-	const program = programs.find(({ id }) => id === last?.programId);
-	return program && program.archived !== true ? last : undefined;
+	if (!last || last.endedEarlyInWeek !== undefined) return undefined;
+	return hasProgram(last, programs) ? last : undefined;
 }
 
 export function sessionInProgress(

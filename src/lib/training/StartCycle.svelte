@@ -14,6 +14,7 @@
 		openSheet,
 		openSheetName
 	} from '#lib/navigation/navigation.js';
+	import { showRefused } from '#lib/problem/problem.svelte.js';
 	import { closeSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import {
 		MAX_CYCLE_WEEKS,
@@ -60,6 +61,11 @@
 		}
 		saved = true;
 		const result = await (await deviceTraining()).start({ ...draft });
+		if (!result.ok && 'inProgress' in result) {
+			await closeSheet();
+			showRefused("Couldn't start the Cycle", result);
+			return;
+		}
 		if (!result.ok) {
 			saved = false;
 			failed = result.problem;

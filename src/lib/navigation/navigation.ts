@@ -186,6 +186,14 @@ export function openAboveHome(url: string): Promise<void> {
 	});
 }
 
+export function openAfreshAboveHome(url: string): Promise<void> {
+	return passPages(async () => {
+		await climbTo(0);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
+		await goto(url);
+	});
+}
+
 export function resetNavigation(): void {
 	openedAt = undefined;
 	cameByMenu = undefined;

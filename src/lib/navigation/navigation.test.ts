@@ -3,7 +3,7 @@ import { openAboveHome } from './navigation.js';
 
 const history = vi.hoisted(() => ({
 	entries: ['/'],
-	page: { url: new URL('http://app.test/'), state: {} as { sheets?: string[] } }
+	page: { url: new URL('http://app.test/'), state: {} }
 }));
 
 function show() {

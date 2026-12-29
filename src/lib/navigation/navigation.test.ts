@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { openAboveHome } from './navigation.js';
+import { goToPage, leaveAppFor, openAboveHome } from './navigation.js';
 
 const history = vi.hoisted(() => ({
 	entries: ['/'],
@@ -20,14 +20,21 @@ vi.mock('$app/navigation', () => ({
 	}
 }));
 vi.mock('./browser-history.js', () => ({
-	go: (delta: number) => {
+	entryUrl: () => new URL(history.entries.at(-1)!, 'http://app.test'),
+	leaveFor: (url: string) => {
+		history.entries.pop();
+		history.entries.push(url);
+	},
+	go: async (delta: number) => {
+		await new Promise((resolve) => setTimeout(resolve));
 		history.entries.splice(delta);
 		history.page.state = {};
 		show();
-		return Promise.resolve();
 	}
 }));
 
+const EXERCISE = '/exercises/0193b3a0-0000-7000-8000-000000000001';
+const FROM_GROUP = ['/', '/exercises', '/exercises/chest', EXERCISE];
 const LOGGING = '/logging?cycle=c&week=1&day=2';
 
 beforeEach(() => {
@@ -38,7 +45,8 @@ it.each([
 	[['/']],
 	[['/', '/programs']],
 	[['/', '/exercises', '/exercises/all']],
-	[['/', '/exercises', '/exercises/chest', '/exercises/chest/bench']]
+	[['/', '/exercises', EXERCISE]],
+	[FROM_GROUP]
 ])('from %j a page above Home opens with only Home behind it', async (entries) => {
 	history.entries = [...entries];
 	show();
@@ -52,4 +60,32 @@ it('closes an open sheet on the way', async () => {
 	history.page.state = { sheets: ['program-add'] };
 	await openAboveHome(LOGGING);
 	expect(history.entries).toEqual(['/', LOGGING]);
+});
+
+it.each([
+	['home', ['/']],
+	['programs', ['/', '/programs']],
+	['exercises', ['/', '/exercises']]
+] as const)(
+	'from an Exercise opened in a group, %s has only Home behind it',
+	async (name, left) => {
+		history.entries = [...FROM_GROUP];
+		show();
+		await goToPage(name);
+		expect(history.entries).toEqual(left);
+	}
+);
+
+it('two taps at once on a destination still keep Home behind it', async () => {
+	history.entries = ['/', '/exercises', '/exercises/all'];
+	show();
+	await Promise.all([goToPage('programs'), goToPage('programs')]);
+	expect(history.entries).toEqual(['/', '/programs']);
+});
+
+it('leaving the app from an Exercise opened in a group replaces Home', async () => {
+	history.entries = [...FROM_GROUP];
+	show();
+	await leaveAppFor('http://elsewhere.test/');
+	expect(history.entries).toEqual(['http://elsewhere.test/']);
 });

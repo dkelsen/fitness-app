@@ -121,6 +121,14 @@ When(
 	}
 );
 
+When(
+	/^the Owner swaps "([^"]*)" to "([^"]*)" for this Lifting Session only, with (\d+) Sets of (\d+)–(\d+)$/,
+	async (world: World, exercise: string, other: string, ...numbers: string[]) => {
+		const [sets, from, to] = numbers.map(Number);
+		await swap(world, exercise, other, { sets, from, to });
+	}
+);
+
 When('the Owner swaps {string} to {string}', async (world: World, from: string, to: string) => {
 	await swap(world, from, to);
 });
@@ -161,6 +169,18 @@ Then(
 		expect(await workoutDayPlan(world, day)).toContain(exercise);
 	}
 );
+
+Then(
+	/^"([^"]*)" in the Program still holds "([^"]*)" at (\d+ × \d+–\d+)$/,
+	async (world: World, day: string, exercise: string, plan: string) => {
+		const { program } = await todayAndProgram(world, day);
+		expect(program).toContain(`${exercise} ${plan} reps`);
+	}
+);
+
+Then("today's plan still holds {string}", async (world: World, exercise: string) => {
+	expect((await loggingPage(world)).exercises.map((one) => one.exercise)).toContain(exercise);
+});
 
 Then(
 	'the Cycle Day shows {string} with {string} and no {string}',
@@ -238,6 +258,29 @@ Given(
 	async (world: World, to: string) => {
 		await givenPlanOfToday(world, ['Barbell Bench Press']);
 		world.picked = to;
+		world.savePlan = swapAndUpdate;
+	}
+);
+
+Given(
+	'the Owner picked {string} for a Swap for this Lifting Session only',
+	async (world: World, to: string) => {
+		await givenPlanOfToday(world, ['Barbell Bench Press']);
+		world.picked = to;
+		world.savePlan = swap;
+	}
+);
+
+Given(
+	/^today "([^"]*)" at (\d+) × (\d+)–(\d+) had (\d+ × \d+) logged and was swapped to "([^"]*)" at (\d+) × (\d+)–(\d+)$/,
+	async (world: World, from: string, ...cells: string[]) => {
+		const [oldPlan, newPlan] = [cells.slice(0, 3), cells.slice(5)].map((numbers) => {
+			const [sets, low, high] = numbers.map(Number);
+			return { sets, from: low, to: high };
+		});
+		await givenPlanOfToday(world, [from], oldPlan);
+		await logTexts(world, from, [cells[3]]);
+		await mustSwap(world, from, cells[4], newPlan);
 	}
 );
 
@@ -286,7 +329,7 @@ When(
 When(
 	'the Owner saves it with {int} Sets from {int} to {int}',
 	async (world: World, sets: number, from: number, to: number) => {
-		await swapAndUpdate(world, world.swapping, world.picked, { sets, from, to });
+		await world.savePlan(world, world.swapping, world.picked, { sets, from, to });
 	}
 );
 

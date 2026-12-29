@@ -17,7 +17,7 @@ import {
 import { NOT_RUNNING, readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_LOGGED, readShownSet, refused } from './sessions.js';
 import type { SetPlace } from './set-boxes.js';
-import { planArrived, shownInSlots, shownRows, swapTime } from './slots.js';
+import { numbersOf, planArrived, sameNumbers, shownInSlots, shownRows, swapTime } from './slots.js';
 import { isFinished, sessionInProgress, type Trained } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -97,7 +97,8 @@ async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
 	const copied = planned.filter((row) => row.parentId === own.id && planArrived(row));
 	return shownInSlots(copied).some((row) => {
 		const now = kept.get(String(row.prescriptionId));
-		return now && now.exerciseId !== row.exerciseId && swapTime(now) > swapTime(row);
+		if (!now || swapTime(now) <= swapTime(row)) return false;
+		return now.exerciseId !== row.exerciseId || (now.chosen && !sameNumbers(now, numbersOf(row)));
 	});
 }
 

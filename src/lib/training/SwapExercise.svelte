@@ -22,6 +22,7 @@
 		LoggingPage,
 		LoggingPlace,
 		NoWorkoutDayUpdate,
+		PlanForm,
 		Swap,
 		TrainingLog,
 		UndoResult,
@@ -46,15 +47,19 @@
 		swap: Swap;
 		name: string;
 		old: LoggingExercise;
+		typed?: PrescriptionDraft;
 	}
 
+	const FOR_TODAY = 'This Lifting Session only';
 	const REFUSED = "Couldn't swap";
 
 	let swapping = $state<LoggingExercise>();
 	let picks = $state<{ query: string; ids: string[] }>({ query: '', ids: [] });
 	let picked = $state<Picked>();
 	let update = $state<Readable<WorkoutDayUpdate | NoWorkoutDayUpdate | undefined>>();
-	let form = $state<Pick<WorkoutDayUpdate, 'day' | 'timed' | 'start'>>();
+	let form = $state<
+		PlanForm & { subtitle: string; onsave: (plan: PrescriptionDraft) => Promise<boolean> }
+	>();
 	let draft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0 });
 	let busy = $state(false);
 
@@ -85,32 +90,39 @@
 		refocusWhenLost(document.body, () => focusTarget(old));
 	}
 
-	async function swapForToday(chosen: Picked) {
-		const done = await log.swap(place, chosen.swap);
+	async function saveForToday(plan?: PrescriptionDraft): Promise<boolean> {
+		if (!picked) return false;
+		const chosen = picked;
+		const done = await log.swap(place, chosen.swap, plan);
 		if (!done.ok) {
 			showProblem({ headline: REFUSED, text: done.problem });
-			return;
+			return false;
 		}
-		await closeSheetIfOnTop('swap-choice');
+		await (plan ? closeSheetsFrom('prescription-edit') : closeSheetIfOnTop('swap-choice'));
 		swapped(chosen, () => log.undoSwap(place, chosen.swap));
+		return true;
 	}
 
-	async function askForPlan({ day, timed, start, problem }: WorkoutDayUpdate) {
-		if (problem) {
-			showProblem({ headline: REFUSED, text: problem });
-			return;
-		}
-		form = { day, timed, start };
-		draft = { ...start };
+	async function askForPlan(asked: NonNullable<typeof form>) {
+		form = asked;
+		draft = { ...(picked?.typed ?? asked.start) };
 		await closeSheet();
 		await openSheet('prescription-edit');
 	}
 
 	async function choose(choice: SwapFor) {
-		if (busy || !picked) return;
+		const found = $update;
+		if (busy || !found) return;
 		busy = true;
-		if (choice === 'workout-day' && $update?.ok) await askForPlan($update);
-		else await swapForToday(picked);
+		if (choice === 'workout-day' && found.ok) {
+			const subtitle = `Update ${found.day}`;
+			if (found.problem) showProblem({ headline: REFUSED, text: found.problem });
+			else await askForPlan({ ...found, subtitle, onsave: saveInWorkoutDay });
+		} else if ((found.ok || found.onlyToday) && !found.logged) {
+			await askForPlan({ ...found, subtitle: FOR_TODAY, onsave: saveForToday });
+		} else {
+			await saveForToday();
+		}
 		busy = false;
 	}
 
@@ -149,6 +161,7 @@
 			return true;
 		}
 		if (done.onlyToday) {
+			picked = { ...chosen, typed: plan };
 			await closeSheetsFrom('prescription-edit');
 			await openSheet('swap-choice');
 		}
@@ -177,10 +190,10 @@
 {#if picked && form && isSheetOpen('prescription-edit')}
 	<PrescriptionDialog
 		title={picked.name}
-		subtitle="Update {form.day}"
+		subtitle={form.subtitle}
 		timed={form.timed}
 		start={form.start}
 		bind:draft
-		onsave={saveInWorkoutDay}
+		onsave={form.onsave}
 	/>
 {/if}

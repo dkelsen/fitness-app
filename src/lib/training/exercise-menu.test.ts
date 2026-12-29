@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseMenu } from './exercise-menu.js';
+import { canEditExerciseNote, exerciseMenu } from './exercise-menu.js';
 
-const run = () => undefined;
 const labels = (exercise: { exerciseNote: string; exerciseArchived: boolean }) =>
-	exerciseMenu(exercise, { addExerciseNote: run }).map((item) => item.label);
+	exerciseMenu(exercise).map((item) => item.label);
+
+it('the Exercise Note can change, but not when the Exercise is Archived', () => {
+	expect(canEditExerciseNote({ exerciseArchived: false })).toBe(true);
+	expect(canEditExerciseNote({ exerciseArchived: true })).toBe(false);
+});
 
 describe('the menu of an Exercise on the logging page', () => {
 	it('offers "Add Exercise Note" while there is none', () => {

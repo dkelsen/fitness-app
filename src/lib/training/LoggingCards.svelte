@@ -1,29 +1,34 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { LINK_ICON } from '#lib/components/icons.js';
+	import { refocusWhenLost } from '#lib/components/focus.js';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
-	import { exerciseMenu } from './exercise-menu.js';
+	import { exerciseMenu, type CardAction } from './exercise-menu.js';
 	import SetBoxes from './SetBoxes.svelte';
 	import type { LoggingExercise, LoggingBox } from './training.js';
 
 	let {
 		exercises,
 		onopen,
-		onreadnote,
-		onaddnote
+		onaction
 	}: {
 		exercises: LoggingExercise[];
 		onopen: (exercise: LoggingExercise, box: LoggingBox) => void;
-		onreadnote: (exercise: LoggingExercise) => void;
-		onaddnote: (exercise: LoggingExercise) => void;
+		onaction: (exercise: LoggingExercise, action: CardAction) => void;
 	} = $props();
+
+	const cards: Record<string, HTMLElement | null> = {};
+
+	export function keepFocusOn({ id }: LoggingExercise) {
+		refocusWhenLost(document.body, () => cards[id]?.querySelector('button'));
+	}
 </script>
 
 {#snippet card(exercise: LoggingExercise)}
-	{@const menu = exerciseMenu(exercise, { addExerciseNote: () => onaddnote(exercise) })}
+	{@const menu = exerciseMenu(exercise)}
 	{@const withNote = `${exercise.range} · ${exercise.exerciseNote}`}
-	<div data-card={exercise.id}>
+	<div bind:this={cards[exercise.id]}>
 		<div class="head">
 			<div class="title">
 				<h2><span class="letter">{exercise.label}</span> {exercise.exercise}</h2>
@@ -32,7 +37,7 @@
 						class="range note"
 						aria-label={`${withNote}, Exercise Note of ${exercise.exercise}`}
 						aria-haspopup="dialog"
-						onclick={() => onreadnote(exercise)}
+						onclick={() => onaction(exercise, 'read-exercise-note')}
 					>
 						{withNote}
 					</button>
@@ -45,7 +50,10 @@
 					<OverflowMenu
 						name={`row-menu:${exercise.id}`}
 						label={`More actions for ${exercise.exercise}`}
-						items={menu}
+						items={menu.map(({ label, action }) => ({
+							label,
+							run: () => onaction(exercise, action)
+						}))}
 					/>
 				</div>
 			{/if}
@@ -147,6 +155,7 @@
 	}
 	.note:focus-visible::before {
 		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.linked {
 		display: flex;

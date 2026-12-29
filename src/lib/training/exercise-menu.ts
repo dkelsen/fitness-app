@@ -1,14 +1,21 @@
 import type { LoggingExercise } from './sessions.js';
 
-export interface ExerciseMenuItem {
+export type CardAction = 'read-exercise-note' | 'add-exercise-note';
+
+export interface CardMenuItem {
 	label: string;
-	run: () => unknown;
+	action: CardAction;
+}
+
+export function canEditExerciseNote(exercise: Pick<LoggingExercise, 'exerciseArchived'>): boolean {
+	return !exercise.exerciseArchived;
 }
 
 export function exerciseMenu(
-	exercise: Pick<LoggingExercise, 'exerciseNote' | 'exerciseArchived'>,
-	run: { addExerciseNote: () => unknown }
-): ExerciseMenuItem[] {
-	const canAddNote = !exercise.exerciseNote && !exercise.exerciseArchived;
-	return [...(canAddNote ? [{ label: 'Add Exercise Note', run: run.addExerciseNote }] : [])];
+	exercise: Pick<LoggingExercise, 'exerciseNote' | 'exerciseArchived'>
+): CardMenuItem[] {
+	const items: CardMenuItem[] = [];
+	if (!exercise.exerciseNote && canEditExerciseNote(exercise))
+		items.push({ label: 'Add Exercise Note', action: 'add-exercise-note' });
+	return items;
 }

@@ -5,7 +5,7 @@
 	import BasicDialog from '#lib/components/BasicDialog.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
-	import { deviceTraining } from '#lib/device-store.js';
+	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import {
 		closeSheet,
@@ -16,8 +16,9 @@
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
+	import CardNote from '#lib/training/CardNote.svelte';
+	import { canEditExerciseNote, type CardAction } from '#lib/training/exercise-menu.js';
 	import { finishQuestion } from '#lib/training/finish-question.js';
-	import ExerciseNote from '#lib/training/ExerciseNote.svelte';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
@@ -48,7 +49,30 @@
 		void openSheet('log-set');
 	}
 
-	let exerciseNote = $state<Record<'read' | 'edit', (exercise: LoggingExercise) => void>>();
+	let cards = $state<{ keepFocusOn: (exercise: LoggingExercise) => void }>();
+	let exerciseNote = $state<Record<'read' | 'edit', () => void>>();
+	let openedNote = $state<LoggingExercise>();
+	const noted = $derived(
+		shown?.exercises.find(({ exerciseId }) => exerciseId === openedNote?.exerciseId) ?? openedNote
+	);
+
+	const actions: Record<CardAction, (exercise: LoggingExercise) => void> = {
+		'read-exercise-note'(exercise) {
+			openedNote = exercise;
+			exerciseNote?.read();
+		},
+		'add-exercise-note'(exercise) {
+			openedNote = exercise;
+			exerciseNote?.edit();
+		}
+	};
+
+	async function saveExerciseNote(note: string) {
+		if (!openedNote) return;
+		const saved = await (await deviceExercises()).saveNote(openedNote.exerciseId, note);
+		if (!saved.ok) return saved.problem;
+		cards?.keepFocusOn(openedNote);
+	}
 
 	const question = $derived(shown && finishQuestion(shown));
 
@@ -85,10 +109,10 @@
 >
 	{#if shown}
 		<LoggingCards
+			bind:this={cards}
 			exercises={shown.exercises}
 			onopen={open}
-			onreadnote={(exercise: LoggingExercise) => exerciseNote?.read(exercise)}
-			onaddnote={(exercise: LoggingExercise) => exerciseNote?.edit(exercise)}
+			onaction={(exercise: LoggingExercise, action: CardAction) => actions[action](exercise)}
 		/>
 		{#if shown.inProgress}
 			<div class="finish">
@@ -107,9 +131,15 @@
 	<LogSet {...opened} onlog={(set: SetDraft) => log.log(place, set)} />
 {/if}
 
-{#if shown}
-	<ExerciseNote bind:this={exerciseNote} exercises={shown.exercises} />
-{/if}
+<CardNote
+	bind:this={exerciseNote}
+	name="exercise-note"
+	title="Exercise Note"
+	exercise={noted?.exercise ?? ''}
+	note={noted?.exerciseNote ?? ''}
+	editable={!!noted && canEditExerciseNote(noted)}
+	onsave={saveExerciseNote}
+/>
 
 {#if question && isSheetOpen('finish')}
 	<BasicDialog headline={question}>

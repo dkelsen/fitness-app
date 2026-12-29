@@ -7,6 +7,7 @@ import {
 	sameName,
 	SAVE_FAILED
 } from '#lib/exercises/exercises.js';
+import { finishFirst, type FinishFirst, type InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type {
 	ReadRecords,
@@ -61,6 +62,7 @@ export interface Program {
 	archived: boolean;
 	workoutDays: number;
 	cycleRunning: boolean;
+	inProgress?: InProgress;
 	logged: boolean;
 	storedName?: string;
 }
@@ -126,10 +128,10 @@ export type ProgramStore = Pick<Store, 'write' | 'writeMany' | 'remove' | 'read'
 
 export interface ProgramSources {
 	loggedProgramIds: (read: ReadRecords) => Promise<ReadonlySet<string>>;
-	runningProgramIds: (
+	runningPrograms: (
 		read: ReadRecords,
 		programs: readonly Shown[]
-	) => Promise<ReadonlySet<string>>;
+	) => Promise<ReadonlyMap<string, InProgress | undefined>>;
 }
 
 export { SAVE_FAILED };
@@ -252,11 +254,12 @@ function programSafetyRule(sources: ProgramSources): SafetyRule {
 	return async (records, clockOf, read) => {
 		const logged = await sources.loggedProgramIds(read);
 		const shown = await librarySafetyRule((id) => logged.has(id))(records, clockOf, read);
-		const running = await sources.runningProgramIds(read, shown);
+		const running = await sources.runningPrograms(read, shown);
 		return shown.map((record) => ({
 			...record,
 			logged: logged.has(record.id),
-			cycleRunning: running.has(record.id)
+			cycleRunning: running.has(record.id),
+			inProgress: running.get(record.id)
 		}));
 	};
 }
@@ -524,6 +527,7 @@ export function programLibrary(store: ProgramStore) {
 				archived: record.archived === true,
 				workoutDays: count.get(record.id) ?? 0,
 				cycleRunning: markOf(record, 'cycleRunning'),
+				inProgress: record.inProgress as InProgress | undefined,
 				logged: markOf(record, 'logged')
 			};
 			if (typeof record.storedName === 'string') program.storedName = record.storedName;
@@ -979,13 +983,17 @@ export function programLibrary(store: ProgramStore) {
 			return saved;
 		},
 
-		async archive(id: string): Promise<CommandResult> {
-			if (!(await find(id))?.logged) return refused(NOTHING_LOGGED);
+		async archive(id: string): Promise<CommandResult | FinishFirst> {
+			const program = await find(id);
+			if (!program?.logged) return refused(NOTHING_LOGGED);
+			if (program.inProgress) return finishFirst(program.inProgress, `archive ${program.name}`);
 			await store.write(PROGRAM.name, id, { archived: true });
 			return saved;
 		},
 
-		async undoRestore(id: string): Promise<CommandResult> {
+		async undoRestore(id: string): Promise<CommandResult | FinishFirst> {
+			const program = await find(id);
+			if (program?.inProgress) return finishFirst(program.inProgress, `archive ${program.name}`);
 			await store.write(PROGRAM.name, id, { archived: true });
 			return saved;
 		},

@@ -17,6 +17,7 @@ import {
 import { LOGGED_AS_FIXED } from '../exercises/exercises.js';
 import {
 	givenRunningCycle,
+	givenTrainableProgram,
 	openApp,
 	openCycleDay,
 	prescriptionIn,
@@ -80,6 +81,14 @@ Given(
 	'the Lifting Session {string} in progress on Cycle Day {int}',
 	async (world: World, name: string, number: number) => {
 		await givenInProgress(world, name, number);
+	}
+);
+
+Given(
+	'a running Cycle of "Push Pull Legs" with the Lifting Session {string} in progress',
+	async (world: World, name: string) => {
+		await givenTrainableProgram(world, 'Upper Lower');
+		await givenInProgress(world, name);
 	}
 );
 
@@ -337,11 +346,12 @@ Then('{string} can change its Logged as', async (world: World, name: string) => 
 	expect(await changeLoggedAs(world, name)).toMatchObject({ ok: true });
 });
 
-Then('the start is refused because {string} is in progress', (world: World, name: string) => {
-	const { ok, problem } = world.result as { ok: boolean; problem?: string };
-	expect(ok).toBe(false);
-	expect(problem?.startsWith(`${name} is still in progress.`), problem).toBe(true);
-});
+Then(
+	/^the (?:start|end|archive) is refused because "([^"]*)" is in progress$/,
+	(world: World, name: string) => {
+		expect(world.result).toMatchObject({ ok: false, inProgress: { name } });
+	}
+);
 
 Then(
 	'the box of Set {int} of {string} shows {string}',

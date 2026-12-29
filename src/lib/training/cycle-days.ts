@@ -6,6 +6,7 @@ import {
 	type CommandResult,
 	type PlanRow
 } from '#lib/programs/programs.js';
+import type { InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
@@ -28,7 +29,7 @@ import {
 	type CopiedRow,
 	type KeptSwap
 } from './slots.js';
-import { hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
+import { blockerOf, hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NO_EXERCISES = 'No Exercises yet';
@@ -57,6 +58,7 @@ export interface CycleDayPage {
 	canSkip: boolean;
 	canRedo: boolean;
 	redoOf: string | undefined;
+	blockedBy: InProgress | undefined;
 }
 
 export async function readCycleDay(
@@ -149,7 +151,8 @@ export async function readDayInCycle(
 		canStart: canSkip && exercises.length > 0,
 		canSkip,
 		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
-		redoOf: closedBy
+		redoOf: closedBy,
+		blockedBy: blockerOf(place, running.inProgress)
 	};
 	return { page, redo, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
 }

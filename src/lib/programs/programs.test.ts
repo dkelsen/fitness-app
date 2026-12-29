@@ -33,7 +33,7 @@ async function open() {
 	const cycles = new Set<string>();
 	const sources = {
 		loggedProgramIds: () => Promise.resolve(logged),
-		runningProgramIds: () => Promise.resolve(cycles)
+		runningPrograms: () => Promise.resolve(new Map([...cycles].map((id) => [id, undefined])))
 	};
 	const store = await openStore({
 		indexedDB: new IDBFactory(),

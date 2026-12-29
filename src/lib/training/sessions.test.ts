@@ -186,11 +186,12 @@ describe('logging a Set', () => {
 		await holds(world, 'Pull', ['Dips']);
 		await log(1);
 		await openLogging(world, 2);
+		const push = { ...(await cycleDayPlace(world, 1)), name: 'Push' };
 		expect(await log(1, 'Dips', '20', count)).toEqual({
 			ok: false,
-			problem: 'Push is still in progress. Finish it before you start Pull.'
+			problem: 'Push is still in progress. Finish it before you start Pull.',
+			inProgress: push
 		});
-		const push = { ...(await cycleDayPlace(world, 1)), name: 'Push' };
 		expect((await runningCycle(world)).inProgress).toEqual(push);
 	});
 
@@ -400,7 +401,7 @@ describe('the bar on the other pages', () => {
 	it('goes while the Program is Archived, and when the Cycle ended early', async () => {
 		const { world, log, bar, programId } = await resumable();
 		await log(1);
-		await world.programs.archive(programId);
+		await world.store.write(PROGRAM.name, programId, { archived: true });
 		expect(await bar()).toBeNull();
 		await world.programs.restore(programId);
 		expect(await bar()).toMatchObject({ name: 'Push' });

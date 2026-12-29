@@ -1,7 +1,8 @@
 import { readPlans } from '#lib/programs/programs.js';
+import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
-import { readLastCycle, readPlansOf, type InProgress } from './running.js';
+import { readLastCycle, readPlansOf } from './running.js';
 import type { CycleDay } from './state.js';
 
 export interface RunningCycle {

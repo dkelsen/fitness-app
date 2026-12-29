@@ -448,7 +448,7 @@ describe('a Swap is refused', () => {
 		const swapped = await swapOf(world, BENCH, DUMBBELL);
 		const place = await loggingPlace(world);
 		const [{ id }] = await world.programs.list();
-		expect(await world.programs.archive(id)).toMatchObject({ ok: true });
+		await world.store.write('program', id, { archived: true });
 		expect(await world.training.swap(place, swapped)).toEqual({
 			ok: false,
 			problem: 'This Cycle is not running any more.'

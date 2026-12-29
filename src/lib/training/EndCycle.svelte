@@ -7,7 +7,8 @@
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
-	import { showProblem } from '#lib/problem/problem.svelte.js';
+	import { isFinishFirst } from '#lib/problem/finish-first.js';
+	import { askToFinishFirst, showRefused } from '#lib/problem/problem.svelte.js';
 	import type { RunningCycle } from './training.js';
 
 	const SETS_STAY = 'Your logged Sets stay in History.';
@@ -15,12 +16,14 @@
 	let asked = $state<{ text: string; confirm: string; run: () => Promise<void> }>();
 	let busy = false;
 
-	export function askToEnd({ id }: RunningCycle) {
+	export function askToEnd({ id, inProgress }: RunningCycle) {
+		if (inProgress) return askToFinishFirst(inProgress, 'end the Cycle');
 		asked = { text: SETS_STAY, confirm: 'End Cycle', run: () => end(id) };
 		void openSheet('cycle-end');
 	}
 
-	export function askToReplace({ program }: RunningCycle, startAnother: () => void) {
+	export function askToReplace({ program, inProgress }: RunningCycle, startAnother: () => void) {
+		if (inProgress) return askToFinishFirst(inProgress, 'start a new Cycle');
 		asked = {
 			text: `${program} ends when you start the new Cycle. ${SETS_STAY}`,
 			confirm: 'Continue',
@@ -34,8 +37,8 @@
 
 	async function end(cycleId: string) {
 		const result = await (await deviceTraining()).end(cycleId);
-		if (result.ok) await closeSheetIfOnTop('cycle-end');
-		else showProblem({ headline: "Couldn't end the Cycle", text: result.problem });
+		if (result.ok || isFinishFirst(result)) await closeSheetIfOnTop('cycle-end');
+		if (!result.ok) showRefused("Couldn't end the Cycle", result);
 	}
 
 	async function confirm() {

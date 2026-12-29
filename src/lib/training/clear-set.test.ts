@@ -23,10 +23,8 @@ Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
 
 const HOUR = 3_600_000;
 const NOT_LOGGED = { ok: false, problem: 'This Set is not logged any more.' };
-const TOO_LATE = {
-	ok: false,
-	problem: "This Set can't come back, because its Lifting Session is over."
-};
+const refusedFor = (problem: string) => ({ ok: false, problem, final: true });
+const NEWER = refusedFor('A newer Lifting Session has started.');
 
 async function pushLogged(...numbers: number[]) {
 	const world = {} as LoggingWorld;
@@ -153,52 +151,50 @@ describe('clearing the only Set', () => {
 
 describe('Undo of a clear', () => {
 	it('that the Device could not save changes nothing, and works the second time', async () => {
-		const { world, log, clear, texts } = await pushLogged(1);
-		await clear(1);
-		await log(2, '9');
-		const restore = failStorageAfterRecords(1);
+		const { world, clear, texts } = await pushLogged(1, 2);
+		await clear(2);
+		const restore = failStorageAfterRecords(0);
 		try {
 			expect(await world.undo()).toEqual({ ok: false, problem: SAVE_FAILED });
 		} finally {
 			restore();
 		}
-		expect(await texts()).toEqual(['–', '20 × 9', '–']);
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
 		expect(await world.undo()).toEqual({ ok: true });
-		expect(await texts()).toEqual(['20 × 12', '20 × 9', '–']);
+		expect(await texts()).toEqual(['20 × 12', '20 × 12', '–']);
 	});
 
-	it('shows the new Set when that box was logged again', async () => {
+	it('is refused when that box was logged again', async () => {
 		const { world, log, clear, texts } = await pushLogged(1, 2);
 		await clear(2);
 		world.time += HOUR;
 		await log(2, '9');
-		expect(await world.undo()).toEqual({ ok: true });
+		expect(await world.undo()).toEqual(refusedFor('This Set was logged again.'));
 		expect(await texts()).toEqual(['20 × 12', '20 × 9', '–']);
+		expect(await world.store.read(SET.name)).toHaveLength(2);
 	});
 
-	it('keeps the Sets logged after the only Set was cleared, with the old start and copy', async () => {
-		const { world, log, clear, texts, startOf } = await pushLogged(1);
+	it('works after a Set was logged in another box of the same Lifting Session', async () => {
+		const { world, log, clear, texts, startOf } = await pushLogged(1, 2);
 		const start = world.time;
-		await clear(1);
+		await clear(2);
 		world.time += HOUR;
-		await log(1, '9');
-		await log(2, '8');
-		await log(3, '15', 'Push-Up');
+		await log(3, '9');
+		await log(2, '15', 'Push-Up');
 		expect(await world.undo()).toEqual({ ok: true });
-		expect(await inProgress(world)).toEqual(['Push']);
-		expect(await texts()).toEqual(['20 × 9', '20 × 8', '–']);
-		expect(await texts('Push-Up')).toEqual(['–', '–', '20 × 15']);
+		expect(await texts()).toEqual(['20 × 12', '20 × 12', '20 × 9']);
 		expect(await startOf('Push')).toEqual([start]);
 	});
 
-	it('is refused when the old copy has no box for a Set logged since', async () => {
-		const { world, log, clear, texts, planSets } = await pushLogged(1);
+	it.each([1, 2])('is refused when a newer Lifting Session there has Set %i', async (number) => {
+		const { world, log, clear, texts, startOf } = await pushLogged(1);
 		await clear(1);
-		await planSets(4);
-		await log(2);
-		await log(4);
-		expect(await world.undo()).toEqual(TOO_LATE);
-		expect(await texts()).toEqual(['–', '20 × 12', '–', '20 × 12']);
+		world.time += HOUR;
+		await log(number, '9');
+		const before = await texts();
+		expect(await world.undo()).toEqual(NEWER);
+		expect(await texts()).toEqual(before);
+		expect(await startOf('Push')).toEqual([world.time]);
 	});
 
 	it('is refused when another Cycle Day was trained in the meantime', async () => {
@@ -209,10 +205,10 @@ describe('Undo of a clear', () => {
 		world.time += HOUR;
 		await openLogging(world, 2);
 		await logSet(world, { exercise: 'Dips', number: 1 });
-		expect(await undo()).toEqual(TOO_LATE);
+		expect(await undo()).toEqual(NEWER);
 		expect(await inProgress(world)).toEqual(['Pull']);
 		await mustFinish(world);
-		expect(await undo()).toEqual(TOO_LATE);
+		expect(await undo()).toEqual(NEWER);
 		expect(await openCycleDay(world, 1)).toMatchObject({ state: 'next' });
 	});
 
@@ -223,7 +219,7 @@ describe('Undo of a clear', () => {
 		world.time += HOUR;
 		await openLogging(world, 4);
 		await log(2, '9');
-		expect(await undo()).toEqual(TOO_LATE);
+		expect(await undo()).toEqual(NEWER);
 		expect(await texts()).toEqual(['–', '20 × 9', '–']);
 	});
 
@@ -237,14 +233,14 @@ describe('Undo of a clear', () => {
 		expect(await texts('Push-Up')).toEqual(['–', '–', '–']);
 		expect(await world.undo()).toEqual({ ok: true });
 		expect(await texts('Push-Up')).toEqual(['20 × 15', '–', '–']);
-		expect(await texts()).toEqual(['–', '–', '–']);
+		expect((await boxesOf(world, 'Cable Fly')).some((box) => box.logged)).toBe(false);
 	});
 
 	it('is refused after the Lifting Session is finished', async () => {
 		const { world, clear } = await pushLogged(1, 2);
 		await clear(2);
 		await mustFinish(world);
-		expect(await world.undo()).toEqual(TOO_LATE);
+		expect(await world.undo()).toEqual(refusedFor('This Lifting Session is finished.'));
 		const { results } = await openCycleDay(world, 1);
 		expect(results?.[0].boxes.map((box) => box.text)).toEqual(['20 × 12', '–', '–']);
 	});
@@ -253,7 +249,22 @@ describe('Undo of a clear', () => {
 		const { world, clear } = await pushLogged(1);
 		await clear(1);
 		await endCycle(world);
-		expect(await world.undo()).toEqual(TOO_LATE);
+		expect(await world.undo()).toEqual(refusedFor('This Cycle is not running any more.'));
 		expect(await world.store.read(SET.name)).toEqual([]);
+	});
+});
+
+describe("last time's numbers", () => {
+	it('show in the box after a clear, and go again after Undo', async () => {
+		const { world, log, clear, texts } = await pushLogged(1);
+		await mustFinish(world);
+		world.time += HOUR;
+		await openLogging(world, 4);
+		await log(1, '9');
+		await clear(1);
+		expect(await texts()).toEqual(['20 × 12', '–', '–']);
+		expect((await boxesOf(world))[0]).toMatchObject({ logged: undefined, last: '20 × 12' });
+		await world.undo();
+		expect((await boxesOf(world))[0]).toMatchObject({ logged: { count: '9' }, text: '20 × 9' });
 	});
 });

@@ -15,12 +15,12 @@
 	} from '#lib/navigation/navigation.js';
 	import { showProblem } from '#lib/problem/problem.svelte.js';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
+	import { dropUndoClear, offerUndoClear } from '#lib/training/offer-undo-clear.js';
 	import { placeIn } from '#lib/training/cycle-day-address.js';
 	import { finishQuestion } from '#lib/training/finish-question.js';
 	import LoggingCards from '#lib/training/LoggingCards.svelte';
 	import LogSet from '#lib/training/LogSet.svelte';
 	import type {
-		ClearedSet,
 		LoggingBox,
 		LoggingExercise,
 		LoggingPage,
@@ -49,23 +49,15 @@
 		void openSheet('log-set');
 	}
 
-	function offerUndo(log: TrainingLog, name: string, number: number, cleared: ClearedSet) {
-		const undo = async () => {
-			const undone = await log.undoClear(cleared);
-			if (undone.ok) return;
-			showProblem({ headline: "Couldn't undo", text: undone.problem });
-			offerUndo(log, name, number, cleared);
-		};
-		showSnackbar({
-			text: `${name} Set ${number} cleared`,
-			subject: name,
-			action: { label: 'Undo', run: undo }
-		});
+	async function save(log: TrainingLog, draft: SetDraft) {
+		const result = await log.log(place, draft);
+		if (result.ok) await dropUndoClear(log);
+		return result;
 	}
 
 	async function clear(log: TrainingLog, exercise: LoggingExercise, set: SetPlace) {
 		const result = await log.clear(place, set);
-		if (result.ok) offerUndo(log, exercise.exercise, set.number, result.cleared);
+		if (result.ok) offerUndoClear(log, exercise.exercise, result.cleared);
 		return result;
 	}
 
@@ -121,7 +113,7 @@
 	{@const { exercise } = opened}
 	<LogSet
 		{...opened}
-		onlog={(draft: SetDraft) => log.log(place, draft)}
+		onlog={(draft: SetDraft) => save(log, draft)}
 		onclear={(at: SetPlace) => clear(log, exercise, at)}
 	/>
 {/if}

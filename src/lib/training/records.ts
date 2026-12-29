@@ -10,8 +10,8 @@ export const SKIPPED_CYCLE_DAY: RecordType = {
 	fields: ['cycleId', 'week', 'day', 'workoutDayId', 'name']
 };
 
-export const PLANNED_EXERCISE: RecordType = {
-	name: 'plannedExercise',
+export const PRESCRIPTION_COPY: RecordType = {
+	name: 'prescriptionCopy',
 	fields: [
 		'parentId',
 		'prescriptionId',
@@ -34,7 +34,7 @@ export const LIFTING_SESSION: RecordType = {
 
 export const SET: RecordType = {
 	name: 'set',
-	fields: ['plannedExerciseId', 'number', 'weight', 'count', 'savedAt']
+	fields: ['prescriptionCopyId', 'number', 'weight', 'count', 'savedAt']
 };
 
 export interface CycleDayPlace {
@@ -64,7 +64,7 @@ export interface LiftingSession extends CycleDayPlace {
 
 export interface LoggedSet {
 	id: string;
-	plannedExerciseId: string;
+	prescriptionCopyId: string;
 	number: number;
 	weight: number | null;
 	count: number;
@@ -120,7 +120,7 @@ function setArrived(record: Shown): boolean {
 export function loggedSets(records: readonly Shown[]): LoggedSet[] {
 	return records.filter(setArrived).map((record) => ({
 		id: record.id,
-		plannedExerciseId: String(record.plannedExerciseId),
+		prescriptionCopyId: String(record.prescriptionCopyId),
 		number: Number(record.number),
 		weight: record.weight === null ? null : Number(record.weight),
 		count: Number(record.count),
@@ -130,7 +130,7 @@ export function loggedSets(records: readonly Shown[]): LoggedSet[] {
 
 interface Logged {
 	sets: Shown[];
-	planned: Shown[];
+	copies: Shown[];
 	sessions: LiftingSession[];
 	emptied: LiftingSession[];
 	programIds: ReadonlySet<string>;
@@ -160,31 +160,31 @@ export function liftingSessions(records: readonly Shown[]): LiftingSession[] {
 }
 
 export async function readLogged(read: ReadRecords): Promise<Logged> {
-	const [sets, allPlanned, allSessions] = await Promise.all([
+	const [sets, allCopies, allSessions] = await Promise.all([
 		read(SET.name),
-		read(PLANNED_EXERCISE.name),
+		read(PRESCRIPTION_COPY.name),
 		read(LIFTING_SESSION.name)
 	]);
-	const withSet = new Set(sets.map((record) => record.plannedExerciseId));
-	const planned = allPlanned.filter((record) => withSet.has(record.id));
-	const parents = new Set(planned.map((record) => record.parentId));
+	const withSet = new Set(sets.map((record) => record.prescriptionCopyId));
+	const copies = allCopies.filter((record) => withSet.has(record.id));
+	const parents = new Set(copies.map((record) => record.parentId));
 	const withSets = allSessions.filter((record) => parents.has(record.id));
 	const programIds = new Set(withSets.map((record) => String(record.programId)));
 	const emptied = liftingSessions(allSessions.filter((record) => !parents.has(record.id)));
-	return { sets, planned, sessions: liftingSessions(withSets), emptied, programIds };
+	return { sets, copies, sessions: liftingSessions(withSets), emptied, programIds };
 }
 
-export function setsIn({ sets, planned }: Logged, sessionId: string): Shown[] {
+export function setsIn({ sets, copies }: Logged, sessionId: string): Shown[] {
 	const own = new Set(
-		planned.filter((record) => record.parentId === sessionId).map((record) => record.id)
+		copies.filter((record) => record.parentId === sessionId).map((record) => record.id)
 	);
-	return sets.filter((record) => own.has(String(record.plannedExerciseId)));
+	return sets.filter((record) => own.has(String(record.prescriptionCopyId)));
 }
 
-export async function readPlannedIn(
+export async function readCopiesIn(
 	read: ReadRecords,
 	parents: ReadonlySet<string>
 ): Promise<Shown[]> {
-	const planned = await read(PLANNED_EXERCISE.name);
-	return planned.filter((record) => parents.has(String(record.parentId)));
+	const copies = await read(PRESCRIPTION_COPY.name);
+	return copies.filter((record) => parents.has(String(record.parentId)));
 }

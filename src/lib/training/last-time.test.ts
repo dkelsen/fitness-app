@@ -13,7 +13,7 @@ import {
 import { boxesOf, mustFinish } from '#lib/testing/logging-world.js';
 import { givenPlanOfToday, mustSwap, type SwapWorld } from '#lib/testing/swap-world.js';
 import { cycleDayPlace, endCycle, runningCycle, startCycle } from '#lib/testing/training-world.js';
-import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import { CYCLE, LIFTING_SESSION, PRESCRIPTION_COPY, SET } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -104,11 +104,11 @@ describe("last time's numbers", () => {
 		await mustFinish(world);
 		const sessions = await world.store.read(LIFTING_SESSION.name);
 		const newer = sessions.find((one) => one.startedAt === world.time);
-		const planned = await world.store.read(PLANNED_EXERCISE.name);
-		const first = planned
+		const copies = await world.store.read(PRESCRIPTION_COPY.name);
+		const first = copies
 			.filter((one) => one.parentId === newer?.id)
 			.sort((a, b) => (String(a.sortKey) < String(b.sortKey) ? -1 : 1))[0];
-		await world.store.write(SET.name, 'half-there', { plannedExerciseId: first.id, number: 1 });
+		await world.store.write(SET.name, 'half-there', { prescriptionCopyId: first.id, number: 1 });
 		await openNextDay(world, 'Cable Fly');
 		expect(await last()).toEqual(['20 × 12', undefined, undefined]);
 	});
@@ -116,14 +116,18 @@ describe("last time's numbers", () => {
 	it('come from the first in the plan when one Lifting Session holds the Exercise twice', async () => {
 		const { world, last } = await trained(['20 × 12']);
 		const [set] = await world.store.read(SET.name);
-		const planned = await world.store.read(PLANNED_EXERCISE.name);
-		const copy = planned.find((one) => one.id === set.plannedExerciseId)!;
+		const copies = await world.store.read(PRESCRIPTION_COPY.name);
+		const copy = copies.find((one) => one.id === set.prescriptionCopyId)!;
 		await world.store.writeMany([
-			{ recordType: PLANNED_EXERCISE.name, id: '00', fields: { ...fieldsOf(copy), sortKey: 'zz' } },
+			{
+				recordType: PRESCRIPTION_COPY.name,
+				id: '00',
+				fields: { ...fieldsOf(copy), sortKey: 'zz' }
+			},
 			{
 				recordType: SET.name,
 				id: 'zz',
-				fields: { ...fieldsOf(set), plannedExerciseId: '00', weight: 30 }
+				fields: { ...fieldsOf(set), prescriptionCopyId: '00', weight: 30 }
 			}
 		]);
 		await openNextDay(world, 'Cable Fly', { from: 5, to: 6 });
@@ -156,9 +160,9 @@ describe("last time's numbers", () => {
 		await mustFinish(world);
 		const [session] = await world.store.read(LIFTING_SESSION.name);
 		const [set] = await world.store.read(SET.name);
-		const planned = await world.store.read(PLANNED_EXERCISE.name);
-		const bench = planned.find((one) => one.id === set.plannedExerciseId)!;
-		const other = planned.find((one) => one.prescriptionId !== bench.prescriptionId)!;
+		const copies = await world.store.read(PRESCRIPTION_COPY.name);
+		const bench = copies.find((one) => one.id === set.prescriptionCopyId)!;
+		const other = copies.find((one) => one.prescriptionId !== bench.prescriptionId)!;
 		const startedAt = Number(session.startedAt) - HOUR;
 		await world.store.writeMany([
 			{
@@ -167,7 +171,7 @@ describe("last time's numbers", () => {
 				fields: { ...fieldsOf(session), startedAt }
 			},
 			{
-				recordType: PLANNED_EXERCISE.name,
+				recordType: PRESCRIPTION_COPY.name,
 				id: 'joined-place',
 				fields: {
 					...fieldsOf(bench),
@@ -179,7 +183,7 @@ describe("last time's numbers", () => {
 			{
 				recordType: SET.name,
 				id: 'joined-set',
-				fields: { ...fieldsOf(set), plannedExerciseId: 'joined-place', weight: 80, count: 8 }
+				fields: { ...fieldsOf(set), prescriptionCopyId: 'joined-place', weight: 80, count: 8 }
 			}
 		]);
 		await openNextDay(world, BENCH);

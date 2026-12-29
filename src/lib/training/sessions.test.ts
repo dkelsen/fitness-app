@@ -24,7 +24,7 @@ import {
 	skipCycleDay,
 	holds
 } from '#lib/testing/training-world.js';
-import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
+import { CYCLE, LIFTING_SESSION, PRESCRIPTION_COPY, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -145,7 +145,7 @@ describe('logging a Set', () => {
 		expect(await world.store.read(LIFTING_SESSION.name)).toEqual([
 			expect.objectContaining({ week: 1, day: 1, name: 'Push', startedAt: start })
 		]);
-		expect(await world.store.read(PLANNED_EXERCISE.name)).toHaveLength(2);
+		expect(await world.store.read(PRESCRIPTION_COPY.name)).toHaveLength(2);
 		const times = (await world.store.read(SET.name)).map((set) => set.savedAt);
 		expect(times.sort()).toEqual([start, start + HOUR]);
 	});
@@ -255,7 +255,7 @@ describe('logging a Set', () => {
 		} finally {
 			restore();
 		}
-		for (const { name } of [LIFTING_SESSION, PLANNED_EXERCISE, SET])
+		for (const { name } of [LIFTING_SESSION, PRESCRIPTION_COPY, SET])
 			expect(await world.store.read(name)).toEqual([]);
 	});
 
@@ -335,7 +335,7 @@ describe('the Lifting Session in progress', () => {
 		const { world, log } = await pushOpen();
 		await log(1);
 		const [{ id: sessionId, ...session }] = await world.store.read(LIFTING_SESSION.name);
-		const [{ id: plannedId, ...planned }] = await world.store.read(PLANNED_EXERCISE.name);
+		const [{ id: copyId, ...copy }] = await world.store.read(PRESCRIPTION_COPY.name);
 		const [{ id: setId, ...set }] = await world.store.read(SET.name);
 		const other = (startedAt: number, tag: string) => [
 			{
@@ -344,14 +344,14 @@ describe('the Lifting Session in progress', () => {
 				fields: { ...session, startedAt, day: 4, name: tag }
 			},
 			{
-				recordType: PLANNED_EXERCISE.name,
-				id: tag + plannedId,
-				fields: { ...planned, parentId: tag + sessionId }
+				recordType: PRESCRIPTION_COPY.name,
+				id: tag + copyId,
+				fields: { ...copy, parentId: tag + sessionId }
 			},
 			{
 				recordType: SET.name,
 				id: tag + setId,
-				fields: { ...set, plannedExerciseId: tag + plannedId }
+				fields: { ...set, prescriptionCopyId: tag + copyId }
 			}
 		];
 		await world.store.writeMany(other(world.time - 1, 'Early'));
@@ -501,8 +501,8 @@ describe('records that arrived in part, because a pull stopped midway', () => {
 			const half = { ...without(PRESCRIPTION, whole, missing), exerciseId: catalogueId('Dips') };
 			await world.store.write(PRESCRIPTION.name, 'half', half);
 			expect(await log(1)).toEqual({ ok: true });
-			const planned = await world.store.read(PLANNED_EXERCISE.name);
-			expect(planned.map((one) => one.sets)).toEqual([3, 3]);
+			const copies = await world.store.read(PRESCRIPTION_COPY.name);
+			expect(copies.map((one) => one.sets)).toEqual([3, 3]);
 		}
 	);
 });

@@ -3,7 +3,7 @@ import { alreadyInProblem, PRESCRIPTION, type PlanRow } from '#lib/programs/prog
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { readJoined } from './joined.js';
 import { readOpenDay } from './open-day.js';
-import { PLANNED_EXERCISE, SET, type LoggingPlace } from './records.js';
+import { PRESCRIPTION_COPY, SET, type LoggingPlace } from './records.js';
 import {
 	NOT_PLANNED,
 	planArrived,
@@ -62,9 +62,9 @@ export async function readSwapFacts(
 	place: LoggingPlace,
 	{ prescriptionId, from, to }: Swap
 ) {
-	const [found, planned, prescriptions, sets, { trainingOf, rowKeyOf }] = await Promise.all([
+	const [found, allCopies, prescriptions, sets, { trainingOf, rowKeyOf }] = await Promise.all([
 		readOpenDay(read, place),
-		read(PLANNED_EXERCISE.name),
+		read(PRESCRIPTION_COPY.name),
 		read(PRESCRIPTION.name),
 		read(SET.name),
 		readJoined(read)
@@ -80,7 +80,7 @@ export async function readSwapFacts(
 
 	const ofPrescription = (one: Shown | KeptSwap) => one.prescriptionId === prescriptionId;
 	const parentId = page.inProgress && running.session ? running.session.id : keptIn;
-	const inTraining = planned.filter(
+	const inTraining = allCopies.filter(
 		(record) => trainingOf(record) === parentId && ofPrescription(record)
 	);
 	const times = [...found.swaps.filter(ofPrescription), ...inTraining].map(swapTime);
@@ -89,7 +89,7 @@ export async function readSwapFacts(
 	);
 	const timed = exercise.timed === true;
 
-	const withSet = new Set(sets.map((set) => set.plannedExerciseId));
+	const withSet = new Set(sets.map((set) => set.prescriptionCopyId));
 	const copies = page.inProgress ? inTraining.filter(planArrived) : [];
 	const swappedOut = copies.find(({ id }) => id === row.id);
 	const sameExercise = copies.filter((record) => record.exerciseId === to);
@@ -104,7 +104,7 @@ export async function readSwapFacts(
 		earlier: earlierInSession ?? earlierWithSet ?? today.find((one) => one.exerciseId === to),
 		hasSet: earlierWithSet !== undefined,
 		range: rangeFor([row, ...(inWorkoutDay ? [inWorkoutDay] : [])], known, timed),
-		chosenSwaps: swapsIn(planned.filter(ofPrescription), keptIn).filter((swap) => swap.chosen)
+		chosenSwaps: swapsIn(allCopies.filter(ofPrescription), keptIn).filter((swap) => swap.chosen)
 	});
 	return {
 		ok: true,
@@ -123,8 +123,10 @@ export async function readSwapFacts(
 		earlierWithSet,
 		...plans,
 		hasSets: (id: string) => {
-			const rowKeys = planned.filter((record) => record.id === id).map(rowKeyOf);
-			return planned.some((record) => withSet.has(record.id) && rowKeys.includes(rowKeyOf(record)));
+			const rowKeys = allCopies.filter((record) => record.id === id).map(rowKeyOf);
+			return allCopies.some(
+				(record) => withSet.has(record.id) && rowKeys.includes(rowKeyOf(record))
+			);
 		}
 	} as const;
 }

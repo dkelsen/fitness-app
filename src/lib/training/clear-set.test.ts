@@ -25,7 +25,7 @@ import {
 	openCycleDay,
 	prescriptionIn
 } from '#lib/testing/training-world.js';
-import { LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import { LIFTING_SESSION, PRESCRIPTION_COPY, SET } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -46,9 +46,9 @@ async function pushLogged(...numbers: number[]) {
 		(await boxesOf(world, exercise)).map((box) => box.text);
 	const startOf = async (name: string) => {
 		const sets = await world.store.read(SET.name);
-		const planned = await world.store.read(PLANNED_EXERCISE.name);
+		const copies = await world.store.read(PRESCRIPTION_COPY.name);
 		const parents = sets.map(
-			(set) => planned.find(({ id }) => id === set.plannedExerciseId)?.parentId
+			(set) => copies.find(({ id }) => id === set.prescriptionCopyId)?.parentId
 		);
 		const sessions = await world.store.read(LIFTING_SESSION.name);
 		return sessions
@@ -78,10 +78,10 @@ describe('clearing a Set', () => {
 	it('clears every Set with that number, also one that a pull brought in part', async () => {
 		const { world, clear, texts } = await pushLogged(2);
 		const [{ id, ...set }] = await world.store.read(SET.name);
-		const { plannedExerciseId, number } = set;
+		const { prescriptionCopyId, number } = set;
 		await world.store.writeMany([
 			{ recordType: SET.name, id: `${id}-twin`, fields: { ...set, savedAt: 1 } },
-			{ recordType: SET.name, id: `${id}-half`, fields: { plannedExerciseId, number } }
+			{ recordType: SET.name, id: `${id}-half`, fields: { prescriptionCopyId, number } }
 		]);
 		await clear(2);
 		expect(await texts()).toEqual(['–', '–', '–']);

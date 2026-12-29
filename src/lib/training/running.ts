@@ -3,7 +3,7 @@ import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { readJoined } from './joined.js';
 import {
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	readCycles,
 	readLogged,
 	readSkips,
@@ -101,13 +101,13 @@ export async function readPlansOf(
 	read: ReadRecords,
 	days: readonly Pick<PlacedDay, 'copyId' | 'workoutDayId'>[]
 ): Promise<Shown[][]> {
-	const [prescriptions, planned, joined] = await Promise.all([
+	const [prescriptions, copies, joined] = await Promise.all([
 		read(PRESCRIPTION.name),
-		read(PLANNED_EXERCISE.name),
+		read(PRESCRIPTION_COPY.name),
 		readJoined(read)
 	]);
 	const shown = prescriptions.filter(planArrived);
-	const copied = planned.filter(planArrived);
+	const copied = copies.filter(planArrived);
 	return days.map(({ copyId, workoutDayId }) => {
 		if (copyId === undefined) {
 			return shown.filter((record) => record.workoutDayId === workoutDayId);

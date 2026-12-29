@@ -499,15 +499,15 @@ describe('a Cycle Day that two Devices skipped', () => {
 	async function skippedTwice() {
 		const opened = await open();
 		const { place } = await opened.running(['Cable Fly'], 2, 1);
-		const skip = (skipId: string, name: string, exercise: string, plannedId: string) => [
+		const skip = (skipId: string, name: string, exercise: string, copyId: string) => [
 			{
 				recordType: 'skippedCycleDay',
 				id: skipId,
 				fields: { ...place(1, 1), workoutDayId: newId(), name }
 			},
 			{
-				recordType: 'plannedExercise',
-				id: plannedId,
+				recordType: 'prescriptionCopy',
+				id: copyId,
 				fields: {
 					parentId: skipId,
 					prescriptionId: newId(),

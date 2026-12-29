@@ -18,7 +18,7 @@ import {
 	type TwoDevicesWorld
 } from '#lib/testing/two-devices-world.js';
 import { newId } from '#lib/sync/uuid.js';
-import { PLANNED_EXERCISE, SET } from './records.js';
+import { PRESCRIPTION_COPY, SET } from './records.js';
 
 beforeAll(async () => {
 	await sharedSyncWorld();
@@ -146,10 +146,10 @@ describe('a Swap in joined Lifting Sessions', () => {
 		await mustSwap(laptop, FLY, BENCH);
 		await mustSwap(laptop, BENCH, FLY);
 		await mustUpdate(laptop, FLY, BENCH, PLAN);
-		const [{ id: plannedExerciseId }] = (await phone.store.read(PLANNED_EXERCISE.name)).filter(
+		const [{ id: prescriptionCopyId }] = (await phone.store.read(PRESCRIPTION_COPY.name)).filter(
 			(row) => row.exerciseId === catalogueId(BENCH)
 		);
-		const late = { plannedExerciseId, number: 1, weight: 60, count: 9, savedAt: at('10:05:00') };
+		const late = { prescriptionCopyId, number: 1, weight: 60, count: 9, savedAt: at('10:05:00') };
 		await phone.store.write(SET.name, newId(), late);
 		await bothSync(world);
 		await undo(laptop);

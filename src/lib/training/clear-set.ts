@@ -7,7 +7,7 @@ import {
 	LIFTING_SESSION,
 	liftingSessions,
 	loggedSets,
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	readLogged,
 	SET,
 	setsIn,
@@ -35,7 +35,7 @@ const NEWER_SESSION = 'A newer Lifting Session has started.';
 const FINISHED = 'This Lifting Session is finished.';
 
 export interface ClearedSet {
-	plannedExerciseId: string;
+	prescriptionCopyId: string;
 	number: number;
 	setIds: string[];
 	cycleClosedBy?: string[];
@@ -49,7 +49,7 @@ const closersOf = ({ id }: Cycle, { skips, finished }: Trained) =>
 async function readSets(read: ReadRecords, rowId: string, number: number): Promise<Shown[]> {
 	const [rowOf, sets] = await Promise.all([readRowOf(read, [rowId]), read(SET.name)]);
 	return sets
-		.filter((set) => rowOf.has(String(set.plannedExerciseId)) && set.number === number)
+		.filter((set) => rowOf.has(String(set.prescriptionCopyId)) && set.number === number)
 		.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
 }
 
@@ -75,8 +75,8 @@ export function clearSet(
 		if (!current) return refused(NOT_LOGGED);
 		const { number } = set;
 		const setIds = sets.map(({ id }) => id);
-		const shownIn = sets.find(({ id }) => id === current.id)?.plannedExerciseId;
-		const inShownRow = (set: Shown) => Number(set.plannedExerciseId === shownIn);
+		const shownIn = sets.find(({ id }) => id === current.id)?.prescriptionCopyId;
+		const inShownRow = (set: Shown) => Number(set.prescriptionCopyId === shownIn);
 		const shownLast = [...sets].sort((a, b) => inShownRow(a) - inShownRow(b));
 		await store.removeMany(shownLast.map(({ id }) => ({ recordType: SET.name, id })));
 		const keepsSet = (session: LiftingSession) =>
@@ -89,18 +89,18 @@ export function clearSet(
 		};
 		const { cycle } = found.running;
 		const cycleClosedBy = isFinished(cycle, left) ? closersOf(cycle, left) : undefined;
-		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, cycleClosedBy } };
+		return { ok: true, cleared: { prescriptionCopyId: row.id, number, setIds, cycleClosedBy } };
 	});
 }
 
 async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
-	const [today, planned] = await Promise.all([
+	const [today, copies] = await Promise.all([
 		readDayInCycle(read, own),
-		read(PLANNED_EXERCISE.name)
+		read(PRESCRIPTION_COPY.name)
 	]);
 	if (!today || today.page.inProgress) return false;
 	const kept = new Map(shownRows(today.rowsToday).map((row) => [row.id, row]));
-	const copied = planned.filter((row) => row.parentId === own.id && planArrived(row));
+	const copied = copies.filter((row) => row.parentId === own.id && planArrived(row));
 	return shownCopies(copied).some((row) => {
 		const now = kept.get(String(row.prescriptionId));
 		if (!now || swapTime(now) <= swapTime(row)) return false;
@@ -110,17 +110,17 @@ async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
 
 async function readWhyNotUndo(
 	read: ReadRecords,
-	{ plannedExerciseId, number, cycleClosedBy }: ClearedSet
+	{ prescriptionCopyId, number, cycleClosedBy }: ClearedSet
 ): Promise<string | undefined> {
 	const programs = await read(PROGRAM.name);
-	const [planned, sessions, sets, trained] = await Promise.all([
-		read(PLANNED_EXERCISE.name),
+	const [copies, sessions, sets, trained] = await Promise.all([
+		read(PRESCRIPTION_COPY.name),
 		read(LIFTING_SESSION.name).then(liftingSessions),
 		read(SET.name),
 		readTrained(read, programs)
 	]);
 	const { cycles, session, finished } = trained;
-	const parentId = planned.find(({ id }) => id === plannedExerciseId)?.parentId;
+	const parentId = copies.find(({ id }) => id === prescriptionCopyId)?.parentId;
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
 	if (own.finishedAt !== undefined) return FINISHED;
@@ -134,7 +134,7 @@ async function readWhyNotUndo(
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	if (await readNewerSwap(read, own)) return SWAPPED;
 	const again = loggedSets(sets).some(
-		(set) => set.plannedExerciseId === plannedExerciseId && set.number === number
+		(set) => set.prescriptionCopyId === prescriptionCopyId && set.number === number
 	);
 	return again ? LOGGED_AGAIN : undefined;
 }

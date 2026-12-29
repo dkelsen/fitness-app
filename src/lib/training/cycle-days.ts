@@ -4,7 +4,7 @@ import type { InProgress } from '#lib/problem/finish-first.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import { notesIn, type DayNotes } from './day-notes.js';
 import { readJoined } from './joined.js';
-import { PLANNED_EXERCISE, type CycleDayPlace } from './records.js';
+import { PRESCRIPTION_COPY, type CycleDayPlace } from './records.js';
 import { readLastCycle, readPlansOf, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
 import { blockerOf, samePlace, type CycleDay } from './state.js';
@@ -59,15 +59,15 @@ async function readResults(
 	rows: PlanRow[],
 	known: readonly Shown[]
 ): Promise<CycleDayResult[]> {
-	const [planned, { trainingOf }] = await Promise.all([
-		read(PLANNED_EXERCISE.name),
+	const [copies, { trainingOf }] = await Promise.all([
+		read(PRESCRIPTION_COPY.name),
 		readJoined(read)
 	]);
-	const byId = new Map(planned.map((record) => [record.id, record]));
+	const byId = new Map(copies.map((record) => [record.id, record]));
 	const swappedOutOf = ({ id }: PlanRow) => {
 		const copy = byId.get(id);
 		if (typeof copy?.prescriptionId !== 'string') return [];
-		const others = planned.filter(
+		const others = copies.filter(
 			(record) =>
 				record.exerciseId !== copy.exerciseId &&
 				trainingOf(record) === trainingOf(copy) &&

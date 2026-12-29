@@ -42,13 +42,13 @@ export async function readLoggedRows(
 	]);
 	const shown = shownSets(
 		loggedSets(sets).flatMap((set) => {
-			const rowId = rowOf.get(set.plannedExerciseId);
+			const rowId = rowOf.get(set.prescriptionCopyId);
 			if (!rowId) return [];
-			return [{ ...set, plannedExerciseId: rowId, joined: rowId !== set.plannedExerciseId }];
+			return [{ ...set, prescriptionCopyId: rowId, joined: rowId !== set.prescriptionCopyId }];
 		})
 	);
 	const highest = new Map<string, number>();
-	for (const { plannedExerciseId: rowId, number } of shown.values()) {
+	for (const { prescriptionCopyId: rowId, number } of shown.values()) {
 		highest.set(rowId, Math.max(number, highest.get(rowId) ?? 0));
 	}
 	return rows.map((row) => ({

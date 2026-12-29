@@ -7,7 +7,7 @@ import {
 	type PrescriptionProblems
 } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
-import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
+import { PRESCRIPTION_COPY, type LoggingPlace } from './records.js';
 import { planNumbers, planArrived, sameNumbers, type Numbers } from './swapped-rows.js';
 import { NO_SUCH_EXERCISE, readSwapFacts, type Swap, type SwapFacts } from './swap-facts.js';
 import { checkPlan, swapWrites, whyArchived } from './swaps.js';
@@ -182,7 +182,7 @@ export async function undoSwapAndUpdate(
 			prescriptionWrite(prescriptionId, was),
 			...(await swapWrites(facts, now, today, was.exerciseId, chosen)),
 			...(copy && !facts.hasSets(copy.id)
-				? [{ recordType: PLANNED_EXERCISE.name, id: copy.id, fields: { ...planNumbers(copy) } }]
+				? [{ recordType: PRESCRIPTION_COPY.name, id: copy.id, fields: { ...planNumbers(copy) } }]
 				: [])
 		]);
 		return { ok: true } as const;

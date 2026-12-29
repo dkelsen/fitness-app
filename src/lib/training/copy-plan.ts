@@ -2,7 +2,7 @@ import { keyBetween } from '#lib/sync/sort-key.js';
 import type { RecordWrite } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import { noteFields, type DayNotes } from './day-notes.js';
-import { PLANNED_EXERCISE } from './records.js';
+import { PRESCRIPTION_COPY } from './records.js';
 import type { CopiedRow } from './swapped-rows.js';
 
 export function copyOfPlan(
@@ -18,7 +18,7 @@ export function copyOfPlan(
 		const swapped = swappedInAt === undefined ? {} : { swappedInAt };
 		const written = notes.get(exerciseId);
 		return {
-			recordType: PLANNED_EXERCISE.name,
+			recordType: PRESCRIPTION_COPY.name,
 			id: newId(),
 			fields: {
 				parentId,

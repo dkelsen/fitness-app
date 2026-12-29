@@ -1,7 +1,7 @@
 import { refused } from '#lib/commands.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { readDayInCycle, type CycleDayPage, type DayInCycle } from './cycle-days.js';
-import { PLANNED_EXERCISE, type LoggedSet, type LoggingPlace } from './records.js';
+import { PRESCRIPTION_COPY, type LoggedSet, type LoggingPlace } from './records.js';
 import { readRefusal } from './running.js';
 import { readLoggedRows, typedAs, type SetPlace } from './set-boxes.js';
 
@@ -24,12 +24,12 @@ export async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
 	const { running, rowsToday, swaps, notes, keptIn, known } = found;
-	const [planned, logged] = await Promise.all([
-		read(PLANNED_EXERCISE.name),
+	const [copies, logged] = await Promise.all([
+		read(PRESCRIPTION_COPY.name),
 		readLoggedRows(read, page.exercises)
 	]);
 	const prescriptionOf = new Map(
-		planned.map(({ id, prescriptionId }) => [id, String(prescriptionId)])
+		copies.map(({ id, prescriptionId }) => [id, String(prescriptionId)])
 	);
 	const rows = logged.map((row) => ({
 		...row,

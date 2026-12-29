@@ -27,7 +27,7 @@ import {
 	skipCycleDay,
 	startCycle
 } from '#lib/testing/training-world.js';
-import { LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
+import { LIFTING_SESSION, PRESCRIPTION_COPY, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -48,7 +48,7 @@ async function pushOpen(exercises = ['Cable Fly', 'Push-Up']) {
 
 async function copySession(world: LoggingWorld, tag: string, changes: Record<string, unknown>) {
 	const [{ id: sessionId, ...session }] = await world.store.read(LIFTING_SESSION.name);
-	const [{ id: plannedId, ...planned }] = await world.store.read(PLANNED_EXERCISE.name);
+	const [{ id: copyId, ...copy }] = await world.store.read(PRESCRIPTION_COPY.name);
 	const [{ id: setId, ...set }] = await world.store.read(SET.name);
 	const fields = (type: RecordType, record: Omit<Shown, 'id'>) =>
 		Object.fromEntries(type.fields.map((field) => [field, record[field]]));
@@ -59,14 +59,14 @@ async function copySession(world: LoggingWorld, tag: string, changes: Record<str
 			fields: { ...fields(LIFTING_SESSION, session), ...changes }
 		},
 		{
-			recordType: PLANNED_EXERCISE.name,
-			id: tag + plannedId,
-			fields: { ...fields(PLANNED_EXERCISE, planned), parentId: tag + sessionId }
+			recordType: PRESCRIPTION_COPY.name,
+			id: tag + copyId,
+			fields: { ...fields(PRESCRIPTION_COPY, copy), parentId: tag + sessionId }
 		},
 		{
 			recordType: SET.name,
 			id: tag + setId,
-			fields: { ...fields(SET, set), plannedExerciseId: tag + plannedId, count: 7 }
+			fields: { ...fields(SET, set), prescriptionCopyId: tag + copyId, count: 7 }
 		}
 	]);
 }
@@ -94,8 +94,8 @@ describe('finishing', () => {
 	it('ignores a Set whose time has not arrived yet', async () => {
 		const { world, log, sessions } = await pushOpen();
 		await log(1);
-		const [{ plannedExerciseId }] = await world.store.read(SET.name);
-		await world.store.write(SET.name, 'half', { plannedExerciseId, number: 2 });
+		const [{ prescriptionCopyId }] = await world.store.read(SET.name);
+		await world.store.write(SET.name, 'half', { prescriptionCopyId, number: 2 });
 		world.time += HOUR;
 		await mustFinish(world);
 		expect((await sessions())[0].finishedAt).toBe(world.time);
@@ -287,8 +287,8 @@ describe('a Lifting Session that arrived in part, because a pull stopped midway'
 		await world.store.remove(LIFTING_SESSION.name, id);
 		const { programId } = await runningCycle(world);
 		await world.store.write(LIFTING_SESSION.name, 'half', { programId });
-		const [planned] = await world.store.read(PLANNED_EXERCISE.name);
-		await world.store.write(PLANNED_EXERCISE.name, planned.id, { parentId: 'half' });
+		const [copy] = await world.store.read(PRESCRIPTION_COPY.name);
+		await world.store.write(PRESCRIPTION_COPY.name, copy.id, { parentId: 'half' });
 		await world.store.remove(PROGRAM.name, programId);
 		expect(await world.programs.list()).toMatchObject([{ archived: true, logged: true }]);
 	});
@@ -299,7 +299,7 @@ describe('a Lifting Session that arrived in part, because a pull stopped midway'
 			const { world, log, boxes } = await pushOpen(['Cable Fly']);
 			await log(1);
 			await mustFinish(world);
-			const [{ parentId }] = await world.store.read(PLANNED_EXERCISE.name);
+			const [{ parentId }] = await world.store.read(PRESCRIPTION_COPY.name);
 			const whole = {
 				parentId,
 				exerciseId: catalogueId('Plank'),
@@ -309,9 +309,9 @@ describe('a Lifting Session that arrived in part, because a pull stopped midway'
 				sortKey: 'z',
 				supersetId: ''
 			};
-			await world.store.write(PLANNED_EXERCISE.name, 'half', { ...whole, [missing]: undefined });
+			await world.store.write(PRESCRIPTION_COPY.name, 'half', { ...whole, [missing]: undefined });
 			expect(await boxes()).toHaveLength(1);
-			await world.store.write(PLANNED_EXERCISE.name, 'half', whole);
+			await world.store.write(PRESCRIPTION_COPY.name, 'half', whole);
 			expect(await boxes()).toHaveLength(2);
 		}
 	);

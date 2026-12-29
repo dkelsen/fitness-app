@@ -16,7 +16,7 @@ import {
 import {
 	CYCLE,
 	LIFTING_SESSION,
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	SET,
 	SKIPPED_CYCLE_DAY
 } from '#lib/training/records.js';
@@ -30,11 +30,11 @@ export const recordTypes: RecordType[] = [
 	PRESCRIPTION,
 	CYCLE,
 	SKIPPED_CYCLE_DAY,
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	LIFTING_SESSION,
 	SET
 ];
-export const schemaVersion = 13;
+export const schemaVersion = 14;
 
 async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<string>> {
 	const [prescribed, trained] = await Promise.all([

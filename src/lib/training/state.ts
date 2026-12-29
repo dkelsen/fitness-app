@@ -97,7 +97,7 @@ export function shownSets(sets: readonly JoinedSet[]): Map<string, LoggedSet> {
 			Number(b.joined ?? false) - Number(a.joined ?? false) ||
 			(a.id < b.id ? -1 : 1)
 	);
-	return new Map(byAge.map((set) => [setKey(set.plannedExerciseId, set.number), set]));
+	return new Map(byAge.map((set) => [setKey(set.prescriptionCopyId, set.number), set]));
 }
 
 export function sameTraining(
@@ -138,7 +138,7 @@ export function emptiedAfter(
 
 export function hideClearedSets(records: Shown[], clockOf: ClockOf): Shown[] {
 	const clearedAt = new Map<string, string>();
-	const boxOf = (set: Shown) => setKey(String(set.plannedExerciseId), Number(set.number));
+	const boxOf = (set: Shown) => setKey(String(set.prescriptionCopyId), Number(set.number));
 	for (const set of records) {
 		if (set.deleted !== true) continue;
 		const clock = clockOf(set.id, 'deleted') ?? '';
@@ -151,8 +151,8 @@ export function hideClearedSets(records: Shown[], clockOf: ClockOf): Shown[] {
 	});
 }
 
-export function setKey(plannedExerciseId: string, number: number): string {
-	return `${plannedExerciseId} ${number}`;
+export function setKey(prescriptionCopyId: string, number: number): string {
+	return `${prescriptionCopyId} ${number}`;
 }
 
 export function endedEarly(trained: Trained): Cycle[] {

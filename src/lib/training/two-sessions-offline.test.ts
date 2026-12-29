@@ -26,7 +26,7 @@ import {
 	startsOffline,
 	type TwoDevicesWorld
 } from '#lib/testing/two-devices-world.js';
-import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
+import { CYCLE, LIFTING_SESSION, PRESCRIPTION_COPY, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 beforeAll(async () => {
 	await sharedSyncWorld();
@@ -222,7 +222,7 @@ describe('a sheet that was opened before a sync changed its box', () => {
 it('a sync leaves each record as the Device that made it wrote it', async () => {
 	const { world, phone, laptop } = await bothOffline({});
 	const recordsOf = async ({ store }: typeof phone) => {
-		const types = [CYCLE, SKIPPED_CYCLE_DAY, LIFTING_SESSION, PLANNED_EXERCISE, SET];
+		const types = [CYCLE, SKIPPED_CYCLE_DAY, LIFTING_SESSION, PRESCRIPTION_COPY, SET];
 		const records = (await Promise.all(types.map(({ name }) => store.read(name)))).flat();
 		return new Map(records.map((record) => [record.id, record]));
 	};
@@ -303,7 +303,7 @@ it('the earlier one goes on until the later one has arrived whole', async () => 
 	};
 	await arrives(SET);
 	expect(await inProgress(phone)).toEqual(['Push']);
-	await arrives(PLANNED_EXERCISE);
+	await arrives(PRESCRIPTION_COPY);
 	expect(await inProgress(phone)).toEqual(['Push']);
 	await arrives(LIFTING_SESSION);
 	expect(await inProgress(phone)).toEqual(['Pull']);

@@ -1,7 +1,7 @@
 import { byPlace, type PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	SET,
 	loggedSets,
 	type LiftingSession,
@@ -28,8 +28,8 @@ export async function readLastTime(
 	rows: readonly PlanRow[],
 	finished: readonly LiftingSession[]
 ): Promise<LastTime[]> {
-	const [planned, sets] = await Promise.all([read(PLANNED_EXERCISE.name), read(SET.name)]);
-	const withSet = new Set(loggedSets(sets).map((set) => set.plannedExerciseId));
+	const [allCopies, sets] = await Promise.all([read(PRESCRIPTION_COPY.name), read(SET.name)]);
+	const withSet = new Set(loggedSets(sets).map((set) => set.prescriptionCopyId));
 	const { trainingOf, rowKeyOf, without } = await readJoined(read);
 	const lastOf = async (copies: readonly Shown[]) => {
 		const parents = new Set(copies.map((copy) => copy.parentId));
@@ -54,7 +54,7 @@ export async function readLastTime(
 		return notesIn(await readKeptRows(read, session, lastTrainedAt(session, earlier), session));
 	};
 	const lastTimeOf = async (row: PlanRow) => {
-		const same = planned.filter(
+		const same = allCopies.filter(
 			(copy) => copy.exerciseId === row.exerciseId && withSet.has(copy.id)
 		);
 		const latest = await lastOf(same);

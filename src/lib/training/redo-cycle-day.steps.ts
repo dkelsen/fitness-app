@@ -25,10 +25,10 @@ async function loggedOn(world: World, day: number, exercise: string) {
 }
 
 async function sessionsWithSet(store: Store, weight: number, count: number) {
-	const { sets, planned, sessions } = await store.snapshot(readLogged);
+	const { sets, copies, sessions } = await store.snapshot(readLogged);
 	const found = loggedSets(sets).filter((set) => set.weight === weight && set.count === count);
 	const parents = found.map(
-		(set) => planned.find(({ id }) => id === set.plannedExerciseId)?.parentId
+		(set) => copies.find(({ id }) => id === set.prescriptionCopyId)?.parentId
 	);
 	return sessions.filter(({ id }) => parents.includes(id));
 }

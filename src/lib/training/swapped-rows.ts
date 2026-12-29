@@ -8,7 +8,7 @@ import type { ReadRecords, Shown } from '#lib/sync/store.js';
 import {
 	hasNumbers,
 	LIFTING_SESSION,
-	PLANNED_EXERCISE,
+	PRESCRIPTION_COPY,
 	type CycleDayPlace,
 	type LiftingSession
 } from './records.js';
@@ -90,8 +90,8 @@ export async function readKeptRows(
 	last: LiftingSession | undefined,
 	upTo?: LiftingSession
 ): Promise<Shown[]> {
-	const [planned, sessions] = await Promise.all([
-		read(PLANNED_EXERCISE.name),
+	const [copies, sessions] = await Promise.all([
+		read(PRESCRIPTION_COPY.name),
 		read(LIFTING_SESSION.name)
 	]);
 	const sinceLast = sessions.filter(
@@ -103,7 +103,7 @@ export async function readKeptRows(
 				sameTraining(upTo, { startedAt: Number(session.startedAt) }))
 	);
 	const parents = new Set<unknown>([keptParent(place, last), ...sinceLast.map(({ id }) => id)]);
-	return planned.filter((record) => parents.has(record.parentId));
+	return copies.filter((record) => parents.has(record.parentId));
 }
 
 export function swapsIn(kept: readonly Shown[], keptIn: string): KeptSwap[] {

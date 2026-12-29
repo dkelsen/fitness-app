@@ -29,7 +29,7 @@ import {
 	skipCycleDay
 } from '../testing/training-world.js';
 import { workoutDayNamed } from '../testing/program-world.js';
-import { LIFTING_SESSION, PLANNED_EXERCISE } from './records.js';
+import { LIFTING_SESSION, PRESCRIPTION_COPY } from './records.js';
 
 const BENCH = 'Barbell Bench Press';
 const DUMBBELL = 'Dumbbell Bench Press';
@@ -167,9 +167,9 @@ describe('a Swap in a Lifting Session', () => {
 	it('is one write', async () => {
 		const world = await today([BENCH, FLY]);
 		await mustLog(world, { exercise: FLY, number: 1 });
-		const before = await world.store.read(PLANNED_EXERCISE.name);
+		const before = await world.store.read(PRESCRIPTION_COPY.name);
 		await mustSwap(world, BENCH, DUMBBELL);
-		const after = await world.store.read(PLANNED_EXERCISE.name);
+		const after = await world.store.read(PRESCRIPTION_COPY.name);
 		expect(after).toHaveLength(before.length + 1);
 		expect(after).toEqual(expect.arrayContaining(before));
 	});
@@ -514,9 +514,9 @@ it('refuses a Set for an Exercise that another Device swapped out', async () => 
 it('shows the old Exercise until the new row has arrived whole', async () => {
 	const world = await today([BENCH, FLY]);
 	await mustLog(world, { exercise: FLY, number: 1 });
-	const [{ parentId }] = await world.store.read(PLANNED_EXERCISE.name);
+	const [{ parentId }] = await world.store.read(PRESCRIPTION_COPY.name);
 	const { id } = await prescriptionIn(world, 'Push', BENCH);
-	await world.store.write(PLANNED_EXERCISE.name, '0193b3a0-0000-7000-8000-00000000abcd', {
+	await world.store.write(PRESCRIPTION_COPY.name, '0193b3a0-0000-7000-8000-00000000abcd', {
 		parentId,
 		prescriptionId: id,
 		swappedInAt: world.time + 1000

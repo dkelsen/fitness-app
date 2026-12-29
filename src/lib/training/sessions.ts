@@ -50,10 +50,10 @@ export function logSet(
 		if (!row || !(number >= 1 && number <= row.logged.length)) return refused(NO_SUCH_SET);
 		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
-		const setOf = (plannedExerciseId: string, savedAt: number): RecordWrite => ({
+		const setOf = (prescriptionCopyId: string, savedAt: number): RecordWrite => ({
 			recordType: SET.name,
 			id: newId(),
-			fields: { plannedExerciseId, number, ...checked.values, savedAt }
+			fields: { prescriptionCopyId, number, ...checked.values, savedAt }
 		});
 		if (page.inProgress) {
 			const savedAt = laterThan(current ? [current.savedAt] : [], now());
@@ -63,10 +63,10 @@ export function logSet(
 		const sessionId = newId();
 		const startedAt = laterThan(times, now());
 		const copy = copyOfPlan(sessionId, rowsToday, notes);
-		const planned = copy.find(
+		const prescriptionCopy = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
 		);
-		if (!planned) return refused(NO_SUCH_SET);
+		if (!prescriptionCopy) return refused(NO_SUCH_SET);
 		const { cycleId, week, day } = place;
 		const { workoutDayId, name } = page;
 		await store.writeMany([
@@ -84,7 +84,7 @@ export function logSet(
 				}
 			},
 			...copy,
-			setOf(planned.id, startedAt)
+			setOf(prescriptionCopy.id, startedAt)
 		]);
 		return { ok: true };
 	});

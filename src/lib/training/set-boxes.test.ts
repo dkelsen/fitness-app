@@ -21,14 +21,14 @@ describe('what a screen reader hears for a Set box', () => {
 it('a Set box has the parts of its own Set, else of last time, else none', () => {
 	const set = (weight: number, count: number) => ({
 		id: `${weight}`,
-		plannedExerciseId: 'planned',
+		prescriptionCopyId: 'copy',
 		number: 1,
 		weight,
 		count,
 		savedAt: 0
 	});
 	const row = {
-		id: 'planned',
+		id: 'copy',
 		prescriptionId: 'prescription',
 		exerciseId: 'bench',
 		exercise: 'Bench',

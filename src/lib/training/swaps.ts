@@ -13,7 +13,7 @@ import {
 } from '#lib/programs/programs.js';
 import type { RecordWrite, Shown } from '#lib/sync/store.js';
 import { derivedId } from '#lib/sync/uuid.js';
-import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
+import { PRESCRIPTION_COPY, type LoggingPlace } from './records.js';
 import { laterThan } from './state.js';
 import { readSwapFacts, type Swap, type SwapFacts } from './swap-facts.js';
 import { FOLLOWS_WORKOUT_DAY, sameNumbers, type Numbers } from './swapped-rows.js';
@@ -51,14 +51,14 @@ export async function swapWrites(
 		copy = {},
 		parent = parentId
 	): Promise<RecordWrite> => ({
-		recordType: PLANNED_EXERCISE.name,
+		recordType: PRESCRIPTION_COPY.name,
 		id: await derivedId(parent, prescriptionId, exerciseId),
 		fields: { parentId: parent, prescriptionId, exerciseId, ...copy, swappedInAt }
 	});
 	const writes: RecordWrite[] = [];
 	if (earlierInSession) {
 		const fields = { ...numbers, swappedInAt };
-		writes.push({ recordType: PLANNED_EXERCISE.name, id: earlierInSession.id, fields });
+		writes.push({ recordType: PRESCRIPTION_COPY.name, id: earlierInSession.id, fields });
 	} else if (swappedOut) {
 		const { sortKey, supersetId } = swappedOut;
 		writes.push(await swappedIn(exercise.id, { ...(numbers ?? back), sortKey, supersetId }));

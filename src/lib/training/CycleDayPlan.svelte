@@ -2,9 +2,9 @@
 	import { inSupersets, planOf, type PlanRow } from '#lib/programs/programs.js';
 
 	import SetBoxes from './SetBoxes.svelte';
-	import type { LoggedExercise } from './training.js';
+	import type { CycleDayResult } from './training.js';
 
-	let { exercises }: { exercises: (PlanRow | LoggedExercise)[] } = $props();
+	let { exercises }: { exercises: (PlanRow | CycleDayResult)[] } = $props();
 </script>
 
 <ul class="cards" aria-label="Exercises">
@@ -20,6 +20,15 @@
 						<p class="plan">{planOf(row)}</p>
 					{/if}
 				</div>
+				{#if 'swappedOut' in row}
+					{#each row.swappedOut as old (old.id)}
+						<div class="exercise">
+							<p class="name">{old.exercise}</p>
+							<p class="plan">Swapped out</p>
+							<div class="sets"><SetBoxes exercise={old.exercise} boxes={old.boxes} /></div>
+						</div>
+					{/each}
+				{/if}
 			{/each}
 		</li>
 	{/each}

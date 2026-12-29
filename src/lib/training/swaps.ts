@@ -53,7 +53,10 @@ function putInPlan(
 		const inSlot = planned.filter(
 			(record) => record.parentId === parentId && record.prescriptionId === prescriptionId
 		);
-		const times = [...found.slots.filter(({ id }) => id === prescriptionId), ...inSlot];
+		const times = [
+			...found.swaps.filter((swap) => swap.prescriptionId === prescriptionId),
+			...inSlot
+		];
 		const swappedInAt = laterThan(times.map(swapTime), now());
 		const write = (id: string, fields: RecordWrite['fields']) =>
 			store.writeMany([{ recordType: PLANNED_EXERCISE.name, id, fields }]);

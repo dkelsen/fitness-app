@@ -113,11 +113,14 @@
 	const on = $derived(chips.includes(only as Equipment) ? only : undefined);
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const found = $derived(shown.reduce((sum, { items }) => sum + items.length, 0));
-	const subtitle = $derived(
-		[group, picks.ids.length && !single ? `${picks.ids.length} selected` : undefined]
-			.filter(Boolean)
-			.join(' · ') || undefined
+	const picked = $derived(
+		single
+			? exercises.find(({ id }) => picks.ids.includes(id))?.name
+			: picks.ids.length
+				? `${picks.ids.length} selected`
+				: undefined
 	);
+	const subtitle = $derived([group, picked].filter(Boolean).join(' · ') || undefined);
 
 	async function pickGroup(name: MuscleGroupName) {
 		group = name;
@@ -139,7 +142,10 @@
 	async function save() {
 		if (saving) return;
 		asked = true;
-		if (single && !picks.ids.length) return;
+		if (single && !picks.ids.length) {
+			box?.classList.remove('away');
+			return;
+		}
 		saving = true;
 		kept = holds;
 		if (await onsave([...picks.ids])) return;

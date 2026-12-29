@@ -119,3 +119,51 @@ it('two Devices that swapped before the first Set agree on the later Swap', asyn
 	expect(await phone.shown(place)).toEqual(later);
 	expect(await laptop.shown(place)).toEqual(later);
 });
+
+it('a Swap that arrives after the finish keeps the logged Sets of the old Exercise in sight', async () => {
+	const { phone, laptop, place, sync } = await bothOnBench();
+	await phone.log(place, BENCH, 1);
+	await sync();
+	await laptop.swap(place, [BENCH, DUMBBELL], 3000);
+	await phone.log(place, BENCH, 2);
+	await phone.log(place, BENCH, 3);
+	expect(await phone.training.finish(place)).toEqual({ ok: true });
+	await sync();
+
+	for (const { training } of [phone, laptop]) {
+		const { results = [] } = (await training.cycleDay(place).read()) ?? {};
+		const texts = (boxes: { text: string }[]) => boxes.map(({ text }) => text);
+		expect(results.map(({ exercise, boxes }) => [exercise, ...texts(boxes)])).toEqual([
+			[DUMBBELL, '–', '–', '–']
+		]);
+		expect(results[0].swappedOut.map(({ exercise, boxes }) => [exercise, ...texts(boxes)])).toEqual(
+			[[BENCH, '10 × 8', '20 × 8', '30 × 8']]
+		);
+	}
+});
+
+it.each([1, 2, 3, 4, 5, 6])(
+	'two Swaps at the same time show the same Exercise before and after the first Set (%i)',
+	async () => {
+		const { phone, laptop, place, sync } = await bothOnBench();
+		await phone.swap(place, [BENCH, 'Push-Up'], 9000);
+		await sync();
+		await phone.swap(place, ['Push-Up', DUMBBELL], 2000);
+		await laptop.swap(place, ['Push-Up', 'Dips'], 2000);
+		await sync();
+
+		const [[name]] = (await phone.shown(place)) ?? [];
+		expect((await laptop.shown(place))?.[0][0]).toBe(name);
+		await phone.log(place, String(name), 1);
+		await sync();
+		const logged = [[name, ['10', undefined, undefined]]];
+		expect(await phone.shown(place)).toEqual(logged);
+		expect(await laptop.shown(place)).toEqual(logged);
+
+		const other = name === 'Dips' ? DUMBBELL : 'Dips';
+		await phone.swap(place, [String(name), other], 2000);
+		expect((await phone.shown(place))?.[0][0]).toBe(other);
+		await phone.swap(place, [other, String(name)], 2000);
+		expect(await phone.shown(place)).toEqual(logged);
+	}
+);

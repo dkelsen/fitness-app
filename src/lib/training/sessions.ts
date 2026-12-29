@@ -53,7 +53,7 @@ export type LogResult = { ok: true } | { ok: false; problem: string; problems?: 
 export async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 	const found = await readDayInCycle(read, place);
 	if (!found || !(found.page.canStart || found.page.inProgress)) return null;
-	const { page, running, slots, keptIn, known } = found;
+	const { page, running, slots, swaps, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -65,7 +65,7 @@ export async function readDayToLog(read: ReadRecords, place: CycleDayPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows, slots, keptIn, known };
+	return { page, running, rows, slots, swaps, keptIn, known };
 }
 
 export async function readLogging(

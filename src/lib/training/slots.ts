@@ -29,21 +29,39 @@ export function planArrived(record: Shown): boolean {
 	);
 }
 
-export function swapTime({ swappedInAt }: Shown | CopiedRow): number {
+export function swapTime({ swappedInAt }: Pick<InSlot, 'swappedInAt'> | Shown): number {
 	return typeof swappedInAt === 'number' ? swappedInAt : -Infinity;
 }
 
-const slotOf = ({ id, parentId, prescriptionId }: Shown) =>
-	typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id;
+interface InSlot {
+	id: string;
+	exerciseId?: unknown;
+	swappedInAt?: unknown;
+}
+
+function isLater(a: InSlot, b: InSlot): boolean {
+	if (swapTime(a) !== swapTime(b)) return swapTime(a) > swapTime(b);
+	const [exerciseA, exerciseB] = [String(a.exerciseId), String(b.exerciseId)];
+	return exerciseA === exerciseB ? a.id > b.id : exerciseA > exerciseB;
+}
+
+function latestInSlots<T extends InSlot>(rows: readonly T[], slotOf: (row: T) => string): T[] {
+	const latest = new Map<string, T>();
+	for (const row of rows) {
+		const other = latest.get(slotOf(row));
+		if (!other || isLater(row, other)) latest.set(slotOf(row), row);
+	}
+	return [...latest.values()];
+}
 
 export function shownInSlots(copied: readonly Shown[]): Shown[] {
-	const shown = new Map<string, Shown>();
-	for (const record of copied) {
-		const other = shown.get(slotOf(record));
-		const later = other ? swapTime(record) - swapTime(other) || (record.id < other.id ? 1 : -1) : 1;
-		if (!other || later > 0) shown.set(slotOf(record), record);
-	}
-	return [...shown.values()];
+	return latestInSlots(copied, ({ id, parentId, prescriptionId }) =>
+		typeof prescriptionId === 'string' ? `${String(parentId)} ${prescriptionId}` : id
+	);
+}
+
+export function shownRows(rows: readonly CopiedRow[]): CopiedRow[] {
+	return latestInSlots(rows, ({ id }) => id);
 }
 
 export function keptParent({ cycleId, week, day }: CycleDayPlace, last?: LiftingSession): string {
@@ -81,7 +99,7 @@ export async function readKeptSwaps(
 			exerciseId: String(record.exerciseId),
 			swappedInAt: Number(record.swappedInAt)
 		}))
-		.sort((a, b) => a.swappedInAt - b.swappedInAt || (a.exerciseId < b.exerciseId ? -1 : 1));
+		.sort((a, b) => a.swappedInAt - b.swappedInAt);
 }
 
 export function startingRange(timed: boolean): Range {
@@ -103,30 +121,41 @@ export interface CopiedRow extends PlanRow {
 	swappedInAt?: number;
 }
 
+function rowsInSlot(
+	row: PlanRow,
+	swaps: readonly KeptSwap[],
+	exercises: ReadonlyMap<string, Shown>
+): CopiedRow[] {
+	const times = new Map(
+		swaps
+			.filter(({ prescriptionId }) => prescriptionId === row.id)
+			.map(({ exerciseId, swappedInAt }) => [exerciseId, swappedInAt])
+	);
+	const visited = [...times].flatMap(([exerciseId, swappedInAt]): CopiedRow[] => {
+		const exercise = exercises.get(exerciseId);
+		return exercise ? [{ ...planFor(row, exercise), swappedInAt }] : [];
+	});
+	return times.has(row.exerciseId) ? visited : [row, ...visited];
+}
+
 export function rowsInSlots(
 	plan: readonly PlanRow[],
 	swaps: readonly KeptSwap[],
 	exercises: readonly Shown[]
 ): CopiedRow[] {
 	const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-	return plan.flatMap((row) => {
-		const own = swaps.filter(
-			({ prescriptionId, exerciseId }) => prescriptionId === row.id && byId.has(exerciseId)
-		);
-		const times = new Map(own.map(({ exerciseId, swappedInAt }) => [exerciseId, swappedInAt]));
-		const visited = [...times].map(([exerciseId, swappedInAt]) => ({
-			...planFor(row, byId.get(exerciseId)!),
-			swappedInAt
-		}));
-		return times.has(row.exerciseId) ? visited : [row, ...visited];
-	});
-}
-
-export function shownRows(rows: readonly CopiedRow[]): PlanRow[] {
-	const shown = new Map<string, CopiedRow>();
-	for (const row of rows) {
-		const other = shown.get(row.id);
-		if (!other || swapTime(row) >= swapTime(other)) shown.set(row.id, row);
-	}
-	return [...shown.values()];
+	const rows = plan.flatMap((row) => rowsInSlot(row, swaps, byId));
+	const shown = shownRows(rows);
+	const unswapped = new Set(
+		shown.filter((row, at) => row.exerciseId === plan[at].exerciseId).map((row) => row.exerciseId)
+	);
+	const doubled = shown.find(
+		(row, at) => row.exerciseId !== plan[at].exerciseId && unswapped.has(row.exerciseId)
+	);
+	if (!doubled) return rows;
+	return rowsInSlots(
+		plan,
+		swaps.filter(({ prescriptionId }) => prescriptionId !== doubled.id),
+		exercises
+	);
 }

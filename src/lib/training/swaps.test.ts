@@ -24,6 +24,7 @@ import {
 	runningCycle,
 	skipCycleDay
 } from '../testing/training-world.js';
+import { workoutDayNamed } from '../testing/program-world.js';
 import { PLANNED_EXERCISE } from './records.js';
 
 const BENCH = 'Barbell Bench Press';
@@ -212,6 +213,75 @@ describe('a Swap in a Lifting Session', () => {
 			'delete',
 			'archive'
 		]);
+	});
+});
+
+describe('a done Cycle Day', () => {
+	const resultsOf = async (world: World) =>
+		((await openCycleDay(world, 1)).results ?? []).map(({ exercise, boxes, swappedOut }) => ({
+			exercise,
+			texts: boxes.map(({ text }) => text),
+			swappedOut: swappedOut.map((old) => [old.exercise, ...old.boxes.map(({ text }) => text)])
+		}));
+
+	it('shows only the logged Sets of a swapped-out Exercise, next to the one that replaced it', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8', '–', '75 × 8']);
+		await mustSwap(world, BENCH, 'Dips');
+		await mustSwap(world, 'Dips', DUMBBELL);
+		await logTexts(world, DUMBBELL, ['30 × 8']);
+		await mustFinish(world);
+
+		expect(await resultsOf(world)).toEqual([
+			{
+				exercise: DUMBBELL,
+				texts: ['30 × 8', '–', '–'],
+				swappedOut: [[BENCH, '80 × 8', '75 × 8']]
+			},
+			{ exercise: FLY, texts: ['–', '–', '–'], swappedOut: [] }
+		]);
+	});
+});
+
+describe('the plan of a new Exercise', () => {
+	it('takes the planned range again after seconds, before and after the first Set', async () => {
+		const world = await today([BENCH, FLY], { from: 5, to: 7 });
+		await mustSwap(world, BENCH, 'Plank');
+		await mustSwap(world, 'Plank', DUMBBELL);
+		expect((await plannedToday(world))[0]).toBe(`${DUMBBELL} 5–7 reps`);
+
+		await mustLog(world, { exercise: FLY, number: 1 });
+		await mustSwap(world, DUMBBELL, 'Side Plank');
+		expect((await plannedToday(world))[0]).toBe('Side Plank 30–45 s');
+		await mustSwap(world, 'Side Plank', 'Dips');
+		expect((await plannedToday(world))[0]).toBe('Dips 5–7 reps');
+	});
+
+	it('takes the number of Sets of the old one in a Lifting Session', async () => {
+		const world = await today([BENCH, FLY], { sets: 5, from: 6, to: 8 });
+		await mustLog(world, { exercise: FLY, number: 1 });
+		await mustSwap(world, BENCH, DUMBBELL);
+		expect(await boxesOf(world, DUMBBELL)).toHaveLength(5);
+	});
+});
+
+describe('a kept Swap to an Exercise that joins the Workout Day', () => {
+	it('does not apply while the plan holds that Exercise', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		const { day } = await workoutDayNamed(world, 'Push');
+		await world.programs.addPrescriptions(day, [catalogueId(DUMBBELL)]);
+		expect(await onCycleDay(world, 1)).toEqual([BENCH, FLY, DUMBBELL]);
+
+		await mustLog(world, { exercise: BENCH, number: 1 });
+		expect(await onCycleDay(world, 1)).toEqual([BENCH, FLY, DUMBBELL]);
+	});
+
+	it('still applies when that Exercise was swapped out of its own place', async () => {
+		const world = await today([BENCH, FLY]);
+		await mustSwap(world, BENCH, DUMBBELL);
+		await mustSwap(world, FLY, BENCH);
+		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, BENCH]);
 	});
 });
 

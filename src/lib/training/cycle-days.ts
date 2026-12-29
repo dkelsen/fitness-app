@@ -15,10 +15,12 @@ import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
 import {
 	keptParent,
 	lastTrainedAt,
+	planArrived,
 	readKeptSwaps,
 	rowsInSlots,
 	shownRows,
-	type CopiedRow
+	type CopiedRow,
+	type KeptSwap
 } from './slots.js';
 import { samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
@@ -31,6 +33,10 @@ export interface LoggedExercise extends PlanRow {
 	boxes: SetBox[];
 }
 
+export interface CycleDayResult extends LoggedExercise {
+	swappedOut: LoggedExercise[];
+}
+
 export interface CycleDayPage {
 	week: number;
 	day: number;
@@ -39,7 +45,7 @@ export interface CycleDayPage {
 	state: CycleDay['state'];
 	exercises: PlanRow[];
 	empty: string | undefined;
-	results: LoggedExercise[] | undefined;
+	results: CycleDayResult[] | undefined;
 	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
@@ -52,8 +58,36 @@ export async function readCycleDay(
 	return (await readDayInCycle(read, place))?.page ?? null;
 }
 
-async function readResults(read: ReadRecords, rows: PlanRow[]): Promise<LoggedExercise[]> {
-	return (await readLoggedRows(read, rows)).map((row) => ({ ...row, boxes: boxesOf(row) }));
+async function readResults(
+	read: ReadRecords,
+	rows: PlanRow[],
+	known: readonly Shown[]
+): Promise<CycleDayResult[]> {
+	const planned = await read(PLANNED_EXERCISE.name);
+	const byId = new Map(planned.map((record) => [record.id, record]));
+	const swappedOutOf = ({ id }: PlanRow) => {
+		const slot = byId.get(id);
+		return planned.filter(
+			(record) =>
+				record.id !== id &&
+				record.parentId === slot?.parentId &&
+				typeof record.prescriptionId === 'string' &&
+				record.prescriptionId === slot?.prescriptionId &&
+				planArrived(record)
+		);
+	};
+	const loggedOf = async (held: PlanRow[]): Promise<LoggedExercise[]> =>
+		(await readLoggedRows(read, held)).map((row) => ({ ...row, boxes: boxesOf(row) }));
+	const results = await loggedOf(rows);
+	const swappedOut = await loggedOf(planRows(rows.flatMap(swappedOutOf), known));
+	const slotOf = (id: string) => byId.get(id)?.prescriptionId;
+	return results.map((row) => ({
+		...row,
+		swappedOut: swappedOut
+			.filter((one) => slotOf(one.id) === slotOf(row.id))
+			.map((one) => ({ ...one, boxes: one.boxes.filter((box) => box.logged) }))
+			.filter((one) => one.boxes.length)
+	}));
 }
 
 export interface DayInCycle {
@@ -61,6 +95,7 @@ export interface DayInCycle {
 	running: Running;
 	plan: PlanRow[];
 	slots: CopiedRow[];
+	swaps: KeptSwap[];
 	keptIn: string;
 	known: Shown[];
 }
@@ -86,7 +121,8 @@ export async function readDayInCycle(
 	const inProgress = session !== undefined && samePlace(session, place);
 	const isOpen = state === 'open' || state === 'next';
 	const canSkip = !inProgress && isOpen && week === running.currentWeek;
-	const results = state === 'done' && !inProgress ? await readResults(read, exercises) : undefined;
+	const results =
+		state === 'done' && !inProgress ? await readResults(read, exercises, known) : undefined;
 	const page = {
 		week,
 		day,
@@ -100,7 +136,7 @@ export async function readDayInCycle(
 		canStart: canSkip && exercises.length > 0,
 		canSkip
 	};
-	return { page, running, plan, slots, keptIn: keptParent(place, last), known };
+	return { page, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
 }
 
 export function copyOfPlan(parentId: string, rows: readonly CopiedRow[]): RecordWrite[] {

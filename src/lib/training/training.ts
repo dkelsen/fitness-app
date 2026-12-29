@@ -18,7 +18,7 @@ export {
 	type StartableProgram,
 	type StartResult
 } from './cycles.js';
-export type { CycleDayPage, LoggedExercise } from './cycle-days.js';
+export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
 export type { InProgress } from './running.js';

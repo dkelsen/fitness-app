@@ -133,7 +133,8 @@
 		font-size: 14px;
 		font-weight: 500;
 		color: var(--accent);
-		white-space: nowrap;
+		text-align: end;
+		overflow-wrap: anywhere;
 	}
 	.actions:not(:has(:global(.danger))) :global(.btn:not(:last-child)) {
 		color: var(--muted);

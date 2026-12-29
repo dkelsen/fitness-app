@@ -122,8 +122,8 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			await store.write(recordType, id, fields);
 			changed();
 		},
-		async writeMany(writes) {
-			await store.writeMany(writes);
+		async writeMany(writes, removed) {
+			await store.writeMany(writes, removed);
 			changed();
 		},
 		async remove(recordType, id) {

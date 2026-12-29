@@ -1,5 +1,6 @@
 import type { PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
+import { readRowOf } from './joined.js';
 import { loggedSet, SET, setArrived, type LoggedSet } from './records.js';
 import { setText, type TypedSet } from './set-values.js';
 import { setKey, shownSets } from './state.js';
@@ -31,11 +32,21 @@ export async function readLoggedRows(
 	read: ReadRecords,
 	rows: readonly PlanRow[]
 ): Promise<LoggedRow[]> {
-	const planned = new Set(rows.map((row) => row.id));
-	const sets = (await read(SET.name)).filter(
-		(record) => planned.has(String(record.plannedExerciseId)) && setArrived(record)
+	const [rowOf, sets] = await Promise.all([
+		readRowOf(
+			read,
+			rows.map((row) => row.id)
+		),
+		read(SET.name)
+	]);
+	const shown = shownSets(
+		sets.filter(setArrived).flatMap((record) => {
+			const set = loggedSet(record);
+			const rowId = rowOf.get(set.plannedExerciseId);
+			if (!rowId) return [];
+			return [{ ...set, plannedExerciseId: rowId, joined: rowId !== set.plannedExerciseId }];
+		})
 	);
-	const shown = shownSets(sets.map(loggedSet));
 	return rows.map((row) => ({
 		...row,
 		logged: Array.from({ length: row.sets }, (_, at) => shown.get(setKey(row.id, at + 1)))

@@ -123,8 +123,11 @@ export async function readLogging(
 
 export const refused = (problem: string): Refused => ({ ok: false, problem });
 
-async function readSessionStarts(read: ReadRecords): Promise<number[]> {
-	return (await read(LIFTING_SESSION.name)).map((session) => Number(session.startedAt));
+async function readSessionTimes(read: ReadRecords): Promise<number[]> {
+	return (await read(LIFTING_SESSION.name)).flatMap(({ startedAt, finishedAt }) => [
+		Number(startedAt),
+		Number(finishedAt)
+	]);
 }
 
 function whyChanged(current: LoggedSet | undefined, { shown }: SetPlace): string | undefined {
@@ -160,8 +163,8 @@ export function logSet(
 	set: SetDraft
 ): Promise<LogResult> {
 	return stored(async () => {
-		const [found, starts] = await store.snapshot((read) =>
-			Promise.all([readShownSet(read, place, set), readSessionStarts(read)])
+		const [found, times] = await store.snapshot((read) =>
+			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
 		);
 		if (!found.ok) return found;
 		const { page, running, slots, row, current } = found;
@@ -174,18 +177,19 @@ export function logSet(
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
 		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
-		const setOf = (plannedExerciseId: string, savedAt: number, id = newId()): RecordWrite => ({
+		const setOf = (plannedExerciseId: string, savedAt: number): RecordWrite => ({
 			recordType: SET.name,
-			id,
+			id: newId(),
 			fields: { plannedExerciseId, number, ...checked.values, savedAt, deleted: false }
 		});
 		if (page.inProgress) {
 			const savedAt = laterThan(current ? [current.savedAt] : [], now());
-			await store.writeMany([setOf(row.id, savedAt, current?.id)]);
+			const replaced = current ? [{ recordType: SET.name, id: current.id }] : [];
+			await store.writeMany([setOf(row.id, savedAt)], replaced);
 			return { ok: true };
 		}
 		const sessionId = newId();
-		const startedAt = laterThan(starts, now());
+		const startedAt = laterThan(times, now());
 		const copy = copyOfPlan(sessionId, slots);
 		const planned = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId

@@ -1,7 +1,7 @@
 import { expect, it, describe } from 'vitest';
 import { catalogueId } from '../testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '../testing/failing-storage.js';
-import { logTexts, shownAsLastTime } from '../testing/last-time-world.js';
+import { logTexts, planIn, shownAsLastTime } from '../testing/last-time-world.js';
 import {
 	boxesOf,
 	finish,
@@ -402,9 +402,42 @@ describe('a clear next to a Swap', () => {
 
 		expect(await world.training.clear(place, sheet)).toEqual({
 			ok: false,
-			problem: 'This Set is not logged any more.'
+			problem: 'This Set is not in the plan any more.'
 		});
 		expect(await textsOf(world, DUMBBELL)).toEqual(['30 × 9', undefined, undefined]);
+	});
+});
+
+describe('Undo of a clear after a Swap', () => {
+	const SWAPPED = {
+		ok: false,
+		problem: 'An Exercise was swapped in the meantime.',
+		final: true
+	};
+
+	it.each([
+		['the cleared Exercise', BENCH],
+		['another Exercise', FLY]
+	])('is refused when the only Set was cleared and %s was swapped', async (_, swapped) => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8']);
+		await mustClear(world, BENCH, 1);
+		await mustSwap(world, swapped, DUMBBELL);
+		expect(await world.undo()).toEqual(SWAPPED);
+		expect(await textsOf(world, DUMBBELL)).toEqual([undefined, undefined, undefined]);
+
+		await mustSwap(world, DUMBBELL, swapped);
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
+	});
+
+	it('works after an edit of the Program, which is no Swap', async () => {
+		const world = await today([BENCH, FLY]);
+		await logTexts(world, BENCH, ['80 × 8']);
+		await mustClear(world, BENCH, 1);
+		await planIn(world, 'Push', BENCH, { sets: 5 });
+		expect(await world.undo()).toEqual({ ok: true });
+		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
 	});
 });
 

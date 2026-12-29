@@ -9,6 +9,7 @@ import {
 import { keyBetween } from '#lib/sync/sort-key.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
+import { readJoined } from './joined.js';
 import {
 	PLANNED_EXERCISE,
 	readCycles,
@@ -71,18 +72,22 @@ async function readResults(
 	rows: PlanRow[],
 	known: readonly Shown[]
 ): Promise<CycleDayResult[]> {
-	const planned = await read(PLANNED_EXERCISE.name);
+	const [planned, { trainingOf }] = await Promise.all([
+		read(PLANNED_EXERCISE.name),
+		readJoined(read)
+	]);
 	const byId = new Map(planned.map((record) => [record.id, record]));
 	const swappedOutOf = ({ id }: PlanRow) => {
 		const slot = byId.get(id);
-		return planned.filter(
+		if (typeof slot?.prescriptionId !== 'string') return [];
+		const others = planned.filter(
 			(record) =>
-				record.id !== id &&
-				record.parentId === slot?.parentId &&
-				typeof record.prescriptionId === 'string' &&
-				record.prescriptionId === slot?.prescriptionId &&
+				record.exerciseId !== slot.exerciseId &&
+				trainingOf(record) === trainingOf(slot) &&
+				record.prescriptionId === slot.prescriptionId &&
 				planArrived(record)
 		);
+		return [...new Map(others.map((record) => [record.exerciseId, record])).values()];
 	};
 	const loggedOf = async (held: PlanRow[]): Promise<LoggedExercise[]> =>
 		(await readLoggedRows(read, held)).map((row) => ({ ...row, boxes: boxesOf(row) }));

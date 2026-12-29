@@ -25,11 +25,16 @@ export type ReadRecords = (recordType: string) => Promise<Shown[]>;
 
 export type Query<T> = (read: ReadRecords) => Promise<T>;
 
-export type SafetyRule = (
-	records: Shown[],
-	clockOf: ClockOf,
-	read: ReadRecords
-) => Shown[] | Promise<Shown[]>;
+export interface SafetyRule {
+	(records: Shown[], clockOf: ClockOf, read: ReadRecords): Shown[] | Promise<Shown[]>;
+	usesOwnRecordsOnly?: true;
+}
+
+export function ownRecordsRule(rule: (records: Shown[], clockOf: ClockOf) => Shown[]): SafetyRule {
+	const own: SafetyRule = (records, clockOf) => rule(records, clockOf);
+	own.usesOwnRecordsOnly = true;
+	return own;
+}
 
 export type ClockOf = (id: string, field: string) => string | undefined;
 
@@ -58,7 +63,7 @@ export interface StoreOptions {
 export interface Store {
 	readonly deviceId: string;
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
-	writeMany(writes: readonly RecordWrite[]): Promise<void>;
+	writeMany(writes: readonly RecordWrite[], removed?: readonly RecordKey[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
 	removeMany(records: readonly RecordKey[]): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
@@ -108,17 +113,18 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		}
 	}
 
-	async function writeMany(writes: readonly RecordWrite[]) {
+	async function writeMany(writes: readonly RecordWrite[], removed: readonly RecordKey[] = []) {
 		writes.forEach(assertKnownFields);
-		await addChanges(writes);
+		removed.forEach(({ recordType }) => assertKnownType(recordType));
+		const removals = removed.map(({ recordType, id }) => ({
+			recordType,
+			id,
+			fields: { [DELETED]: true }
+		}));
+		await addChanges([...removals, ...writes]);
 	}
 
-	async function removeMany(records: readonly RecordKey[]) {
-		records.forEach(({ recordType }) => assertKnownType(recordType));
-		await addChanges(
-			records.map(({ recordType, id }) => ({ recordType, id, fields: { [DELETED]: true } }))
-		);
-	}
+	const removeMany = (records: readonly RecordKey[]) => writeMany([], records);
 
 	async function addChanges(writes: readonly RecordWrite[]) {
 		await db.transaction('rw', db.tables, async () => {
@@ -157,6 +163,7 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 	}
 
 	const shownOf = new WeakMap<StoredRecord, Shown>();
+	const ruledOf = new WeakMap<StoredRecord[], Shown[]>();
 
 	function show(row: StoredRecord): Shown {
 		const known = shownOf.get(row);
@@ -189,6 +196,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			}
 			noteReached(reading, recordType);
 			const rows = loaded.get(recordType) ?? (await askFor(recordType));
+			const ruled = ruledOf.get(rows);
+			if (ruled) return [...ruled];
 			const rule = own(options.safetyRules ?? {}, recordType);
 			const shown = rows.map(show);
 			const kept = rule
@@ -198,7 +207,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 						(other) => read(other, chain)
 					)
 				: shown;
-			return kept.filter((record) => own(record, DELETED) !== true);
+			const left = kept.filter((record) => own(record, DELETED) !== true);
+			if (rule?.usesOwnRecordsOnly) ruledOf.set(rows, left.map(Object.freeze) as Shown[]);
+			return left;
 		}
 		return (recordType) => read(recordType, []);
 	}

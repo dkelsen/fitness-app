@@ -7,7 +7,12 @@ import {
 	type ProgramSources
 } from '#lib/programs/programs.js';
 import { prescribedExerciseIds } from '#lib/programs/prescribed.js';
-import type { ReadRecords, RecordType, SafetyRule } from '#lib/sync/store.js';
+import {
+	ownRecordsRule,
+	type ReadRecords,
+	type RecordType,
+	type SafetyRule
+} from '#lib/sync/store.js';
 import {
 	CYCLE,
 	LIFTING_SESSION,
@@ -15,6 +20,7 @@ import {
 	SET,
 	SKIPPED_CYCLE_DAY
 } from '#lib/training/records.js';
+import { hideClearedSets } from '#lib/training/state.js';
 import { programSources, trainedExerciseIds } from '#lib/training/sources.js';
 
 export const recordTypes: RecordType[] = [
@@ -41,7 +47,8 @@ async function referredExerciseIds(read: ReadRecords): Promise<ReadonlySet<strin
 export function deviceSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {
 		[EXERCISE.name]: exerciseSafetyRule(referredExerciseIds),
-		...programSafetyRules(sources)
+		...programSafetyRules(sources),
+		[SET.name]: ownRecordsRule(hideClearedSets)
 	};
 }
 

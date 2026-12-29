@@ -72,9 +72,9 @@ export function counting(store: Store, written: RecordWrite[]): Store {
 			written.push({ recordType, id, fields });
 			return store.write(recordType, id, fields);
 		},
-		writeMany: (writes) => {
+		writeMany: (writes, removed) => {
 			written.push(...writes);
-			return store.writeMany(writes);
+			return store.writeMany(writes, removed);
 		},
 		remove: (recordType, id) => {
 			written.push({ recordType, id, fields: { deleted: true } });

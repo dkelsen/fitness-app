@@ -68,10 +68,10 @@ function putInPlan(
 			await write(before.id, { swappedInAt });
 			return { ok: true };
 		}
-		const old = copied.find(({ id }) => id === row.id);
+		const old = page.inProgress ? planned.find(({ id }) => id === row.id) : undefined;
 		const plan = old && {
 			sets: old.sets,
-			...rangeInSlot(copied, known, exercise.timed === true),
+			...rangeInSlot([...copied, old], known, exercise.timed === true),
 			sortKey: old.sortKey,
 			supersetId: old.supersetId
 		};

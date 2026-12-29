@@ -7,7 +7,7 @@
 		onclick,
 		children
 	}: {
-		variant: 'primary' | 'outlined';
+		variant: 'primary' | 'outlined' | 'surface';
 		type?: 'button' | 'submit';
 		onclick?: () => void;
 		children: Snippet;
@@ -37,6 +37,11 @@
 	}
 	button:active {
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
+	.surface {
+		background-color: var(--surface);
+		border-color: var(--surface);
+		font-weight: 700;
 	}
 	.primary {
 		background: var(--accent);

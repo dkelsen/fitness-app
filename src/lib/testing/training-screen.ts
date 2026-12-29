@@ -165,6 +165,14 @@ export async function finishDay(place: CycleDayPlace) {
 	if (!finished.ok) throw new Error(`could not finish: ${finished.problem}`);
 }
 
+export async function givenLastTime(planned: Prescription, texts: readonly string[]) {
+	await logSets(planned, texts);
+	await finishDay(await placeOf(1, 1));
+	const { cycle } = await (await deviceTraining()).home.read();
+	if (!cycle) throw new Error('no Cycle runs');
+	await startCycleOf(cycle.programId);
+}
+
 export async function openCycleDayPage(world: TrainingScreen, week: number, day: number) {
 	await openPage(world, `/cycle-day?${searchOf(await placeOf(week, day))}`);
 }

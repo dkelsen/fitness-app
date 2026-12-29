@@ -3,14 +3,14 @@
 	import { LINK_ICON } from '#lib/components/icons.js';
 	import { inSupersets } from '#lib/programs/programs.js';
 	import SetBoxes from './SetBoxes.svelte';
-	import type { LoggingExercise, SetBox } from './training.js';
+	import type { LoggingExercise, LoggingBox } from './training.js';
 
 	let {
 		exercises,
 		onopen
 	}: {
 		exercises: LoggingExercise[];
-		onopen: (exercise: LoggingExercise, box: SetBox) => void;
+		onopen: (exercise: LoggingExercise, box: LoggingBox) => void;
 	} = $props();
 </script>
 
@@ -20,7 +20,7 @@
 	<SetBoxes
 		exercise={exercise.exercise}
 		boxes={exercise.boxes}
-		onopen={(box: SetBox) => onopen(exercise, box)}
+		onopen={(box: LoggingBox) => onopen(exercise, box)}
 	/>
 {/snippet}
 

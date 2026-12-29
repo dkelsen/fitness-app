@@ -28,6 +28,7 @@ export interface Running {
 	days: PlacedDay[];
 	currentWeek: number;
 	session: LiftingSession | undefined;
+	finished: readonly LiftingSession[];
 }
 
 export async function readSessions(read: ReadRecords, programs: readonly MaybeArchived[]) {
@@ -79,7 +80,8 @@ export async function readLastCycle(
 	if (!cycle) return {};
 	const days = placedDays(cycle, plan.rotation, trained);
 	const currentWeek = currentWeekOf(cycle, days);
-	return { running: { cycle, plan, days, currentWeek, session: trained.session } };
+	const { session, finished } = trained;
+	return { running: { cycle, plan, days, currentWeek, session, finished } };
 }
 
 function planArrived(record: Shown): boolean {

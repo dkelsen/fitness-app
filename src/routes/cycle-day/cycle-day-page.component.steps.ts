@@ -1,9 +1,12 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
+	finishDay,
 	givenDayPlanned,
 	givenTrainableProgram,
+	logSets,
 	openCycleDayPage,
+	placeOf,
 	openPage,
 	skipUntil,
 	startCycleOf,
@@ -38,6 +41,20 @@ Given(
 		await givenDayPlanned(name, [{ exercise, plan: { sets, from, to } }]);
 		await skipUntil(week, day);
 		world.opens = () => openCycleDayPage(world, week, day);
+	}
+);
+
+Given(
+	'Cycle Day {int} is done with {string} at {int} × {int} and {int} × {int}, and Set {int} not logged',
+	async (world: World, day: number, exercise: string, ...sets: number[]) => {
+		const [weight, count, secondWeight, secondCount, missing] = sets;
+		const [planned] = await givenDayPlanned('Push', [{ exercise }]);
+		if (planned.sets !== missing) throw new Error(`Push plans ${planned.sets} Sets`);
+		const place = await placeOf(1, day);
+		const texts = [`${weight} × ${count}`, `${secondWeight} × ${secondCount}`];
+		await logSets(planned, texts, place);
+		await finishDay(place);
+		world.opens = () => openCycleDayPage(world, 1, day);
 	}
 );
 
@@ -94,4 +111,26 @@ Then('the page of the Cycle Day {string} has no ⋮ menu', async (world: World, 
 	expect(
 		main(world).getByRole('button', { name: 'More actions', exact: true }).elements()
 	).toHaveLength(0);
+});
+
+const exercises = (world: World) =>
+	main(world).getByRole('list', { name: 'Exercises', exact: true });
+
+Then(
+	'the page shows {string} and {string}, {string}, {string} for {string}',
+	async (world: World, state: string, ...rest: string[]) => {
+		const exercise = rest.pop()!;
+		await expect.element(main(world).getByText(state)).toBeVisible();
+		const sets = exercises(world).getByRole('list', { name: `Sets of ${exercise}`, exact: true });
+		await expect.element(sets).toBeVisible();
+		const shown = sets.getByRole('listitem').elements();
+		expect(shown.map((box) => box.textContent?.trim())).toEqual(rest);
+	}
+);
+
+Then('no Set can be tapped', (world: World) => {
+	const list = exercises(world);
+	expect(list.getByRole('button').elements()).toHaveLength(0);
+	expect(list.getByRole('link').elements()).toHaveLength(0);
+	expect(list.element().querySelectorAll('[tabindex], [onclick]')).toHaveLength(0);
 });

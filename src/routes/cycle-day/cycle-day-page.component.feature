@@ -8,6 +8,13 @@ Feature: The Cycle Day page shows the plan before the Cycle Day is done, and the
     And its menu offers "Skip this Cycle Day"
 
   @nominal @component
+  Scenario: Done
+    Given Cycle Day 1 is done with "Barbell Bench Press" at 80 × 8 and 80 × 7, and Set 3 not logged
+    When the Owner opens it
+    Then the page shows "Done" and "80 × 8", "80 × 7", "–" for "Barbell Bench Press"
+    And no Set can be tapped
+
+  @nominal @component
   Scenario: Skip goes back to Home with Undo
     Given the page of the next Cycle Day, "Push"
     When the Owner taps "Skip this Cycle Day"

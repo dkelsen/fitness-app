@@ -91,3 +91,26 @@ export async function givenInProgress(world: LoggingWorld, name: string, day?: n
 	await openLogging(world, found.day);
 	await mustLog(world, { exercise: 'Cable Fly', number: 1 });
 }
+
+export async function finish(world: LoggingWorld) {
+	world.result = await world.training.finish(await cycleDayPlace(world, world.loggingDay));
+	return world.result as Awaited<ReturnType<typeof world.training.finish>>;
+}
+
+export async function mustFinish(world: LoggingWorld) {
+	const finished = await finish(world);
+	if (!finished.ok) throw new Error(`could not finish: ${finished.problem}`);
+}
+
+export async function logAll(world: LoggingWorld) {
+	for (const { exercise, boxes } of (await loggingPage(world)).exercises)
+		for (const { number } of boxes) await mustLog(world, { exercise, number });
+}
+
+export async function givenDone(world: LoggingWorld, day: number, name: string) {
+	await openLogging(world, day);
+	const page = await loggingPage(world);
+	if (page.name !== name) throw new Error(`Cycle Day ${day} is ${page.name}, not ${name}`);
+	await mustLog(world, { exercise: page.exercises[0].exercise, number: 1 });
+	await mustFinish(world);
+}

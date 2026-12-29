@@ -4,11 +4,12 @@ import { page as browser } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms, deviceTraining } from '#lib/device-store.js';
-import type { PrescriptionDraft } from '#lib/programs/programs.js';
+import type { Prescription, PrescriptionDraft } from '#lib/programs/programs.js';
 import { searchOf } from '#lib/training/cycle-day-address.js';
 import type { CycleDayPlace } from '#lib/training/training.js';
 import HomePage from '../../routes/+page.svelte';
 import CycleDayPage from '../../routes/cycle-day/+page.svelte';
+import HistoryPage from '../../routes/history/+page.svelte';
 import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import { goto, resetRouter } from './fake-router.svelte.js';
@@ -23,6 +24,7 @@ export interface TrainingScreen {
 const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
+	'/history': HistoryPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };
@@ -123,6 +125,25 @@ export async function skipUntil(week: number, day: number) {
 		const skipped = await training.skip(await placeOf(before.week, before.day));
 		if (!skipped.ok) throw new Error(`could not skip a Cycle Day: ${skipped.problem}`);
 	}
+}
+
+export async function logSets(
+	planned: Prescription,
+	texts: readonly string[],
+	place?: CycleDayPlace
+) {
+	const training = await deviceTraining();
+	for (const [at, text] of texts.entries()) {
+		const [weight, count] = text.split(' × ');
+		const set = { prescriptionId: planned.id, number: at + 1, weight, count };
+		const logged = await training.log(place ?? (await placeOf(1, 1)), set);
+		if (!logged.ok) throw new Error(`could not log ${text}: ${logged.problem}`);
+	}
+}
+
+export async function finishDay(place: CycleDayPlace) {
+	const finished = await (await deviceTraining()).finish(place);
+	if (!finished.ok) throw new Error(`could not finish: ${finished.problem}`);
 }
 
 export async function openCycleDayPage(world: TrainingScreen, week: number, day: number) {

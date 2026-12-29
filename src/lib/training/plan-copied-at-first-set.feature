@@ -21,6 +21,7 @@ Feature: A Lifting Session keeps the plan of its Workout Day as it was at the fi
 
     Examples:
       | state   |
+      | done    |
       | skipped |
 
   @limit @domain

@@ -164,6 +164,40 @@ describe('a sheet that was opened before a sync changed its box', () => {
 		expect(await textsOf(phone)).toEqual(['20 × 12', '25 × 8', '–']);
 	});
 
+	it('neither corrects nor clears a Set that a merge gave the weight of one Device and the reps of the other', async () => {
+		const { world, phone, laptop } = await shared();
+		const place = await cycleDayPlace(laptop, 1);
+		phone.time = at('10:10:00');
+		await mustLog(phone, { exercise: 'Cable Fly', number: 1, weight: '30', count: '12' });
+		laptop.time = at('10:20:00');
+		await mustLog(laptop, { exercise: 'Cable Fly', number: 1, weight: '20', count: '8' });
+		const sheet = await setPlace(laptop, 'Cable Fly', 1);
+		await bothSync(world);
+		expect(await textsOf(laptop)).toEqual(['30 × 8', '20 × 12', '–']);
+		expect(await laptop.training.log(place, { ...sheet, weight: '20', count: '9' })).toEqual(
+			CHANGED
+		);
+		expect(await laptop.training.clear(place, sheet)).toEqual(CHANGED);
+		expect(await textsOf(laptop)).toEqual(['30 × 8', '20 × 12', '–']);
+	});
+
+	it.each(['corrects', 'clears'])(
+		'%s a Set that another Device logged again with the same values',
+		async (action) => {
+			const { world, phone, laptop, place, shown } = await shared();
+			const second = await shown(2);
+			laptop.time = at('10:10:00');
+			await mustLog(laptop, { exercise: 'Cable Fly', number: 2 });
+			await bothSync(world);
+			const result =
+				action === 'clears'
+					? phone.training.clear(place, second)
+					: phone.training.log(place, { ...second, ...TYPED });
+			expect(await result).toMatchObject({ ok: true });
+			expect((await textsOf(phone))[1]).toBe(action === 'clears' ? '–' : '99 × 9');
+		}
+	);
+
 	it('says that a Set was cleared, and logs from a sheet that shows the empty box', async () => {
 		const { world, phone, laptop, place, shown } = await shared();
 		const second = await shown(2);

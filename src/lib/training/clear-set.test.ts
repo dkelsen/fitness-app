@@ -6,6 +6,7 @@ import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
 import {
 	boxesOf,
 	clearSet,
+	givenDone,
 	givenLoggingPage,
 	inProgress,
 	loggingPage,
@@ -13,9 +14,17 @@ import {
 	mustFinish,
 	mustLog,
 	openLogging,
+	openRedo,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
-import { endCycle, holds, openCycleDay, prescriptionIn } from '#lib/testing/training-world.js';
+import {
+	endCycle,
+	givenRunningCycle,
+	givenSkipped,
+	holds,
+	openCycleDay,
+	prescriptionIn
+} from '#lib/testing/training-world.js';
 import { LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
@@ -266,5 +275,56 @@ describe("last time's numbers", () => {
 		expect((await boxesOf(world))[0]).toMatchObject({ logged: undefined, last: '20 × 12' });
 		await world.undo();
 		expect((await boxesOf(world))[0]).toMatchObject({ logged: { count: '9' }, text: '20 × 9' });
+	});
+});
+
+describe('clearing the only Set of a redo', () => {
+	async function redoing(day: number) {
+		const world = {} as LoggingWorld;
+		await givenRunningCycle(world, 'Push Pull Legs', 1);
+		await givenDone(world, 1, 'Push');
+		await givenSkipped(world, 2);
+		await givenSkipped(world, 3);
+		await openRedo(world, day);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1, weight: '25' });
+		const clear = async () => {
+			expect(await clearSet(world, 'Cable Fly', 1)).toMatchObject({ ok: true });
+			return world.undo;
+		};
+		const redone = async () => (await world.training.inProgress.read())?.day;
+		const cycleFinished = async () => (await world.training.home.read()).finished !== undefined;
+		return { world, clear, redone, cycleFinished };
+	}
+
+	it.each([
+		['done', 1, ['20 × 12', '–', '–']],
+		['skipped', 2, undefined]
+	])('makes the Cycle Day %s again, and Undo brings the redo back', async (state, day, result) => {
+		const { world, clear, redone } = await redoing(day);
+		const undo = await clear();
+		const shown = await openCycleDay(world, day);
+		expect(shown).toMatchObject({ state, inProgress: false, canRedo: true });
+		expect(shown.results?.[0].boxes.map((box) => box.text)).toEqual(result);
+		expect(await undo()).toEqual({ ok: true });
+		expect(await redone()).toBe(day);
+		expect((await boxesOf(world))[0].text).toBe('25 × 12');
+	});
+
+	it('can finish the Cycle, and Undo still brings the redo back', async () => {
+		const { world, clear, redone, cycleFinished } = await redoing(1);
+		await givenSkipped(world, 4);
+		const undo = await clear();
+		expect(await cycleFinished()).toBe(true);
+		expect(await undo()).toEqual({ ok: true });
+		expect(await cycleFinished()).toBe(false);
+		expect(await redone()).toBe(1);
+	});
+
+	it('leaves no Undo after another Cycle Day finished the Cycle', async () => {
+		const { world, clear, cycleFinished } = await redoing(1);
+		const undo = await clear();
+		await givenSkipped(world, 4);
+		expect(await undo()).toEqual(refusedFor('This Cycle is not running any more.'));
+		expect(await cycleFinished()).toBe(true);
 	});
 });

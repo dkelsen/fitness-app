@@ -9,9 +9,9 @@ import {
 	setArrived,
 	type LoggingPlace
 } from './records.js';
-import { readSessions } from './running.js';
+import { readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_RUNNING, readDayToLog, readWhyNot, refused } from './sessions.js';
-import { sessionInProgress } from './state.js';
+import { isFinished, sessionInProgress } from './state.js';
 import type { TrainingStore } from './training.js';
 
 const NOT_LOGGED = 'This Set is not logged any more.';
@@ -28,6 +28,7 @@ export interface ClearedSet {
 	plannedExerciseId: string;
 	number: number;
 	setIds: string[];
+	finishedCycle: boolean;
 }
 
 export type ClearResult = { ok: true; cleared: ClearedSet } | { ok: false; problem: string };
@@ -40,8 +41,12 @@ export function clearSet(
 	{ prescriptionId, number }: SetPlace
 ): Promise<ClearResult> {
 	return stored(async () => {
-		const [found, sets] = await store.snapshot((read) =>
-			Promise.all([readDayToLog(read, place), read(SET.name)])
+		const [found, sets, trained] = await store.snapshot((read) =>
+			Promise.all([
+				readDayToLog(read, place),
+				read(SET.name),
+				read(PROGRAM.name).then((programs) => readTrained(read, programs))
+			])
 		);
 		if (!found) return refused(await store.snapshot((read) => readWhyNot(read, place)));
 		const row = found.rows.find((one) => one.prescriptionId === prescriptionId);
@@ -50,26 +55,30 @@ export function clearSet(
 			.map(({ id }) => id);
 		if (!row || !setIds.length) return refused(NOT_LOGGED);
 		await store.removeMany(setIds.map((id) => ({ recordType: SET.name, id })));
-		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds } };
+		const finishedCycle = isFinished(found.running.cycle, { ...trained, session: undefined });
+		return { ok: true, cleared: { plannedExerciseId: row.id, number, setIds, finishedCycle } };
 	});
 }
 
-async function readRefusal(
+async function readWhyNotUndo(
 	read: ReadRecords,
-	{ plannedExerciseId, number }: ClearedSet
+	{ plannedExerciseId, number, finishedCycle }: ClearedSet
 ): Promise<string | undefined> {
 	const programs = await read(PROGRAM.name);
-	const [planned, sessions, sets, { cycles, session, finished }] = await Promise.all([
+	const [planned, sessions, sets, { cycles, ...trained }] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		read(LIFTING_SESSION.name).then(liftingSessions),
 		read(SET.name),
-		readSessions(read, programs)
+		readTrained(read, programs)
 	]);
 	const parentId = planned.find(({ id }) => id === plannedExerciseId)?.parentId;
 	const own = sessions.find(({ id }) => id === parentId);
 	if (!own) return NO_SUCH_SET;
 	if (own.finished) return FINISHED;
 	if (sessionInProgress(cycles, programs, [own]) !== own) return NOT_RUNNING;
+	const cycle = cycles.find(({ id }) => id === own.cycleId);
+	if (cycle && !finishedCycle && isFinished(cycle, trained)) return NOT_RUNNING;
+	const { session, finished } = trained;
 	const others = [...finished, ...(session ? [session] : [])].filter(({ id }) => id !== own.id);
 	if (sessionInProgress(cycles, programs, [...others, own]) !== own) return NEWER_SESSION;
 	const again = sets.some(
@@ -80,7 +89,7 @@ async function readRefusal(
 
 export function canUndoClear(store: TrainingStore, cleared: ClearedSet): Promise<UndoResult> {
 	return stored(async () => {
-		const problem = await store.snapshot((read) => readRefusal(read, cleared));
+		const problem = await store.snapshot((read) => readWhyNotUndo(read, cleared));
 		return problem ? { ok: false, problem, final: true } : { ok: true };
 	});
 }

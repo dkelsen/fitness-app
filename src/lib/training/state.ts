@@ -69,11 +69,15 @@ export function sessionInProgress(
 	return cycle && openSession(cycle, sessions);
 }
 
-export function isFinished(cycle: Cycle, trained: Trained): boolean {
-	const { skips, finished, session } = trained;
-	if (openSession(cycle, session ? [...finished, session] : finished)) return false;
+function allClosed(cycle: Cycle, { skips, finished }: Trained): boolean {
 	const closed = new Set([...skips, ...finished].map(placeKey));
 	return placesIn(cycle).every((place) => closed.has(placeKey(place)));
+}
+
+export function isFinished(cycle: Cycle, trained: Trained): boolean {
+	const { finished, session } = trained;
+	if (openSession(cycle, session ? [...finished, session] : finished)) return false;
+	return allClosed(cycle, trained);
 }
 
 export function runningCycle(
@@ -154,9 +158,10 @@ export function setKey(plannedExerciseId: string, number: number): string {
 export function endedEarly(trained: Trained): Cycle[] {
 	const { cycles } = trained;
 	const last = startedLast(cycles);
-	return cycles.filter(
-		(cycle) =>
-			(cycle !== last || cycle.endedEarlyInWeek !== undefined) && !isFinished(cycle, trained)
+	return cycles.filter((cycle) =>
+		cycle.endedEarlyInWeek === undefined
+			? cycle !== last && !allClosed(cycle, trained)
+			: !isFinished(cycle, trained)
 	);
 }
 

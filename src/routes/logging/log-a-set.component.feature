@@ -5,3 +5,13 @@ Feature: A tap on a Set box opens a sheet to log, correct or clear that Set
     Given the logging page with "Plank" at 30–45 s
     When the Owner taps the box of Set 1
     Then the sheet has the fields "Weight" and "Seconds"
+
+  @violation @component
+  Scenario: The Device can't save a Set
+    Given the logging page with "Cable Fly" and nothing logged
+    And the Device can't save
+    When the Owner types 20 × 12 for Set 1 and taps Log
+    Then the sheet stays open with "This Device could not save it. Try again." and 20 × 12
+    When the Device can save again
+    And the Owner taps Log a second time
+    Then the sheet closes and the box of Set 1 shows "20 × 12"

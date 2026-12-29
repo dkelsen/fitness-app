@@ -63,6 +63,12 @@ When('the Owner starts {string}', async (world: World, name: string) => {
 	await card.getByRole('link', { name: 'Start', exact: true }).click();
 });
 
+When('the Owner taps Start on the Cycle Day page', async (world: World) => {
+	await main(world).getByRole('link', { name: 'Start', exact: true }).click();
+	await expect.poll(() => page.url.pathname).toBe('/logging');
+	await expect.element(setBox(world, 1)).toBeVisible();
+});
+
 When('the Owner goes Back and opens Programs', async (world: World) => {
 	await back();
 	await expect.element(title(world, 'Home')).toBeInTheDocument();
@@ -84,6 +90,11 @@ Then('Resume opens the logging page of {string}', async (world: World, name: str
 	await resume(world).click();
 	await expect.element(title(world, name)).toBeVisible();
 	expect(page.url.pathname).toBe('/logging');
+});
+
+Then('Home shows, not the Cycle Day page', async (world: World) => {
+	await expect.element(title(world, 'Home')).toBeInTheDocument();
+	expect(page.url.pathname).toBe('/');
 });
 
 Then(

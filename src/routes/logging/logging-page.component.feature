@@ -8,6 +8,13 @@ Feature: The logging page shows a card for each Exercise with one box for each S
     And Resume opens the logging page of "Push"
 
   @nominal @component
+  Scenario: Back after Start on the Cycle Day page shows Home
+    Given the page of the next Cycle Day, "Push"
+    When the Owner taps Start on the Cycle Day page
+    And the Owner goes Back
+    Then Home shows, not the Cycle Day page
+
+  @nominal @component
   Scenario: A Superset is one card
     Given "Push" plans "Incline Dumbbell Press" and "Cable Lateral Raise" as a Superset
     When the Owner starts "Push"

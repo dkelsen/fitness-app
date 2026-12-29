@@ -7,6 +7,8 @@ import {
 	givenInProgress,
 	loggingPage,
 	logSet,
+	mustFinish,
+	mustLog,
 	openLogging,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
@@ -18,6 +20,7 @@ import {
 } from '#lib/testing/program-world.js';
 import {
 	cycleDayPlace,
+	endCycle,
 	endedEarlyOf,
 	givenRunningCycle,
 	givenSkipped,
@@ -157,5 +160,65 @@ describe('a Lifting Session in progress whose Program is Archived on another Dev
 		await startCycle(world, UPPER, 8);
 		await openLogging(world, 1);
 		expect((await boxesOf(world))[0].last).toBe('20 × 12');
+	});
+});
+
+describe('a Cycle whose last open Cycle Day is in progress when its Program is Archived', () => {
+	async function lastDayOpen() {
+		const world = {} as LoggingWorld;
+		await givenRunningCycle(world, PPL, 1);
+		for (const day of [1, 2, 3]) await givenSkipped(world, day);
+		await openLogging(world, 4);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+		const { id: cycleId, programId } = await runningCycle(world);
+		const archive = () => world.store.write('program', programId, { archived: true });
+		return { world, cycleId, programId, archive };
+	}
+
+	it('is not finished, and goes on after Restore', async () => {
+		const { world, cycleId, programId, archive } = await lastDayOpen();
+		await archive();
+		expect(await world.training.home.read()).toMatchObject({
+			cycle: undefined,
+			finished: undefined
+		});
+		await world.programs.restore(programId);
+		expect(await runningCycle(world)).toMatchObject({ id: cycleId, inProgress: { name: 'Push' } });
+		await mustFinish(world);
+		expect((await world.training.home.read()).finished).toMatchObject({ program: PPL });
+	});
+
+	it('ends early when another Cycle starts, also after Restore and a Set in the new Cycle', async () => {
+		const { world, cycleId, programId, archive } = await lastDayOpen();
+		await givenTrainableProgram(world, UPPER);
+		await archive();
+		expect(await startCycle(world, UPPER, 8)).toMatchObject({ ok: true });
+		const early = [{ id: cycleId, programId, week: 1 }];
+		expect(await world.training.endedEarly.read()).toEqual(early);
+		await world.programs.restore(programId);
+		await openLogging(world, 1);
+		await mustLog(world, { exercise: 'Cable Fly', number: 1 });
+		expect(await world.training.endedEarly.read()).toEqual(early);
+		expect(await runningCycle(world)).toMatchObject({ program: UPPER });
+	});
+
+	it('stays finished when it was finished before, also after another Cycle starts', async () => {
+		const { world, archive } = await lastDayOpen();
+		await givenTrainableProgram(world, UPPER);
+		await mustFinish(world);
+		await archive();
+		expect((await world.training.home.read()).finished).toMatchObject({ program: PPL });
+		await startCycle(world, UPPER, 8);
+		expect(await world.training.endedEarly.read()).toEqual([]);
+	});
+});
+
+describe('ending a Cycle with nothing left to end', () => {
+	it('is no problem, also when its Program is Archived', async () => {
+		const { world, remove } = await cycleOf('Archived');
+		const { id } = await runningCycle(world);
+		await endCycle(world);
+		await remove();
+		expect(await world.training.end(id)).toEqual({ ok: true });
 	});
 });

@@ -261,7 +261,8 @@ Then('no Cycle Day is done or skipped', async (world: World) => {
 });
 
 Then('Home shows "No Cycle running"', async (world: World) => {
-	expect((await (await trainingOf(world)).home.read()).cycle).toBeUndefined();
+	const { cycle, finished } = await (await trainingOf(world)).home.read();
+	expect({ cycle, finished }).toEqual({ cycle: undefined, finished: undefined });
 });
 
 Then(

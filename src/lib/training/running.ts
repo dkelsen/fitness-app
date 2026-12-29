@@ -61,7 +61,7 @@ export async function readHasFinished(read: ReadRecords): Promise<boolean> {
 export async function readTrained(
 	read: ReadRecords,
 	programs: readonly MaybeArchived[]
-): Promise<Trained & { cycles: Cycle[] }> {
+): Promise<Trained> {
 	const [skips, sessions] = await Promise.all([readSkips(read), readSessions(read, programs)]);
 	return { skips, ...sessions };
 }
@@ -75,12 +75,12 @@ export async function readLastCycle(
 	read: ReadRecords,
 	plans: readonly ProgramPlan[]
 ): Promise<LastCycle> {
-	const { cycles, ...trained } = await readTrained(read, plans);
-	const last = startedLast(cycles);
+	const trained = await readTrained(read, plans);
+	const last = startedLast(trained.cycles);
 	const plan = plans.find(({ id }) => id === last?.programId);
 	if (!last || !plan) return {};
 	if (isFinished(last, trained)) return { finished: plan };
-	const cycle = runningCycle(cycles, plans, trained);
+	const cycle = runningCycle(plans, trained);
 	if (!cycle) return {};
 	const days = placedDays(cycle, plan.rotation, trained);
 	const currentWeek = currentWeekOf(cycle, days);

@@ -10,8 +10,7 @@ export const programSources: ProgramSources = {
 		return (await readLogged(read)).programIds;
 	},
 	async runningProgramIds(read, programs) {
-		const { cycles, ...trained } = await readTrained(read, programs);
-		const running = runningCycle(cycles, programs, trained);
+		const running = runningCycle(programs, await readTrained(read, programs));
 		return new Set(running ? [running.programId] : []);
 	}
 };

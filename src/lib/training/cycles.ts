@@ -58,8 +58,8 @@ export async function readStartable(read: ReadRecords): Promise<StartableProgram
 }
 
 export async function readEndedEarly(read: ReadRecords): Promise<EndedCycle[]> {
-	const { cycles, ...trained } = await readTrained(read, await read(PROGRAM.name));
-	return endedEarly(cycles, trained).map((cycle) => ({
+	const trained = await readTrained(read, await read(PROGRAM.name));
+	return endedEarly(trained).map((cycle) => ({
 		id: cycle.id,
 		programId: cycle.programId,
 		week: weekReached(cycle, trained)
@@ -74,8 +74,8 @@ interface Latest {
 
 async function readLatest(read: ReadRecords): Promise<Latest | undefined> {
 	const programs = await read(PROGRAM.name);
-	const { cycles, ...trained } = await readTrained(read, programs);
-	const cycle = startedLast(cycles);
+	const trained = await readTrained(read, programs);
+	const cycle = startedLast(trained.cycles);
 	if (!cycle) return undefined;
 	const fields = { endedEarlyInWeek: weekReached(cycle, trained) };
 	const ended = cycle.endedEarlyInWeek !== undefined || isFinished(cycle, trained);
@@ -126,7 +126,7 @@ export async function startCycle(
 export async function endCycle(store: TrainingStore, cycleId: string): Promise<CommandResult> {
 	try {
 		const latest = await store.snapshot(readLatest);
-		if (latest?.cycle.id !== cycleId) return { ok: true };
+		if (latest?.cycle.id !== cycleId || !latest.end.length) return { ok: true };
 		if (latest.removed) return { ok: false, problem: NOT_RUNNING };
 		await store.writeMany(latest.end);
 		return { ok: true };

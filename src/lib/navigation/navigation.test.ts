@@ -1,8 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { goToPage, leaveAppFor, openAboveHome } from './navigation.js';
+import { goToPage, leaveAppFor, openAboveHome, openAfreshAboveHome } from './navigation.js';
 
 const history = vi.hoisted(() => ({
 	entries: ['/'],
+	forward: [] as string[],
+	shown: [] as string[],
 	page: { url: new URL('http://app.test/'), state: {} }
 }));
 
@@ -14,7 +16,9 @@ vi.mock('$app/state', () => ({ page: history.page }));
 vi.mock('$app/navigation', () => ({
 	goto: (url: string, { replace = false } = {}) => {
 		if (replace) history.entries.pop();
+		else history.forward = [];
 		history.entries.push(url);
+		history.shown.push(url);
 		show();
 		return Promise.resolve();
 	}
@@ -27,7 +31,7 @@ vi.mock('./browser-history.js', () => ({
 	},
 	go: async (delta: number) => {
 		await new Promise((resolve) => setTimeout(resolve));
-		history.entries.splice(delta);
+		history.forward.unshift(...history.entries.splice(delta));
 		history.page.state = {};
 		show();
 	}
@@ -39,6 +43,8 @@ const LOGGING = '/logging?cycle=c&week=1&day=2';
 
 beforeEach(() => {
 	history.page.state = {};
+	history.forward = [];
+	history.shown = [];
 });
 
 it.each([
@@ -52,6 +58,21 @@ it.each([
 	show();
 	await openAboveHome(LOGGING);
 	expect(history.entries).toEqual(['/', LOGGING]);
+});
+
+it('a page opened afresh leaves nothing to go Forward to', async () => {
+	history.entries = ['/', '/programs', '/programs'];
+	show();
+	history.page.state = { sheets: ['problem'] };
+	await openAfreshAboveHome(LOGGING);
+	expect(history).toMatchObject({ entries: ['/', LOGGING], forward: [] });
+});
+
+it('a page opened afresh from the same page with another address shows Home between', async () => {
+	history.entries = ['/', '/logging?cycle=c&week=1&day=1'];
+	show();
+	await openAfreshAboveHome(LOGGING);
+	expect(history).toMatchObject({ entries: ['/', LOGGING], shown: ['/', LOGGING] });
 });
 
 it('closes an open sheet on the way', async () => {

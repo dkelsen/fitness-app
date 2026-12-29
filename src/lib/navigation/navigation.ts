@@ -188,7 +188,9 @@ export function openAboveHome(url: string): Promise<void> {
 
 export function openAfreshAboveHome(url: string): Promise<void> {
 	return passPages(async () => {
+		const samePage = entryUrl().pathname === new URL(url, entryUrl()).pathname;
 		await climbTo(0);
+		if (samePage) await goto(resolve('/'), { replace: true });
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
 		await goto(url);
 	});

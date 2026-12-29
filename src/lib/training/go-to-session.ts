@@ -2,6 +2,7 @@ import { resolve } from '$app/paths';
 import { deviceTraining } from '#lib/device-store.js';
 import { openAfreshAboveHome } from '#lib/navigation/navigation.js';
 import type { InProgress } from '#lib/problem/finish-first.js';
+import { closeProblem } from '#lib/problem/problem.svelte.js';
 import { pathTo } from './cycle-day-address.js';
 import { samePlace } from './state.js';
 
@@ -12,5 +13,7 @@ async function pathNow(asked: InProgress) {
 }
 
 export async function goToSession(asked: InProgress): Promise<void> {
-	await openAfreshAboveHome(resolve(await pathNow(asked)));
+	const path = await pathNow(asked);
+	closeProblem();
+	await openAfreshAboveHome(resolve(path));
 }

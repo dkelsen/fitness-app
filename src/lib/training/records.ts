@@ -12,8 +12,6 @@ export const SKIPPED_CYCLE_DAY: RecordType = {
 
 export const PLANNED_EXERCISE: RecordType = {
 	name: 'plannedExercise',
-	// eslint-disable-next-line local/no-comments -- spec #195 asks for this reason in the code
-	// Keeps the range, because Programs have no versions: after an edit, only this copy tells "last time" at which range its Sets were logged.
 	fields: [
 		'parentId',
 		'prescriptionId',

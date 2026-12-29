@@ -74,6 +74,20 @@ describe('reading records again', () => {
 		two.close();
 	});
 
+	it('keeps a list as it was written, whoever changes their copy later', async () => {
+		const store = await tab(new IDBFactory());
+		await texts(store);
+		const written = ['chest'];
+		await store.write('note', 'a', { text: written });
+		written.push('back');
+		const [read] = await store.read('note');
+		expect(() => (read.text as string[]).push('legs')).toThrow(TypeError);
+		expect(await texts(store)).toEqual([['a', ['chest']]]);
+		await store.write('note', 'a', { text: written });
+		expect(await texts(store)).toEqual([['a', ['chest', 'back']]]);
+		store.close();
+	});
+
 	it('shows nothing of a write that failed', async () => {
 		const store = await tab(new IDBFactory());
 		await store.write('note', 'a', { text: 'one' });

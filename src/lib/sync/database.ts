@@ -105,13 +105,17 @@ export class DeviceDb extends Dexie {
 		this.version(schemaVersion).stores(tables);
 	}
 
-	records(recordType: string): Table<StoredRecord, string> {
+	records(recordType: string): Pick<Table<StoredRecord, string>, 'get' | 'toArray'> {
+		return this.rows(recordType);
+	}
+
+	private rows(recordType: string): Table<StoredRecord, string> {
 		return this.table(recordTableName(recordType));
 	}
 
 	recordsOf(recordTypes: readonly string[]): PromiseExtended<Map<string, StoredRecord[]>> {
 		if (!recordTypes.length) return Dexie.Promise.resolve(new Map<string, StoredRecord[]>());
-		const tables = recordTypes.map((name) => this.records(name));
+		const tables = recordTypes.map((name) => this.rows(name));
 		return this.transaction('r', [this.meta, ...tables], () =>
 			this.meta
 				.bulkGet(recordTypes.map(revisionKey))
@@ -189,8 +193,8 @@ export class DeviceDb extends Dexie {
 		await this.changes.clear();
 		await this.changes.bulkAdd(changes);
 		for (const type of this.recordTypes) {
-			await this.records(type.name).clear();
-			await this.records(type.name).bulkAdd((type.starting ?? []).map(startingRow));
+			await this.rows(type.name).clear();
+			await this.rows(type.name).bulkAdd((type.starting ?? []).map(startingRow));
 			await this.meta.put({ key: revisionKey(type.name), value: newId() });
 		}
 		await this.applyChanges(changes);
@@ -213,7 +217,7 @@ export class DeviceDb extends Dexie {
 		const merged = merge(state, known);
 		for (const [recordType, records] of Object.entries(merged)) {
 			const rows = Object.entries(records).map(([id, fields]) => ({ id, fields }));
-			await this.records(recordType).bulkPut(rows);
+			await this.rows(recordType).bulkPut(rows);
 			await this.noteWritten(recordType, rows);
 		}
 		let clock = await this.getMeta('clock');

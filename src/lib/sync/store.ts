@@ -132,7 +132,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 					stored = { ...(await db.records(recordType).get(id))?.fields };
 					pending.set(key, stored);
 				}
-				for (const [field, value] of Object.entries(fields)) {
+				for (const [field, given] of Object.entries(fields)) {
+					const value = typeof given === 'object' ? structuredClone(given) : given;
 					if (unchanged(stored, field, value)) continue;
 					clock = nextClock(clock, now(), deviceId);
 					put(stored, field, { value, clock });
@@ -161,7 +162,9 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		const known = shownOf.get(row);
 		if (known) return known;
 		const record: Shown = { id: row.id };
-		for (const [field, { value }] of Object.entries(row.fields)) put(record, field, value);
+		for (const [field, { value }] of Object.entries(row.fields)) {
+			put(record, field, frozen(value));
+		}
 		shownOf.set(row, Object.freeze(record));
 		return record;
 	}
@@ -269,6 +272,12 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		},
 		close: () => db.close()
 	};
+}
+
+function frozen<T>(value: T): T {
+	if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
+	Object.values(value).forEach(frozen);
+	return Object.freeze(value);
 }
 
 function clocksIn(rows: readonly StoredRecord[]): ClockOf {

@@ -1,12 +1,13 @@
 import type { LoggingExercise } from './training.js';
 
-export type CardAction =
+export type NoteAction =
 	| 'read-exercise-note'
 	| 'add-exercise-note'
 	| 'read-session-note'
 	| 'add-session-note'
-	| 'read-last-note'
-	| 'swap-exercise';
+	| 'read-last-note';
+
+export type CardAction = NoteAction | 'swap-exercise';
 
 interface CardMenuItem {
 	label: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSet, setText } from './set-values.js';
+import { checkSet, setParts, setText } from './set-values.js';
 
 describe('the values of a typed Set', () => {
 	it.each([
@@ -75,5 +75,10 @@ describe('the text of a Set', () => {
 	it('says "BW" without a weight, and "s" for seconds', () => {
 		expect(setText({ weight: 20, count: 12 }, false)).toBe('20 × 12');
 		expect(setText({ weight: null, count: 45 }, true)).toBe('BW × 45 s');
+	});
+
+	it('has the weight and the count as separate parts', () => {
+		expect(setParts({ weight: 20, count: 12 }, false)).toEqual({ weight: '20', count: '12' });
+		expect(setParts({ weight: null, count: 45 }, true)).toEqual({ weight: 'BW', count: '45 s' });
 	});
 });

@@ -58,6 +58,16 @@ export function checkSet(
 	return { ok: false, problem: weight.problem ?? count.problem ?? '', problems };
 }
 
-export function setText({ weight, count }: SetValues, timed: boolean): string {
-	return `${weight || 'BW'} × ${count}${timed ? ' s' : ''}`;
+export interface SetParts {
+	weight: string;
+	count: string;
+}
+
+export function setParts({ weight, count }: SetValues, timed: boolean): SetParts {
+	return { weight: String(weight || 'BW'), count: `${count}${timed ? ' s' : ''}` };
+}
+
+export function setText(values: SetValues, timed: boolean): string {
+	const { weight, count } = setParts(values, timed);
+	return `${weight} × ${count}`;
 }

@@ -15,12 +15,11 @@
 </script>
 
 {#snippet text(box: Box)}
-	{@const [weight, count] = box.text.split(' × ')}
 	<span>
-		{#if count}
-			<span class="part">{weight} ×</span> <span class="part">{count}</span>
+		{#if box.parts}
+			<span class="part">{box.parts.weight} ×</span> <span class="part">{box.parts.count}</span>
 		{:else}
-			{weight}
+			{box.text}
 		{/if}
 	</span>
 {/snippet}

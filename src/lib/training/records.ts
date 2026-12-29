@@ -130,7 +130,7 @@ export function loggedSets(records: readonly Shown[]): LoggedSet[] {
 	}));
 }
 
-export interface Logged {
+interface Logged {
 	sets: Shown[];
 	planned: Shown[];
 	sessions: LiftingSession[];

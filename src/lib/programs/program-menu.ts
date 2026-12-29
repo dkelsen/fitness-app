@@ -1,6 +1,6 @@
 import type { ProgramMenuItem } from './programs.js';
 
-export interface RemoveMenuItem extends ProgramMenuItem {
+interface RemoveMenuItem extends ProgramMenuItem {
 	danger: boolean;
 }
 

@@ -216,6 +216,9 @@ a.state-layer {
 			page-fade-in;
 }
 @media (prefers-reduced-motion: reduce) {
+	:root[data-transition] :is(.scrim, [role='alertdialog'])[inert] {
+		visibility: hidden;
+	}
 	:root[data-transition]::view-transition-old(page) {
 		animation: var(--motion-reduced-duration) linear both page-fade-out;
 	}

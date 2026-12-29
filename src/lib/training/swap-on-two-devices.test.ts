@@ -35,15 +35,18 @@ async function openDevice() {
 		if (!found) throw new Error(`the plan does not hold ${name}`);
 		return found;
 	};
+	const swapOf = async (place: CycleDayPlace, [from, to]: [string, string]) => {
+		const { id, exerciseId } = await planned(place, from);
+		return { prescriptionId: id, from: exerciseId, to: catalogueId(to) };
+	};
 	return {
 		store,
 		programs: programLibrary(store),
 		training,
-		async swap(place: CycleDayPlace, [from, to]: [string, string], time: number) {
+		swapOf,
+		async swap(place: CycleDayPlace, names: [string, string], time: number) {
 			clock.time = time;
-			const { id, exerciseId } = await planned(place, from);
-			const swap = { prescriptionId: id, from: exerciseId, to: catalogueId(to) };
-			expect(await training.swap(place, swap)).toEqual({ ok: true });
+			expect(await training.swap(place, await swapOf(place, names))).toEqual({ ok: true });
 		},
 		async log(place: CycleDayPlace, name: string, number: number) {
 			const { boxes } = await planned(place, name);
@@ -168,3 +171,25 @@ it.each([1, 2, 3, 4, 5, 6])(
 		expect(await phone.shown(place)).toEqual(logged);
 	}
 );
+
+it('Undo of a Swap in the Workout Day keeps a later change from another Device', async () => {
+	const { phone, laptop, place, sync } = await bothOnBench();
+	await sync();
+	const swap = await phone.swapOf(place, [BENCH, DUMBBELL]);
+	const plan = { sets: 4, from: 8, to: 10 };
+	const done = await phone.training.swapAndUpdate(place, swap, plan);
+	if (!done.ok) throw new Error(done.problem);
+	await sync();
+	const newer = { sets: 5, from: 8, to: 10 };
+	expect(await laptop.programs.editPrescription(swap.prescriptionId, newer)).toEqual({ ok: true });
+	await sync();
+
+	expect(await phone.training.undoSwapAndUpdate(place, done.swapped)).toEqual({
+		ok: false,
+		problem: 'Day 1 was changed in the meantime.',
+		final: true
+	});
+	const shown = [[DUMBBELL, Array(5).fill(undefined)]];
+	expect(await phone.shown(place)).toEqual(shown);
+	expect(await laptop.shown(place)).toEqual(shown);
+});

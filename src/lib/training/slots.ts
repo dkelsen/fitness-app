@@ -14,6 +14,7 @@ import {
 } from './records.js';
 import { sameTraining, samePlace, startedLast } from './state.js';
 
+export const FOLLOWS_WORKOUT_DAY = '';
 export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
 
 export interface KeptSwap {
@@ -134,16 +135,18 @@ function rowsInSlot(
 	swaps: readonly KeptSwap[],
 	exercises: ReadonlyMap<string, Shown>
 ): CopiedRow[] {
+	const own = swaps.filter(({ prescriptionId }) => prescriptionId === row.id);
+	const follows = own.findLast(({ exerciseId }) => exerciseId === FOLLOWS_WORKOUT_DAY)?.swappedInAt;
 	const times = new Map(
-		swaps
-			.filter(({ prescriptionId }) => prescriptionId === row.id)
+		own
+			.filter(({ swappedInAt }) => follows === undefined || swappedInAt > follows)
 			.map(({ exerciseId, swappedInAt }) => [exerciseId, swappedInAt])
 	);
 	const visited = [...times].flatMap(([exerciseId, swappedInAt]): CopiedRow[] => {
 		const exercise = exercises.get(exerciseId);
 		return exercise ? [{ ...planFor(row, exercise), swappedInAt }] : [];
 	});
-	return times.has(row.exerciseId) ? visited : [row, ...visited];
+	return times.has(row.exerciseId) ? visited : [{ ...row, swappedInAt: follows }, ...visited];
 }
 
 export function rowsInSlots(

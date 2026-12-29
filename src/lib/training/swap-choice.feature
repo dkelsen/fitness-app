@@ -7,6 +7,12 @@ Feature: A Swap can pick any Exercise that is not Archived and not already in th
     Then the Swap is refused: "Cable Fly is already in Push."
 
   @limit @domain
+  Scenario: Updating the Workout Day with an Exercise that is only in the Program
+    Given "Cable Fly" was swapped out for this Lifting Session only, so it is in "Push" but not in today's plan
+    When the Owner swaps "Barbell Bench Press" to "Cable Fly" and updates the Workout Day
+    Then the Swap is refused: "Cable Fly is already in Push."
+
+  @limit @domain
   Scenario: An Archived Exercise in the plan can be logged and swapped out
     Given today's plan holds the Archived "Pec Deck"
     When the Owner logs Set 1 of "Pec Deck" at 40 × 12

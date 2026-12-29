@@ -222,7 +222,7 @@ Then('the change is refused', (world: World) => {
 });
 
 Then('Cycle Day {int} still shows {string}', async (world: World, number: number, text: string) => {
-	expect((await boxesIn(world, number)).flatMap(([, texts]) => texts)).toContain(text);
+	expect((await boxesIn(world, number)).flat(2)).toContain(text);
 });
 
 Then('Home opens on Cycle Week {int}', async (world: World, week: number) => {

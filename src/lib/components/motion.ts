@@ -49,6 +49,7 @@ function guardTaps(ms: number) {
 	const guard = document.createElement('div');
 	guard.setAttribute('aria-hidden', 'true');
 	guard.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; touch-action: none;';
+	guard.addEventListener('mousedown', (event) => event.preventDefault());
 	document.body.append(guard);
 	setTimeout(() => guard.remove(), ms);
 }

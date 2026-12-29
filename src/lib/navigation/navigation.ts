@@ -26,6 +26,7 @@ export type Sheet =
 	| 'session-note-edit'
 	| 'last-note'
 	| 'finish'
+	| 'swap-choice'
 	| 'workout-day-name'
 	| 'prescription-edit'
 	| 'exercise-picker'

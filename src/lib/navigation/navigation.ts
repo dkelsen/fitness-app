@@ -153,6 +153,14 @@ export async function goToPage(name: Page): Promise<void> {
 	await goto(target, { replace: pageLevel >= level });
 }
 
+export async function openAboveHome(url: string): Promise<void> {
+	const level = levelOf(page.url.pathname);
+	const steps = openSheets().length + Math.max(0, level - 1);
+	if (steps > 0) await go(-steps);
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
+	await goto(url, { replace: level > 0 });
+}
+
 export function resetNavigation(): void {
 	openedAt = undefined;
 	cameByMenu = undefined;

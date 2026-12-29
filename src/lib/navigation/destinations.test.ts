@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destinationOf, destinations, showsNavBar } from './destinations.js';
+import { destinationOf, destinations, showsNavBar, showsResumeBar } from './destinations.js';
 
 describe('the navigation destinations', () => {
 	it('are the five top-level pages, in the order the navigation bar shows them', () => {
@@ -44,4 +44,17 @@ it.each([
 	['/logging', false]
 ])('%s shows the navigation bar: %s', (path, shown) => {
 	expect(showsNavBar(path)).toBe(shown);
+});
+
+it.each([
+	['/', false],
+	['/programs', true],
+	['/programs/archived', true],
+	['/exercises/all', true],
+	['/history', true],
+	['/settings', true],
+	['/cycle-day', false],
+	['/logging', false]
+])('%s has room for the bar with Resume: %s', (path, shown) => {
+	expect(showsResumeBar(path)).toBe(shown);
 });

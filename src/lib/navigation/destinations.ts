@@ -71,6 +71,10 @@ export function showsNavBar(pathname: string): boolean {
 	return !PAGES_WITHOUT_NAV_BAR.includes(segmentsOf(pathname)[0]);
 }
 
+export function showsResumeBar(pathname: string): boolean {
+	return showsNavBar(pathname) && segmentsOf(pathname).length > 0;
+}
+
 export function destination(id: Page): Destination & { id: Page } {
 	return destinations.find((candidate) => candidate.id === id)!;
 }

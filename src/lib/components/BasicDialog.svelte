@@ -57,9 +57,11 @@
 	out:exit
 	onkeydown={keydown}
 >
-	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	{#if text}<p id="{id}-text">{text}</p>{/if}
-	{#if field}<div class="field">{@render field()}</div>{/if}
+	<div class="content">
+		{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
+		{#if text}<p id="{id}-text">{text}</p>{/if}
+		{#if field}<div class="field">{@render field()}</div>{/if}
+	</div>
 	<div class="actions">
 		{@render children()}
 	</div>
@@ -94,8 +96,18 @@
 	.dialog:focus {
 		outline: none;
 	}
+	.content {
+		flex: 0 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		margin: -4px -24px;
+		padding: 4px 24px;
+		overflow-y: auto;
+	}
 	h2 {
 		margin: 0 0 16px;
+		overflow-wrap: anywhere;
 		font-size: 22px;
 		font-weight: 700;
 	}
@@ -105,7 +117,7 @@
 	}
 	p {
 		margin: 0;
-		min-height: 0;
+		min-height: 1lh;
 		overflow-y: auto;
 		color: var(--muted);
 	}

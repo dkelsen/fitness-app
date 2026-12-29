@@ -87,6 +87,19 @@ it('Undo of a skip does not come back when the Program was removed', async () =>
 	expect(text()).toBeUndefined();
 });
 
+it('Undo of a skip stays while its Cycle runs, also when the Device could not check it', async () => {
+	const world = {} as LoggingWorld;
+	await givenRunningCycle(world, PROGRAM_NAME);
+	const { training } = world;
+	const place = await cycleDayPlace(world, 1);
+	expect(await anotherCycleRuns(training, place)).toBe(false);
+
+	const unread = {
+		home: { ...training.home, read: () => Promise.reject(new Error('no storage')) }
+	};
+	expect(await anotherCycleRuns(unread, place)).toBe(false);
+});
+
 it('an Undo of something else stays', async () => {
 	showSnackbar({ text: 'Squat deleted', action: { label: 'Undo', run: () => {} } });
 	await closeSpentSnackbar();

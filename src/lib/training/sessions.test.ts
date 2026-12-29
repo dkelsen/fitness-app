@@ -13,6 +13,7 @@ import {
 	givenLoggingPage,
 	loggingPage,
 	logSet,
+	mustClear,
 	openLogging,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
@@ -155,6 +156,27 @@ describe('logging a Set', () => {
 		await log(1);
 		await log(1, 'Cable Fly', '20', '11');
 		expect(await texts()).toEqual(['20 × 11', '–', '–']);
+	});
+
+	it('is refused from a sheet that shows an older Set or a Lifting Session that is gone', async () => {
+		const { world, log, texts } = await pushOpen();
+		await log(1);
+		const place = await cycleDayPlace(world, 1);
+		const typed = { weight: '30', count: '6' };
+		const [first, second] = (await boxesOf(world)).map((box) => ({ ...box.place, ...typed }));
+		await log(1, 'Cable Fly', '20', '10');
+		expect(await world.training.log(place, first)).toEqual({
+			ok: false,
+			problem: 'This Set was changed in the meantime. Close this and open the Set again.'
+		});
+		expect(await texts()).toEqual(['20 × 10', '–', '–']);
+
+		await mustClear(world, 'Cable Fly', 1);
+		expect(await world.training.log(place, second)).toEqual({
+			ok: false,
+			problem: 'This Lifting Session is not in progress any more.'
+		});
+		expect(await texts()).toEqual(['–', '–', '–']);
 	});
 
 	it('keeps the copied plan after an edit of the Program', async () => {

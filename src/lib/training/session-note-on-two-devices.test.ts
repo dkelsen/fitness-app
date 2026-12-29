@@ -92,6 +92,19 @@ it('of two notes that were written offline before the first Set, both show the l
 	expect(await laptop.note(place)).toBe('Later');
 });
 
+it('a note that was saved without a change does not replace a newer one', async () => {
+	const { phone, laptop, place, sync } = await bothOnFly();
+	await phone.write(place, 'Earlier', 2000);
+	await sync();
+	await laptop.log(place, 1);
+	await laptop.write(place, 'Newer', 3000);
+	await phone.write(place, 'Earlier', 4000);
+	await sync();
+
+	expect(await phone.note(place)).toBe('Newer');
+	expect(await laptop.note(place)).toBe('Newer');
+});
+
 it('of two notes that were written offline in one Lifting Session, both show the later one', async () => {
 	const { phone, laptop, place, sync } = await bothOnFly();
 	await phone.log(place, 1);

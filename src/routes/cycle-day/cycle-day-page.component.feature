@@ -41,3 +41,10 @@ Feature: The Cycle Day page shows the plan before the Cycle Day is done, and the
     When the Owner opens it and taps "Redo this Cycle Day"
     Then the logging page of "Push" opens
     And no Set is logged there
+
+  @violation @component
+  Scenario: A double tap on Start opens the logging page and no Set
+    Given the page of the next Cycle Day, "Push", with 6 Exercises
+    When the Owner taps Start twice at the same place, 200 ms apart
+    Then the logging page of "Push" opens
+    And no dialog is open

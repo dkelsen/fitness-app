@@ -20,11 +20,11 @@ async function join(read: ReadRecords) {
 	);
 	const swappedAfter = (sessionId: string) =>
 		swappedLater.filter((record) => trainingOf(record) === sessionId);
-	const slotOf = (record: Shown) =>
+	const rowKeyOf = (record: Shown) =>
 		[trainingOf(record), record.prescriptionId ?? record.id, record.exerciseId].join(' ');
 	const without = (all: readonly LiftingSession[], shown: LiftingSession | undefined) =>
 		shown ? all.filter(({ id }) => joined.get(id) !== shown.id) : [...all];
-	return { planned, slotOf, addedTo, swappedAfter, trainingOf, without };
+	return { planned, rowKeyOf, addedTo, swappedAfter, trainingOf, without };
 }
 
 const joinedIn = new WeakMap<ReadRecords, ReturnType<typeof join>>();
@@ -39,15 +39,15 @@ export async function readRowOf(
 	read: ReadRecords,
 	rowIds: readonly string[]
 ): Promise<Map<string, string>> {
-	const [all, { planned, slotOf }] = await Promise.all([
+	const [all, { planned, rowKeyOf }] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readJoined(read)
 	]);
 	const ids = new Set(rowIds);
-	const inSlot = new Map(all.filter(({ id }) => ids.has(id)).map((row) => [slotOf(row), row]));
+	const rowByKey = new Map(all.filter(({ id }) => ids.has(id)).map((row) => [rowKeyOf(row), row]));
 	const rowOf = new Map(rowIds.map((id) => [id, id]));
 	for (const record of planned) {
-		const row = inSlot.get(slotOf(record));
+		const row = rowByKey.get(rowKeyOf(record));
 		if (row && row.parentId !== record.parentId) rowOf.set(record.id, row.id);
 	}
 	return rowOf;

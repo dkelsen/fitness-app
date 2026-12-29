@@ -8,14 +8,14 @@ import {
 } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { PLANNED_EXERCISE, type LoggingPlace } from './records.js';
-import { numbersOf, planArrived, sameNumbers, type Numbers } from './slots.js';
+import { planNumbers, planArrived, sameNumbers, type Numbers } from './swapped-rows.js';
 import {
 	checkPlan,
 	NO_SUCH_EXERCISE,
-	readSlot,
+	readSwapFacts,
 	swapWrites,
 	whyArchived,
-	type Slot,
+	type SwapFacts,
 	type Swap
 } from './swaps.js';
 import type { TrainingStore } from './training.js';
@@ -59,7 +59,7 @@ const changedProblem = (day: string) => `${day} was changed in the meantime.`;
 
 const plannedAs = (record: Shown): PlannedAs => ({
 	exerciseId: String(record.exerciseId),
-	...numbersOf(record)
+	...planNumbers(record)
 });
 
 function samePlan(a: PlannedAs, b: PlannedAs): boolean {
@@ -86,17 +86,17 @@ async function readPlaceInDay(read: ReadRecords, prescriptionId: string) {
 }
 
 async function readUpdate(read: ReadRecords, place: LoggingPlace, swap: Swap) {
-	const [slot, inDay] = await Promise.all([
-		readSlot(read, place, swap),
+	const [facts, inDay] = await Promise.all([
+		readSwapFacts(read, place, swap),
 		readPlaceInDay(read, swap.prescriptionId)
 	]);
-	if (!slot.ok) return slot;
-	if (!inDay) return { ...refused(removedProblem(slot.row.exercise, slot.name)), slot } as const;
-	const problem = whyArchived(slot.exercise) ?? inDay.whyHeld(slot.exercise);
-	return { ok: true, slot, inDay, problem } as const;
+	if (!facts.ok) return facts;
+	if (!inDay) return { ...refused(removedProblem(facts.row.exercise, facts.name)), facts } as const;
+	const problem = whyArchived(facts.exercise) ?? inDay.whyHeld(facts.exercise);
+	return { ok: true, facts, inDay, problem } as const;
 }
 
-const formOf = ({ timed, start, logged }: Slot): PlanForm => ({
+const formOf = ({ timed, start, logged }: SwapFacts): PlanForm => ({
 	timed,
 	start,
 	...(logged ? { logged: true } : {})
@@ -109,11 +109,11 @@ export async function readWorkoutDayUpdate(
 ): Promise<WorkoutDayUpdate | NoWorkoutDayUpdate> {
 	const found = await readUpdate(read, place, swap);
 	if (!found.ok) {
-		if (!('slot' in found)) return found;
-		return { ok: false, problem: found.problem, onlyToday: true, ...formOf(found.slot) };
+		if (!('facts' in found)) return found;
+		return { ok: false, problem: found.problem, onlyToday: true, ...formOf(found.facts) };
 	}
-	const { slot, inDay, problem } = found;
-	return { ok: true, day: inDay.name, ...formOf(slot), problem };
+	const { facts, inDay, problem } = found;
+	return { ok: true, day: inDay.name, ...formOf(facts), problem };
 }
 
 const prescriptionWrite = (id: string, { exerciseId, sets, from, to }: PlannedAs): RecordWrite => ({
@@ -132,28 +132,28 @@ export function swapAndUpdate(
 	return orSaveFailed(async (): Promise<SwapAndUpdateResult> => {
 		const found = await store.snapshot((read) => readUpdate(read, place, swap));
 		if (!found.ok) {
-			if (!('slot' in found)) return found;
+			if (!('facts' in found)) return found;
 			return { ok: false, problem: found.problem, onlyToday: true };
 		}
 		if (found.problem) return refused(found.problem);
-		const { slot, inDay } = found;
-		const checked = checkPlan(draft, slot.timed);
+		const { facts, inDay } = found;
+		const checked = checkPlan(draft, facts.timed);
 		if (!checked.ok) return checked;
 		const { plan } = checked;
 		const became = { exerciseId: swap.to, ...plan };
 		await store.writeMany([
 			prescriptionWrite(swap.prescriptionId, became),
-			...(await swapWrites(slot, now, plan, swap.to))
+			...(await swapWrites(facts, now, plan, swap.to))
 		]);
-		const copy = slot.before && { id: slot.before.id, ...numbersOf(slot.before) };
+		const copy = facts.before && { id: facts.before.id, ...planNumbers(facts.before) };
 		return {
 			ok: true,
 			swapped: {
 				swap,
 				was: inDay.planned,
 				became,
-				today: numbersOf(slot.row),
-				chosen: slot.chosen,
+				today: planNumbers(facts.row),
+				chosen: facts.chosen,
 				copy
 			}
 		};
@@ -168,24 +168,24 @@ export async function undoSwapAndUpdate(
 ): Promise<UndoResult> {
 	const { prescriptionId, from, to } = swap;
 	const undone = await orSaveFailed(async () => {
-		const [slot, inDay] = await store.snapshot((read) =>
+		const [facts, inDay] = await store.snapshot((read) =>
 			Promise.all([
-				readSlot(read, place, { prescriptionId, from: to, to: from }),
+				readSwapFacts(read, place, { prescriptionId, from: to, to: from }),
 				readPlaceInDay(read, prescriptionId)
 			])
 		);
 		if (inDay && !samePlan(inDay.planned, became)) return refused(changedProblem(inDay.name));
-		if (!slot.ok) return slot;
-		if (!inDay) return refused(changedProblem(slot.name));
-		const planned = slot.known.find(({ id }) => id === was.exerciseId);
+		if (!facts.ok) return facts;
+		if (!inDay) return refused(changedProblem(facts.name));
+		const planned = facts.known.find(({ id }) => id === was.exerciseId);
 		if (!planned) return refused(NO_SUCH_EXERCISE);
 		const held = inDay.whyHeld(planned);
 		if (held) return refused(held);
 		await store.writeMany([
 			prescriptionWrite(prescriptionId, was),
-			...(await swapWrites(slot, now, today, was.exerciseId, chosen)),
-			...(copy && !slot.hasSets(copy.id)
-				? [{ recordType: PLANNED_EXERCISE.name, id: copy.id, fields: { ...numbersOf(copy) } }]
+			...(await swapWrites(facts, now, today, was.exerciseId, chosen)),
+			...(copy && !facts.hasSets(copy.id)
+				? [{ recordType: PLANNED_EXERCISE.name, id: copy.id, fields: { ...planNumbers(copy) } }]
 				: [])
 		]);
 		return { ok: true } as const;

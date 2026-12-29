@@ -18,7 +18,14 @@ import {
 import { NOT_RUNNING, readTrained } from './running.js';
 import { NO_SUCH_SET, NOT_LOGGED, readShownSet } from './sessions.js';
 import type { SetPlace } from './set-boxes.js';
-import { numbersOf, planArrived, sameNumbers, shownInSlots, shownRows, swapTime } from './slots.js';
+import {
+	planNumbers,
+	planArrived,
+	sameNumbers,
+	shownCopies,
+	shownRows,
+	swapTime
+} from './swapped-rows.js';
 import { isFinished, sessionInProgress, type Trained } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -92,12 +99,12 @@ async function readNewerSwap(read: ReadRecords, own: LiftingSession) {
 		read(PLANNED_EXERCISE.name)
 	]);
 	if (!today || today.page.inProgress) return false;
-	const kept = new Map(shownRows(today.slots).map((row) => [row.id, row]));
+	const kept = new Map(shownRows(today.rowsToday).map((row) => [row.id, row]));
 	const copied = planned.filter((row) => row.parentId === own.id && planArrived(row));
-	return shownInSlots(copied).some((row) => {
+	return shownCopies(copied).some((row) => {
 		const now = kept.get(String(row.prescriptionId));
 		if (!now || swapTime(now) <= swapTime(row)) return false;
-		return now.exerciseId !== row.exerciseId || (now.chosen && !sameNumbers(now, numbersOf(row)));
+		return now.exerciseId !== row.exerciseId || (now.chosen && !sameNumbers(now, planNumbers(row)));
 	});
 }
 

@@ -197,17 +197,17 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 }
 
 export function planOf(prescription: Pick<PlanRow, 'sets' | 'from' | 'to' | 'timed'>): string {
-	return `${prescription.sets} × ${numbersOf(prescription)}${prescription.timed ? ' s' : ''}`;
+	return `${prescription.sets} × ${rangeText(prescription)}${prescription.timed ? ' s' : ''}`;
 }
 
 export type Range = Pick<PlanRow, 'from' | 'to' | 'timed'>;
 
-function numbersOf({ from, to }: Range): string {
+function rangeText({ from, to }: Range): string {
 	return from === to ? `${from}` : `${from}–${to}`;
 }
 
 export function rangeOf(range: Range): string {
-	return `${numbersOf(range)} ${range.timed ? 's' : 'reps'}`;
+	return `${rangeText(range)} ${range.timed ? 's' : 'reps'}`;
 }
 
 function within(value: number | undefined, top: number) {

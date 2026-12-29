@@ -79,7 +79,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
-	const { running, slots, swaps, notes, keptIn, known } = found;
+	const { running, rowsToday, swaps, notes, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -91,7 +91,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows, slots, swaps, notes, keptIn, known };
+	return { page, running, rows, rowsToday, swaps, notes, keptIn, known };
 }
 
 export async function readLogging(
@@ -168,7 +168,7 @@ export function logSet(
 			Promise.all([readShownSet(read, place, set), readSessionTimes(read)])
 		);
 		if (!found.ok) return found;
-		const { page, running, slots, notes, row, current } = found;
+		const { page, running, rowsToday, notes, row, current } = found;
 		if (page.blockedBy) return finishFirst(page.blockedBy, `start ${page.name}`);
 		const { exerciseId, number } = set;
 		if (!row || !(number >= 1 && number <= row.logged.length)) return refused(NO_SUCH_SET);
@@ -186,7 +186,7 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(times, now());
-		const copy = copyOfPlan(sessionId, slots, notes);
+		const copy = copyOfPlan(sessionId, rowsToday, notes);
 		const planned = copy.find(
 			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
 		);

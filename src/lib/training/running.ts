@@ -10,7 +10,7 @@ import {
 	type Cycle,
 	type LiftingSession
 } from './records.js';
-import { planArrived, shownInSlots } from './slots.js';
+import { planArrived, shownCopies } from './swapped-rows.js';
 import {
 	closedBy,
 	currentWeekOf,
@@ -113,10 +113,10 @@ export async function readPlansOf(
 			return shown.filter((record) => record.workoutDayId === workoutDayId);
 		}
 		const own = copied.filter((record) => record.parentId === copyId);
-		const slots = new Set(own.map((record) => record.prescriptionId));
+		const ownPrescriptions = new Set(own.map((record) => record.prescriptionId));
 		const added = joined
 			.addedTo(copyId)
-			.filter((record) => planArrived(record) && !slots.has(record.prescriptionId))
+			.filter((record) => planArrived(record) && !ownPrescriptions.has(record.prescriptionId))
 			.map((record) => ({ ...record, parentId: copyId }));
 		const held: Shown[] = [...own, ...added];
 		const planOf = new Set(held.map((record) => record.prescriptionId));
@@ -124,6 +124,6 @@ export async function readPlansOf(
 			.swappedAfter(copyId)
 			.filter((record) => planArrived(record) && planOf.has(record.prescriptionId))
 			.map((record) => ({ ...record, parentId: copyId }));
-		return shownInSlots([...held, ...swapped]);
+		return shownCopies([...held, ...swapped]);
 	});
 }

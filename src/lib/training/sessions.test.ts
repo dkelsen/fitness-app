@@ -48,7 +48,7 @@ describe('the logging page', () => {
 	it('shows the plan with its labels, ranges and empty boxes', async () => {
 		const { world } = await pushOpen(['Cable Fly', 'Plank']);
 		const page = await loggingPage(world);
-		const { id: prescriptionId } = await prescriptionIn(world, 'Push', 'Cable Fly');
+		const { id: prescriptionId, exerciseId } = await prescriptionIn(world, 'Push', 'Cable Fly');
 		expect(page).toMatchObject({ week: 1, day: 1, name: 'Push', inProgress: false });
 		expect(page.exercises.map(({ label, exercise, range }) => [label, exercise, range])).toEqual([
 			['A', 'Cable Fly', '8–12 reps'],
@@ -59,7 +59,7 @@ describe('the logging page', () => {
 				number,
 				logged: undefined,
 				text: '–',
-				place: { ...NOTHING_SHOWN, prescriptionId, number },
+				place: { ...NOTHING_SHOWN, prescriptionId, exerciseId, number },
 				start: { weight: '', count: '' },
 				weightKnown: false
 			}))
@@ -218,12 +218,13 @@ describe('logging a Set', () => {
 		async (_what, count) => {
 			const { world } = await pushOpen();
 			const place = await cycleDayPlace(world, 1);
-			const [{ id }] = (await loggingPage(world)).exercises;
+			const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 			await skipCycleDay(world, 1);
 			expect(
 				await world.training.log(place, {
 					...NOTHING_SHOWN,
 					prescriptionId: id,
+					exerciseId,
 					number: 1,
 					weight: '',
 					count

@@ -1,4 +1,4 @@
-import { EXERCISE, noteOf } from '#lib/exercises/exercises.js';
+import { noteOf } from '#lib/exercises/exercises.js';
 import type { CommandResult } from '#lib/programs/programs.js';
 import { PROGRAM, rangeOf } from '#lib/programs/programs.js';
 import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
@@ -80,7 +80,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 	const found = await readDayInCycle(read, place);
 	const page = found && dayToLog(found, place);
 	if (!page) return null;
-	const { running } = found;
+	const { running, slots, swaps, keptIn, known } = found;
 	const [planned, logged] = await Promise.all([
 		read(PLANNED_EXERCISE.name),
 		readLoggedRows(read, page.exercises)
@@ -92,7 +92,7 @@ async function readDayToLog(read: ReadRecords, place: LoggingPlace) {
 		...row,
 		prescriptionId: prescriptionOf.get(row.id) ?? row.id
 	}));
-	return { page, running, rows };
+	return { page, running, rows, slots, swaps, keptIn, known };
 }
 
 export async function readLogging(
@@ -103,7 +103,7 @@ export async function readLogging(
 	if (!found) return null;
 	const { week, day, name, inProgress } = found.page;
 	const lastTime = await readLastTime(read, found.rows, found.running.finished);
-	const known = new Map((await read(EXERCISE.name)).map((record) => [record.id, record]));
+	const known = new Map(found.known.map((record) => [record.id, record]));
 	const sessionId = inProgress ? found.running.session?.id : undefined;
 	const exercises = found.rows.map((row, at) => ({
 		id: row.prescriptionId,
@@ -134,18 +134,23 @@ function whyChanged(current: LoggedSet | undefined, { shown }: SetPlace): string
 	return weight === shown.weight && count === shown.count ? undefined : CHANGED_MEANWHILE;
 }
 
-export async function readShownSet(read: ReadRecords, place: LoggingPlace, set: SetPlace) {
-	const { sessionId } = set;
+export async function readOpenDay(read: ReadRecords, place: LoggingPlace, whyNot = CANT_LOG) {
 	const found = await readDayToLog(read, place);
-	if (!found) {
-		const problem = sessionId === undefined ? CANT_LOG : CLOSED;
-		return refused(await readRefusal(read, place.cycleId, problem));
-	}
+	if (!found) return refused(await readRefusal(read, place.cycleId, whyNot));
+	return { ok: true as const, ...found };
+}
+
+export async function readShownSet(read: ReadRecords, place: LoggingPlace, set: SetPlace) {
+	const { sessionId, prescriptionId, exerciseId } = set;
+	const found = await readOpenDay(read, place, sessionId === undefined ? CANT_LOG : CLOSED);
+	if (!found.ok) return found;
 	if (sessionId !== undefined && found.running.session?.id !== sessionId) return refused(CLOSED);
-	const row = found.rows.find((one) => one.prescriptionId === set.prescriptionId);
+	const row = found.rows.find(
+		(one) => one.prescriptionId === prescriptionId && one.exerciseId === exerciseId
+	);
 	const current = row?.logged[set.number - 1];
-	const changed = whyChanged(current, set);
-	return changed ? refused(changed) : { ok: true as const, ...found, row, current };
+	const changed = row && whyChanged(current, set);
+	return changed ? refused(changed) : { ...found, row, current };
 }
 
 export function logSet(
@@ -159,13 +164,13 @@ export function logSet(
 			Promise.all([readShownSet(read, place, set), readSessionStarts(read)])
 		);
 		if (!found.ok) return found;
-		const { page, running, row, current } = found;
+		const { page, running, slots, row, current } = found;
 		if (running.session && !page.inProgress) {
 			return refused(
 				`${running.session.name} is still in progress. Finish it before you start ${page.name}.`
 			);
 		}
-		const { number } = set;
+		const { exerciseId, number } = set;
 		if (!row || !(number >= 1 && number <= row.sets)) return refused(NO_SUCH_SET);
 		const checked = checkSet(set, row.timed);
 		if (!checked.ok) return checked;
@@ -181,8 +186,10 @@ export function logSet(
 		}
 		const sessionId = newId();
 		const startedAt = laterThan(starts, now());
-		const copy = copyOfPlan(sessionId, page.exercises);
-		const planned = copy.find((write) => write.fields.prescriptionId === row.id);
+		const copy = copyOfPlan(sessionId, slots);
+		const planned = copy.find(
+			({ fields }) => fields.prescriptionId === row.id && fields.exerciseId === exerciseId
+		);
 		if (!planned) return refused(NO_SUCH_SET);
 		const { cycleId, week, day } = place;
 		const { workoutDayId, name } = page;

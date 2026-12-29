@@ -7,7 +7,7 @@ import {
 	type PlanRow
 } from '#lib/programs/programs.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
-import type { ReadRecords, RecordWrite } from '#lib/sync/store.js';
+import type { ReadRecords, RecordWrite, Shown } from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 import {
 	PLANNED_EXERCISE,
@@ -18,6 +18,16 @@ import {
 } from './records.js';
 import { NOT_RUNNING, readLastCycle, readPlansOf, readRefusal, type Running } from './running.js';
 import { boxesOf, readLoggedRows, type SetBox } from './set-boxes.js';
+import {
+	keptParent,
+	lastTrainedAt,
+	planArrived,
+	readKeptSwaps,
+	rowsInSlots,
+	shownRows,
+	type CopiedRow,
+	type KeptSwap
+} from './slots.js';
 import { hasProgram, samePlace, startedLast, type CycleDay } from './state.js';
 import type { TrainingStore } from './training.js';
 
@@ -29,6 +39,10 @@ export interface LoggedExercise extends PlanRow {
 	boxes: SetBox[];
 }
 
+export interface CycleDayResult extends LoggedExercise {
+	swappedOut: LoggedExercise[];
+}
+
 export interface CycleDayPage {
 	week: number;
 	day: number;
@@ -37,7 +51,7 @@ export interface CycleDayPage {
 	state: CycleDay['state'];
 	exercises: PlanRow[];
 	empty: string | undefined;
-	results: LoggedExercise[] | undefined;
+	results: CycleDayResult[] | undefined;
 	inProgress: boolean;
 	canStart: boolean;
 	canSkip: boolean;
@@ -52,14 +66,47 @@ export async function readCycleDay(
 	return (await readDayInCycle(read, place))?.page ?? null;
 }
 
-async function readResults(read: ReadRecords, rows: PlanRow[]): Promise<LoggedExercise[]> {
-	return (await readLoggedRows(read, rows)).map((row) => ({ ...row, boxes: boxesOf(row) }));
+async function readResults(
+	read: ReadRecords,
+	rows: PlanRow[],
+	known: readonly Shown[]
+): Promise<CycleDayResult[]> {
+	const planned = await read(PLANNED_EXERCISE.name);
+	const byId = new Map(planned.map((record) => [record.id, record]));
+	const swappedOutOf = ({ id }: PlanRow) => {
+		const slot = byId.get(id);
+		return planned.filter(
+			(record) =>
+				record.id !== id &&
+				record.parentId === slot?.parentId &&
+				typeof record.prescriptionId === 'string' &&
+				record.prescriptionId === slot?.prescriptionId &&
+				planArrived(record)
+		);
+	};
+	const loggedOf = async (held: PlanRow[]): Promise<LoggedExercise[]> =>
+		(await readLoggedRows(read, held)).map((row) => ({ ...row, boxes: boxesOf(row) }));
+	const results = await loggedOf(rows);
+	const swappedOut = await loggedOf(planRows(rows.flatMap(swappedOutOf), known));
+	const slotOf = (id: string) => byId.get(id)?.prescriptionId;
+	return results.map((row) => ({
+		...row,
+		swappedOut: swappedOut
+			.filter((one) => slotOf(one.id) === slotOf(row.id))
+			.map((one) => ({ ...one, boxes: one.boxes.filter((box) => box.logged) }))
+			.filter((one) => one.boxes.length)
+	}));
 }
 
 export interface DayInCycle {
 	page: CycleDayPage;
 	redo: Pick<CycleDayPage, 'name' | 'workoutDayId' | 'exercises'>;
 	running: Running;
+	plan: PlanRow[];
+	slots: CopiedRow[];
+	swaps: KeptSwap[];
+	keptIn: string;
+	known: Shown[];
 }
 
 export async function readDayInCycle(
@@ -77,13 +124,18 @@ export async function readDayInCycle(
 		readPlansOf(read, [placed, { ...now, copyId: undefined }]),
 		read(EXERCISE.name)
 	]);
-	const exercises = planRows(held, known);
-	const redo = { ...now, exercises: planRows(heldNow, known) };
+	const plan = planRows(held, known);
 	const { session } = running;
+	const last = lastTrainedAt(place, running.finished);
 	const inProgress = session !== undefined && samePlace(session, place);
+	const swaps = inProgress ? [] : await readKeptSwaps(read, place, last);
+	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);
+	const redo = { ...now, exercises: shownRows(slots) };
+	const exercises = placed.copyId === undefined ? redo.exercises : plan;
 	const isOpen = state === 'open' || state === 'next';
 	const canSkip = !inProgress && isOpen && week === running.currentWeek;
-	const results = state === 'done' && !inProgress ? await readResults(read, exercises) : undefined;
+	const results =
+		state === 'done' && !inProgress ? await readResults(read, exercises, known) : undefined;
 	const page = {
 		week,
 		day,
@@ -99,17 +151,30 @@ export async function readDayInCycle(
 		canRedo: !inProgress && !isOpen && redo.exercises.length > 0,
 		redoOf: closedBy
 	};
-	return { page, redo, running };
+	return { page, redo, running, plan, slots, swaps, keptIn: keptParent(place, last), known };
 }
 
-export function copyOfPlan(parentId: string, rows: readonly PlanRow[]): RecordWrite[] {
-	let sortKey: string | undefined;
-	return rows.map(({ id, exerciseId, sets, from, to, supersetId }) => {
-		sortKey = keyBetween(sortKey, undefined);
+export function copyOfPlan(parentId: string, rows: readonly CopiedRow[]): RecordWrite[] {
+	const sortKeys = new Map<string, string>();
+	let last: string | undefined;
+	return rows.map(({ id, exerciseId, sets, from, to, supersetId, swappedInAt }) => {
+		const sortKey = sortKeys.get(id) ?? (last = keyBetween(last, undefined));
+		sortKeys.set(id, sortKey);
+		const swapped = swappedInAt === undefined ? {} : { swappedInAt };
 		return {
 			recordType: PLANNED_EXERCISE.name,
 			id: newId(),
-			fields: { parentId, prescriptionId: id, exerciseId, sets, from, to, sortKey, supersetId }
+			fields: {
+				parentId,
+				prescriptionId: id,
+				exerciseId,
+				sets,
+				from,
+				to,
+				sortKey,
+				supersetId,
+				...swapped
+			}
 		};
 	});
 }
@@ -126,21 +191,21 @@ export async function stored<T extends CommandResult>(run: () => Promise<T>): Pr
 
 export function skipCycleDay(store: TrainingStore, place: CycleDayPlace): Promise<CommandResult> {
 	return stored(async () => {
-		const shown = await store.snapshot((read) => readCycleDay(read, place));
-		if (!shown?.canSkip) {
+		const shown = await store.snapshot((read) => readDayInCycle(read, place));
+		if (!shown?.page.canSkip) {
 			const problem = await store.snapshot((read) => readRefusal(read, place.cycleId, CANT_SKIP));
 			return { ok: false, problem };
 		}
 		const id = newId();
 		const { cycleId, week, day } = place;
-		const { workoutDayId, name, exercises } = shown;
+		const { workoutDayId, name } = shown.page;
 		await store.writeMany([
 			{
 				recordType: SKIPPED_CYCLE_DAY.name,
 				id,
 				fields: { cycleId, week, day, workoutDayId, name }
 			},
-			...copyOfPlan(id, exercises)
+			...copyOfPlan(id, shown.plan)
 		]);
 		return { ok: true };
 	});

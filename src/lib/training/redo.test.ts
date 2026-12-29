@@ -145,10 +145,17 @@ describe('a redo', () => {
 		const { world, log, results } = await pushDone();
 		await openRedo(world, 1);
 		const old = world.redo!;
-		const [{ id }] = (await loggingPage(world)).exercises;
+		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 		await log('25');
 		await mustFinish(world);
-		const set = { ...NOTHING_SHOWN, prescriptionId: id, number: 1, weight: '40', count: '10' };
+		const set = {
+			...NOTHING_SHOWN,
+			prescriptionId: id,
+			exerciseId,
+			number: 1,
+			weight: '40',
+			count: '10'
+		};
 		expect(await world.training.logging(old).read()).toBeNull();
 		expect(await world.training.log(old, set)).toEqual({ ok: false, problem: CANT_LOG });
 		await openRedo(world, 1);
@@ -178,9 +185,16 @@ describe('a redo', () => {
 	it('is refused after its Cycle ended early', async () => {
 		const { world } = await pushDone();
 		await openRedo(world, 1);
-		const [{ id }] = (await loggingPage(world)).exercises;
+		const [{ id, exerciseId }] = (await loggingPage(world)).exercises;
 		await endCycle(world);
-		const set = { ...NOTHING_SHOWN, prescriptionId: id, number: 1, weight: '25', count: '10' };
+		const set = {
+			...NOTHING_SHOWN,
+			prescriptionId: id,
+			exerciseId,
+			number: 1,
+			weight: '25',
+			count: '10'
+		};
 		expect(await world.training.log(world.redo!, set)).toEqual({ ok: false, problem: NOT_RUNNING });
 	});
 

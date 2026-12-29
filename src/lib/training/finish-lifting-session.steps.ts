@@ -172,10 +172,10 @@ When(
 	async (world: World, number: number, exercise: string, weight: number, count: number) => {
 		const place = await cycleDayPlace(world, world.loggingDay);
 		const page = await world.training.logging(place).read();
-		const { id: prescriptionId } = await prescriptionIn(world, 'Push', exercise);
+		const { id: prescriptionId, exerciseId } = await prescriptionIn(world, 'Push', exercise);
 		const shown = page
 			? await setPlace(world, exercise, number)
-			: { ...NOTHING_SHOWN, prescriptionId, number };
+			: { ...NOTHING_SHOWN, prescriptionId, exerciseId, number };
 		const typed = { weight: String(weight), count: String(count) };
 		world.result = await world.training.log(place, { ...shown, ...typed });
 	}

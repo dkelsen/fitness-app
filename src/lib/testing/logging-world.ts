@@ -41,7 +41,7 @@ export async function openRedo(world: LoggingWorld, day: number, week?: number) 
 	await showLogging(world);
 }
 
-async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
+export async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
 	return world.redo ?? cycleDayPlace(world, world.loggingDay);
 }
 
@@ -81,7 +81,15 @@ export async function setPlace(world: LoggingWorld, exercise: string, number: nu
 	const planned = exercises.find((one) => one.exercise === exercise);
 	if (!planned) throw new Error(`Cycle Day ${world.loggingDay} does not hold ${exercise}`);
 	const box = planned.boxes.find((one) => one.number === number);
-	return box?.place ?? { ...NOTHING_SHOWN, sessionId, prescriptionId: planned.id, number };
+	return (
+		box?.place ?? {
+			...NOTHING_SHOWN,
+			sessionId,
+			prescriptionId: planned.id,
+			exerciseId: planned.exerciseId,
+			number
+		}
+	);
 }
 
 export async function logSet(

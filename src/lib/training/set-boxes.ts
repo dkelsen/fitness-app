@@ -15,6 +15,7 @@ export interface SetPlace {
 	sessionId: string | undefined;
 	shown: TypedSet | undefined;
 	prescriptionId: string;
+	exerciseId: string;
 	number: number;
 }
 
@@ -69,6 +70,7 @@ export function loggingBoxesOf(
 				sessionId,
 				shown: box.logged,
 				prescriptionId: row.prescriptionId,
+				exerciseId: row.exerciseId,
 				number: box.number
 			},
 			last,

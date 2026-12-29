@@ -140,7 +140,8 @@ export async function readDayInCycle(
 	const { without } = await readJoined(read);
 	const last = lastTrainedAt(place, without(running.finished, inProgress ? session : undefined));
 	const kept = await readKeptRows(read, place, last);
-	const swaps = inProgress ? [] : swapsIn(kept);
+	const keptIn = keptParent(place, last);
+	const swaps = inProgress ? [] : swapsIn(kept, keptIn);
 	const slots = rowsInSlots(planRows(heldNow, known), swaps, known);
 	const redo = { ...now, exercises: shownRows(slots) };
 	const exercises = placed.copyId === undefined ? redo.exercises : plan;
@@ -172,7 +173,7 @@ export async function readDayInCycle(
 		slots,
 		swaps,
 		notes: notesIn(kept),
-		keptIn: keptParent(place, last),
+		keptIn,
 		known
 	};
 }

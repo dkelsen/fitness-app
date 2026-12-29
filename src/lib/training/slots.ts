@@ -17,10 +17,25 @@ import { sameTraining, samePlace, startedLast } from './state.js';
 export const FOLLOWS_WORKOUT_DAY = '';
 export const NOT_PLANNED = 'This Exercise is not in the plan any more.';
 
+export interface Numbers {
+	sets: number;
+	from: number;
+	to: number;
+}
+
+export function numbersOf({ sets, from, to }: Shown | Numbers): Numbers {
+	return { sets: Number(sets), from: Number(from), to: Number(to) };
+}
+
+export function sameNumbers(a: Numbers, b: Numbers): boolean {
+	return a.sets === b.sets && a.from === b.from && a.to === b.to;
+}
+
 export interface KeptSwap {
 	prescriptionId: string;
 	exerciseId: string;
 	swappedInAt: number;
+	chosen?: Numbers;
 }
 
 export function planArrived(record: Shown): boolean {
@@ -100,15 +115,18 @@ export async function readKeptRows(
 	return planned.filter((record) => parents.has(record.parentId));
 }
 
-export function swapsIn(kept: readonly Shown[]): KeptSwap[] {
+export function swapsIn(kept: readonly Shown[], keptIn: string): KeptSwap[] {
 	return kept
 		.filter((record) => hasNumbers(record, 'swappedInAt'))
 		.map((record) => ({
 			prescriptionId: String(record.prescriptionId),
 			exerciseId: String(record.exerciseId),
-			swappedInAt: Number(record.swappedInAt)
+			swappedInAt: Number(record.swappedInAt),
+			...(record.parentId === keptIn && hasNumbers(record, 'sets', 'from', 'to')
+				? { chosen: numbersOf(record) }
+				: {})
 		}))
-		.sort((a, b) => a.swappedInAt - b.swappedInAt);
+		.sort((a, b) => a.swappedInAt - b.swappedInAt || Number(!!a.chosen) - Number(!!b.chosen));
 }
 
 export function startingRange(timed: boolean): Range {
@@ -128,6 +146,7 @@ export function planFor(row: PlanRow, exercise: Shown): PlanRow {
 
 export interface CopiedRow extends PlanRow {
 	swappedInAt?: number;
+	chosen?: boolean;
 }
 
 function rowsInSlot(
@@ -137,16 +156,20 @@ function rowsInSlot(
 ): CopiedRow[] {
 	const own = swaps.filter(({ prescriptionId }) => prescriptionId === row.id);
 	const follows = own.findLast(({ exerciseId }) => exerciseId === FOLLOWS_WORKOUT_DAY)?.swappedInAt;
-	const times = new Map(
+	const latest = new Map(
 		own
 			.filter(({ swappedInAt }) => follows === undefined || swappedInAt > follows)
-			.map(({ exerciseId, swappedInAt }) => [exerciseId, swappedInAt])
+			.map((swap) => [swap.exerciseId, swap])
 	);
-	const visited = [...times].flatMap(([exerciseId, swappedInAt]): CopiedRow[] => {
-		const exercise = exercises.get(exerciseId);
-		return exercise ? [{ ...planFor(row, exercise), swappedInAt }] : [];
-	});
-	return times.has(row.exerciseId) ? visited : [{ ...row, swappedInAt: follows }, ...visited];
+	const visited = [...latest.values()].flatMap(
+		({ exerciseId, swappedInAt, chosen }): CopiedRow[] => {
+			const exercise = exercises.get(exerciseId);
+			if (!exercise) return [];
+			const planned = { ...planFor(row, exercise), swappedInAt };
+			return [chosen ? { ...planned, ...chosen, chosen: true } : planned];
+		}
+	);
+	return latest.has(row.exerciseId) ? visited : [{ ...row, swappedInAt: follows }, ...visited];
 }
 
 export function rowsInSlots(

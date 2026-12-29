@@ -38,6 +38,7 @@ export { boxName, type LoggingBox, type SetBox, type SetPlace } from './set-boxe
 export type { Swap } from './swaps.js';
 export type {
 	NoWorkoutDayUpdate,
+	PlanForm,
 	SwapAndUpdateResult,
 	SwappedInWorkoutDay,
 	WorkoutDayUpdate
@@ -69,7 +70,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		clear: (place: LoggingPlace, set: SetPlace) => clearSet(store, place, set),
 		canUndoClear: (cleared: ClearedSet) => canUndoClear(store, cleared),
 		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
-		swap: (place: LoggingPlace, swap: Swap) => swapExercise(store, now, place, swap),
+		swap: (place: LoggingPlace, swap: Swap, draft?: PrescriptionDraft) =>
+			swapExercise(store, now, place, swap, draft),
 		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),
 		swapUpdate: (place: LoggingPlace, swap: Swap) =>
 			view(store, (read) => readWorkoutDayUpdate(read, place, swap)),

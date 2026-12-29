@@ -7,7 +7,12 @@ import { workoutDayNamed } from './program-world.js';
 export interface SwapWorld extends LastTimeWorld {
 	swapping: string;
 	picked: string;
-	savePlan: typeof swapAndUpdate;
+	savePlan: (
+		world: SwapWorld,
+		from: string,
+		to: string,
+		plan: PrescriptionDraft
+	) => Promise<unknown>;
 }
 
 interface PlanOfToday {

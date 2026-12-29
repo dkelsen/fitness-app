@@ -2,7 +2,7 @@ import type { PlanRow } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { readRowOf } from './joined.js';
 import { loggedSets, SET, type LoggedSet } from './records.js';
-import { setText, type TypedSet } from './set-values.js';
+import { setText, setParts, type SetParts, type TypedSet } from './set-values.js';
 import { setKey, shownSets } from './state.js';
 
 export interface SetBox {
@@ -10,6 +10,7 @@ export interface SetBox {
 	logged: TypedSet | undefined;
 	last?: string;
 	text: string;
+	parts?: SetParts;
 }
 
 export interface SetPlace {
@@ -64,7 +65,12 @@ export function typedAs({ weight, count }: LoggedSet): TypedSet {
 
 function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
 	if (!set) return { number, logged: undefined, text: '–' };
-	return { number, logged: typedAs(set), text: setText(set, timed) };
+	return {
+		number,
+		logged: typedAs(set),
+		text: setText(set, timed),
+		parts: setParts(set, timed)
+	};
 }
 
 export function boxesOf({ logged, timed }: LoggedRow): SetBox[] {
@@ -91,6 +97,7 @@ export function loggingBoxesOf(
 			},
 			last,
 			text: box.logged ? box.text : (last ?? box.text),
+			parts: box.parts ?? (before && setParts(before, row.timed)),
 			start: box.logged ?? { weight: String(source?.weight ?? ''), count: '' },
 			weightKnown: source !== undefined
 		};

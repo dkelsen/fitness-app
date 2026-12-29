@@ -120,7 +120,7 @@ Then(
 	'the page shows {string} and {string}, {string}, {string} for {string}',
 	async (world: World, state: string, ...rest: string[]) => {
 		const exercise = rest.pop()!;
-		await expect.element(main(world).getByText(new RegExp(`· ${state}$`))).toBeVisible();
+		await expect.element(main(world).getByText(new RegExp(`·\\s${state}$`))).toBeVisible();
 		const sets = exercises(world).getByRole('list', { name: `Sets of ${exercise}`, exact: true });
 		await expect.element(sets).toBeVisible();
 		const shown = sets.getByRole('listitem').elements();

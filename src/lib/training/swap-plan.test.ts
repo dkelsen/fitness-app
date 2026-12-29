@@ -197,6 +197,43 @@ describe.each([undefined, FLY])('the form for today, logged: %s', (logged) => {
 	});
 });
 
+describe.each([undefined, FLY])(
+	'the form for an Exercise that was there before, logged: %s',
+	(logged) => {
+		it('starts with the plan that stands there after Undo', async () => {
+			const world = await today(logged);
+			const undo = await undoOf(world, BENCH, DUMBBELL, PLAN);
+			expect(await undo()).toEqual({ ok: true });
+			const start = { sets: 3, from: 6, to: 8 };
+			expect(await formOf(world, BENCH, DUMBBELL)).toMatchObject({ start });
+			await mustSwap(world, BENCH, DUMBBELL, start);
+			await shows(world, `${DUMBBELL} 3 × 6–8 reps`);
+		});
+
+		it('starts with the plan of the Exercise that goes out when it was swapped out', async () => {
+			const world = await today(logged);
+			await mustSwap(world, BENCH, DUMBBELL, PLAN);
+			const form = await formOf(world, DUMBBELL, BENCH);
+			expect(form).toMatchObject({ start: PLAN });
+			expect(form).not.toHaveProperty('logged');
+			await mustSwap(world, DUMBBELL, BENCH, PLAN);
+			await shows(world, `${BENCH} 4 × 8–10 reps`);
+			if (logged) await mustClear(world, FLY, 1);
+			await shows(world, `${BENCH} 4 × 8–10 reps`);
+		});
+
+		it('starts with 30–45 s after Undo of other seconds', async () => {
+			const world = await today(logged);
+			const undo = await undoOf(world, BENCH, 'Plank', { sets: 4, from: 60, to: 90 });
+			expect(await undo()).toEqual({ ok: true });
+			const start = { sets: 3, from: 30, to: 45 };
+			expect(await formOf(world, BENCH, 'Plank')).toMatchObject({ timed: true, start });
+			await mustSwap(world, BENCH, 'Plank', start);
+			await shows(world, 'Plank 3 × 30–45 s');
+		});
+	}
+);
+
 it('the form for today is filled in when the Prescription was removed', async () => {
 	const world = await today(FLY);
 	const { id } = await prescriptionIn(world, 'Push', BENCH);
@@ -211,6 +248,16 @@ it('the form for today is filled in when the Prescription was removed', async ()
 	expect(await todayAndProgram(world, 'Push')).toEqual({
 		today: [`${DUMBBELL} 4 × 8–10 reps`, FLY_ROW],
 		program: [FLY_ROW]
+	});
+});
+
+it('the form uses the reps of the plan of today again when the Prescription was removed', async () => {
+	const world = await today(FLY);
+	const { id } = await prescriptionIn(world, 'Push', BENCH);
+	expect(await world.programs.removePrescription(id)).toMatchObject({ ok: true });
+	await mustSwap(world, BENCH, 'Plank');
+	expect(await formOf(world, 'Plank', 'Dips')).toMatchObject({
+		start: { sets: 3, from: 6, to: 8 }
 	});
 });
 
@@ -277,7 +324,7 @@ describe('on two Devices', () => {
 
 		laptop.time = at('10:00:05');
 		await mustSwap(laptop, BENCH, FLY);
-		await mustSwap(laptop, FLY, BENCH);
+		await mustSwap(laptop, FLY, BENCH, { sets: 3, from: 8, to: 12 });
 		await bothSync(world);
 		await swappedTo(`${BENCH} 3 × 8–12 reps`);
 

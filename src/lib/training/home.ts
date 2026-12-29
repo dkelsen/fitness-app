@@ -1,13 +1,7 @@
 import { readPlans } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
-import {
-	inProgressOf,
-	readFinishedProgram,
-	readPlansOf,
-	readRunning,
-	type InProgress
-} from './running.js';
+import { inProgressOf, readLastCycle, readPlansOf, type InProgress } from './running.js';
 import type { CycleDay } from './state.js';
 
 export interface RunningCycle {
@@ -20,8 +14,8 @@ export interface RunningCycle {
 }
 
 export interface FinishedCycle {
-	programId: string;
 	program: string;
+	pick: string | undefined;
 }
 
 export interface Home {
@@ -33,11 +27,14 @@ export interface Home {
 export async function readHome(read: ReadRecords): Promise<Home> {
 	const plans = await readPlans(read);
 	const startable = startableOf(plans);
-	const running = await readRunning(read, plans);
+	const { running, finished } = await readLastCycle(read, plans);
 	if (!running) {
-		const program = await readFinishedProgram(read, plans);
-		const finished = program && { programId: program.id, program: program.name };
-		return { cycle: undefined, finished, startable };
+		const pick = startable.find(({ id }) => id === finished?.id)?.id;
+		return {
+			cycle: undefined,
+			finished: finished && { program: finished.name, pick },
+			startable
+		};
 	}
 	const { cycle, plan, days, currentWeek, session } = running;
 	const held = await readPlansOf(read, days);

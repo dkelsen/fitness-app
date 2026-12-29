@@ -15,6 +15,8 @@ import {
 	endCycle,
 	givenRunningCycle,
 	givenSkipped,
+	givenTrainableProgram,
+	prescriptionIn,
 	runningCycle,
 	startCycle
 } from '#lib/testing/training-world.js';
@@ -37,7 +39,21 @@ async function opened(weeks = 1) {
 			workoutDayId: 'elsewhere',
 			name: 'Elsewhere'
 		});
-	return { world, cycleId, programId, home, endedInWeeks, skippedElsewhere };
+	const reopenedElsewhere = async ({ cycleId, week, day }: CycleDayPlace) => {
+		const skips = await world.store.read(SKIPPED_CYCLE_DAY.name);
+		for (const skip of skips)
+			if (skip.cycleId === cycleId && skip.week === week && skip.day === day)
+				await world.store.remove(SKIPPED_CYCLE_DAY.name, skip.id);
+	};
+	return {
+		world,
+		cycleId,
+		programId,
+		home,
+		endedInWeeks,
+		skippedElsewhere,
+		reopenedElsewhere
+	};
 }
 
 async function finished(weeks = 1) {
@@ -56,15 +72,16 @@ describe('a finished Cycle', () => {
 		await givenSkipped(world, 4);
 		expect(await home()).toMatchObject({
 			cycle: undefined,
-			finished: { programId, program: PROGRAM_NAME }
+			finished: { program: PROGRAM_NAME, pick: programId },
+			startable: [{ id: programId }]
 		});
 	});
 
 	it('is not marked as ended early by the next Cycle', async () => {
-		const { world, cycleId, endedInWeeks } = await finished(2);
+		const { world, cycleId, endedInWeeks, reopenedElsewhere } = await finished(2);
 		await startCycle(world, PROGRAM_NAME, 10);
 		expect(await endedInWeeks()).toEqual([]);
-		await world.training.undoSkip({ cycleId, week: 1, day: 2 });
+		await reopenedElsewhere({ cycleId, week: 1, day: 2 });
 		expect(await endedInWeeks()).toEqual([1]);
 	});
 
@@ -80,6 +97,29 @@ describe('a finished Cycle', () => {
 		const { world, home } = await finished();
 		await startCycle(world, PROGRAM_NAME, 10);
 		expect(await home()).toMatchObject({ cycle: { program: PROGRAM_NAME }, finished: undefined });
+	});
+
+	it('stays finished when a late Undo comes after the start of another Cycle', async () => {
+		const { world, cycleId, endedInWeeks } = await finished();
+		await startCycle(world, PROGRAM_NAME, 10);
+		expect(await world.training.undoSkip({ cycleId, week: 1, day: 4 })).toEqual({
+			ok: false,
+			problem: 'Another Cycle started after this one.'
+		});
+		expect(await endedInWeeks()).toEqual([]);
+	});
+
+	it('picks no Program when its own can no longer start a Cycle, but another can', async () => {
+		const { world, home } = await finished();
+		const other = await givenTrainableProgram(world, 'Upper Lower');
+		for (const day of ['Push', 'Pull', 'Legs']) {
+			const { id } = await prescriptionIn(world, day, 'Cable Fly');
+			expect(await world.programs.removePrescription(id)).toMatchObject({ ok: true });
+		}
+		expect(await home()).toMatchObject({
+			finished: { program: PROGRAM_NAME, pick: undefined },
+			startable: [{ id: other }]
+		});
 	});
 
 	it('has no Cycle Day to open, skip or log', async () => {
@@ -101,7 +141,10 @@ describe('a finished Cycle', () => {
 	it('still shows when its Program is Archived, but not when it is deleted', async () => {
 		const { world, programId, home } = await finished();
 		await world.store.write(PROGRAM.name, programId, { archived: true });
-		expect(await home()).toMatchObject({ finished: { programId }, startable: [] });
+		expect(await home()).toMatchObject({
+			finished: { program: PROGRAM_NAME, pick: undefined },
+			startable: []
+		});
 		await world.store.remove(PROGRAM.name, programId);
 		expect(await home()).toEqual({ cycle: undefined, finished: undefined, startable: [] });
 	});
@@ -111,7 +154,7 @@ describe('a Cycle with every Cycle Day done or skipped', () => {
 	it('runs until the Lifting Session in progress is finished', async () => {
 		const world = {} as LoggingWorld;
 		await givenInProgress(world, 'Push', 1);
-		const { id: cycleId, programId } = await runningCycle(world);
+		const { id: cycleId } = await runningCycle(world);
 		await world.store.write(CYCLE.name, cycleId, { weeks: 1 });
 		for (const day of [2, 3, 4]) await givenSkipped(world, day);
 		await world.store.write(SKIPPED_CYCLE_DAY.name, 'elsewhere', {
@@ -121,18 +164,18 @@ describe('a Cycle with every Cycle Day done or skipped', () => {
 		});
 		expect(await runningCycle(world)).toMatchObject({ inProgress: { name: 'Push' } });
 		await mustFinish(world);
-		expect((await world.training.home.read()).finished).toMatchObject({ programId });
+		expect((await world.training.home.read()).finished).toMatchObject({ program: PROGRAM_NAME });
 	});
 
 	it('counts as finished, also when it was ended early on another Device', async () => {
-		const { world, cycleId, programId, home, endedInWeeks, skippedElsewhere } = await opened();
+		const { world, cycleId, home, endedInWeeks, skippedElsewhere } = await opened();
 		for (const day of [1, 2, 3]) await givenSkipped(world, day);
 		await endCycle(world);
 		expect(await endedInWeeks()).toEqual([1]);
 		expect(await home()).toMatchObject({ cycle: undefined, finished: undefined });
 		await skippedElsewhere({ cycleId, week: 1, day: 4 });
 		expect(await endedInWeeks()).toEqual([]);
-		expect((await home()).finished).toMatchObject({ programId });
+		expect((await home()).finished).toMatchObject({ program: PROGRAM_NAME });
 	});
 
 	it('does not count the Cycle Days of another Cycle', async () => {

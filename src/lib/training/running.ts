@@ -61,26 +61,25 @@ export async function readTrained(
 	return { skips, ...sessions };
 }
 
-export async function readFinishedProgram(
-	read: ReadRecords,
-	plans: readonly ProgramPlan[]
-): Promise<ProgramPlan | undefined> {
-	const { cycles, ...trained } = await readTrained(read, plans);
-	const last = startedLast(cycles);
-	if (!last || !isFinished(last, trained)) return undefined;
-	return plans.find(({ id }) => id === last.programId);
+export interface LastCycle {
+	running?: Running;
+	finished?: ProgramPlan;
 }
 
-export async function readRunning(
+export async function readLastCycle(
 	read: ReadRecords,
 	plans: readonly ProgramPlan[]
-): Promise<Running | undefined> {
+): Promise<LastCycle> {
 	const { cycles, ...trained } = await readTrained(read, plans);
+	const last = startedLast(cycles);
+	const plan = plans.find(({ id }) => id === last?.programId);
+	if (!last || !plan) return {};
+	if (isFinished(last, trained)) return { finished: plan };
 	const cycle = runningCycle(cycles, plans, trained);
-	const plan = plans.find(({ id }) => id === cycle?.programId);
-	if (!cycle || !plan) return undefined;
+	if (!cycle) return {};
 	const days = placedDays(cycle, plan.rotation, trained);
-	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session: trained.session };
+	const currentWeek = currentWeekOf(cycle, days);
+	return { running: { cycle, plan, days, currentWeek, session: trained.session } };
 }
 
 function planArrived(record: Shown): boolean {

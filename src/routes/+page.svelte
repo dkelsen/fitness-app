@@ -21,11 +21,6 @@
 
 	let startCycle = $state<{ open: (programId?: string) => void }>();
 	let newProgram = $state<{ open: () => void }>();
-
-	function openStartCycle() {
-		const last = $home?.finished?.programId;
-		startCycle?.open($home?.startable.find(({ id }) => id === last)?.id);
-	}
 </script>
 
 <Scaffold title="Home">
@@ -37,7 +32,9 @@
 		{@const { finished } = $home}
 		<EmptyCard title={finished ? 'Cycle finished' : 'No Cycle running'} text={finished?.program} />
 		{#if $home.startable.length}
-			<WideButton variant="primary" onclick={openStartCycle}>Start a Cycle</WideButton>
+			<WideButton variant="primary" onclick={() => startCycle?.open(finished?.pick)}>
+				Start a Cycle
+			</WideButton>
 		{:else}
 			<WideButton variant="primary" onclick={() => newProgram?.open()}>New Program</WideButton>
 		{/if}

@@ -73,7 +73,7 @@ describe('the phone finishes the last Cycle Day offline', () => {
 		await finishes(phone);
 		await must(laptop.training.skip(lastDay));
 		await bothSync();
-		const both = [{ finished: { programId } }, { finished: { programId } }];
+		const both = [{ finished: { pick: programId } }, { finished: { pick: programId } }];
 		expect(await homes()).toMatchObject(both);
 		await must(laptop.training.undoSkip(lastDay));
 		await bothSync();

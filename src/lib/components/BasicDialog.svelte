@@ -107,6 +107,7 @@
 		margin: 0;
 		min-height: 0;
 		overflow-y: auto;
+		overflow-wrap: anywhere;
 		color: var(--muted);
 	}
 	p + .field {

@@ -37,11 +37,13 @@ export interface InProgress extends CycleDayPlace {
 	name: string;
 }
 
+export function inProgressOf({ cycleId, week, day, name }: LiftingSession): InProgress {
+	return { cycleId, week, day, name };
+}
+
 export async function readInProgress(read: ReadRecords): Promise<InProgress | null> {
 	const { session } = await readCycleAndSession(read, await read(PROGRAM.name));
-	if (!session) return null;
-	const { cycleId, week, day, name } = session;
-	return { cycleId, week, day, name };
+	return session ? inProgressOf(session) : null;
 }
 
 export async function readRunning(
@@ -58,6 +60,14 @@ export async function readRunning(
 	return { cycle, plan, days, currentWeek: currentWeekOf(cycle, days), session };
 }
 
+function prescriptionArrived(record: Shown): boolean {
+	return (
+		hasNumbers(record, 'sets', 'from', 'to') &&
+		typeof record.sortKey === 'string' &&
+		typeof record.supersetId === 'string'
+	);
+}
+
 export async function readPlansOf(
 	read: ReadRecords,
 	days: readonly PlacedDay[]
@@ -66,9 +76,7 @@ export async function readPlansOf(
 		read(PRESCRIPTION.name),
 		read(PLANNED_EXERCISE.name)
 	]);
-	const arrived = prescriptions.filter(
-		(record) => hasNumbers(record, 'sets', 'from', 'to') && typeof record.sortKey === 'string'
-	);
+	const arrived = prescriptions.filter(prescriptionArrived);
 	return days.map(({ copyId, workoutDayId }) =>
 		copyId === undefined
 			? arrived.filter((record) => record.workoutDayId === workoutDayId)

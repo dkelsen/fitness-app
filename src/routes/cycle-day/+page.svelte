@@ -30,8 +30,8 @@
 
 	const start = $derived(cycleDay ? labelOnPage(cycleDay) : undefined);
 
-	const subtitleOf = ({ day, state }: CycleDayPage) =>
-		`Cycle Day ${day}${showsAsSkipped(state, start) ? ' · Skipped' : ''}`;
+	const subtitleOf = ({ day, state, inProgress }: CycleDayPage) =>
+		`Cycle Day ${day}${showsAsSkipped(state, inProgress) ? ' · Skipped' : ''}`;
 
 	async function undo(log: TrainingLog) {
 		const undone = await log.undoSkip(place);

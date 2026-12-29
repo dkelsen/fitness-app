@@ -49,12 +49,14 @@ it.each([
 it.each([
 	['/', false],
 	['/programs', true],
-	['/programs/archived', true],
-	['/exercises/all', true],
+	['/exercises', true],
+	['/programs/archived', false],
+	['/exercises/all', false],
+	['/no-such-page', false],
 	['/history', true],
 	['/settings', true],
 	['/cycle-day', false],
 	['/logging', false]
-])('%s has room for the bar with Resume: %s', (path, shown) => {
+])('%s shows the bar with Resume: %s', (path, shown) => {
 	expect(showsResumeBar(path)).toBe(shown);
 });

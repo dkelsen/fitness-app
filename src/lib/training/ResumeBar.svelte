@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { fitLines } from '#lib/components/fit-text.js';
 	import { openAboveHome } from '#lib/navigation/navigation.js';
 	import { pathTo } from './cycle-day-address.js';
 	import type { InProgress } from './training.js';
 
 	let { session }: { session: InProgress } = $props();
+
+	const text = $derived(`${session.name} in progress`);
 
 	let opening = false;
 
@@ -20,7 +23,10 @@
 </script>
 
 <button onclick={() => void resume()}>
-	<span class="what"><span class="name">{session.name}</span> in progress</span>
+	<span class="what">
+		<span class="visually-hidden">{text}</span>
+		<span class="shown" aria-hidden="true" {@attach fitLines(session.name, ' in progress')}></span>
+	</span>
 	<span class="go">Resume</span>
 </button>
 
@@ -44,13 +50,14 @@
 		outline-offset: -2px;
 	}
 	.what {
-		display: flex;
+		flex: 1;
 		min-width: 0;
-		white-space: pre;
+		text-align: start;
 	}
-	.name {
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.shown {
+		display: block;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
 	}
 	.go {
 		font-weight: 700;

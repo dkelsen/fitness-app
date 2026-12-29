@@ -50,7 +50,10 @@
 	});
 
 	const navBar = $derived(showsNavBar(page.url.pathname));
-	const resumable = $derived(showsResumeBar(page.url.pathname) ? $inProgress : undefined);
+	const failed = $derived(page.status >= 400);
+	const resumable = $derived(
+		showsResumeBar(page.url.pathname) && !failed ? $inProgress : undefined
+	);
 	const snackbarRoom = $derived(room ? `calc(${room}px + var(--snackbar-gap))` : '0px');
 </script>
 

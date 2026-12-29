@@ -22,7 +22,7 @@ import {
 	skipCycleDay,
 	holds
 } from '#lib/testing/training-world.js';
-import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET } from './records.js';
+import { CYCLE, LIFTING_SESSION, PLANNED_EXERCISE, SET, SKIPPED_CYCLE_DAY } from './records.js';
 
 Dexie.dependencies.indexedDB ??= new IDBFactory();
 Dexie.dependencies.IDBKeyRange ??= IDBKeyRange;
@@ -138,7 +138,8 @@ describe('logging a Set', () => {
 			ok: false,
 			problem: 'Push is still in progress. Finish it before you start Pull.'
 		});
-		expect((await runningCycle(world)).inProgress).toEqual({ week: 1, day: 1, name: 'Push' });
+		const push = { ...(await cycleDayPlace(world, 1)), name: 'Push' };
+		expect((await runningCycle(world)).inProgress).toEqual(push);
 	});
 
 	it('keeps the logged Set when a correction has a bad value', async () => {
@@ -302,6 +303,21 @@ describe('the Lifting Session in progress', () => {
 	});
 });
 
+describe('Home, when another Device skipped the Cycle Day in progress', () => {
+	it('opens on its Cycle Week, also when that one counts as over', async () => {
+		const { world, log } = await pushOpen();
+		for (const { day } of (await runningCycle(world)).weeks[0].slice(1))
+			await skipCycleDay(world, day);
+		await log(1);
+		const place = await cycleDayPlace(world, 1);
+		await world.store.write(SKIPPED_CYCLE_DAY.name, 'elsewhere', { ...place, name: 'Push' });
+		const { currentWeek, inProgress, weeks } = await runningCycle(world);
+		expect(weeks[1][0].state).toBe('next');
+		expect(inProgress).toEqual({ ...place, name: 'Push' });
+		expect(currentWeek).toBe(1);
+	});
+});
+
 describe('the bar on the other pages', () => {
 	async function resumable() {
 		const opened = await pushOpen();
@@ -414,7 +430,7 @@ describe('records that arrived in part, because a pull stopped midway', () => {
 		}
 	);
 
-	it.each(['sets', 'from', 'to', 'sortKey'])(
+	it.each(['sets', 'from', 'to', 'sortKey', 'supersetId'])(
 		'leave a Prescription without its "%s" out of the copied plan',
 		async (missing) => {
 			const { world, log } = await pushOpen();

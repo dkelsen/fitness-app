@@ -72,7 +72,7 @@ export function showsNavBar(pathname: string): boolean {
 }
 
 export function showsResumeBar(pathname: string): boolean {
-	return showsNavBar(pathname) && segmentsOf(pathname).length > 0;
+	return destinations.some(({ id, href }) => id !== 'home' && href === pathname);
 }
 
 export function destination(id: Page): Destination & { id: Page } {

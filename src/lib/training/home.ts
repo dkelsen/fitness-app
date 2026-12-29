@@ -1,7 +1,7 @@
 import { readPlans } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { startableOf, type StartableProgram } from './cycles.js';
-import { readPlansOf, readRunning } from './running.js';
+import { inProgressOf, readPlansOf, readRunning, type InProgress } from './running.js';
 import type { CycleDay } from './state.js';
 
 export interface RunningCycle {
@@ -10,7 +10,7 @@ export interface RunningCycle {
 	program: string;
 	currentWeek: number;
 	weeks: CycleDay[][];
-	inProgress: { week: number; day: number; name: string } | undefined;
+	inProgress: InProgress | undefined;
 }
 
 export interface Home {
@@ -37,11 +37,11 @@ export async function readHome(read: ReadRecords): Promise<Home> {
 			id: cycle.id,
 			programId: plan.id,
 			program: plan.name,
-			currentWeek,
+			currentWeek: session?.week ?? currentWeek,
 			weeks: Array.from({ length: cycle.weeks }, (_, at) =>
 				shown.filter((day) => day.week === at + 1)
 			),
-			inProgress: session && { week: session.week, day: session.day, name: session.name }
+			inProgress: session && inProgressOf(session)
 		},
 		startable
 	};

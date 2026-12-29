@@ -1,7 +1,7 @@
 import { expect, it, describe } from 'vitest';
 import { catalogueId } from '../testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '../testing/failing-storage.js';
-import { logTexts, planIn, shownAsLastTime } from '../testing/last-time-world.js';
+import { logTexts, shownAsLastTime } from '../testing/last-time-world.js';
 import {
 	boxesOf,
 	finish,
@@ -435,7 +435,9 @@ describe('Undo of a clear after a Swap', () => {
 		const world = await today([BENCH, FLY]);
 		await logTexts(world, BENCH, ['80 × 8']);
 		await mustClear(world, BENCH, 1);
-		await planIn(world, 'Push', BENCH, { sets: 5 });
+		const { id } = await prescriptionIn(world, 'Push', BENCH);
+		await world.store.write('prescription', id, { exerciseId: catalogueId(DUMBBELL) });
+		expect(await textsOf(world, DUMBBELL)).toEqual([undefined, undefined, undefined]);
 		expect(await world.undo()).toEqual({ ok: true });
 		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
 	});

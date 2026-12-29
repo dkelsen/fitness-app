@@ -59,6 +59,9 @@
 		void openSheet('log-set');
 	}
 
+	const focusMainWhenLost = () =>
+		refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+
 	async function save(log: TrainingLog, draft: SetDraft) {
 		const result = await log.log(place, draft);
 		if (result.ok) await closeSpentSnackbar();
@@ -69,7 +72,7 @@
 		const result = await log.clear(place, set);
 		if (result.ok) {
 			offerUndoClear(log, exercise.exercise, result.cleared);
-			refocusWhenLost(document.body, () => document.querySelector<HTMLElement>('main'));
+			focusMainWhenLost();
 		}
 		return result;
 	}
@@ -152,7 +155,8 @@
 	}
 
 	$effect(() => {
-		if (shown !== undefined && !question && isSheetOpen('finish')) void closeSheetIfOnTop('finish');
+		if (shown === undefined || question || !isSheetOpen('finish')) return;
+		void closeSheetIfOnTop('finish').then(focusMainWhenLost);
 	});
 
 	async function finish() {

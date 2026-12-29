@@ -21,9 +21,17 @@ Feature: Home shows the running Cycle, or how to start one
     Then Home shows <title> and the button <button>
 
     Examples:
-      | state                                     | title              | button          |
-      | the Program "Push Pull Legs" and no Cycle | "No Cycle running" | "Start a Cycle" |
-      | no Program that can start a Cycle         | "No Cycle running" | "New Program"   |
+      | state                                                                                    | title              | button          |
+      | the Program "Push Pull Legs" and no Cycle                                                | "No Cycle running" | "Start a Cycle" |
+      | no Program that can start a Cycle                                                        | "No Cycle running" | "New Program"   |
+      | a finished Cycle of "Push Pull Legs"                                                     | "Cycle finished"   | "Start a Cycle" |
+      | a finished Cycle of "Push Pull Legs", which is the only Program and now has no Exercises | "Cycle finished"   | "New Program"   |
+
+  @nominal @component
+  Scenario: After a finished Cycle, its Program is already picked
+    Given a finished Cycle of "Push Pull Legs"
+    When the Owner taps "Start a Cycle"
+    Then the form has "Push Pull Legs" picked and 10 Cycle Weeks
 
   @limit @component
   Scenario: Back from New Program returns to Home

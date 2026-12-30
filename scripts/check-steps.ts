@@ -101,6 +101,14 @@ function read({ path, text }: Source, found: Found) {
 
 	function visit(node: ts.Node) {
 		if (ts.isImportDeclaration(node)) return;
+		if (
+			ts.isCallExpression(node) &&
+			(node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+				node.expression.getText() === 'require') &&
+			literal(node.arguments[0]) === 'quickpickle'
+		) {
+			problem(node, 'import Given, When and Then by name from quickpickle');
+		}
 		const definer = ts.isIdentifier(node) ? bindings.get(node.text) : undefined;
 		const parent = node.parent;
 		const isMemberName =
@@ -123,6 +131,12 @@ function stepTexts({ path, text }: Source): string[] {
 	return compile(parser.parse(text), path, newId).flatMap((pickle) =>
 		pickle.steps.map((step) => step.text)
 	);
+}
+
+function syntaxError(path: string, error: unknown): Finding {
+	const { errors, message } = error as Error & { errors?: { location?: { line: number } }[] };
+	const reason = message.replace(/\s+/g, ' ').trim();
+	return { path, line: errors?.[0]?.location?.line ?? 1, text: `cannot read: ${reason}` };
 }
 
 function expressions(found: Found) {
@@ -160,9 +174,14 @@ export function checkSteps(files: Source[]) {
 	for (const project of PROJECTS) {
 		const found: Found = { definitions: [], types: [], problems: [] };
 		for (const file of code.filter((file) => projectOf(file.path) === project)) read(file, found);
-		const texts = new Set(
-			features.filter((file) => projectOf(file.path) === project).flatMap(stepTexts)
-		);
+		const texts = new Set<string>();
+		for (const file of features.filter((file) => projectOf(file.path) === project)) {
+			try {
+				for (const text of stepTexts(file)) texts.add(text);
+			} catch (error) {
+				problems.push(syntaxError(file.path, error));
+			}
+		}
 		for (const { definition, expression } of expressions(found)) {
 			if (![...texts].some((text) => expression.match(text) !== null)) {
 				const { path, line, text } = definition;

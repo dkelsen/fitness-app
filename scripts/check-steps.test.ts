@@ -161,3 +161,25 @@ describe('definitions that cannot be read', () => {
 		expect(problems).toMatchObject([{ path: 'src/a.steps.ts', line: 1 }]);
 	});
 });
+
+describe('loading quickpickle without an import statement', () => {
+	it.each([
+		["const { Given } = await import('quickpickle');"],
+		["const { Given } = require('quickpickle');"]
+	])('reports %s with its file and line', (source) => {
+		const { problems } = check({ 'src/a.steps.ts': `\n${source}\n` });
+		expect(problems).toMatchObject([{ path: 'src/a.steps.ts', line: 2 }]);
+	});
+});
+
+describe('Feature Files that cannot be read', () => {
+	it('reports a syntax error with its path and reads the other files', () => {
+		const result = check({
+			'src/a.steps.ts': steps("Given('a used step', () => {});"),
+			'src/broken.feature': feature('Given a step', 'nonsense', '| a |', 'Feature: again'),
+			'src/good.feature': feature('Given a used step')
+		});
+		expect(result.problems).toMatchObject([{ path: 'src/broken.feature', line: 4 }]);
+		expect(result.unused).toEqual([]);
+	});
+});

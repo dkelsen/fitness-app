@@ -24,7 +24,7 @@ The shared hooks in `component-steps.ts` reset the router, the kept drafts and t
 
 ## Motion
 
-Scenarios run with reduced motion, so animations end at once. Tag a Scenario `@motion` when it checks an animation; it then runs with full motion.
+Scenarios run with reduced motion, so animations end at once. Tag a Scenario `@motion` when its behaviour needs a running animation, such as a tap during a page change; it then runs with full motion.
 
 ## Shared helpers
 

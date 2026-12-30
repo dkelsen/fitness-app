@@ -1,6 +1,6 @@
 Feature: Leaving an edit with unsaved changes asks the Owner first
 
-  @nominal @component
+  @nominal @motion @component
   Scenario: Leaving with nothing changed stops the editing at once
     Given the Owner is editing the Exercise "Leg Curl", primary Muscle "hamstrings"
     When the Owner tries to stop editing the Exercise without saving

@@ -22,7 +22,7 @@ Read `GLOSSARY.md` first: Scenarios use its words. Read `docs/agents/scenario-te
 One **Feature File** (a Gherkin `.feature` file) per business rule and level:
 
 - The file name is the rule ID, in kebab case: `same-name.feature`. Rules have no numbers.
-- A Scenario states behaviour: what the user needs. Looks (colour, size, position, motion) get no Scenario. Sort each one with "State the intent".
+- A Scenario states behaviour: what the user needs. Sort each one with "State the intent".
 - The `Feature:` line states the rule as one sentence.
 - Each Scenario has exactly one branch tag and one level tag:
 

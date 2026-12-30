@@ -188,7 +188,7 @@
 		cursor: pointer;
 	}
 	.months {
-		padding: 0 var(--page-margin) 24px;
+		padding-bottom: 24px;
 	}
 	.months h3 {
 		padding: 8px 0;
@@ -213,7 +213,7 @@
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
-	.choices button:active {
+	.choices button[aria-pressed='true']:active {
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.turn.off {

@@ -4,7 +4,7 @@ Feature: A Program with nothing logged against it is deleted, and one with logge
   Scenario: Undo of a Program delete
     Given the Programs "Push Pull Legs" and "Upper Lower", neither with logged data
     And the Owner deleted "Upper Lower", which wrote 1 change
-    When the Owner taps Undo
+    When the Owner undoes the delete
     Then the Programs list shows, in this order: "Push Pull Legs", "Upper Lower"
     And the Undo wrote 1 change
 

@@ -56,8 +56,9 @@ Given(
 );
 
 Given(
-	'the phone has the picker open for {string}, with {string} and {string} ticked',
-	async (world: World, day: string, ...names: string[]) => {
+	'the phone is adding {string} and {string} to {string}, not yet saved',
+	async (world: World, first: string, second: string, day: string) => {
+		const names = [first, second];
 		const shown = await dayOnBoth(world, day, []);
 		world.picking = { day: shown, exerciseIds: names.map(catalogueId) };
 	}
@@ -69,13 +70,13 @@ Given('the laptop deletes {string} and both Devices sync', async (world: World, 
 	on(world, 'phone').written.length = 0;
 });
 
-When('the {device} taps Undo', async (world: World, device: string) => {
+When('the {device} undoes the delete', async (world: World, device: string) => {
 	on(world, device).setTime('10:00:10');
 	world.action = 'Undo';
 	world.result = await world.undo();
 });
 
-When('the phone saves the picker', async (world: World) => {
+When('the phone saves those Exercises', async (world: World) => {
 	const { day, exerciseIds } = world.picking;
 	world.action = 'save';
 	world.result = await on(world, 'phone').programs.addPrescriptions(day, exerciseIds);

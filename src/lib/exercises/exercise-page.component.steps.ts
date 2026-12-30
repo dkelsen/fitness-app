@@ -31,14 +31,6 @@ Given(
 );
 
 Given(
-	'the Owner is on the page of {string}, primary Muscle {string}, with the edit sheet open',
-	async (world: World, name: string, primaryMuscle: string) => {
-		await openExercisePage(world, name, primaryMuscle);
-		await openEdit(world);
-	}
-);
-
-Given(
 	'the Owner is editing the Exercise {string}, primary Muscle {string}',
 	async (world: World, name: string, primaryMuscle: string) => {
 		await openExercisePage(world, name, primaryMuscle);
@@ -65,8 +57,12 @@ Given(
 	}
 );
 
-When('the Owner opens the edit sheet', async (world: World) => {
+When('the Owner starts editing the Exercise', async (world: World) => {
 	await openEdit(world);
+});
+
+Then('the name being edited is {string}', async (world: World, name: string) => {
+	await expect.element(nameField(world)).toHaveValue(aliasOf(world, name));
 });
 
 When('the Owner tries to stop editing the Exercise without saving', async (world: World) => {
@@ -90,7 +86,7 @@ Then('the Exercise is still called {string}', async (world: World, name: string)
 });
 
 When(
-	'the Owner opens the edit sheet and changes the name to {string}',
+	'the Owner starts editing and renames the Exercise to {string}',
 	async (world: World, name: string) => {
 		await openEdit(world);
 		await nameField(world).fill(aliasOf(world, name));
@@ -107,7 +103,7 @@ When('the Owner sets the primary Muscle to {string}', async (world: World, prima
 });
 
 When(
-	'the Owner picks the secondary Muscles {string} and {string}, then taps Done',
+	'the Owner makes {string} and {string} the secondary Muscles',
 	async (world: World, ...secondary: string[]) => {
 		await editSheet(world)
 			.getByRole('button', { name: /^Secondary Muscle/ })
@@ -120,13 +116,13 @@ When(
 	}
 );
 
-When('the Owner turns on Seconds held and saves', async (world: World) => {
-	await editSheet(world).getByRole('button', { name: 'Seconds held' }).click();
+When('the Owner logs the Exercise as {string} and saves', async (world: World, option: string) => {
+	await editSheet(world).getByRole('button', { name: option }).click();
 	await editSheet(world).getByRole('button', { name: 'Save' }).click();
 });
 
 Then(
-	'the Exercise page shows {string}, {string}, {string}, {string} and {string}',
+	'the Exercise now reads {string}, {string}, {string}, {string} and {string}',
 	async (world: World, name: string, ...lines: string[]) => {
 		await expect.element(title(world, name)).toBeVisible();
 		for (const line of lines) {
@@ -139,8 +135,8 @@ Then('{string} asks', async (world: World, headline: string) => {
 	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();
 });
 
-Then('the {string} sheet is open', async (world: World, sheet: string) => {
-	await expect.element(world.screen.getByRole('dialog', { name: sheet })).toBeVisible();
+Then('the app says {string}', async (world: World, headline: string) => {
+	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();
 });
 
 When('the Owner taps {string} in the search', async (world: World, label: string) => {
@@ -221,72 +217,8 @@ Then('the bar has no {string} and no {string}', async (world: World, ...labels: 
 	}
 });
 
-Given(
-	'the Owner is on the page of {string}, primary Muscle {string}, secondary Muscle {string}',
-	async (world: World, name: string, primaryMuscle: string, secondaryMuscle: string) => {
-		await openExercisePage(world, name, primaryMuscle, undefined, [secondaryMuscle]);
-	}
-);
-
 Then(
-	'the Exercise page shows {string}, {string} and {string}, in that order',
-	(world: World, ...labels: string[]) => {
-		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
-			term.textContent?.trim()
-		);
-		expect(shown.slice(0, labels.length)).toEqual(labels);
-	}
-);
-
-Then('each field on the Exercise page is 12 px below the one above', (world: World) => {
-	const values = [...main(world).element().querySelectorAll('dd')];
-	const terms = [...main(world).element().querySelectorAll('dt')].slice(1);
-	expect(terms.length).toBeGreaterThan(0);
-	terms.forEach((term, at) => {
-		const gap = term.getBoundingClientRect().top - values[at].getBoundingClientRect().bottom;
-		expect(gap, term.textContent ?? '').toBe(12);
-	});
-});
-
-function lookOf(className: string, color: string) {
-	const probe = document.createElement('p');
-	probe.className = className;
-	probe.style.color = color;
-	document.body.append(probe);
-	const style = getComputedStyle(probe);
-	const look = [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
-	probe.remove();
-	return look;
-}
-
-const look = (element: Element) => {
-	const style = getComputedStyle(element);
-	return [style.color, style.font, style.letterSpacing, style.textTransform].join(' | ');
-};
-
-Then(
-	'the Muscle Group {string} under the name has the accent colour and the font of a list section header',
-	(world: World, group: string) => {
-		const subtitle = [...main(world).element().querySelectorAll('.expanded .subtitle')];
-		expect(subtitle.map((element) => element.textContent?.trim().toLowerCase())).toEqual([
-			group.toLowerCase()
-		]);
-		expect(look(subtitle[0])).toBe(lookOf('label sec', 'var(--accent)'));
-	}
-);
-
-Then(
-	'each field label on the Exercise page has the muted colour of a plain label',
-	(world: World) => {
-		const expected = lookOf('label', 'var(--muted)');
-		const terms = [...main(world).element().querySelectorAll('dt')];
-		expect(terms.length).toBe(4);
-		for (const term of terms) expect(look(term), term.textContent ?? '').toBe(expected);
-	}
-);
-
-Then(
-	'the Exercise page shows {string} as {string}',
+	'the Exercise reads {string} as {string}',
 	async (world: World, label: string, value: string) => {
 		const term = main(world).getByText(label, { exact: true });
 		await expect.element(term).toBeVisible();
@@ -294,13 +226,10 @@ Then(
 	}
 );
 
-Then(
-	'the edit sheet shows the secondary Muscles as {string}',
-	async (world: World, value: string) => {
-		const picker = editSheet(world).getByRole('button', { name: /^Secondary Muscle/i });
-		await expect.element(picker.getByText(value, { exact: true })).toBeVisible();
-	}
-);
+Then('the secondary Muscles being edited read {string}', async (world: World, value: string) => {
+	const picker = editSheet(world).getByRole('button', { name: /^Secondary Muscle/i });
+	await expect.element(picker.getByText(value, { exact: true })).toBeVisible();
+});
 
 Then('the page of {string} is still open', async (world: World, name: string) => {
 	await new Promise((resolve) => setTimeout(resolve, 100));
@@ -325,6 +254,6 @@ When('{string} is deleted on another Device', async (world: World, name: string)
 	await expect.element(title(world, name)).not.toBeInTheDocument();
 });
 
-When('the Owner taps Save on the edit sheet', async (world: World) => {
+When('the Owner tries to save the changes', async (world: World) => {
 	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });

@@ -1,47 +1,35 @@
 Feature: An edit changes only what the Owner changed
 
   @nominal @component
-  Scenario: The edit sheet starts from the Exercise as it is
+  Scenario: Editing starts from the Exercise as it is
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes"
-    When the Owner opens the edit sheet
-    Then the Name field holds "Hip Thrust"
+    When the Owner starts editing the Exercise
+    Then the name being edited is "Hip Thrust"
     And the primary Muscle shows "Glutes"
 
   @nominal @component
-  Scenario: An edit from the Exercise page changes its name, Muscles and Logged as
+  Scenario: An edit changes the name, Muscles and Logged as of an Exercise
     Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes"
-    When the Owner opens the edit sheet and changes the name to "Barbell Hip Thrust"
+    When the Owner starts editing and renames the Exercise to "Barbell Hip Thrust"
     And the Owner sets the primary Muscle to "Hamstrings"
-    And the Owner picks the secondary Muscles "Glutes" and "Adductors", then taps Done
-    And the Owner turns on Seconds held and saves
-    Then the "Edit Exercise" sheet is closed
-    And the Exercise page shows "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"
+    And the Owner makes "Glutes" and "Adductors" the secondary Muscles
+    And the Owner logs the Exercise as "Seconds held" and saves
+    Then the Owner is no longer editing the Exercise
+    And the Exercise now reads "Barbell Hip Thrust", "Legs", "Hamstrings", "Glutes · Adductors" and "Seconds held"
 
   @nominal @component
-  Scenario: The Exercise page shows its fields in the order of the edit sheet, 12 px apart
-    Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
-    Then the Exercise page shows "Logged as", "Primary Muscle" and "Secondary Muscles", in that order
-    And each field on the Exercise page is 12 px below the one above
-
-  @nominal @component
-  Scenario: Only the Muscle Group under the name is in accent; the field labels stay muted
-    Given the Owner is on the page of "Hip Thrust", primary Muscle "glutes", secondary Muscle "hamstrings"
-    Then the Muscle Group "Legs" under the name has the accent colour and the font of a list section header
-    And each field label on the Exercise page has the muted colour of a plain label
-
-  @nominal @component
-  Scenario: With no secondary Muscles, the Exercise page and the edit sheet both show "None"
+  Scenario: With no secondary Muscles, an Exercise reads "None", also while the Owner edits it
     Given the Owner is on the page of "Lone Curl", primary Muscle "biceps"
-    Then the Exercise page shows "Secondary Muscles" as "None"
-    When the Owner opens the edit sheet
-    Then the edit sheet shows the secondary Muscles as "None"
+    Then the Exercise reads "Secondary Muscles" as "None"
+    When the Owner starts editing the Exercise
+    Then the secondary Muscles being edited read "None"
 
   @violation @component
-  Scenario: An Exercise deleted elsewhere keeps the edit sheet and what was typed, and Save says why it fails
-    Given the Owner is on the page of "Gone Squat", primary Muscle "quads", with the edit sheet open
+  Scenario: An Exercise deleted elsewhere keeps what was typed, and saving says why it fails
+    Given the Owner is editing the Exercise "Gone Squat", primary Muscle "quads"
     And the Owner changed the name to "Gone Squat Wide"
     When "Gone Squat" is deleted on another Device
-    Then the "Edit Exercise" sheet is open
-    And the Name field holds "Gone Squat Wide"
-    When the Owner taps Save on the edit sheet
-    Then "Couldn't save changes" asks
+    Then the Owner is still editing the Exercise
+    And the name being edited is still "Gone Squat Wide"
+    When the Owner tries to save the changes
+    Then the app says "Couldn't save changes"

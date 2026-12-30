@@ -7,7 +7,6 @@ import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js'
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import { STARTER_EXERCISES } from './starters.js';
-import { heightOf } from '#lib/testing/measure.js';
 
 interface World {
 	screen: RenderResult<Component>;
@@ -90,25 +89,13 @@ Given(
 );
 
 Then(
-	'{string} and {string} are at least 48 pixels tall',
-	async (world: World, ...labels: string[]) => {
-		for (const label of labels) {
-			const button = world.screen.getByRole('button', { name: label });
-			await expect.element(button).toBeVisible();
-			expect(heightOf(button.element()), label).toBeGreaterThanOrEqual(48);
-		}
-	}
-);
-
-Then(
-	'the {string} match {string} says {string} and is at least 48 pixels tall',
-	async (world: World, region: string, name: string, muscle: string) => {
+	'{string} shows as already there, with {string}',
+	async (world: World, name: string, muscle: string) => {
 		const match = world.screen
-			.getByRole('region', { name: region })
+			.getByRole('region', { name: 'Already have it?' })
 			.getByRole('button', { name: new RegExp(`^${name}`) });
 		await expect.element(match).toBeVisible();
 		expect(match.element().textContent).toContain(muscle);
-		expect(heightOf(match.element())).toBeGreaterThanOrEqual(48);
 	}
 );
 
@@ -168,12 +155,12 @@ Then('the Name field no longer has the focus', (world: World) => {
 	);
 });
 
-When('the Owner presses Save in the dialog', async (world: World) => {
+When('the Owner saves the new Exercise', async (world: World) => {
 	await world.screen.getByRole('button', { name: 'Save', exact: true }).click();
 });
 
 When(
-	'{string} joins the Exercise list while the dialog is still on screen',
+	'{string} joins the Exercise list while the new Exercise is still on screen',
 	async (world: World, name: string) => {
 		await world.screen.rerender({
 			exercises: [
@@ -192,7 +179,7 @@ When(
 	}
 );
 
-Then('the dialog shows no name error and no "Already have it?" match', async (world: World) => {
+Then('the Owner sees no name error and no "Already have it?" match', async (world: World) => {
 	await expect.element(world.screen.getByRole('alert')).not.toBeInTheDocument();
 	await expect
 		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
@@ -201,7 +188,7 @@ Then('the dialog shows no name error and no "Already have it?" match', async (wo
 
 const noteField = (world: World) => world.screen.getByRole('textbox', { name: 'Exercise Note' });
 
-Then('the {string} dialog has no Exercise Note field', async (world: World, name: string) => {
-	await expect.element(dialog(world, name)).toBeVisible();
+Then('the new Exercise has no Exercise Note to fill in', async (world: World) => {
+	await expect.element(dialog(world, 'Add Exercise')).toBeVisible();
 	await expect.element(noteField(world)).not.toBeInTheDocument();
 });

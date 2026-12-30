@@ -3,29 +3,29 @@ Feature: An Exercise has a name and a primary Muscle, and its Muscles come from 
   @violation @component
   Scenario: Save with an empty name and no primary Muscle shows every error at once, by its field
     Given the Owner adds a new Exercise named ""
-    When the Owner presses Save
-    Then the "Add Exercise" sheet shows the errors "Name the Exercise." and "Pick a primary Muscle."
+    When the Owner tries to save the Exercise
+    Then the new Exercise is refused with both "Name the Exercise." and "Pick a primary Muscle."
     And nothing is saved
     And the Name field has the focus
 
   @violation @component
-  Scenario: Save stays enabled without a primary Muscle and says what is missing
+  Scenario: Saving without a primary Muscle says what is missing, and the Owner can try again
     Given the Owner adds a new Exercise named "Belt Squat"
-    When the Owner presses Save
-    Then the "Add Exercise" sheet says "Pick a primary Muscle."
+    When the Owner tries to save the Exercise
+    Then the new Exercise is refused with "Pick a primary Muscle."
     And nothing is saved
-    And Save can still be pressed
+    And the Owner can still try to save
 
   @limit @component
-  Scenario: The add sheet asks to pick a primary Muscle
+  Scenario: A new Exercise with no primary Muscle asks the Owner to pick one
     Given the Owner adds a new Exercise named "Belt Squat"
-    When the Owner presses Save
+    When the Owner tries to save the Exercise
     Then the primary Muscle shows "Pick one ›"
 
   @nominal @component
   Scenario: Picking a primary Muscle clears its error, and it can't also be a secondary Muscle
     Given the Owner adds a new Exercise named "Belt Squat"
-    And the Owner presses Save
+    And the Owner tried to save the Exercise
     When the Owner picks the primary Muscle "Quads"
-    Then the "Add Exercise" sheet shows no error
+    Then the new Exercise shows no error
     And the secondary Muscle "Quads" can't be ticked

@@ -29,15 +29,26 @@ Given(
 	}
 );
 
-When('the Owner presses Save', async (world: World) => {
+async function trySave(world: World) {
 	await world.screen.getByRole('button', { name: 'Save' }).click();
-});
+}
 
-Then('the {string} sheet says {string}', async (world: World, sheet: string, text: string) => {
-	await expect
-		.element(world.screen.getByRole('dialog', { name: sheet }).getByText(text))
-		.toBeVisible();
-});
+When('the Owner tries to save the Exercise', trySave);
+Given('the Owner tried to save the Exercise', trySave);
+
+const sheetOf = (world: World, sheet: string) => world.screen.getByRole('dialog', { name: sheet });
+
+async function expectRefused(world: World, sheet: string, text: string) {
+	await expect.element(sheetOf(world, sheet).getByText(text)).toBeVisible();
+}
+
+Then('the edit is refused with {string}', (world: World, text: string) =>
+	expectRefused(world, 'Edit Exercise', text)
+);
+
+Then('the new Exercise is refused with {string}', (world: World, text: string) =>
+	expectRefused(world, 'Add Exercise', text)
+);
 
 Then('nothing is saved', (world: World) => {
 	expect(world.onsave).not.toHaveBeenCalled();
@@ -69,14 +80,12 @@ Given(
 );
 
 Then(
-	'the {string} sheet shows the errors {string} and {string}',
-	async (world: World, sheet: string, ...errors: string[]) => {
-		await expect
-			.element(world.screen.getByRole('dialog', { name: sheet }).getByRole('alert').first())
-			.toBeVisible();
+	'the new Exercise is refused with both {string} and {string}',
+	async (world: World, ...errors: string[]) => {
+		const sheet = sheetOf(world, 'Add Exercise');
+		await expect.element(sheet.getByRole('alert').first()).toBeVisible();
 		expect(
-			world.screen
-				.getByRole('dialog', { name: sheet })
+			sheet
 				.getByRole('alert')
 				.elements()
 				.map((alert) => alert.textContent?.trim())
@@ -84,6 +93,14 @@ Then(
 	}
 );
 
-Then('Save can still be pressed', async (world: World) => {
+Then('the Owner can still try to save', async (world: World) => {
 	await expect.element(world.screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 });
+
+async function expectNoError(world: World, sheet: string) {
+	await expect.element(sheetOf(world, sheet)).toBeVisible();
+	expect(sheetOf(world, sheet).getByRole('alert').elements()).toEqual([]);
+}
+
+Then('the edit shows no error', (world: World) => expectNoError(world, 'Edit Exercise'));
+Then('the new Exercise shows no error', (world: World) => expectNoError(world, 'Add Exercise'));

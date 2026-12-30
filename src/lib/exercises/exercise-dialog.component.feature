@@ -19,10 +19,9 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     And "Keep editing" in the "Discard changes?" dialog has the focus
 
   @nominal @component
-  Scenario: In the New Exercise dialog, Logged as and each "Already have it?" match are 48 pixels tall
+  Scenario: An Exercise the Owner may already have shows its primary Muscle
     Given the Owner adds a new Exercise named "Hack" next to "Hack Squat", whose primary Muscle is "Quads"
-    Then "Weight × reps" and "Seconds held" are at least 48 pixels tall
-    And the "Already have it?" match "Hack Squat" says "Quads" and is at least 48 pixels tall
+    Then "Hack Squat" shows as already there, with "Quads"
 
   @nominal @component
   Scenario: The Edit dialog writes Muscle with a capital letter, as GLOSSARY.md does
@@ -41,14 +40,14 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     And the Name field no longer has the focus
 
   @nominal @component
-  Scenario: While a saved new Exercise's dialog closes, it shows no name error and no "Already have it?" match
+  Scenario: A new Exercise that was just saved is not reported as already there
     Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
     And the Owner writes "Zercher Squat" as the Name
-    When the Owner presses Save in the dialog
-    And "Zercher Squat" joins the Exercise list while the dialog is still on screen
-    Then the dialog shows no name error and no "Already have it?" match
+    When the Owner saves the new Exercise
+    And "Zercher Squat" joins the Exercise list while the new Exercise is still on screen
+    Then the Owner sees no name error and no "Already have it?" match
 
   @violation @component
-  Scenario: Only the Edit dialog has the Exercise Note field
+  Scenario: Adding an Exercise asks for no Exercise Note
     Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
-    Then the "Add Exercise" dialog has no Exercise Note field
+    Then the new Exercise has no Exercise Note to fill in

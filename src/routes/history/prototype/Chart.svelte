@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import { query } from './address.svelte.js';
@@ -41,10 +42,35 @@
 		}));
 	});
 
-	const labelled = $derived([...new Set([0, values.indexOf(high), times.length - 1])]);
+	const labels = $derived.by(() => {
+		if (lift.measure !== 'weight') return [];
+		const placed: { x: number; y: number; half: number; text: string }[] = [];
+		for (const index of new Set([at, values.indexOf(high), times.length - 1, 0])) {
+			const text = `×${heaviest(times[index]).count}`;
+			const half = text.length * 4;
+			const x = Math.min(Math.max(points[index].x, LEFT + half), width - half);
+			const y = [points[index].y - 10, points[index].y + 19].find(
+				(y) =>
+					y <= BOTTOM + 14 &&
+					placed.every(
+						(label) => Math.abs(label.x - x) >= label.half + half || Math.abs(label.y - y) >= 12
+					) &&
+					points.every((point, one) => {
+						const size = one === at ? 9 : 6;
+						return (
+							Math.abs(point.x - x) >= half + size ||
+							point.y + size <= y - 10 ||
+							point.y - size >= y + 1
+						);
+					})
+			);
+			if (y !== undefined) placed.push({ x, y, half, text });
+		}
+		return placed;
+	});
 	const picked = $derived(times[at]);
 
-	function pick(event: PointerEvent) {
+	function pick(event: MouseEvent) {
 		const x = event.clientX - (event.currentTarget as SVGElement).getBoundingClientRect().left;
 		let near = 0;
 		points.forEach((point, index) => {
@@ -53,17 +79,44 @@
 		choose(near);
 	}
 
+	let pressed: { x: number; y: number } | undefined;
+	let sideways = false;
+
+	function press(event: PointerEvent) {
+		pressed = { x: event.clientX, y: event.clientY };
+		sideways = false;
+	}
+
+	function drag(event: PointerEvent) {
+		if (!event.buttons || !pressed) return;
+		const across = Math.abs(event.clientX - pressed.x);
+		sideways ||= across > 12 && across > 2 * Math.abs(event.clientY - pressed.y);
+		if (sideways) pick(event);
+	}
+
+	let earlier: HTMLElement;
+	let later: HTMLElement;
+
+	async function step(by: number) {
+		choose(at + by);
+		await tick();
+		if (at === 0) later.querySelector('button')?.focus();
+		else if (at === times.length - 1) earlier.querySelector('button')?.focus();
+	}
+
 	const SHAPES = ['●', '■', '▲', '◆'];
 </script>
 
 <div bind:clientWidth={width}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the Earlier and Later buttons do this by keyboard) -->
 	<svg
 		{width}
 		height={HEIGHT}
 		role="img"
 		aria-label="Chart over time, from {values[0]} to {values.at(-1)}"
-		onpointerdown={pick}
-		onpointermove={(event) => event.buttons && pick(event)}
+		onclick={pick}
+		onpointerdown={press}
+		onpointermove={drag}
 	>
 		{#each high === low ? [high] : [low, high] as value (value)}
 			{@const y = high === low ? (TOP + BOTTOM) / 2 : value === high ? TOP : BOTTOM}
@@ -87,17 +140,9 @@
 				<circle cx={x} cy={y} r={size} />
 			{/if}
 		{/each}
-		{#if lift.measure === 'weight'}
-			{#each labelled as index (index)}
-				<text
-					class="reps"
-					x={Math.min(Math.max(points[index].x, LEFT + 12), width - 14)}
-					y={points[index].y - 10}
-				>
-					×{heaviest(times[index]).count}
-				</text>
-			{/each}
-		{/if}
+		{#each labels as label (label)}
+			<text class="reps" x={label.x} y={label.y}>{label.text}</text>
+		{/each}
 		<text x={LEFT} y={HEIGHT - 4}>{monthName(times[0].session.date)}</text>
 		{#if times.length > 1}
 			<text class="end" x={width} y={HEIGHT - 4}>{monthName(times.at(-1)!.session.date)}</text>
@@ -114,8 +159,8 @@
 {/if}
 
 <div class="readout">
-	<div class:off={at === 0}>
-		<IconButton label="Earlier time" icon={PREVIOUS_ICON} onclick={() => choose(at - 1)} />
+	<div class:off={at === 0} bind:this={earlier}>
+		<IconButton label="Earlier time" icon={PREVIOUS_ICON} onclick={() => step(-1)} />
 	</div>
 	<a
 		class="state-layer"
@@ -126,8 +171,8 @@
 		<span>{longDate(picked.session.date)}</span>
 		{#if lift.ranged}<span>{picked.range}</span>{/if}
 	</a>
-	<div class:off={at === times.length - 1}>
-		<IconButton label="Later time" icon={FORWARD_ICON} onclick={() => choose(at + 1)} />
+	<div class:off={at === times.length - 1} bind:this={later}>
+		<IconButton label="Later time" icon={FORWARD_ICON} onclick={() => step(1)} />
 	</div>
 </div>
 

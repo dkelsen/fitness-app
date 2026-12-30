@@ -5,14 +5,13 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { keepScroll, query, variantNow } from './address.svelte.js';
 	import Chart from './Chart.svelte';
-	import { longDate, plural, shortDate } from './fixtures.js';
+	import { longDate, plural, shortDate, withoutThisYear } from './fixtures.js';
 	import {
-		amount,
 		bestOf,
 		changeFrom,
 		heaviest,
+		periodsOf,
 		progressOf,
-		valueOf,
 		type Lift,
 		type Period,
 		type Time
@@ -31,11 +30,12 @@
 		{ value: '12', label: '1 year' },
 		{ value: 'all', label: 'All' }
 	];
+	const offered = $derived(periodsOf(lift));
 
 	const hrefOf = (time: Time) =>
 		resolve(`/history/${lift.id}/${time.session.id}?${query()}` as '/history');
 
-	const day = (date: string) => longDate(date).replace(/ \d{4}$/, '');
+	const day = (date: string) => withoutThisYear(longDate(date));
 
 	const measured = $derived(
 		lift.measure === 'weight'
@@ -53,16 +53,20 @@
 
 <Scaffold title={lift.name} subtitle={`Done ${plural(lift.times.length, 'time')}`} back>
 	{#if chart}
+		{#if offered.length > 1}
+			<div class="periods">
+				<ButtonGroup
+					label="Period"
+					options={PERIODS.filter((option) => offered.includes(option.value))}
+					bind:value={() => period, (value) => (periods[lift.id] = value)}
+				/>
+			</div>
+		{/if}
 		<div class="answer" aria-live="polite">
 			<p class="numbers">{progress.answer}</p>
 			{#if progress.claim}<p class="claim">{progress.claim}</p>{/if}
 			<p class="support">{progress.dates}</p>
 		</div>
-		<ButtonGroup
-			label="Period"
-			options={PERIODS}
-			bind:value={() => period, (value) => (periods[lift.id] = value)}
-		/>
 		{#if progress.shown.length}
 			<h2 class="label measured">{measured}</h2>
 			<Chart {lift} times={progress.shown} />
@@ -87,7 +91,7 @@
 					<span class="head">
 						<span>{day(time.session.date)}</span>
 						{#if chart}
-							<span class="value">{amount(lift, valueOf(lift, time))}</span>
+							<span class="value">{heaviest(time).text}</span>
 						{/if}
 					</span>
 					{#if !chart}
@@ -111,6 +115,9 @@
 </Scaffold>
 
 <style>
+	.periods {
+		margin-bottom: 16px;
+	}
 	.answer {
 		margin-bottom: 16px;
 	}
@@ -158,9 +165,6 @@
 		font-size: 14px;
 		color: var(--muted);
 	}
-	.times {
-		margin: 0 calc(-1 * var(--page-margin));
-	}
 	.time-row + .time-row {
 		border-top: 1px solid var(--line);
 	}
@@ -170,6 +174,7 @@
 		justify-content: center;
 		gap: 4px;
 		min-height: 56px;
+		margin: 0 calc(-1 * var(--page-margin));
 		padding: 12px var(--page-margin);
 		text-decoration: none;
 	}

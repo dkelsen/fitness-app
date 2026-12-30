@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { listKeys } from '#lib/components/list-keys.js';
 	import { query } from './address.svelte.js';
-	import { longDate } from './fixtures.js';
-	import { amount, trendOf, valueOf, type Lift } from './lifts.js';
+	import { longDate, withoutThisYear } from './fixtures.js';
+	import { heaviest, trendOf, type Lift } from './lifts.js';
 	import Spark from './Spark.svelte';
 
 	let {
@@ -26,11 +26,11 @@
 		<span class="text">
 			<span class="name">{lift.name}</span>
 			<span class="support">
-				{longDate(last.session.date).replace(/ \d{4}$/, '')}{range ? ` · ${range}` : ''}
+				{withoutThisYear(longDate(last.session.date))}{range ? ` · ${range}` : ''}
 			</span>
 			{#if trend}
 				<span class="support">
-					{amount(lift, valueOf(lift, last))} · {trendOf(lift)}
+					{heaviest(last).text} · {trendOf(lift)}
 				</span>
 			{:else}
 				<span class="support sets">
@@ -51,6 +51,7 @@
 		align-items: center;
 		gap: 16px;
 		min-height: 72px;
+		margin: 0 calc(-1 * var(--page-margin));
 		padding: 12px var(--page-margin);
 		text-decoration: none;
 	}

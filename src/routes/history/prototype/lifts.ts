@@ -1,4 +1,12 @@
-import { plusDays, sessionsOf, shortDate, TODAY, type Data, type Session } from './fixtures.js';
+import {
+	plusDays,
+	sessionsOf,
+	shortDate,
+	TODAY,
+	withoutThisYear,
+	type Data,
+	type Session
+} from './fixtures.js';
 
 export interface LiftSet {
 	weight: number | null;
@@ -86,28 +94,29 @@ export function bestOf(lift: Lift): Time {
 	});
 }
 
-const arrow = (by: number, unit: string) =>
-	`${by > 0 ? '▲' : '▼'} ${Math.abs(by)}${unit} ${by > 0 ? 'more' : 'fewer'}`;
+type Unit = 'kg' | 'rep' | 's' | 'Set';
+
+function arrow(by: number, unit: Unit): string {
+	const size = Math.abs(by);
+	const plural = size !== 1 && (unit === 'rep' || unit === 'Set') ? 's' : '';
+	return `${by > 0 ? '▲' : '▼'} ${size} ${unit}${plural}`;
+}
+
+const unitOf = (lift: Lift): Unit =>
+	lift.measure === 'weight' ? 'kg' : lift.measure === 'seconds' ? 's' : 'rep';
 
 export function changeFrom(lift: Lift, time: Time, before: Time | undefined): string {
 	if (!before) return 'First time';
 	const changes: string[] = [];
-	const shared = Math.min(time.sets.length, before.sets.length);
-	const total = ({ sets }: Time) => sets.slice(0, shared).reduce((sum, set) => sum + set.count, 0);
+	const total = ({ sets }: Time) => sets.reduce((sum, set) => sum + set.count, 0);
 	if (lift.measure === 'weight') {
 		const weight = heaviest(time).weight! - heaviest(before).weight!;
-		if (weight) changes.push(arrow(weight, ' kg'));
+		if (weight) changes.push(arrow(weight, 'kg'));
 	}
-	const count = total(time) - total(before);
-	if (count)
-		changes.push(
-			arrow(
-				count,
-				lift.measure === 'seconds' ? ' s' : count === 1 || count === -1 ? ' rep' : ' reps'
-			)
-		);
 	const sets = time.sets.length - before.sets.length;
-	if (sets) changes.push(arrow(sets, Math.abs(sets) === 1 ? ' Set' : ' Sets'));
+	const count = total(time) - total(before);
+	if (count && !sets) changes.push(arrow(count, lift.measure === 'seconds' ? 's' : 'rep'));
+	if (sets) changes.push(arrow(sets, 'Set'));
 	return changes.join(' · ') || '= Same';
 }
 
@@ -115,22 +124,16 @@ export function trendOf(lift: Lift): string {
 	if (lift.times.length === 1) return 'Done once';
 	const back = lift.times[Math.min(5, lift.times.length - 1)];
 	const by = valueOf(lift, lift.times[0]) - valueOf(lift, back);
-	const unit = amount(lift, Math.abs(by));
-	const since = `since ${shortDate(back.session.date).replace(/ \d{4}$/, '')}`;
-	return by ? `${by > 0 ? '▲' : '▼'} ${unit} ${since}` : `= No change ${since}`;
+	const since = `since ${withoutThisYear(shortDate(back.session.date))}`;
+	return `${by ? arrow(by, unitOf(lift)) : '= Same'} ${since}`;
 }
 
 export type Period = '3' | '12' | 'all';
 
 const AGO: Record<Period, string> = { '3': '3 months ago', '12': '1 year ago', all: 'First time' };
-const IN: Record<Period, string> = { '3': '3 months', '12': '12 months', all: 'all time' };
+const IN: Record<Period, string> = { '3': '3 months', '12': '1 year', all: 'all time' };
 
-function performance(lift: Lift, time: Time): string {
-	const { weight, count } = heaviest(time);
-	return lift.measure === 'weight'
-		? `${weight}\u00a0×\u00a0${count}`
-		: amount(lift, count).replace(' ', '\u00a0');
-}
+const performance = (time: Time) => heaviest(time).text.replaceAll(' ', '\u00a0');
 
 function claimOf(lift: Lift, from: Time, to: Time): string | undefined {
 	const a = heaviest(from);
@@ -138,10 +141,9 @@ function claimOf(lift: Lift, from: Time, to: Time): string | undefined {
 	const weight = (b.weight ?? 0) - (a.weight ?? 0);
 	const count = b.count - a.count;
 	if (weight * count < 0) return;
-	if (weight) return `${weight > 0 ? '▲' : '▼'} ${Math.abs(weight)} kg`;
+	if (weight) return arrow(weight, 'kg');
 	if (!count) return '= Same';
-	const unit = lift.measure === 'seconds' ? 's' : Math.abs(count) === 1 ? 'rep' : 'reps';
-	return `${count > 0 ? '▲' : '▼'} ${Math.abs(count)} ${unit}`;
+	return arrow(count, lift.measure === 'seconds' ? 's' : 'rep');
 }
 
 export function progressOf(lift: Lift, period: Period) {
@@ -156,7 +158,7 @@ export function progressOf(lift: Lift, period: Period) {
 	if (times.length === 1) {
 		return {
 			shown: times,
-			answer: `Done once: ${performance(lift, latest)}`,
+			answer: `Done once: ${performance(latest)}`,
 			dates: shortDate(latest.session.date)
 		};
 	}
@@ -164,7 +166,7 @@ export function progressOf(lift: Lift, period: Period) {
 		return {
 			shown: [],
 			answer: `Not done in the last ${IN[period]}`,
-			dates: `Last time ${performance(lift, latest)}, ${shortDate(latest.session.date)}`
+			dates: `Last time ${performance(latest)}, ${shortDate(latest.session.date)}`
 		};
 	}
 	const newer = first.session.date >= cutoff;
@@ -179,6 +181,11 @@ export function progressOf(lift: Lift, period: Period) {
 						: near
 				);
 	const recent = latest.session.date >= plusDays(TODAY, -28);
+	const near = (date: string) => Math.abs(day(date) - day(cutoff)) <= 14 * 86_400_000;
+	const ago =
+		near(from.session.date) && !near(latest.session.date)
+			? AGO[period]
+			: withoutThisYear(shortDate(from.session.date));
 	const ranges =
 		from.range === latest.range
 			? ''
@@ -187,8 +194,21 @@ export function progressOf(lift: Lift, period: Period) {
 		shown: times.filter(
 			(time) => time.session.date >= cutoff || time.session.date >= from.session.date
 		),
-		answer: `${newer ? 'First time' : AGO[period]} ${performance(lift, from)}, ${recent ? 'now' : 'last time'} ${performance(lift, latest)}`,
+		from,
+		answer: `${period === 'all' ? AGO.all : ago} ${performance(from)}, ${recent ? 'now' : 'last time'} ${performance(latest)}`,
 		claim: claimOf(lift, from, latest),
 		dates: `${shortDate(from.session.date)} and ${shortDate(latest.session.date)}${ranges}`
 	};
+}
+
+export function periodsOf(lift: Lift): Period[] {
+	const result = (period: Period) => {
+		const { shown, from } = progressOf(lift, period);
+		return [from, ...shown].map((time) => time?.session.id).join();
+	};
+	const [short, year, all] = (['3', '12', 'all'] as const).map(result);
+	const periods: Period[] = ['3'];
+	if (year !== short && year !== all) periods.push('12');
+	if (all !== short) periods.push('all');
+	return periods;
 }

@@ -5,6 +5,7 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
+	import { exerciseCount } from '#lib/exercises/browse.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
 	import {
 		closeSheet,
@@ -74,7 +75,7 @@
 	<div class="room">
 		{#if lifts.length}
 			<p class="lead">{lifts.length === 1 ? '1 Exercise' : `${lifts.length} Exercises`}</p>
-			<div class="list">
+			<div>
 				{#each lifts as lift (lift.id)}
 					<LiftRow {lift} {trend} />
 				{/each}
@@ -96,15 +97,20 @@
 		onclose={() => void closeSheet()}
 	>
 		{#if q}
-			{#if results.length}
-				<div class="list">
-					{#each results as lift (lift.id)}
-						<LiftRow {lift} {trend} onopen={openResult} />
-					{/each}
-				</div>
-			{:else}
-				<p class="none" role="status">No Exercise matches “{query.trim()}”</p>
-			{/if}
+			<div role="status">
+				{#if results.length}
+					<p class="lead">{exerciseCount(results.length)}</p>
+				{:else}
+					<div class="empty">
+						<p class="title-small">No Exercise matches “{normalizeName(query)}”</p>
+					</div>
+				{/if}
+			</div>
+			<div>
+				{#each results as lift (lift.id)}
+					<LiftRow {lift} {trend} onopen={openResult} />
+				{/each}
+			</div>
 		{/if}
 	</SearchView>
 {/if}
@@ -116,12 +122,17 @@
 	.lead {
 		margin-bottom: 8px;
 	}
-	.list {
-		margin: 0 calc(-1 * var(--page-margin));
-	}
-	.none {
-		padding: 40px 0;
+	.empty {
+		padding: 40px 0 8px;
 		text-align: center;
+		color: var(--muted);
+	}
+	.empty p {
+		margin: 0;
+	}
+	.title-small {
+		font-size: 18px;
 		font-weight: 700;
+		color: var(--ink);
 	}
 </style>

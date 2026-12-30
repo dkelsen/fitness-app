@@ -368,6 +368,33 @@ function shaped(sessions: Session[]): Session[] {
 			parts: setParts({ weight: 100, count }, false)
 		}))
 	});
+	for (const [date, weight] of [
+		['2025-12-29', 55],
+		['2025-09-16', 50],
+		['2025-06-10', 45]
+	] as const) {
+		const id = `free-${date}`;
+		sessions.push({
+			id,
+			name: 'Free Lifting Session',
+			date,
+			rows: [
+				{
+					id: `${id}-row`,
+					exercise: 'Barbell Row',
+					supersetId: '',
+					label: 'A',
+					swappedOut: [],
+					boxes: [9, 8, 7].map((count, set) => ({
+						number: set + 1,
+						logged: { weight: String(weight), count: String(count) },
+						text: setText({ weight, count }, false),
+						parts: setParts({ weight, count }, false)
+					}))
+				}
+			]
+		});
+	}
 	return sessions;
 }
 
@@ -398,6 +425,9 @@ export const longDate = format({
 });
 export const monthName = format({ month: 'long', year: 'numeric' });
 export const weekday = format({ weekday: 'short' });
+
+export const withoutThisYear = (date: string) =>
+	date.replace(new RegExp(` ${TODAY.slice(0, 4)}$`), '');
 
 export const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 

@@ -2,16 +2,10 @@ import { Given, Then, When } from 'quickpickle';
 import { expect, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { back } from '#lib/testing/fake-router.svelte.js';
-import { motionsStarted } from '#lib/testing/motion-recorder.js';
-import { boxOf, twoFrames } from '#lib/testing/measure.js';
+import { twoFrames } from '#lib/testing/measure.js';
+import { tipElement } from '#lib/testing/tooltip-screen.js';
 import { motionsMoving } from './tooltip.svelte.js';
 import type { World } from './shell-stage.component.steps.js';
-
-const tip = (text: string) => page.getByText(text, { exact: true });
-const tipElement = (text: string) =>
-	[...document.querySelectorAll<HTMLElement>('[data-tooltip]')].find(
-		(element) => element.textContent?.trim() === text
-	);
 
 Given('the Owner typed {string} in search', async (_world: World, text: string) => {
 	await userEvent.fill(page.getByRole('searchbox', { name: 'Search Exercises' }), text);
@@ -50,30 +44,6 @@ Then('no tooltip says {string}', async (_world: World, text: string) => {
 	await expect.poll(() => tipElement(text)).toBeUndefined();
 });
 
-Then('the tooltip {string} grew down from its button', async (_world: World, text: string) => {
-	await expect.element(tip(text)).toBeVisible();
-	const element = tipElement(text)!;
-	const frames = motionsStarted(({ target }) => target === element).flatMap(
-		(motion) => motion.frames
-	);
-	expect(frames.map((frame) => frame.clipPath)).toContain('inset(0px 0px 100%)');
-	const button = page.getByRole('button', { name: text, exact: true }).element();
-	expect(boxOf(element).top).toBeGreaterThan(boxOf(button).bottom);
-});
-
-Then(
-	'the tooltip {string} leaves with a {int} ms exit',
-	async (_world: World, text: string, ms: number) => {
-		const exits = () =>
-			motionsStarted(
-				({ target, ms: length }) =>
-					length === ms && target.matches('[data-tooltip]') && target.textContent?.trim() === text
-			);
-		await expect.poll(() => exits().length, { timeout: 3000, interval: 10 }).toBeGreaterThan(0);
-		await expect.poll(() => exits()[0].target.isConnected).toBe(false);
-	}
-);
-
 When('the Owner clicks {string} with a mouse', async (_world: World, label: string) => {
 	const button = page.getByRole('button', { name: label, exact: true });
 	await userEvent.hover(button);
@@ -83,8 +53,8 @@ When('the Owner clicks {string} with a mouse', async (_world: World, label: stri
 
 const SHOWN_TIPS_FRAMES = 20;
 
-Then('the {string} dialog shows', async (_world: World, name: string) => {
-	const dialog = page.getByRole('dialog', { name, exact: true });
+Then('the Owner is editing the Exercise and no tooltip is left behind', async () => {
+	const dialog = page.getByRole('dialog', { name: 'Edit Exercise', exact: true });
 	await expect.element(dialog).toBeVisible();
 	await back();
 	await expect.element(dialog).not.toBeInTheDocument();
@@ -123,19 +93,6 @@ When(
 		const { openSheet } = await import('#lib/navigation/navigation.js');
 		await openSheet('discard');
 		await expect.element(page.getByRole('alertdialog', { name: headline })).toBeVisible();
-	}
-);
-
-Then(
-	'the tooltip {string} sits {int} px under its button',
-	async (_world: World, text: string, gap: number) => {
-		const button = page.getByRole('button', { name: text, exact: true }).element();
-		await expect.poll(() => motionsMoving(button)).toEqual([]);
-		const tipBox = boxOf(tipElement(text)!);
-		const buttonBox = boxOf(button);
-		expect(tipBox.top - buttonBox.bottom).toBeCloseTo(gap, 0);
-		expect(tipBox.left).toBeLessThan(buttonBox.right);
-		expect(tipBox.right).toBeGreaterThan(buttonBox.left);
 	}
 );
 

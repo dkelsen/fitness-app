@@ -32,7 +32,7 @@ One person, the Owner, uses the app, often in a gym with no signal, on devices s
 
   _Added on 2026-12-30, from [A row dropped between rows with the same sort key lands above both](https://github.com/dkelsen/fitness-app/issues/152):_
 
-  A drop between rows with the same sort key can also give new keys to rows the user didn't move. The later change wins for those rows too.
+  A drop between rows with the same sort key can also give new keys to rows the Owner didn't move. The later change wins for those rows too. Undo of a deleted row with the same sort key can restore it at another place.
 
 - Domain rules are checked on the device when you make a change, not again during sync. So two offline changes that together break a rule are both kept.
 - The log grows without end. If that becomes a problem, the server can also build the current data, as an extra copy it can always rebuild.
@@ -45,4 +45,4 @@ One person, the Owner, uses the app, often in a gym with no signal, on devices s
 - 2026-12-15: Starting records: records that come with the app and are never written to the log ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-16: Reworded how deleted records that are still used are shown; same meaning ([#51](https://github.com/dkelsen/fitness-app/issues/51)).
 - 2026-12-19: Rewritten shorter as one decision in Nygard's format; the decision is unchanged. Starting records moved to [ADR 0002](0002-starting-records.md), and the data-shape rules to [CODING_STANDARDS.md](../../CODING_STANDARDS.md#changing-the-shape-of-synced-data). The secondary Muscles exception and the examples were dropped; tests state them. The old text is in commit 8f24702 ([#85](https://github.com/dkelsen/fitness-app/pull/85)).
-- 2026-12-30: A drop between rows with the same sort key can also give new keys to rows the user didn't move ([#152](https://github.com/dkelsen/fitness-app/issues/152)).
+- 2026-12-30: A drop between rows with the same sort key can also give new keys to rows the Owner didn't move ([#152](https://github.com/dkelsen/fitness-app/issues/152)).

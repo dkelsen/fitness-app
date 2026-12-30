@@ -367,6 +367,21 @@ describe('the Workout Days of a Program', () => {
 			}
 	});
 
+	it('give new sort keys only to the tied rows on the shorter side of a move', async () => {
+		const tied = await rotation(['Push', 'Pull', 'Legs', 'Arms', 'Abs'], 'x');
+		const rekeyed = async (name: string) => {
+			const before = await tied.store.read(WORKOUT_DAY.name);
+			await tied.programs.moveWorkoutDay(await tied.idOf(name), 'left');
+			const after = await tied.store.read(WORKOUT_DAY.name);
+			return after
+				.filter((day) => before.find(({ id }) => id === day.id)!.sortKey !== day.sortKey)
+				.map((day) => day.name)
+				.sort();
+		};
+		expect(await rekeyed('Abs')).toEqual(['Abs', 'Arms']);
+		expect(await rekeyed('Legs')).toEqual(['Legs']);
+	});
+
 	it('bring a deleted Workout Day back in its place on Undo', async () => {
 		const { programs, id, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
 		const pull = { id: await idOf('Pull'), name: 'Pull', programId: id };

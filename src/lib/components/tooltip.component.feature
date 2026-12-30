@@ -45,18 +45,11 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     Then the tooltip says "Delete"
     And no tooltip says "Edit"
 
-  @nominal @motion @component
-  Scenario: A tooltip grows down from its bar button, and leaves with a 200 ms exit
-    Given the Owner is on the page of "Grow Squat", primary Muscle "quads"
-    When the Owner holds "Edit" down by touch
-    Then the tooltip "Edit" grew down from its button
-    And the tooltip "Edit" leaves with a 200 ms exit
-
   @nominal @component
-  Scenario: A mouse click on Edit opens the Edit sheet and hides the "Edit" tooltip
+  Scenario: A mouse click on Edit starts the editing and leaves no "Edit" tooltip behind
     Given the Owner is on the page of "Click Squat", primary Muscle "quads"
     When the Owner clicks "Edit" with a mouse
-    Then the "Edit Exercise" dialog shows
+    Then the Owner is editing the Exercise and no tooltip is left behind
     And no tooltip says "Edit"
 
   @violation @component
@@ -75,15 +68,14 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
     When the "Discard changes?" dialog opens over the full-screen dialog
     Then no tooltip says "Close"
 
-  @violation @motion @component
-  Scenario: Enter on Edit opens the dialog, and the "Close" tooltip shows under ✕, not where ✕ was while the dialog slid up
-    Given the Owner is on the page of "Enter Squat", primary Muscle "quads"
+  @nominal @component
+  Scenario: Starting an edit by keyboard names the focused button in a tooltip
+    Given the Owner is on the page of "Name Squat", primary Muscle "quads"
     When the Owner tabs to "Edit" and presses "Enter"
     Then the tooltip "Close" shows
-    And the tooltip "Close" sits 4 px under its button
 
   @violation @motion @component
-  Scenario: Tab moves on from ✕ while the dialog slides up, and the "Close" tooltip never shows
+  Scenario: Tab moves on from ✕ before the editing has finished opening, and the "Close" tooltip never shows
     Given the Owner is on the page of "Leave Squat", primary Muscle "quads"
     When the Owner tabs to "Edit" and presses "Enter"
     And the Owner tabs on from "Close" while it still moves

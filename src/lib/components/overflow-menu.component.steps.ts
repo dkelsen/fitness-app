@@ -8,6 +8,7 @@ import SwipeRow from './SwipeRow.svelte';
 import { expectFocus } from '#lib/testing/common.component.steps.js';
 import { holdOpeningAt } from '#lib/testing/hold-opening.js';
 import { twoFrames } from '#lib/testing/measure.js';
+import { tabToAndPress } from '#lib/testing/tooltip-screen.js';
 import type { World } from './shell-stage.component.steps.js';
 
 const menus = () => page.getByRole('menu', { includeHidden: true }).elements().length;
@@ -70,14 +71,7 @@ Then('the row did not open', (world: World) => {
 
 When(
 	'the Owner tabs to {string} and presses {string}',
-	async (_world: World, name: string, key: string) => {
-		const target = page.getByRole('button', { name }).element();
-		for (let tabs = 0; tabs < 30 && document.activeElement !== target; tabs++) {
-			await userEvent.keyboard('{Tab}');
-		}
-		expect(document.activeElement).toBe(target);
-		await userEvent.keyboard(`{${key}}`);
-	}
+	(_world: World, name: string, key: string) => tabToAndPress(name, key)
 );
 
 const firstItem = () => page.getByRole('menuitem').first();

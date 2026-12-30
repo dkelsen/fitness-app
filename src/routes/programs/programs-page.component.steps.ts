@@ -1,59 +1,29 @@
 import { After, Given, Then, When } from 'quickpickle';
-import type { Component } from 'svelte';
 import { expect, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
-import { boxOf, middleOf } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '#lib/testing/press.js';
-import { render, type RenderResult } from 'vitest-browser-svelte';
-import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
-import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
-import RoutedPages from '#lib/testing/RoutedPages.svelte';
+import { page as router } from '#lib/testing/fake-router.svelte.js';
+import {
+	addProgram,
+	main,
+	openPrograms,
+	type ProgramsWorld as World
+} from '#lib/testing/programs-page-screen.js';
 import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
-import ProgramsPage from './+page.svelte';
-import ProgramPage from './[program]/+page.svelte';
-import ArchivedPage from './archived/+page.svelte';
 import { quoted } from '#lib/testing/quoted.js';
-
-interface World {
-	screen: RenderResult<Component, typeof AppShell>;
-}
 
 After(() => {
 	vi.useRealTimers();
 	return Promise.resolve();
 });
 
-const PAGES: Record<string, Component> = new Proxy(
-	{},
-	{
-		get: (_, path) => {
-			if (path === '/programs') return ProgramsPage;
-			if (path === '/programs/archived') return ArchivedPage;
-			if (typeof path === 'string' && path.startsWith('/programs/')) return ProgramPage;
-			return undefined;
-		}
-	}
-);
-
-const main = (world: World) => world.screen.getByRole('main');
 const newProgramDialog = (world: World) =>
 	world.screen.getByRole('dialog', { name: 'New Program', exact: true });
 const nameField = (world: World) =>
 	newProgramDialog(world).getByRole('textbox', { name: 'Name', exact: false });
 const perWeekField = (world: World) =>
 	newProgramDialog(world).getByRole('textbox', { name: 'Workout Days per week' });
-
-async function addProgram(name: string, workoutDays: number, perWeek: number) {
-	const programs = await devicePrograms();
-	const created = await programs.create({ name, perWeek });
-	if (!created.ok) throw new Error(`could not create ${name}: ${created.problem}`);
-	for (let day = 2; day <= workoutDays; day++) {
-		const added = await programs.addWorkoutDay(created.id, `Day ${day}`);
-		if (!added.ok) throw new Error(`could not add Day ${day}: ${added.problem}`);
-	}
-	return created.id;
-}
 
 async function openMenuOf(world: World, name: string) {
 	await main(world)
@@ -77,14 +47,6 @@ const rowNames = (world: World) =>
 		.elements()
 		.map((row) => ROW.exec(row.textContent?.trim() ?? '')?.[1])
 		.filter(Boolean);
-
-async function openPrograms(world: World) {
-	await resetRouter('/programs');
-	world.screen = await render(RoutedPages, { pages: PAGES }, { wrapper: AppShell });
-	await expect
-		.element(main(world).getByRole('heading', { level: 1, name: 'Programs' }))
-		.toBeVisible();
-}
 
 async function openNewProgram(world: World) {
 	await world.screen.getByRole('button', { name: 'New Program', exact: true }).click();
@@ -167,8 +129,7 @@ Given('the Program {string} with nothing logged', async (world: World, name: str
 	await openPrograms(world);
 });
 
-Given('the {string} dialog is open and empty', async (world: World, title: string) => {
-	expect(title).toBe('New Program');
+Given('the Owner is creating a Program and has entered nothing', async (world: World) => {
 	await openPrograms(world);
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 	await openNewProgram(world);
@@ -180,7 +141,7 @@ When('the Owner opens Programs', async (world: World) => {
 });
 
 When(
-	'the Owner taps "New Program", types {string}, sets {int} per week and taps Save',
+	'the Owner creates the Program {string}, {int} a week',
 	async (world: World, name: string, perWeek: number) => {
 		await openNewProgram(world);
 		await expect.element(nameField(world)).toHaveFocus();
@@ -201,7 +162,7 @@ When('the Owner swipes {string}', async (world: World, name: string) => {
 	await swipeFullyLeft(row);
 });
 
-When('the Owner taps Duplicate in the menu of {string}', async (world: World, name: string) => {
+When('the Owner duplicates {string}', async (world: World, name: string) => {
 	await openMenuOf(world, name);
 	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Duplicate' }).click();
 });
@@ -216,27 +177,23 @@ async function typePerWeekWhileDialogOpens(world: World, perWeek: number) {
 	await userEvent.keyboard(String(perWeek));
 }
 
-When('the Owner sets {int} per week and taps Save', async (world: World, perWeek: number) => {
+When('the Owner asks for {int} a week and saves', async (world: World, perWeek: number) => {
 	await typePerWeekWhileDialogOpens(world, perWeek);
 	await save(world);
 });
 
-Then('the page shows {string}', async (world: World, text: string) => {
+Then('the list of Programs says {string}', async (world: World, text: string) => {
 	await expect.element(main(world).getByText(text, { exact: true })).toBeVisible();
 });
 
-Then('the rows read {string} and {string}', async (world: World, ...facts: string[]) => {
+Then('the Programs say {string} and {string}', async (world: World, ...facts: string[]) => {
 	for (const line of facts) {
 		await expect.element(main(world).getByText(line, { exact: true })).toBeVisible();
 	}
 });
 
-Then('the row reads {string}', async (world: World, facts: string) => {
-	await expect.element(main(world).getByText(facts, { exact: true })).toBeVisible();
-});
-
 Then(
-	'the Program page of {string} opens on the tab {string}',
+	'{string} opens on the Workout Day {string}',
 	async (world: World, name: string, tab: string) => {
 		const programs = await devicePrograms();
 		await expect
@@ -254,26 +211,20 @@ Then(
 	}
 );
 
-Then('the snackbar shows {string} with Undo', async (world: World, text: string) => {
-	const snackbar = world.screen.getByRole('status').filter({ hasText: text });
-	await expect.element(snackbar).toBeVisible();
-	await expect.element(snackbar.getByRole('button', { name: 'Undo' })).toBeVisible();
-});
-
 Then(
-	'the name shows {string} and per week shows {string}',
+	'the name is refused with {string} and the days a week with {string}',
 	async (world: World, nameError: string, perWeekError: string) => {
 		await expect.element(nameField(world)).toHaveAccessibleDescription(nameError);
 		await expect.element(perWeekField(world)).toHaveAccessibleDescription(perWeekError);
 	}
 );
 
-Then('the dialog stays open', async (world: World) => {
+Then('the Owner is still creating the Program', async (world: World) => {
 	await expect.element(newProgramDialog(world)).toBeVisible();
 });
 
 Then(
-	'the page shows {string} and the link {string}',
+	'the list of Programs says {string}, with {string} apart',
 	async (world: World, count: string, link: string) => {
 		await expect.element(main(world).getByText(count, { exact: true })).toBeVisible();
 		const [label, number] = link.split(' ');
@@ -284,7 +235,7 @@ Then(
 );
 
 Then(
-	'the Archived page lists {string}, whose menu offers Duplicate and Restore',
+	'the Archived Programs are {string}, which can be duplicated or restored',
 	async (world: World, name: string) => {
 		await main(world)
 			.getByRole('link', { name: /^Archived/ })
@@ -298,19 +249,13 @@ Then(
 	}
 );
 
-Then(/^the rows read, in this order: (.+)$/, async (world: World, list: string) => {
+Then(/^the Programs come in this order: (.+)$/, async (world: World, list: string) => {
 	const names = quoted(list);
 	await expect.poll(() => rowNames(world)).toEqual(names);
 });
 
-Then(
-	'the row of {string} is at least 88 pixels tall, with ⋮ centred on it',
-	async (world: World, name: string) => {
-		const link = main(world).getByRole('link', { name: new RegExp(`^${name}`) });
-		await expect.element(link).toBeVisible();
-		const row = boxOf(link.element());
-		expect(row.height).toBeGreaterThanOrEqual(88);
-		const more = main(world).getByRole('button', { name: `More actions for ${name}`, exact: true });
-		expect(Math.abs(middleOf(boxOf(more.element())) - middleOf(row))).toBeLessThanOrEqual(1);
-	}
-);
+Then('the Owner is told {string} and can undo it', async (world: World, text: string) => {
+	const snackbar = world.screen.getByRole('status').filter({ hasText: text });
+	await expect.element(snackbar).toBeVisible();
+	await expect.element(snackbar.getByRole('button', { name: 'Undo' })).toBeVisible();
+});

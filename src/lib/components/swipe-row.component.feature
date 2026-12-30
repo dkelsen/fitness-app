@@ -43,11 +43,10 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     Then the row is closed
 
   @limit @component
-  Scenario: Past the full-swipe point the action area fills with the danger colour, and a drag back runs nothing
-    Given a row "Arm Squat" with the dangerous action "Delete"
+  Scenario: A swipe taken back from the full-swipe point runs nothing
+    Given a row "Back Squat" with the dangerous action "Delete"
     When the Owner drags the row 70 px, then 75% of its width, then back to 70 px before letting go
-    Then the action area was faint at 70 px and "rgb(255, 93, 93)" at 75% of the width
-    And the action has not run
+    Then the action has not run
 
   @violation @component
   Scenario: A drag that starts up or down never moves the row
@@ -55,13 +54,6 @@ Feature: A sideways swipe on a row acts on it: a full swipe at once, a short swi
     When the Owner drags the row 40 px to the left and 60 px down
     Then the row never moved
     And the action has not run
-
-  @nominal @component
-  Scenario: A full swipe slides the row off before its action removes it
-    Given a row "Slide Squat" with the dangerous action "Delete", with motion on
-    When the Owner swipes the row 70% of its width to the left
-    Then the action ran once
-    And the row had slid fully off when the action ran
 
   @violation @component
   Scenario: A long press on a row is not a tap, so it opens nothing

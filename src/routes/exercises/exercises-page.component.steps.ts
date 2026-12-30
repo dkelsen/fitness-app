@@ -33,7 +33,8 @@ Then('a screen reader names the page {string}', async (world: World, title: stri
 Given('the Device holds no Exercises', async () => {
 	const library = await deviceExercises();
 	const store = await deviceStore();
-	for (const exercise of await library.list()) await store.remove(EXERCISE.name, exercise.id);
+	const exercises = await library.list();
+	await store.removeMany(exercises.map(({ id }) => ({ recordType: EXERCISE.name, id })));
 	expect(await library.list()).toEqual([]);
 });
 

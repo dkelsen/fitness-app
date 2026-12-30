@@ -36,7 +36,7 @@ Build **only the chosen idea**, to test the user flow. Skip steps 4 and 5 when t
 
 ## 5. Review it once
 
-Run the `design-review` skill on the code prototype. Then give the user the URL to try.
+Run the `design-review` skill on the code prototype. Then give the user the URL to try. If the user's feedback then changes the prototype, don't review it again: run `scripts/design-review-check.sh --mark`.
 
 ## 6. Capture the answer
 

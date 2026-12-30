@@ -1,4 +1,4 @@
-import { Given, Then, When } from 'quickpickle';
+import { Given, Then } from 'quickpickle';
 import { expect, vi, type Mock } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import ExerciseDialog from './ExerciseDialog.svelte';
@@ -32,8 +32,6 @@ Given(
 async function trySave(world: World) {
 	await world.screen.getByRole('button', { name: 'Save' }).click();
 }
-
-When('the Owner tries to save the Exercise', trySave);
 Given('the Owner tried to save the Exercise', trySave);
 
 const sheetOf = (world: World, sheet: string) => world.screen.getByRole('dialog', { name: sheet });

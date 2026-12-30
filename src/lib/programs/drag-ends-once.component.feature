@@ -34,5 +34,5 @@ Feature: A drag ends once: Back or a cancelled touch puts the row back, and afte
     Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
     And the Owner came to "Push" from the Programs page
     And the Owner has dragged "Plank" above "Barbell Bench Press"
-    When the Owner goes back
+    When the Owner goes Back
     Then "Push" keeps "Plank", "Barbell Bench Press", "Cable Fly" in that order

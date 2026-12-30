@@ -32,10 +32,6 @@ Given('the Owner is prescribing {string}', async (world: World, name: string) =>
 	await openPrescription(world, name);
 });
 
-When('the Owner taps Save', async (world: World) => {
-	await dialog(world).getByRole('button', { name: 'Save', exact: true }).click();
-});
-
 When('the Owner opens the Prescription of {string}', openPrescription);
 
 When('the Owner saves the Prescription', async (world: World) => {

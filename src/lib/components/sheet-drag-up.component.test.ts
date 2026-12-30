@@ -4,15 +4,15 @@ import { heightOf } from '../testing/measure.js';
 import { sheet } from '../testing/sheet-locators.js';
 import {
 	dragUpHoldAndLetGo,
-	editExercise,
 	expectFullHeight,
 	listOf,
 	openSettledSheet
 } from '../testing/sheet-screen.js';
+import { renderExerciseEditor } from '../testing/muscle-sheet-screen.js';
 
 it('At half height, a drag up on a scrolled list grows the sheet from its bottom edge', async () => {
 	await useFullMotion();
-	await editExercise('Sheet Test Row', 'obliques');
+	await renderExerciseEditor('Sheet Test Row', 'obliques');
 	await openSettledSheet('Primary Muscle');
 	const height = () => heightOf(sheet('Primary Muscle').element());
 	await expect.poll(height).toBeLessThanOrEqual(innerHeight / 2 + 1);

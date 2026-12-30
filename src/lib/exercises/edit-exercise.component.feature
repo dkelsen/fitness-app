@@ -31,5 +31,5 @@ Feature: An edit changes only what the Owner changed
     When "Gone Squat" is deleted on another Device
     Then the Owner is still editing the Exercise
     And the name being edited is still "Gone Squat Wide"
-    When the Owner tries to save the changes
+    When the Owner tries to save the Exercise
     Then the app says "Couldn't save changes"

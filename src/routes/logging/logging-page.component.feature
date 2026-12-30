@@ -54,7 +54,7 @@ Feature: The logging page shows each Exercise with its Sets, and the Owner finis
     When the Owner tries to finish the Lifting Session and confirms
     Then finishing fails with "Couldn't finish": "This Device could not save it. Try again."
     When the Device can save again
-    And the Owner dismisses the failed finish
+    And the Owner dismisses the message
     Then finishing asks "Finish with 5 Sets missing?", offering "Keep logging" or "Finish"
     And choosing "Finish" marks that Cycle Day done and goes to Home
 

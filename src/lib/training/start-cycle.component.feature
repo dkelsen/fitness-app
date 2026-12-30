@@ -40,7 +40,7 @@ Feature: "Start a Cycle" and "End Cycle" are first in the menu of a Program on t
     And the Owner confirms ending the Cycle
     Then the app tells the Owner "Couldn't end the Cycle": "This Device could not save it. Try again."
     When the Device can save again
-    And the Owner accepts the message
+    And the Owner dismisses the message
     Then the app asks "End your current Cycle?": "Your logged Sets stay in History."
     And the Owner can then end the Cycle
 

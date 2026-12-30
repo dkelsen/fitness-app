@@ -82,10 +82,6 @@ Then('the app says why it could not undo: {string}', async (_world: World, text:
 	await expect.element(couldNotUndo().getByText(text, { exact: true })).toBeVisible();
 });
 
-When('the Owner dismisses the message', async () => {
-	await couldNotUndo().getByRole('button', { name: 'OK', exact: true }).click();
-});
-
 Then('the message is gone', async () => {
 	await expect.element(couldNotUndo()).not.toBeInTheDocument();
 });

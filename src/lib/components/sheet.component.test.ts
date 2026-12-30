@@ -3,14 +3,14 @@ import { page } from 'vitest/browser';
 import { useFullMotion } from '../testing/full-motion.js';
 import { handle, sheet } from '../testing/sheet-locators.js';
 import {
-	editExercise,
 	expectSlidesDownAndScrimFades,
 	openSettledSheet,
 	pressEnterOnHandleTwice
 } from '../testing/sheet-screen.js';
+import { renderExerciseEditor } from '../testing/muscle-sheet-screen.js';
 
 async function onMuscleSheet() {
-	await editExercise('Sheet Test Row');
+	await renderExerciseEditor('Sheet Test Row');
 	await openSettledSheet('Primary Muscle');
 }
 

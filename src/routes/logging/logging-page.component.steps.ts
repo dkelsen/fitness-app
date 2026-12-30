@@ -225,7 +225,3 @@ Then(
 		await expect.element(dialog).toHaveAccessibleDescription(text);
 	}
 );
-
-When('the Owner dismisses the failed finish', async (world: World) => {
-	await world.screen.getByRole('button', { name: 'OK' }).click();
-});

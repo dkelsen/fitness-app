@@ -139,83 +139,12 @@ Then('the app says {string}', async (world: World, headline: string) => {
 	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();
 });
 
-When('the Owner taps {string} in the search', async (world: World, label: string) => {
-	await world.screen
-		.getByRole('dialog', { name: 'Search Exercises', exact: true })
-		.getByRole('button', { name: label, exact: true })
-		.click();
-});
-
 Given(
 	'the Owner came to the page of {string} from the Exercises page',
 	async (world: World, name: string) => {
 		await openExercisePage(world, name, 'quads', '/exercises');
 	}
 );
-
-When('the Owner taps Delete in the bar', async (world: World) => {
-	world.titles = new Promise((resolve) => {
-		const seen: string[] = [];
-		const asked = performance.now();
-		let deletedAt: number | undefined;
-		const sample = () => {
-			const heading = document.querySelector('main h1');
-			seen.push(heading?.textContent?.trim() ?? '');
-			if (currentSnackbar()?.text.endsWith(' deleted')) deletedAt ??= performance.now();
-			if (deletedAt === undefined && performance.now() - asked >= 5000) {
-				resolve([...seen, 'no delete within 5 s']);
-			} else if (deletedAt === undefined || performance.now() - deletedAt < 400) {
-				requestAnimationFrame(sample);
-			} else resolve(seen);
-		};
-		requestAnimationFrame(sample);
-	});
-	await main(world).getByRole('button', { name: 'Delete', exact: true }).click();
-});
-
-Then(
-	'the bar shows Edit before Delete, both at least {int} px wide, above the title',
-	async (world: World, width: number) => {
-		const edit = main(world).getByRole('button', { name: 'Edit', exact: true });
-		const del = main(world).getByRole('button', { name: 'Delete', exact: true });
-		await expect.element(edit).toBeVisible();
-		const editBox = edit.element().getBoundingClientRect();
-		const delBox = del.element().getBoundingClientRect();
-		expect(editBox.width).toBeGreaterThanOrEqual(width);
-		expect(delBox.width).toBeGreaterThanOrEqual(width);
-		expect(Math.abs(editBox.y - delBox.y)).toBeLessThan(2);
-		expect(editBox.x).toBeLessThan(delBox.x);
-		const heading = main(world)
-			.getByRole('heading', { level: 1 })
-			.element()
-			.getBoundingClientRect();
-		expect(editBox.y).toBeLessThan(heading.y);
-	}
-);
-
-Then(
-	'{string} and {string} in the bar show outline icons',
-	async (world: World, ...labels: string[]) => {
-		for (const label of labels) {
-			const button = main(world).getByRole('button', { name: label, exact: true });
-			await expect.element(button).toBeVisible();
-			const icon = getComputedStyle(button.element().querySelector('svg') as SVGElement);
-			expect(icon.fill, label).toBe('none');
-			expect(icon.stroke, label).not.toBe('none');
-		}
-	}
-);
-
-Then('the bar has no {string} and no {string}', async (world: World, ...labels: string[]) => {
-	await expect
-		.element(main(world).getByRole('button', { name: 'Delete', exact: true }))
-		.toBeVisible();
-	for (const label of labels) {
-		expect(world.screen.getByRole('button', { name: new RegExp(`^${label}`) }).elements()).toEqual(
-			[]
-		);
-	}
-});
 
 Then(
 	'the Exercise reads {string} as {string}',
@@ -252,8 +181,4 @@ When('{string} is deleted on another Device', async (world: World, name: string)
 	const id = router.params.id;
 	expect((await library.remove(id)).ok).toBe(true);
 	await expect.element(title(world, name)).not.toBeInTheDocument();
-});
-
-When('the Owner tries to save the changes', async (world: World) => {
-	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });

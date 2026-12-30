@@ -172,8 +172,6 @@ async function undo(world: World) {
 	world.result = await world.undo();
 }
 
-When('the Owner taps Undo', undo);
-
 When('the Owner undoes the delete', undo);
 
 Then(

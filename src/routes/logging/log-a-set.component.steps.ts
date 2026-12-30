@@ -75,10 +75,6 @@ Then(
 	}
 );
 
-When('the Owner tries to log the Set', async (world: World) => {
-	await logButton(world).click();
-});
-
 When('the Owner goes to log Set {int}', async (world: World, number: number) => {
 	await setBox(world, number).click();
 });

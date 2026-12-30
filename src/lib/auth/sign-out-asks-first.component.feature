@@ -21,7 +21,7 @@ Feature: Sign out asks first, and Cancel or back keeps the Auth Session
   Scenario: Back with the sign-out dialog open closes it, and Settings stays
     Given the Owner is signed in as "owner@example.com" on Settings
     And the Owner pressed Sign out
-    When the Owner goes back
+    When the Owner goes Back
     Then the "Sign out?" dialog is closed
     And Settings shows "owner@example.com", also when opened again
     And no sign-out request went to the server

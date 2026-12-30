@@ -1,7 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { flushSync } from 'svelte';
 import { expect, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	expectSearchBarAway,
@@ -21,10 +21,9 @@ import {
 } from '../testing/list-page-screen.js';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { placeOf, twoFrames } from '#lib/testing/measure.js';
-import { longPressByTouch } from '#lib/testing/press.js';
+import { twoFrames } from '#lib/testing/measure.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
-import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
+import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
 import AppShell from '../components/AppShell.svelte';
 import AddedPage from '../../routes/exercises/added/+page.svelte';
@@ -36,9 +35,7 @@ import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import RoutedPages from '../testing/RoutedPages.svelte';
 
 interface World extends AliasWorld, ListPageWorld {
-	fabBox: { x: number; y: number; width: number; height: number };
 	deleting: string;
-	worstOverlap: Promise<number>;
 	focusOnceGone: Promise<string>;
 	rowLeft: number;
 	rowLeftMid: number;
@@ -85,46 +82,6 @@ Given(
 		await openAddedWith(world, name);
 		await moreButton(world, name).click();
 		await expect.element(world.screen.getByRole('menu')).toBeVisible();
-	}
-);
-
-Given(
-	'the Owner added {string} and is on the Added by you page, {int} px wide',
-	async (world: World, name: string, width: number) => {
-		await page.viewport(width, 915);
-		await openAddedWith(world, name);
-	}
-);
-
-When('the Owner holds the ⋮ of {string} down by touch', async (world: World, name: string) => {
-	await expect.element(moreButton(world, name)).toBeVisible();
-	await longPressByTouch(moreButton(world, name).element() as HTMLElement);
-});
-
-Then(
-	'the tooltip {string} shows in full, on the screen and over the row',
-	async (_world: World, text: string) => {
-		const tip = () =>
-			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')].find(
-				(element) => element.textContent?.trim() === text
-			);
-		await expect.poll(() => tip()?.checkVisibility()).toBe(true);
-		await twoFrames();
-		const box = tip()!.getBoundingClientRect();
-		expect(box.left, 'left edge').toBeGreaterThanOrEqual(0);
-		expect(box.right, 'right edge').toBeLessThanOrEqual(innerWidth);
-		expect(box.top, 'top edge').toBeGreaterThanOrEqual(0);
-		expect(box.bottom, 'bottom edge').toBeLessThanOrEqual(innerHeight);
-		const corners = [
-			[box.left + 4, box.top + 4],
-			[box.right - 4, box.top + 4],
-			[box.left + 4, box.bottom - 4],
-			[box.right - 4, box.bottom - 4]
-		];
-		tip()!.style.pointerEvents = 'auto';
-		const shown = corners.map(([x, y]) => tip()!.contains(document.elementFromPoint(x, y)));
-		tip()!.style.pointerEvents = '';
-		expect(shown, 'each corner shows, not hidden by the row').toEqual([true, true, true, true]);
 	}
 );
 
@@ -346,8 +303,6 @@ Then('the search says how many it found', async (world: World) => {
 		).toMatch(/^\d+ Exercises?$/)
 	);
 });
-
-When('the Owner goes Back', () => back());
 
 When('the Owner leaves the search', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Back', exact: true }).click();
@@ -622,17 +577,9 @@ Then('the tooltip says {string}', async (world: World, text: string) => {
 	await expect.element(tooltip(world, text)).toBeVisible();
 });
 
-Then('the {string} button has not moved', (world: World, label: string) => {
-	expect(placeOf(world.screen.getByRole('button', { name: label, exact: true }).element())).toEqual(
-		world.fabBox
-	);
-});
-
 Then('the Owner can start to add an Exercise', async (world: World) => {
 	await expect.element(fab(world)).toBeVisible();
 });
-
-const snackbar = (world: World) => world.screen.getByRole('status').filter({ hasText: 'deleted' });
 
 async function deleteWithItemAction(world: World) {
 	const library = await deviceExercises();
@@ -645,7 +592,6 @@ async function openAllWith(world: World, name: string) {
 	world.deleting = await addToDevice(aliasOf(world, name), 'quads');
 	await openPage(world, AllPage);
 	await expect.element(fab(world)).toBeVisible();
-	world.fabBox = placeOf(fab(world).element());
 }
 
 Given(
@@ -677,120 +623,17 @@ When(
 	}
 );
 
-const worstOverlap = (message: () => Element | null, button: () => Element) =>
-	new Promise<number>((resolve) => {
-		let worst = -Infinity;
-		const asked = performance.now();
-		let shownAt: number | undefined;
-		const sample = () => {
-			const shown = message();
-			if (shown) {
-				shownAt ??= performance.now();
-				worst = Math.max(
-					worst,
-					shown.getBoundingClientRect().bottom - button().getBoundingClientRect().top
-				);
-			}
-			const done =
-				shownAt === undefined
-					? performance.now() - asked >= 5000
-					: performance.now() - shownAt >= 300;
-			if (done) resolve(worst);
-			else requestAnimationFrame(sample);
-		};
-		requestAnimationFrame(sample);
-	});
-
-When('the Owner deletes {string} with its item action', async (world: World) => {
-	world.worstOverlap = worstOverlap(
-		() => snackbar(world).query(),
-		() => fab(world).element()
-	);
-	await deleteWithItemAction(world);
-});
-
-Then('the snackbar never covers the {string} button in the first 300 ms', async (world: World) => {
-	const worst = await world.worstOverlap;
-	expect(worst, 'the snackbar showed within 5 s').toBeGreaterThan(-Infinity);
-	expect(worst).toBeLessThanOrEqual(0);
-});
-
 Then('the open menu is named after {string}', async (world: World, name: string) => {
 	const named = `More actions for ${aliasOf(world, name)}`;
 	await expect.element(world.screen.getByRole('menu', { name: named })).toBeVisible();
 });
 
-When(
-	'the Owner picks {string} in the ⋮ menu of {string}',
-	async (world: World, item: string, name: string) => {
-		await moreButton(world, name).click();
-		await world.screen.getByRole('menu').getByRole('menuitem', { name: item }).click();
-	}
-);
-
 When('the Owner presses Escape in the menu', async () => {
 	await userEvent.keyboard('{Escape}');
 });
 
-When('the Owner taps Undo in the snackbar', async (world: World) => {
-	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
-});
-
-Given('the Owner tapped Undo in the snackbar', async (world: World) => {
-	await snackbar(world).getByRole('button', { name: 'Undo' }).click();
-});
-
 Given('{string} came back on the Device another way', async (world: World) => {
 	expect(await (await deviceExercises()).restore(world.deleting)).toEqual({ ok: true });
-});
-
-When('the Owner presses OK on the {string} dialog', async (world: World, name: string) => {
-	await world.screen
-		.getByRole('alertdialog', { name })
-		.getByRole('button', { name: 'OK', exact: true })
-		.click();
-});
-
-Then('the snackbar says {string} deleted', async (world: World, name: string) => {
-	await expect.element(snackbar(world)).toBeVisible();
-	const message = snackbar(world).element();
-	const text = `${aliasOf(world, name)} deleted`;
-	expect(message.querySelector('.visually-hidden')?.textContent, 'read out').toBe(text);
-	expect(message.querySelector('.shown')?.textContent, 'shown').toBe(text);
-});
-
-Then('the snackbar still offers Undo', async (world: World) => {
-	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
-});
-
-Then(
-	'the snackbar sits above the {string} button and the navigation bar',
-	async (world: World, label: string) => {
-		await expect.element(snackbar(world)).toBeVisible();
-		const message = snackbar(world).element().getBoundingClientRect();
-		const button = world.screen
-			.getByRole('button', { name: label, exact: true })
-			.element()
-			.getBoundingClientRect();
-		const nav = world.screen
-			.getByRole('navigation', { name: 'Main' })
-			.element()
-			.getBoundingClientRect();
-		expect(message.bottom).toBeLessThanOrEqual(button.top);
-		expect(message.bottom).toBeLessThanOrEqual(nav.top);
-	}
-);
-
-Then('the {string} button is not animating', (world: World, label: string) => {
-	expect(
-		world.screen.getByRole('button', { name: label, exact: true }).element().getAnimations()
-	).toEqual([]);
-});
-
-Then('the snackbar is gone', async (world: World) => {
-	await expect
-		.element(world.screen.getByRole('status').getByRole('button', { name: 'Close message' }))
-		.not.toBeInTheDocument();
 });
 
 Then('{string} is on the Device again', async (world: World, name: string) => {
@@ -865,34 +708,6 @@ Then('the Owner can reach search again without going back to the top', async (wo
 	expect(scroller().scrollTop).toBeGreaterThan(0);
 	await expectSearchBarUnderTopBar(world);
 });
-
-Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
-	await moreButton(world, name).click();
-	await world.screen.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
-	await expect.element(rowLink(world, name)).not.toBeInTheDocument();
-	await expect.element(snackbar(world).getByRole('button', { name: 'Undo' })).toBeVisible();
-});
-
-async function topsOver(element: () => Element | null, ms: number): Promise<number[]> {
-	const tops: number[] = [];
-	const end = performance.now() + ms;
-	while (performance.now() < end) {
-		const top = element()?.getBoundingClientRect().top;
-		if (top !== undefined && tops.at(-1) !== top) tops.push(top);
-		await new Promise(requestAnimationFrame);
-	}
-	return tops;
-}
-
-Then(
-	/^"([^"]*)" moves (up|down) over several frames$/,
-	async (world: World, name: string, way: string) => {
-		const tops = await topsOver(() => rowLink(world, name).query(), 800);
-		expect(tops.length, `tops ${tops.join(', ')}`).toBeGreaterThanOrEqual(3);
-		const moved = tops.at(-1)! - tops[0];
-		expect(way === 'up' ? moved < 0 : moved > 0, `tops ${tops.join(', ')}`).toBe(true);
-	}
-);
 
 When('the Owner touches the results to scroll them', async (world: World) => {
 	await expect.element(searchField(world)).toHaveFocus();

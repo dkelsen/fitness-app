@@ -36,13 +36,12 @@ export async function closed(world: MuscleSheetWorld, which: Which) {
 	await expect.element(sheet(world, which)).not.toBeInTheDocument();
 }
 
-export async function edit(
-	world: MuscleSheetWorld,
+export const renderExerciseEditor = (
 	name: string,
 	primaryMuscle?: MuscleKey,
 	secondaryMuscles: MuscleKey[] = []
-) {
-	world.screen = await render(ExerciseDialog, {
+) =>
+	render(ExerciseDialog, {
 		editing: {
 			id: 'muscle-sheet',
 			name,
@@ -55,6 +54,14 @@ export async function edit(
 		exercises: [],
 		onsave: vi.fn(() => Promise.resolve(undefined))
 	});
+
+export async function edit(
+	world: MuscleSheetWorld,
+	name: string,
+	primaryMuscle?: MuscleKey,
+	secondaryMuscles: MuscleKey[] = []
+) {
+	world.screen = await renderExerciseEditor(name, primaryMuscle, secondaryMuscles);
 }
 
 const clickWithoutWaitingForMotion = (target: Element) =>

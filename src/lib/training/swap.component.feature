@@ -42,6 +42,6 @@ Feature: "Swap Exercise" picks one Exercise, then asks how long the Swap lasts
     And another Device removed "Barbell Bench Press" from "Push" in the meantime
     When the Owner saves the Swap
     Then the app tells the Owner "Couldn't swap": "Barbell Bench Press is not in Push any more. You can still swap it for this Lifting Session only."
-    When the Owner accepts the message
+    When the Owner dismisses the message
     Then the Swap can be for this Lifting Session only, and not update the Workout Day
     And the Owner can still make that Swap, which shows "Dumbbell Bench Press", with "Swapped to Dumbbell Bench Press" and Undo

@@ -1,28 +1,9 @@
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
-import ExerciseDialog from '../exercises/ExerciseDialog.svelte';
-import type { MuscleKey } from '../exercises/muscles.js';
 import { expectExit } from './expect-exit.js';
 import { boxOf, nextFrame } from './measure.js';
 import { labelOf } from './motion-recorder.js';
 import { handle, sheet } from './sheet-locators.js';
-
-export async function editExercise(name: string, primaryMuscle?: MuscleKey) {
-	await render(ExerciseDialog, {
-		editing: {
-			id: 'muscle-sheet',
-			name,
-			primaryMuscle,
-			secondaryMuscles: [],
-			timed: false,
-			archived: false,
-			note: ''
-		},
-		exercises: [],
-		onsave: vi.fn(() => Promise.resolve(undefined))
-	});
-}
 
 export async function settled(name: string) {
 	await expect.element(sheet(name)).toBeVisible();

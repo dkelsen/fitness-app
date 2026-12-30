@@ -158,8 +158,6 @@ Given(
 	}
 );
 
-When('the Owner tries to log the Set', tryTo['log the Set']);
-
 When('the Owner tries to start the Cycle', tryTo['start the Cycle']);
 
 When(

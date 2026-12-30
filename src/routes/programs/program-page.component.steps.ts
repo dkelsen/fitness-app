@@ -103,11 +103,6 @@ When('the Owner adds the Workout Day {string}', async (world: World, name: strin
 		.toHaveFocus();
 });
 
-When('the Owner opens the menu of {string}', async (world: World, name: string) => {
-	if (tab(world, name).query()) await tab(world, name).click();
-	await menuOf(world, name).click();
-});
-
 When('the Owner deletes {string}', async (world: World, day: string) => {
 	await tab(world, day).click();
 	await menuOf(world, day).click();
@@ -204,8 +199,3 @@ Then(
 		}
 	}
 );
-
-When('the Owner looks at what can be done with {string}', async (world: World, name: string) => {
-	if (tab(world, name).query()) await tab(world, name).click();
-	await menuOf(world, name).click();
-});

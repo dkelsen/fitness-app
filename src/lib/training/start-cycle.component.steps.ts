@@ -86,20 +86,12 @@ When('the Owner asks to end the Cycle of {string}', async (world: World, name: s
 	await chooseForProgram(world, name, 'End Cycle');
 });
 
-When('the Owner looks at what can be done with {string}', async (world: World, name: string) => {
-	await world.screen.getByRole('button', { name: `More actions for ${name}`, exact: true }).click();
-});
-
 When('the Owner confirms ending the Cycle', async () => {
 	await endQuestion().getByRole('button', { name: 'End Cycle', exact: true }).click();
 });
 
 When('the Owner agrees to end the current Cycle', async () => {
 	await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
-});
-
-When('the Owner accepts the message', async () => {
-	await page.getByRole('alertdialog').getByRole('button', { name: 'OK', exact: true }).click();
 });
 
 async function keepEditing() {
@@ -130,13 +122,6 @@ async function expectDialog(headline: string, text: string) {
 	await expect.element(dialog).toBeVisible();
 	await expect.element(dialog).toHaveAccessibleDescription(text);
 }
-
-Then(
-	'the dialog says {string} and {string}',
-	async (_world: World, headline: string, text: string) => {
-		await expectDialog(headline, text);
-	}
-);
 
 Then('the app asks {string}: {string}', async (_world: World, question: string, text: string) => {
 	await expectDialog(question, text);

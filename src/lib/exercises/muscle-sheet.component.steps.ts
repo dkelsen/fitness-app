@@ -27,10 +27,6 @@ Given('the Owner edits {string}, which has no primary Muscle yet', (world: World
 	edit(world, name)
 );
 
-When('the Owner opens the primary Muscle sheet', (world: World) => openSheet(world, 'primary'));
-
-When('the Owner opens the secondary Muscle sheet', (world: World) => openSheet(world, 'secondary'));
-
 When('the Owner taps Done in the primary Muscle sheet', async (world: World) => {
 	await sheet(world, 'primary').getByRole('button', { name: 'Done', exact: true }).click();
 });
@@ -168,8 +164,6 @@ Given('the Owner is choosing the primary Muscle', (world: World) => openSheet(wo
 Given('the Owner is choosing the secondary Muscles', (world: World) =>
 	openSheet(world, 'secondary')
 );
-
-When('the Owner starts choosing the primary Muscle', (world: World) => openSheet(world, 'primary'));
 
 async function pickFromPrimary(world: World, name: string) {
 	await radio(world, name).click();

@@ -59,10 +59,6 @@ Then(
 	}
 );
 
-Then('the dialog asks {string}', async (world: World, question: string) => {
-	await expect.element(world.screen.getByRole('alertdialog', { name: question })).toBeVisible();
-});
-
 Then('{string} shows {string} again', async (world: World, label: string, value: string) => {
 	const question = world.screen.getByRole('alertdialog');
 	await question.getByRole('button', { name: label, exact: true }).click();

@@ -1,5 +1,4 @@
 import { After, Given, Then, When } from 'quickpickle';
-import { back } from '#lib/testing/fake-router.svelte.js';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import {
@@ -33,8 +32,6 @@ When('the Owner presses Cancel on the {string} dialog', async (_world: World, na
 		.getByRole('button', { name: 'Cancel', exact: true })
 		.click();
 });
-
-When('the Owner goes back', () => back());
 
 Then('the {string} dialog says {string}', async (_world: World, name: string, text: string) => {
 	await expect

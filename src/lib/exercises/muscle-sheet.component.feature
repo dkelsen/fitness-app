@@ -43,7 +43,7 @@ Feature: The Owner picks one primary Muscle and any number of secondary Muscles
   @nominal @component
   Scenario: A Muscle sheet keeps Tab inside, and Esc closes it and gives the focus back
     Given the Owner edits "Split Squat", whose primary Muscle is "Quads"
-    And the Owner opens the secondary Muscle sheet
+    And the Owner starts choosing the secondary Muscles
     And the Owner presses Tab through every control of the secondary Muscle sheet and once more
     And the focus wrapped to the first control of the secondary Muscle sheet
     When the Owner presses Esc
@@ -73,10 +73,10 @@ Feature: The Owner picks one primary Muscle and any number of secondary Muscles
   @nominal @component
   Scenario: The Muscle sheet headers name the Muscles only, with no how-to text
     Given the Owner edits "Hip Thrust", which has no primary Muscle yet
-    When the Owner opens the primary Muscle sheet
+    When the Owner starts choosing the primary Muscle
     Then the sheet header is "Primary Muscle"
     When the Owner presses Esc
-    And the Owner opens the secondary Muscle sheet
+    And the Owner starts choosing the secondary Muscles
     Then the sheet header is "Secondary Muscles"
 
   @nominal @component

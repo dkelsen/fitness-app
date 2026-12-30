@@ -90,13 +90,6 @@ Given(
 	}
 );
 
-When(
-	/^the Owner opens the (primary|secondary) Muscle list$/,
-	async (world: World, which: string) => {
-		await openMuscles(world, which === 'primary' ? 'Primary' : 'Secondary');
-	}
-);
-
 Then(
 	'{string} is chosen, in the same text colour as {string}',
 	async (world: World, chosen: string, other: string) => {

@@ -4,7 +4,6 @@ import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
-import { closeSheet, openSheet } from '#lib/navigation/navigation.js';
 import {
 	back,
 	goto,
@@ -72,20 +71,29 @@ Given(
 	}
 );
 
-Given('the Owner is adding an Exercise', async () => {
-	await openSheet('exercise-add');
-});
+const addDialog = () => page.getByRole('dialog', { name: 'Add Exercise', exact: true });
+
+async function startAdding(world: World) {
+	await world.nav.getByRole('button', { name: 'Add Exercise', exact: true }).click();
+	await expect.element(addDialog()).toBeVisible();
+}
+
+Given('the Owner is adding an Exercise', startAdding);
 
 Given(
 	'the Owner went to {string}, started to add an Exercise and stopped',
 	async (world: World, name: string) => {
 		await pick(world, name);
-		await openSheet('exercise-add');
-		await closeSheet();
+		await startAdding(world);
+		await addDialog().getByRole('button', { name: 'Close', exact: true }).click();
+		await expect.element(addDialog()).not.toBeInTheDocument();
+		await settled();
 	}
 );
 
-When('the Owner moves to the {string} page', (world: World, name: string) => pick(world, name));
+When('the Owner picks {string} in the navigation bar', (world: World, name: string) =>
+	pick(world, name)
+);
 
 Then('the app is on {string}', (_world: World, path: string) => {
 	expect(hasLeftTheApp()).toBe(false);
@@ -123,7 +131,7 @@ Given(
 	}
 );
 
-When('the Owner goes back from the page itself', tapPageBack);
+When("the Owner uses the page's own Back button", tapPageBack);
 
 Then(
 	'the {string} page shows, and the {string} page is gone',

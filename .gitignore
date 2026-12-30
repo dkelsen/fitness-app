@@ -43,3 +43,6 @@ playwright-report
 # Packages that Pi installs for this project
 /.pi/npm/
 /.pi/git/
+
+# pnpm store, when pnpm puts it inside the checkout
+/.pnpm-store/

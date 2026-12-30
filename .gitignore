@@ -44,5 +44,5 @@ playwright-report
 /.pi/npm/
 /.pi/git/
 
-# pnpm store, when pnpm puts it inside the checkout
+# pnpm package store
 /.pnpm-store/

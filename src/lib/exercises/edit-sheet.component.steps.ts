@@ -4,7 +4,6 @@ import { render, type RenderResult } from 'vitest-browser-svelte';
 import { page as router } from '../testing/fake-router.svelte.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { Exercise, ExerciseDraft } from './exercises.js';
-import type { MuscleKey } from './muscles.js';
 
 interface World {
 	screen: RenderResult<typeof ExerciseDialog>;
@@ -52,7 +51,6 @@ Then('the edit is saved with the name {string}', async (world: World, name: stri
 });
 
 const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /Muscles?$/ });
-const muscleLabelColour = (control: Element) => getComputedStyle(control.parentElement!).color;
 
 async function openMuscles(world: World, which: 'Primary' | 'Secondary') {
 	await world.screen.getByRole('button', { name: new RegExp(`^${which} Muscle`) }).click();
@@ -69,48 +67,6 @@ async function pickPrimary(world: World, muscle: string) {
 When('the Owner picks the primary Muscle {string}', async (world: World, muscle: string) => {
 	await pickPrimary(world, muscle);
 });
-
-Given(
-	'the Owner edits {string}, primary Muscle {string}, secondary Muscle {string}',
-	async (world: World, name: string, primary: string, secondary: string) => {
-		world.onsave = vi.fn(() => Promise.resolve(undefined));
-		world.screen = await render(ExerciseDialog, {
-			editing: {
-				id: 'edited',
-				name,
-				primaryMuscle: primary as MuscleKey,
-				secondaryMuscles: [secondary as MuscleKey],
-				timed: false,
-				archived: false,
-				note: ''
-			},
-			exercises: [],
-			onsave: world.onsave
-		});
-	}
-);
-
-Then(
-	'{string} is chosen, in the same text colour as {string}',
-	async (world: World, chosen: string, other: string) => {
-		const radio = (muscle: string) =>
-			muscleList(world).getByRole('radio', { name: muscle, exact: true });
-		await expect.element(radio(chosen)).toBeChecked();
-		expect(muscleLabelColour(radio(chosen).element())).toBe(
-			muscleLabelColour(radio(other).element())
-		);
-	}
-);
-
-Then(
-	'{string} is ticked, in the same text colour as {string}',
-	async (world: World, ticked: string, other: string) => {
-		const box = (muscle: string) =>
-			muscleList(world).getByRole('checkbox', { name: muscle, exact: true });
-		await expect.element(box(ticked)).toBeChecked();
-		expect(muscleLabelColour(box(ticked).element())).toBe(muscleLabelColour(box(other).element()));
-	}
-);
 
 Then('the primary Muscle shows {string}', async (world: World, text: string) => {
 	const button = world.screen.getByRole('button', { name: /^Primary Muscle/ });

@@ -45,6 +45,21 @@ export async function hold(world: HeldRowWorld, name: string) {
 	await holdPress(handle);
 }
 
+export const slowRowMoves = () =>
+	document.documentElement.style.setProperty('--motion-spatial-default', '1500ms');
+
+export const restoreRowMoves = () =>
+	document.documentElement.style.removeProperty('--motion-spatial-default');
+
+export async function moveDownFromMenu(world: HeldRowWorld, name: string) {
+	slowRowMoves();
+	world.start = boxOf(rowOf(world, name).element()).top;
+	await rowOf(world, name)
+		.getByRole('button', { name: `More actions for ${name}`, exact: true })
+		.click();
+	await world.screen.getByRole('menuitem', { name: 'Move down', exact: true }).click();
+}
+
 export async function moveFingerTo(world: HeldRowWorld, y: number) {
 	await commands.moveHeldBy(y - world.pointerY);
 	world.pointerY = y;

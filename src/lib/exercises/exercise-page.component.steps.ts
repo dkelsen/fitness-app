@@ -10,7 +10,6 @@ import {
 	nameField,
 	openEdit,
 	openExercisePage,
-	openSettledEdit,
 	tapClose,
 	title,
 	type ExercisePageWorld
@@ -46,14 +45,6 @@ Given(
 	'the Owner changed the name to {string} and tried to leave without saving',
 	async (world: World, name: string) => {
 		await changeNameAndTapClose(world, name);
-	}
-);
-
-Given(
-	'the Owner is on the page of {string}, primary Muscle {string}, with the edit sheet open and settled',
-	async (world: World, name: string, primaryMuscle: string) => {
-		await openExercisePage(world, name, primaryMuscle);
-		await openSettledEdit(world);
 	}
 );
 
@@ -130,10 +121,6 @@ Then(
 		}
 	}
 );
-
-Then('{string} asks', async (world: World, headline: string) => {
-	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();
-});
 
 Then('the app says {string}', async (world: World, headline: string) => {
 	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();

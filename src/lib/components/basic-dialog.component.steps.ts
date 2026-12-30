@@ -6,6 +6,12 @@ import { render } from 'vitest-browser-svelte';
 import BasicDialog from './BasicDialog.svelte';
 import { holdOpeningAt } from '#lib/testing/hold-opening.js';
 import { twoFrames } from '#lib/testing/measure.js';
+import {
+	dialogButtons,
+	expectFieldFocused,
+	expectNoDescription,
+	openNameDialog
+} from '#lib/testing/basic-dialog-screen.js';
 
 interface World {
 	saves: number;
@@ -53,57 +59,22 @@ Then('the dialog box itself does not scroll', () => {
 	expect(scrolls(box())).toBe(false);
 });
 
-const buttons = () =>
-	createRawSnippet(() => ({
-		render: () => '<span><button class="btn">Cancel</button><button class="btn">OK</button></span>'
-	}));
-
 Given(
 	'a basic dialog {string} with a field {string} and no text',
-	async (_world, headline: string, label: string) => {
-		await render(BasicDialog, {
-			headline,
-			field: createRawSnippet(() => ({
-				render: () => `<label>${label} <input autocomplete="off" /></label>`
-			})),
-			children: buttons()
-		});
-	}
+	(_world, headline: string, label: string) => openNameDialog(headline, label)
 );
 
 Given(
 	'a basic dialog {string} with the text {string}',
 	async (_world, headline: string, text: string) => {
-		await render(BasicDialog, { headline, text, children: buttons() });
+		await render(BasicDialog, { headline, text, children: dialogButtons() });
 	}
 );
 
-Then(
-	'the field {string} is between the headline {string} and the buttons',
-	async (_world, label: string, headline: string) => {
-		const field = page.getByRole('textbox', { name: label });
-		await expect.element(field).toBeVisible();
-		const { top, bottom } = field.element().getBoundingClientRect();
-		const headlineBottom = page
-			.getByRole('heading', { name: headline })
-			.element()
-			.getBoundingClientRect().bottom;
-		const buttonsTop = page
-			.getByRole('button', { name: 'Cancel' })
-			.element()
-			.getBoundingClientRect().top;
-		expect(top).toBeGreaterThanOrEqual(headlineBottom);
-		expect(bottom).toBeLessThanOrEqual(buttonsTop);
-	}
-);
-
-Then('the field {string} has the focus', async (_world, label: string) => {
-	await expect.element(page.getByRole('textbox', { name: label })).toHaveFocus();
-});
+Then('the field {string} has the focus', (_world, label: string) => expectFieldFocused(label));
 
 Then('the dialog {string} has no description', (_world, headline: string) => {
-	const dialog = page.getByRole('alertdialog', { name: headline }).element();
-	expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+	expectNoDescription(headline);
 });
 
 Then(

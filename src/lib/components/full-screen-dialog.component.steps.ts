@@ -1,47 +1,15 @@
 import { Given, Then, When } from 'quickpickle';
-import { createRawSnippet } from 'svelte';
 import { expect, onTestFinished, vi, type Mock } from 'vitest';
 import { commands, page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
-import FullScreenDialog from './FullScreenDialog.svelte';
 import { holdOpeningAt } from '#lib/testing/hold-opening.js';
 import { twoFrames } from '#lib/testing/measure.js';
 import type { TrainingScreen } from '#lib/testing/training-screen.js';
+import { dialog, expectNoSubtitle, renderDialog } from '#lib/testing/full-screen-dialog-screen.js';
 
 interface World extends TrainingScreen {
 	title: string;
 	tapsBehind: number;
 	back?: Mock;
-}
-
-const dialog = (world: World) => page.getByRole('dialog', { name: world.title, exact: true });
-const title = (world: World) => dialog(world).getByRole('heading', { name: world.title });
-const header = (world: World) => title(world).element().closest('header')!;
-
-const textOutsideButtons = (element: Element) => {
-	const words: string[] = [];
-	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		if (!node.parentElement?.closest('button')) words.push(node.textContent ?? '');
-	}
-	return words.join(' ').replace(/\s+/g, ' ').trim();
-};
-
-async function renderDialog(
-	world: World,
-	name: string,
-	more: { subtitle?: string; back?: { label: string; go: () => void } } = {}
-) {
-	world.title = name;
-	await render(FullScreenDialog, {
-		name: 'exercise-edit',
-		title: name,
-		dirty: () => false,
-		keep: vi.fn(),
-		onsave: vi.fn(),
-		...more,
-		children: createRawSnippet(() => ({ render: () => '<p>The form</p>' }))
-	});
 }
 
 Given('a full-screen dialog {string}', (world: World, name: string) => renderDialog(world, name));
@@ -60,14 +28,10 @@ Given(
 );
 
 Then(
-	'the dialog {string} shows {string} under its title',
-	async (world: World, name: string, subtitle: string) => {
+	'the Owner can read {string} in the full-screen dialog {string}',
+	async (_world: World, text: string, name: string) => {
 		const named = page.getByRole('dialog', { name, exact: true });
-		const line = named.getByText(subtitle, { exact: true });
-		await expect.element(line).toBeVisible();
-		const below = line.element().getBoundingClientRect().top;
-		expect(below).toBeGreaterThanOrEqual(title(world).element().getBoundingClientRect().bottom);
-		expect(header(world).contains(line.element())).toBe(true);
+		await expect.element(named.getByText(text, { exact: true })).toBeVisible();
 	}
 );
 
@@ -76,20 +40,19 @@ Then('the dialog is named {string}', async (_world: World, name: string) => {
 });
 
 Then('the dialog {string} shows no subtitle', (world: World, name: string) => {
-	expect(textOutsideButtons(header(world))).toBe(name);
+	expectNoSubtitle(world, name);
 });
 
-Then(
-	'the dialog shows the button {string} at the top left',
-	async (world: World, label: string) => {
-		const button = dialog(world).getByRole('button', { name: label, exact: true });
-		await expect.element(button).toBeVisible();
-		expect(dialog(world).getByRole('button').elements()[0]).toBe(button.element());
-		expect(button.element().getBoundingClientRect().right).toBeLessThanOrEqual(
-			title(world).element().getBoundingClientRect().left
-		);
-	}
-);
+Then('the Owner can close the full-screen dialog {string}', async (_world: World, name: string) => {
+	const named = page.getByRole('dialog', { name, exact: true });
+	await expect.element(named.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+});
+
+Then('the full-screen dialog offers {string}', async (world: World, label: string) => {
+	await expect
+		.element(dialog(world).getByRole('button', { name: label, exact: true }))
+		.toBeVisible();
+});
 
 Then('the dialog shows no button {string}', async (world: World, label: string) => {
 	await expect

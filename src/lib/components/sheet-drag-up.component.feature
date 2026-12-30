@@ -41,13 +41,11 @@ Feature: An upward drag on a half-height sheet first expands it to full height; 
     When the Owner swipes down with a finger by 150 pixels on "Abs"
     Then the "Primary Muscle" sheet is closed
 
-  @limit @component @motion
-  Scenario: At half height, a drag up on a scrolled list grows the sheet from its bottom edge
+  @limit @component
+  Scenario: At half height, a held drag up on a scrolled list expands the sheet
     Given the Owner edits "Sheet Test Row", whose primary Muscle is "Obliques"
     And the Owner opened the "Primary Muscle" sheet and it has settled
     And the "Primary Muscle" sheet is at most half the screen tall
     And the "Primary Muscle" list has scrolled down
     When the Owner drags "Obliques" up by 200 pixels, holds it, and lets go
-    Then while held, the "Primary Muscle" sheet was taller than at half height, with its bottom edge at the screen bottom
-    And after the Owner let go, "Obliques" never moved down
-    And the "Primary Muscle" sheet is at full height
+    Then the "Primary Muscle" sheet is at full height

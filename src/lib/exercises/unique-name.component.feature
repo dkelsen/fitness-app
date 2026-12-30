@@ -1,10 +1,10 @@
 Feature: Two Exercises never have the same name, ignoring case and extra spaces
 
   @violation @component
-  Scenario Outline: The add sheet refuses a name another Exercise has, ignoring case and spaces
+  Scenario Outline: A new Exercise can't take a name another Exercise has, ignoring case and spaces
     Given the Owner adds a new Exercise named <name> next to "Pec Deck"
-    When the Owner presses Save
-    Then the "Add Exercise" sheet says "Pec Deck already exists. Choose another name."
+    When the Owner tries to save the Exercise
+    Then the new Exercise is refused with "Pec Deck already exists. Choose another name."
     And nothing is saved
 
     Examples:
@@ -40,22 +40,22 @@ Feature: Two Exercises never have the same name, ignoring case and extra spaces
     Then the search offers "Add “Pec Deck Fly”"
 
   @violation @component
-  Scenario: The edit sheet flags a name another Exercise has while the Owner types it
+  Scenario: A name another Exercise has is flagged while the Owner types it
     Given the Owner edits "Cable Fly" next to "Pec Deck"
     When the Owner types " pec deck  " in the Name field
-    Then the "Edit Exercise" sheet says "Pec Deck already exists. Choose another name."
-    And Save can still be pressed
+    Then the edit is refused with "Pec Deck already exists. Choose another name."
+    And the Owner can still try to save
 
   @violation @component
-  Scenario: Save on the edit sheet with a name another Exercise has saves nothing
+  Scenario: Saving a name another Exercise has saves nothing
     Given the Owner edits "Cable Fly" next to "Pec Deck"
     When the Owner saves the name " pec deck  "
-    Then the "Edit Exercise" sheet says "Pec Deck already exists. Choose another name."
+    Then the edit is refused with "Pec Deck already exists. Choose another name."
     And nothing is saved
 
   @limit @component
-  Scenario: The edit sheet saves the Exercise's own name in another case
+  Scenario: An Exercise can be saved with its own name in another case
     Given the Owner edits "Cable Fly" next to "Pec Deck"
     When the Owner saves the name "CABLE FLY"
-    Then the "Edit Exercise" sheet shows no error
+    Then the edit shows no error
     And the edit is saved with the name "CABLE FLY"

@@ -1,7 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect, vi, type Mock } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
 import { page as router } from '../testing/fake-router.svelte.js';
 import ExerciseDialog from './ExerciseDialog.svelte';
 import type { Exercise, ExerciseDraft } from './exercises.js';
@@ -45,13 +44,6 @@ When('the Owner types {string} in the Name field', async (world: World, name: st
 When('the Owner saves the name {string}', async (world: World, name: string) => {
 	await nameField(world).fill(name);
 	await world.screen.getByRole('button', { name: 'Save' }).click();
-});
-
-Then('the {string} sheet shows no error', async (world: World, sheet: string) => {
-	await expect.element(world.screen.getByRole('dialog', { name: sheet })).toBeVisible();
-	expect(world.screen.getByRole('dialog', { name: sheet }).getByRole('alert').elements()).toEqual(
-		[]
-	);
 });
 
 Then('the edit is saved with the name {string}', async (world: World, name: string) => {
@@ -138,8 +130,4 @@ Then("the secondary Muscle {string} can't be ticked", async (world: World, muscl
 	await expect
 		.element(muscleList(world).getByRole('checkbox', { name: muscle, exact: true }))
 		.toBeDisabled();
-});
-
-Then('the Name field holds {string}', async (world: World & AliasWorld, name: string) => {
-	await expect.element(nameField(world)).toHaveValue(aliasOf(world, name));
 });

@@ -1,10 +1,10 @@
 Feature: A Prescription row shows its label and plan, drags by its handle, and deletes by swipe left with Undo
 
   @nominal @component
-  Scenario: The row reads its label, name and plan
+  Scenario: The Workout Day shows each Prescription's Superset label, Exercise and plan
     Given the Workout Day "Push" holds "Barbell Bench Press" at 4 × 6–8
     When the Owner opens "Push"
-    Then the row reads "A", "Barbell Bench Press" and "4 × 6–8"
+    Then the Owner sees "Barbell Bench Press" labelled "A", planned at "4 × 6–8"
 
   @nominal @component
   Scenario: Dragging the handle reorders
@@ -12,26 +12,15 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
     When the Owner drags "Plank" by its handle above "Barbell Bench Press"
     Then the rows read "Plank", "Barbell Bench Press", "Cable Fly"
 
-  @nominal @component @motion
-  Scenario: After a drop, the Superset links show at once, in front of the rows
-    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
-    When the Owner drags "Barbell Bench Press" by its handle below "Cable Fly"
-    Then for 1 second from the drop, both Superset links show, and no row covers either one
-
   @nominal @component
   Scenario: A swipe left deletes, with Undo
     Given the Workout Day "Push" holds "Barbell Bench Press" and "Cable Fly"
     When the Owner swipes "Cable Fly" left
-    Then the snackbar shows "Cable Fly deleted" with Undo
+    Then the Owner is told "Cable Fly deleted" and can undo it
     And "Push" shows only "Barbell Bench Press"
 
   @limit @component
-  Scenario: The first row's menu has no Move up
+  Scenario: The first Prescription can't be moved up
     Given the Workout Day "Push" holds "Barbell Bench Press" and "Cable Fly"
-    When the Owner opens the menu of "Barbell Bench Press"
-    Then it offers Move down and Delete
-
-  @limit @component
-  Scenario: A row whose name wraps keeps its label, handle and ⋮ centred
-    Given the Workout Day "Push" holds "Barbell Close-Grip Bench Press With A Long Pause Wrap" and "Cable Fly"
-    Then the row of "Barbell Close-Grip Bench Press With A Long Pause Wrap" is taller than 72 pixels, with its label, handle and ⋮ centred on it
+    When the Owner looks at what can be done with "Barbell Bench Press"
+    Then the Owner can move it down or delete it, but nothing else

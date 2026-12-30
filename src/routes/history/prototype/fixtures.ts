@@ -11,6 +11,7 @@ export interface Row {
 	boxes: SetBox[];
 	swappedOut: { id: string; exercise: string; boxes: SetBox[] }[];
 	note?: string;
+	range?: string;
 }
 
 export interface Session {
@@ -207,6 +208,7 @@ function rowsOf(id: string, name: string, progress: number, twist: Twist): Row[]
 			exercise: swapped ? `Machine ${planned.exercise.replace(/^\w+ /, '')}` : planned.exercise,
 			supersetId: planned.superset ?? '',
 			label,
+			range: planned.timed ? '40–60 s' : `${planned.reps - 1}–${planned.reps + 1}`,
 			boxes: boxes(planned, progress, logged),
 			swappedOut: swapped
 				? [{ id: `${id}-old`, exercise: planned.exercise, boxes: boxes(planned, progress, 1) }]
@@ -247,7 +249,10 @@ function cycleSessions(
 }
 
 function free(id: string, date: string, from: string): Session {
-	return { id, name: 'Free Lifting Session', date, rows: rowsOf(id, from, 0, {}).slice(0, 2) };
+	const rows = rowsOf(id, from, 0, {})
+		.slice(0, 2)
+		.map((row) => ({ ...row, range: undefined }));
+	return { id, name: 'Free Lifting Session', date, rows };
 }
 
 const twists = (at: number): Twist => ({
@@ -282,9 +287,93 @@ function allSessions(): Session[] {
 	].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 
+type Shape = (at: number, set: number, session: Session) => [number | null, number];
+
+function reshape(sessions: Session[], exercise: string, shape: Shape, timed = false) {
+	const rows = sessions.toReversed().flatMap((session) =>
+		session.rows
+			.flatMap((row) => [row, ...row.swappedOut])
+			.filter((row) => row.exercise === exercise && row.boxes.some((box) => box.logged))
+			.map((row) => ({ session, row }))
+	);
+	rows.forEach(({ session, row }, at) => {
+		row.boxes = row.boxes.map((box, set) => {
+			if (!box.logged) return box;
+			const [weight, count] = shape(at, set, session);
+			const values = { weight, count };
+			return {
+				number: box.number,
+				logged: { weight: String(weight ?? ''), count: String(count) },
+				text: setText(values, timed),
+				parts: setParts(values, timed)
+			};
+		});
+	});
+}
+
+function shaped(sessions: Session[]): Session[] {
+	const down = (set: number) => (set === 2 ? 1 : 0);
+	reshape(sessions, 'Barbell Bench Press', (at, set) => [
+		65 + Math.floor(at / 2) * 1.25,
+		(at % 2 ? 7 : 6) - down(set)
+	]);
+	reshape(sessions, 'Overhead Press', (at, set) =>
+		at < 6 ? [40 + at * 1.5, 6 - down(set)] : [47.5, 6 - down(set)]
+	);
+	let back = 0;
+	reshape(sessions, 'Barbell Back Squat', (at, set, session) => {
+		if (session.date < '2026-06-01') return [90 + at * 2.5, 5 - down(set)];
+		if (set === 0) back += 1;
+		return [80 + back * 1.25, 5 - down(set)];
+	});
+	reshape(sessions, 'Pull-up', (at, set) => [null, 5 + Math.floor(at / 3) - set]);
+	reshape(sessions, 'Plank', (at, set) => [null, 40 + at * 2 - set * 3], true);
+
+	for (const session of sessions) {
+		for (const row of session.rows) {
+			const target = [row, ...row.swappedOut].find((one) => one.exercise === 'Romanian Deadlift');
+			if (!target || !row.range) continue;
+			const [range, weight, reps] =
+				session.cycleId === 'ul'
+					? ['5–7', 102.5, 6]
+					: session.cycleId === 'fb'
+						? ['10–12', 75, 11]
+						: ['8–10', 80, 9];
+			row.range = range;
+			target.boxes = target.boxes.map((box, set) => {
+				if (!box.logged) return box;
+				const heavier = weight + Math.floor(((session.week ?? 1) - 1) / 2) * 2.5;
+				const values = { weight: heavier, count: reps + 1 - set };
+				return {
+					number: box.number,
+					logged: { weight: String(values.weight), count: String(values.count) },
+					text: setText(values, false),
+					parts: setParts(values, false)
+				};
+			});
+		}
+	}
+
+	const once = sessions.find((session) => session.id === 'free-3')!;
+	once.rows.push({
+		id: 'free-3-once',
+		exercise: 'Hip Thrust',
+		supersetId: '',
+		label: 'C',
+		swappedOut: [],
+		boxes: [8, 8, 7].map((count, set) => ({
+			number: set + 1,
+			logged: { weight: '100', count: String(count) },
+			text: setText({ weight: 100, count }, false),
+			parts: setParts({ weight: 100, count }, false)
+		}))
+	});
+	return sessions;
+}
+
 export type Data = 'empty' | 'one' | 'many';
 
-const MANY = allSessions();
+const MANY = shaped(allSessions());
 const SETS: Record<Data, Session[]> = { empty: [], one: MANY.slice(0, 1), many: MANY };
 
 export const sessionsOf = (data: Data) => SETS[data];

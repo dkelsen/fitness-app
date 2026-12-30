@@ -3,11 +3,11 @@ import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { page } from '$app/state';
 import type { Data } from './fixtures.js';
 
-export type Variant = 'A' | 'B' | 'C';
+export type Variant = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export const variantNow = (): Variant => {
 	const asked = page.url.searchParams.get('variant');
-	return asked === 'B' || asked === 'C' ? asked : 'A';
+	return asked === 'B' || asked === 'C' || asked === 'D' || asked === 'E' ? asked : 'A';
 };
 
 export const dataNow = (): Data => {

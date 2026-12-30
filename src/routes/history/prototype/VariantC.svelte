@@ -177,6 +177,7 @@
 		color: var(--muted);
 	}
 	.pick {
+		scroll-margin-top: -100vh;
 		display: inline-flex;
 		flex-direction: row;
 		justify-content: center;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { currentPage, goToPage, type Page } from '#lib/navigation/navigation.js';
 	import { destinations } from '#lib/navigation/destinations.js';
 	import { authSession } from '#lib/auth/auth-session.svelte.js';
@@ -8,6 +9,7 @@
 	import Icon from './Icon.svelte';
 
 	const current = $derived(currentPage());
+	const progressPrototype = $derived(page.url.searchParams.get('variant') === 'E');
 	const syncProblem = $derived(showsDot($syncStatus, authSession.signedIn));
 
 	async function go(destination: Page) {
@@ -35,7 +37,9 @@
 				<Icon icon={destination.icon} />
 				{#if flagged}<span class="corner"><Dot decorative /></span>{/if}
 			</span>
-			<span class="name">{destination.label}</span>
+			<span class="name">
+				{progressPrototype && destination.id === 'history' ? 'Progress' : destination.label}
+			</span>
 		</button>
 	{/each}
 </nav>

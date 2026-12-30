@@ -92,7 +92,7 @@ When('the Owner opens it', async (world: World) => {
 	await (world.opens ? world.opens() : openProgram(world));
 });
 
-When('the Owner taps "+", types {string} and taps Save', async (world: World, name: string) => {
+When('the Owner adds the Workout Day {string}', async (world: World, name: string) => {
 	await main(world).getByRole('button', { name: 'Add Workout Day', exact: true }).click();
 	const field = nameDialog(world).getByRole('textbox', { name: 'Workout Day name' });
 	await field.fill(name);
@@ -103,12 +103,7 @@ When('the Owner taps "+", types {string} and taps Save', async (world: World, na
 		.toHaveFocus();
 });
 
-When('the Owner opens the menu of {string}', async (world: World, name: string) => {
-	if (tab(world, name).query()) await tab(world, name).click();
-	await menuOf(world, name).click();
-});
-
-When('the Owner deletes {string} from its menu', async (world: World, day: string) => {
+When('the Owner deletes {string}', async (world: World, day: string) => {
 	await tab(world, day).click();
 	await menuOf(world, day).click();
 	await menuItem(world, 'Delete').click();
@@ -117,14 +112,14 @@ When('the Owner deletes {string} from its menu', async (world: World, day: strin
 });
 
 Then(
-	'the tabs read {string}, {string}, {string}, with {string} selected',
+	'the Rotation is {string}, {string}, {string}, with {string} open',
 	async (world: World, first: string, second: string, third: string, selected: string) => {
 		await expect.poll(() => tabsOf(world)).toEqual([first, second, third]);
 		await expect.element(tab(world, selected)).toHaveAttribute('aria-selected', 'true');
 	}
 );
 
-Then('a swipe sideways on the content does not change the tab', async (world: World) => {
+Then('a swipe sideways on the Workout Day does not change to another', async (world: World) => {
 	const selected = main(world).getByRole('tab', { selected: true });
 	const before = selected.element().textContent?.trim();
 	await commands.dragBy(main(world).getByRole('tabpanel').selector, -240, 0);
@@ -132,11 +127,11 @@ Then('a swipe sideways on the content does not change the tab', async (world: Wo
 	expect(tabsOf(world)).toContain(before);
 });
 
-Then('the tabs read {string}, {string}', async (world: World, ...names: string[]) => {
+Then('the Rotation is {string}, {string}', async (world: World, ...names: string[]) => {
 	await expect.poll(() => tabsOf(world)).toEqual(names);
 });
 
-Then('it offers Rename, and shows Delete as disabled', async (world: World) => {
+Then('the Owner can rename it, but not delete it', async (world: World) => {
 	await expect.element(menuItem(world, 'Rename')).not.toHaveAttribute('aria-disabled', 'true');
 	await expect.element(menuItem(world, 'Delete')).toHaveAttribute('aria-disabled', 'true');
 	await expect.element(menuItem(world, 'Rename')).toHaveFocus();
@@ -148,7 +143,7 @@ Then('it offers Rename, and shows Delete as disabled', async (world: World) => {
 });
 
 Then(
-	'there is no "+" tab, the Workout Day menus offer only Rename, and Edit has no per week field',
+	"the Owner can't add a Workout Day, can only rename one, and can't change how many a week",
 	async (world: World) => {
 		await expect
 			.element(main(world).getByRole('button', { name: 'Add Workout Day' }))
@@ -175,16 +170,16 @@ Then(
 	}
 );
 
-Then('the facts line starts with {string}', async (world: World, start: string) => {
+Then("the Program's facts start with {string}", async (world: World, start: string) => {
 	await expect.element(main(world).getByText(new RegExp(`^${start} · `))).toBeVisible();
 });
 
-Then('the subtitle reads {string}', async (world: World, subtitle: string) => {
+Then('the Program is marked {string}', async (world: World, subtitle: string) => {
 	await expect.element(world.screen.getByText(subtitle, { exact: true })).toBeVisible();
 });
 
 Then(
-	'the page offers only Restore, with no Edit, "+" tab, menus, drag handles or join buttons',
+	'the Owner can only restore it, not edit, add to, reorder or regroup it',
 	async (world: World) => {
 		await expect
 			.element(world.screen.getByRole('button', { name: 'Restore', exact: true }))

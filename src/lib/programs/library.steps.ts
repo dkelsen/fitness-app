@@ -167,10 +167,12 @@ When(
 	}
 );
 
-When('the Owner taps Undo', async (world: World) => {
+async function undo(world: World) {
 	world.action = 'Undo';
 	world.result = await world.undo();
-});
+}
+
+When('the Owner undoes the delete', undo);
 
 Then(
 	'the Programs list shows {string} with {string}',

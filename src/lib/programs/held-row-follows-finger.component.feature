@@ -1,24 +1,4 @@
-Feature: A held Prescription row stays under the Owner's finger, in front of the other rows
-
-  @nominal @component
-  Scenario: The held row moves with the finger
-    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
-    When the Owner holds "Plank" by its handle 30 pixels higher
-    Then "Plank" shows 30 pixels higher, in front of "Cable Fly"
-
-  @nominal @component @motion
-  Scenario: A row held a second time moves with the finger at once
-    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
-    And the Owner has dragged "Plank" above "Barbell Bench Press"
-    When the Owner holds "Plank" by its handle 30 pixels lower
-    Then "Plank" shows 30 pixels lower at once
-
-  @limit @component
-  Scenario: A row dropped earlier does not cover the row held now
-    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
-    And the Owner has dragged "Barbell Bench Press" below "Cable Fly"
-    When the Owner holds "Cable Fly" by its handle 30 pixels lower
-    Then "Cable Fly" shows in front of "Barbell Bench Press"
+Feature: A drag of a Prescription row swipes no row and selects no text
 
   @limit @component
   Scenario: A drag that drifts sideways does not swipe the row

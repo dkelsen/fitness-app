@@ -4,7 +4,6 @@ import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
-import { closeSheet, openSheet } from '#lib/navigation/navigation.js';
 import {
 	back,
 	goto,
@@ -23,8 +22,7 @@ import SettingsPage from '../../routes/settings/+page.svelte';
 import AllPage from '../../routes/exercises/all/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import GroupPage from '../../routes/exercises/[group=muscleGroup]/+page.svelte';
-import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
-import { addToDevice } from '#lib/testing/exercise-screens.js';
+import { openNewExercisePageFrom, tapPageBack } from '#lib/testing/back-stack-screen.js';
 
 const SUB_PAGES: Record<string, { screen: Component; params?: Record<string, string> }> = {
 	'All Exercises': { screen: AllPage },
@@ -73,16 +71,23 @@ Given(
 	}
 );
 
-Given('a sheet is open over the page', async () => {
-	await openSheet('exercise-add');
-});
+const addDialog = () => page.getByRole('dialog', { name: 'Add Exercise', exact: true });
+
+async function startAdding(world: World) {
+	await world.nav.getByRole('button', { name: 'Add Exercise', exact: true }).click();
+	await expect.element(addDialog()).toBeVisible();
+}
+
+Given('the Owner is adding an Exercise', startAdding);
 
 Given(
-	'the Owner picked {string}, and a sheet opened over the page and closed',
+	'the Owner went to {string}, started to add an Exercise and stopped',
 	async (world: World, name: string) => {
 		await pick(world, name);
-		await openSheet('exercise-add');
-		await closeSheet();
+		await startAdding(world);
+		await addDialog().getByRole('button', { name: 'Close', exact: true }).click();
+		await expect.element(addDialog()).not.toBeInTheDocument();
+		await settled();
 	}
 );
 
@@ -122,33 +127,11 @@ Given(
 Given(
 	'the Owner went from the {string} group at {string} to the page of a new Exercise',
 	async (_world: World, _title: string, from: string) => {
-		const name = `Back Curl ${crypto.randomUUID().slice(0, 6)}`;
-		const id = await addToDevice(name, 'biceps');
-		await resetRouter(from);
-		await goto(`/exercises/${id}`);
-		router.params = { id, group: from.split('/').at(-1)! };
-		const pages = { [from]: GroupPage, [`/exercises/${id}`]: ExercisePage };
-		await render(RoutedPages, { pages }, { wrapper: AppShell });
-		await expect
-			.element(page.getByRole('heading', { level: 1, name, exact: true }))
-			.toBeInTheDocument();
+		await openNewExercisePageFrom(from);
 	}
 );
 
-const arrow = () => page.getByRole('main').getByRole('button', { name: 'Back', exact: true });
-
-Then('← in the top app bar is at least 48 pixels wide and tall', async () => {
-	await expect.element(arrow()).toBeVisible();
-	const { width, height } = arrow().element().getBoundingClientRect();
-	expect(width).toBeGreaterThanOrEqual(48);
-	expect(height).toBeGreaterThanOrEqual(48);
-});
-
-When('the Owner taps ← in the top app bar', async () => {
-	const before = router.url.pathname;
-	await arrow().click();
-	await expect.poll(() => router.url.pathname).not.toBe(before);
-});
+When("the Owner uses the page's own Back button", tapPageBack);
 
 Then(
 	'the {string} page shows, and the {string} page is gone',

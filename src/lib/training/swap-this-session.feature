@@ -4,7 +4,7 @@ Feature: A Swap for this Lifting Session only leaves the Program as it is
   Scenario: Swapping for today
     Given the Lifting Session "Push" in progress, with "Barbell Bench Press" planned at 3 × 6–8
     When the Owner swaps "Barbell Bench Press" to "Dumbbell Bench Press" for this Lifting Session only
-    Then the logging page shows "Dumbbell Bench Press" at "6–8 reps" with 3 Set boxes
+    Then today's Lifting Session has "Dumbbell Bench Press" at "6–8 reps" with 3 Sets
     And "Push" in the Program still holds "Barbell Bench Press"
 
   @nominal @domain
@@ -34,7 +34,7 @@ Feature: A Swap for this Lifting Session only leaves the Program as it is
   Scenario: Another plan for today
     Given the Lifting Session "Push" in progress, with "Barbell Bench Press" planned at 3 × 6–8
     When the Owner swaps "Barbell Bench Press" to "Dumbbell Bench Press" for this Lifting Session only, with 4 Sets of 8–10
-    Then the logging page shows "Dumbbell Bench Press" at "8–10 reps" with 4 Set boxes
+    Then today's Lifting Session has "Dumbbell Bench Press" at "8–10 reps" with 4 Sets
     And "Push" in the Program still holds "Barbell Bench Press" at 3 × 6–8
 
   @violation @domain
@@ -48,4 +48,4 @@ Feature: A Swap for this Lifting Session only leaves the Program as it is
   Scenario: Swapping back to an Exercise with logged Sets
     Given today "Barbell Bench Press" at 3 × 6–8 had 80 × 8 logged and was swapped to "Dumbbell Bench Press" at 4 × 8–10
     When the Owner swaps "Dumbbell Bench Press" to "Barbell Bench Press"
-    Then the logging page shows "Barbell Bench Press" at "6–8 reps" with 3 Set boxes
+    Then today's Lifting Session has "Barbell Bench Press" at "6–8 reps" with 3 Sets

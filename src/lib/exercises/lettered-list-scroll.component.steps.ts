@@ -1,87 +1,52 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
-import { boxOf, twoFrames } from '#lib/testing/measure.js';
+import {
+	dragThumbToBottom,
+	expectThumbGone,
+	header,
+	shownThumb,
+	pressAndHoldThumb,
+	scroller,
+	scrollToMiddleOf,
+	scrollUpALittle,
+	searchSlot,
+	section,
+	thumb,
+	topAppBar
+} from '#lib/testing/lettered-list-screen.js';
+import { boxOf, isOnTop, twoFrames } from '#lib/testing/measure.js';
 import { navigations } from '#lib/testing/fake-router.svelte.js';
-
-const scroller = () => document.getElementById('page-scroll')!;
-const section = (letter: string) => page.getByRole('region', { name: letter, exact: true });
-const header = (letter: string) => section(letter).element().firstElementChild!;
-const topAppBar = () => page.getByRole('main').element().querySelector('header')!;
 
 When(
 	'the Owner scrolls down to the middle of the {string} Exercises',
 	async (_world: unknown, letter: string) => {
-		await expect.element(section(letter)).toBeVisible();
-		const box = boxOf(section(letter).element());
-		scroller().scrollTop += box.top + box.height / 2 - boxOf(topAppBar()).bottom;
-		await twoFrames();
+		await scrollToMiddleOf(letter);
 	}
 );
 
 Then(
-	'the {string} header sits right under the top app bar',
+	'the Owner still sees that these are the {string} Exercises',
 	async (_world: unknown, letter: string) => {
-		await expect
-			.poll(() => Math.round(boxOf(header(letter)).top - boxOf(topAppBar()).bottom))
-			.toBe(0);
+		await expect.element(page.elementLocator(header(letter))).toBeVisible();
+		await expect.poll(() => isOnTop(header(letter))).toBe(true);
 	}
 );
-
-Then(
-	'the {string} header covers the rows that scroll under it',
-	(_world: unknown, letter: string) => {
-		const box = boxOf(header(letter));
-		const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-		expect(header(letter).contains(onTop)).toBe(true);
-	}
-);
-
-const searchBar = () =>
-	page.getByRole('button', { name: 'Search Exercises', exact: true }).element();
-const searchSlot = () => searchBar().parentElement!;
 
 When('the Owner scrolls up a little', async () => {
-	scroller().scrollTop -= 40;
-	await twoFrames();
+	await scrollUpALittle();
 });
 
-Then(
-	'the {string} header sits right under the search bar',
-	async (_world: unknown, letter: string) => {
-		await expect
-			.poll(() => Math.round(boxOf(header(letter)).top - boxOf(searchSlot()).bottom))
-			.toBe(0);
-	}
-);
-
-Then('the search bar is drawn over the rows and the header, not under them', () => {
-	const box = boxOf(searchBar());
-	const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-	expect(searchBar().contains(onTop)).toBe(true);
-});
-
-const thumb = () => document.querySelector<HTMLElement>('.fast-scroll .thumb');
-const shownThumb = () => {
-	const element = thumb();
-	return element && getComputedStyle(element.parentElement!).opacity !== '0' ? element : null;
-};
-
-Then('a fast-scroll thumb shows at the right edge, at least 48 px wide and tall', async () => {
+Then('the Owner is offered fast scrolling', async () => {
 	await expect.poll(shownThumb).not.toBeNull();
-	const box = boxOf(thumb()!);
-	expect(box.width).toBeGreaterThanOrEqual(48);
-	expect(box.height).toBeGreaterThanOrEqual(48);
-	expect(Math.round(box.right)).toBe(document.documentElement.clientWidth);
 });
 
-Then('the fast-scroll thumb hides again within 3 s', async () => {
-	await expect.poll(shownThumb, { timeout: 3000 }).toBeNull();
+Then('the offer of fast scrolling goes out of the way within 3 s', async () => {
+	await expectThumbGone();
 });
 
 When('the Owner drags the fast-scroll thumb to the bottom of its track', async () => {
-	await expect.poll(shownThumb).not.toBeNull();
-	await commands.dragAndHold(page.elementLocator(thumb()!).selector, innerHeight);
+	await dragThumbToBottom();
 });
 
 Then('the list has scrolled to its end', async () => {
@@ -99,10 +64,6 @@ When('the Owner scrolls the page', async () => {
 Then('no fast-scroll thumb shows', async () => {
 	await new Promise((resolve) => setTimeout(resolve, 200));
 	expect(shownThumb()).toBeNull();
-});
-
-Then('the page has no browser scrollbar', () => {
-	expect(getComputedStyle(scroller()).scrollbarWidth).toBe('none');
 });
 
 Then('the page has the browser scrollbar', () => {
@@ -188,7 +149,6 @@ Then('the thumb shows the letter of the header under the top app bar', async () 
 
 interface MotionWorld {
 	motionOn?: boolean;
-	pressedAt: number;
 }
 
 After(async (world: MotionWorld) => {
@@ -200,61 +160,8 @@ Given('the Device asks for {word} motion', async (world: MotionWorld, motion: st
 	await commands.emulateMotion(world.motionOn ? 'no-preference' : 'reduce');
 });
 
-When('the Owner presses and holds the fast-scroll thumb', async (world: MotionWorld) => {
-	await expect.poll(shownThumb).not.toBeNull();
-	await commands.pressDown(page.elementLocator(thumb()!).selector);
-	world.pressedAt = performance.now();
-});
-
-When('the Owner lifts the finger from the fast-scroll thumb', async (world: MotionWorld) => {
-	const held = performance.now() - world.pressedAt;
-	await new Promise((resolve) => setTimeout(resolve, Math.max(0, 600 - held)));
-	await commands.pressUp();
-});
-
-const letterFade = () => {
-	const bubble = document.querySelector('.fast-scroll .bubble');
-	if (!bubble) return null;
-	const style = getComputedStyle(bubble);
-	return {
-		property: style.transitionProperty,
-		duration: style.transitionDuration,
-		curve: style.transitionTimingFunction,
-		opacity: Math.round(Number(style.opacity))
-	};
-};
-
-Then(
-	'the letter fades {word} with the {string} curve',
-	async (world: MotionWorld, way: string, curve: string) => {
-		const opacity = way === 'in' ? 1 : 0;
-		const fullMotionTime = world.motionOn ? { duration: '0.15s' } : {};
-		await expect
-			.poll(letterFade)
-			.toMatchObject({ property: 'opacity', curve, opacity, ...fullMotionTime });
-	}
-);
-
-const shownBubble = () => {
-	const bubble = document.querySelector<HTMLElement>('.fast-scroll .bubble');
-	return bubble?.textContent?.trim() && getComputedStyle(bubble).opacity !== '0' ? bubble : null;
-};
-
-Then('while the Owner drags, the bubble is 56 px tall and its text fits inside it', async () => {
-	await expect.poll(shownBubble).not.toBeNull();
-	const bubble = shownBubble()!;
-	expect(bubble.textContent.trim().length).toBeGreaterThan(1);
-	expect(Math.round(boxOf(bubble).height)).toBe(56);
-	expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
-	expect(boxOf(bubble).left).toBeGreaterThanOrEqual(0);
-	await commands.pressUp();
-});
-
-Then('while the Owner drags, the bubble is a 56 px square', async () => {
-	await expect.poll(shownBubble).not.toBeNull();
-	const box = boxOf(shownBubble()!);
-	expect([Math.round(box.width), Math.round(box.height)]).toEqual([56, 56]);
-	await commands.pressUp();
+When('the Owner presses and holds the fast-scroll thumb', async () => {
+	await pressAndHoldThumb();
 });
 
 When(

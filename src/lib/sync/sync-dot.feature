@@ -1,4 +1,4 @@
-Feature: The navigation bar shows a dot when changes wait and sync needs the Owner
+Feature: The Owner is warned on Settings when changes wait and sync needs the Owner
 
   @nominal @domain
   Scenario Outline: The dot shows when changes wait and sync asks to sign in or stopped with an error: <state>, <waiting> waiting, signed in: <signed in>

@@ -31,7 +31,7 @@ When('the Owner runs that item action', async (world: World) => {
 	world.ran = await world.itemAction.run();
 });
 
-When('the Owner presses Undo in the snackbar', async () => {
+When('the Owner undoes the item action', async () => {
 	expect(currentSnackbar()?.action?.label).toBe('Undo');
 	await runSnackbarAction();
 });
@@ -56,12 +56,12 @@ Then('the item action did not run', (world: World) => {
 	expect(world.ran).toBe(false);
 });
 
-Then('the snackbar says {string}', (_world: World, text: string) => {
+Then('the app confirms {string}', (_world: World, text: string) => {
 	expect(currentSnackbar()?.text).toBe(text);
 });
 
 Then(
-	'a {string} dialog says {string}, and no snackbar',
+	'the app explains {string}: {string}, and confirms nothing',
 	(_world: World, headline: string, text: string) => {
 		expect(currentProblem()).toEqual({ headline, text });
 		expect(currentSnackbar()).toBeUndefined();

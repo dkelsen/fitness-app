@@ -142,14 +142,17 @@ When('the Owner leaves and opens Cycle Day {int} again', async (world: World, da
 	await openLogging(world, day);
 });
 
-Then(
-	'the logging page shows {string} at {string} with {int} Set boxes',
-	async (world: World, exercise: string, range: string, sets: number) => {
-		const shown = await shownIn(world, exercise);
-		expect(shown.range).toBe(range);
-		expect(shown.boxes).toHaveLength(sets);
-	}
-);
+async function expectTodays(world: World, exercise: string, range: string, sets: number) {
+	const shown = await shownIn(world, exercise);
+	expect(shown.range).toBe(range);
+	expect(shown.boxes).toHaveLength(sets);
+}
+
+Then("today's Lifting Session has {string} at {string} with {int} Sets", expectTodays);
+
+When('the Owner undoes the Swap', async (world: World) => {
+	world.result = await world.undo();
+});
 
 Then(
 	'the logging page shows {string} at {string}',

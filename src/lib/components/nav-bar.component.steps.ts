@@ -1,67 +1,44 @@
 import { Given, Then, When } from 'quickpickle';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
-import { render, type RenderResult } from 'vitest-browser-svelte';
+import { render } from 'vitest-browser-svelte';
 import { resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from './AppShell.svelte';
-import NavBar from './NavBar.svelte';
 import HistoryPage from '../../routes/history/+page.svelte';
-import { colorOf } from '#lib/testing/measure.js';
+import {
+	destination,
+	expectCurrent,
+	expectDestinations,
+	expectNoSyncProblem,
+	expectNotCurrent,
+	showNavBar,
+	type NavBarWorld
+} from '#lib/testing/nav-bar-screen.js';
 
-const LIME = 'rgb(198, 244, 50)';
-
-interface World {
-	nav: Pick<RenderResult<Component>, 'getByRole'>;
-}
+type World = NavBarWorld;
 
 Given(
 	'the Owner is on {string}, signed out, with no change waiting',
-	async (world: World, path: string) => {
-		await resetRouter(path);
-		world.nav = await render(NavBar);
-	}
+	(world: World, path: string) => showNavBar(world, path)
 );
-
-const bar = (world: World) => world.nav.getByRole('navigation', { name: 'Main' });
-const destination = (world: World, name: string) =>
-	bar(world).getByRole('button', { name: new RegExp(`^${name}`) });
-const destinationColor = (world: World, name: string) =>
-	colorOf(destination(world, name).element());
 
 Then(
 	'the navigation bar shows {string}, {string}, {string}, {string} and {string}',
-	async (world: World, ...names: string[]) => {
-		await expect.element(bar(world)).toBeVisible();
-		expect(
-			bar(world)
-				.getByRole('button')
-				.elements()
-				.map((button) => button.textContent?.trim())
-		).toEqual(names);
-	}
+	(world: World, ...names: string[]) => expectDestinations(world, names)
 );
 
-Then('{string} is the current destination, in lime', async (world: World, name: string) => {
-	await expect.element(destination(world, name)).toHaveAttribute('aria-current', 'page');
-	expect(destinationColor(world, name)).toBe(LIME);
-});
+Then('{string} is marked as where the Owner is', (world: World, name: string) =>
+	expectCurrent(world, name)
+);
 
 Then(
-	'{string}, {string}, {string} and {string} are not in lime',
+	'{string}, {string}, {string} and {string} are not marked',
 	(world: World, ...names: string[]) => {
-		for (const name of names) {
-			expect(destination(world, name).element()).not.toHaveAttribute('aria-current');
-			expect(destinationColor(world, name), name).not.toBe(LIME);
-		}
+		for (const name of names) expectNotCurrent(world, name);
 	}
 );
 
-Then("Settings does not say that changes can't sync", async (world: World) => {
-	await expect.element(destination(world, 'Settings')).toBeVisible();
-	expect(
-		bar(world).getByRole('button', { name: "Settings, changes can't sync" }).elements()
-	).toHaveLength(0);
-});
+Then("Settings does not say that changes can't sync", (world: World) => expectNoSyncProblem(world));
 
 const scroller = () => document.getElementById('page-scroll')!;
 

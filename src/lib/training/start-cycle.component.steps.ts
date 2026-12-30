@@ -47,7 +47,7 @@ Given('the Program {string} with no Exercises', async (world: World, name: strin
 });
 
 Given(
-	'the form "Start a Cycle" with {string} picked and {int} Cycle Weeks',
+	'the Owner is starting a Cycle of {string} with {int} Cycle Weeks',
 	async (world: World, name: string, weeks: number) => {
 		await givenTrainableProgram('Push Pull Legs');
 		await givenTrainableProgram(name);
@@ -73,25 +73,43 @@ Given("the Device can't save", () => {
 
 When('the Device can save again', () => saveAgain());
 
-When(
-	'the Owner taps {string} in the menu of {string}',
-	async (world: World, item: string, name: string) => {
-		await world.screen
-			.getByRole('button', { name: `More actions for ${name}`, exact: true })
-			.click();
-		await menuItem(item).click();
-	}
-);
+async function chooseForProgram(world: World, name: string, item: string) {
+	await world.screen.getByRole('button', { name: `More actions for ${name}`, exact: true }).click();
+	await menuItem(item).click();
+}
 
-When('the Owner goes Back and taps "Keep editing"', async () => {
+When('the Owner asks to start a Cycle of {string}', async (world: World, name: string) => {
+	await chooseForProgram(world, name, 'Start a Cycle');
+});
+
+When('the Owner asks to end the Cycle of {string}', async (world: World, name: string) => {
+	await chooseForProgram(world, name, 'End Cycle');
+});
+
+When('the Owner confirms ending the Cycle', async () => {
+	await endQuestion().getByRole('button', { name: 'End Cycle', exact: true }).click();
+});
+
+When('the Owner agrees to end the current Cycle', async () => {
+	await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
+});
+
+async function keepEditing() {
+	await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
+}
+
+When('the Owner chooses to keep editing the new Cycle', keepEditing);
+
+When('the Owner goes Back and chooses to keep editing', async () => {
 	await back();
-	const keep = page.getByRole('button', { name: 'Keep editing', exact: true });
-	await keep.click();
-	await expect.element(keep).not.toBeInTheDocument();
+	await keepEditing();
+	await expect
+		.element(page.getByRole('button', { name: 'Keep editing', exact: true }))
+		.not.toBeInTheDocument();
 });
 
 Then(
-	'the form still has {string} picked and {int} Cycle Weeks',
+	'{string} and {int} Cycle Weeks are still picked for the new Cycle',
 	async (_world: World, name: string, weeks: number) => {
 		await expect.element(startForm()).toBeVisible();
 		await expect.element(programChoice(name)).toBeChecked();
@@ -99,43 +117,59 @@ Then(
 	}
 );
 
+async function expectDialog(headline: string, text: string) {
+	const dialog = page.getByRole('alertdialog', { name: headline, exact: true });
+	await expect.element(dialog).toBeVisible();
+	await expect.element(dialog).toHaveAccessibleDescription(text);
+}
+
+Then('the app asks {string}: {string}', async (_world: World, question: string, text: string) => {
+	await expectDialog(question, text);
+});
+
 Then(
-	'the dialog says {string} and {string}',
+	'the app tells the Owner {string}: {string}',
 	async (_world: World, headline: string, text: string) => {
-		const dialog = page.getByRole('alertdialog', { name: headline, exact: true });
-		await expect.element(dialog).toBeVisible();
-		await expect.element(dialog).toHaveAccessibleDescription(text);
+		await expectDialog(headline, text);
 	}
 );
 
-Then('Continue opens the form with {string} picked', async (_world: World, name: string) => {
-	await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
-	await expect.element(startForm()).toBeVisible();
-	await expect.element(programChoice(name)).toBeChecked();
-});
+Then(
+	'after the Owner goes on, {string} is picked for the new Cycle',
+	async (_world: World, name: string) => {
+		await endQuestion().getByRole('button', { name: 'Continue', exact: true }).click();
+		await expect.element(startForm()).toBeVisible();
+		await expect.element(programChoice(name)).toBeChecked();
+	}
+);
 
-Then('the question closes and the focus is in the form "Start a Cycle"', async () => {
+Then('the question is gone and the focus is on the new Cycle', async () => {
 	await expect.element(startForm()).toBeVisible();
 	await expect.element(endQuestion()).not.toBeInTheDocument();
 	expect(startForm().element().contains(document.activeElement)).toBe(true);
 });
 
-Then('"End Cycle" in the dialog ends the Cycle', async (world: World) => {
+Then('the Owner can then end the Cycle', async (world: World) => {
 	await endQuestion().getByRole('button', { name: 'End Cycle', exact: true }).click();
 	await expect.element(endQuestion()).not.toBeInTheDocument();
 	const program = world.screen.getByRole('main').getByRole('link', { name: /^Push Pull Legs/ });
 	await expect.element(program).not.toHaveTextContent('Cycle running');
 });
 
-Then(
-	'it offers {string} and not {string}',
-	async (_world: World, offered: string, missing: string) => {
-		await expect.element(menuItem(offered)).toBeVisible();
-		expect(menuItem(missing).elements()).toHaveLength(0);
-	}
-);
+async function expectOnly(offered: string, missing: string) {
+	await expect.element(menuItem(offered)).toBeVisible();
+	expect(menuItem(missing).elements()).toHaveLength(0);
+}
 
-Then('it offers neither', async () => {
+Then('the Owner can start a Cycle but not end one', async () => {
+	await expectOnly('Start a Cycle', 'End Cycle');
+});
+
+Then('the Owner can end the Cycle but not start one', async () => {
+	await expectOnly('End Cycle', 'Start a Cycle');
+});
+
+Then('the Owner can neither start nor end a Cycle', async () => {
 	await expect.element(menuItem('Duplicate')).toBeVisible();
 	expect(menuItem('Start a Cycle').elements()).toHaveLength(0);
 	expect(menuItem('End Cycle').elements()).toHaveLength(0);

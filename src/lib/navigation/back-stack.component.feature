@@ -72,18 +72,18 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
     Then the app is on "/"
 
   @nominal @component
-  Scenario: Back with a sheet open closes the sheet, and the page stays
+  Scenario: Back while adding an Exercise closes the form first, and the page stays
     Given the Owner came from elsewhere and opened the app at "/exercises"
-    And a sheet is open over the page
+    And the Owner is adding an Exercise
     When the Owner goes Back
     Then the app is on "/exercises"
     When the Owner goes Back
     Then the app is on "/"
 
   @nominal @component
-  Scenario: After a sheet closes, picking another page and Back lands on Home with no sheet
+  Scenario: After adding an Exercise is given up, another page and Back lands on Home
     Given the Owner came from elsewhere and opened the app at "/"
-    And the Owner picked "Exercises", and a sheet opened over the page and closed
+    And the Owner went to "Exercises", started to add an Exercise and stopped
     When the Owner picks "Programs" in the navigation bar
     And the Owner goes Back
     Then the app is on "/"
@@ -91,9 +91,9 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
     And after Back again the Owner has left the app
 
   @nominal @component
-  Scenario Outline: ← on the <title> page goes up to Exercises, as Back does
+  Scenario Outline: Going back on the <title> page itself goes up to Exercises, as Back does
     Given the Owner went from "/exercises" to the "<title>" page at "<path>"
-    When the Owner taps ← in the top app bar
+    When the Owner uses the page's own Back button
     Then the app is on "/exercises"
 
     Examples:
@@ -103,9 +103,8 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
       | Legs          | /exercises/legs     |
 
   @nominal @component
-  Scenario: ← on an Exercise page goes back to the page it came from, and is 48 pixels square
+  Scenario: Going back from an Exercise page itself returns to where the Owner came from
     Given the Owner went from the "Arms" group at "/exercises/arms" to the page of a new Exercise
-    Then ← in the top app bar is at least 48 pixels wide and tall
-    When the Owner taps ← in the top app bar
+    When the Owner uses the page's own Back button
     Then the app is on "/exercises/arms"
     And the "Arms" page shows

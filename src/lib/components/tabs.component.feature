@@ -8,12 +8,6 @@ Feature: Tabs show one chosen view, and the Owner changes it by a tap or the arr
     And the view under the tabs is the view of "Pull"
 
   @nominal @component
-  Scenario: The chosen tab shows in accent with an indicator under its label
-    Given "Workout Days" tabs of "Push", "Pull" and "Legs", with "Push" chosen
-    Then the tab "Push" is in accent with an accent indicator under its label
-    And the tab "Pull" is muted with no indicator
-
-  @nominal @component
   Scenario: Only the chosen tab is in the Tab order, and arrow keys move between tabs
     Given "Workout Days" tabs of "Push", "Pull" and "Legs", with "Push" chosen
     When the Owner presses Tab, then the right arrow key
@@ -36,6 +30,6 @@ Feature: Tabs show one chosen view, and the Owner changes it by a tap or the arr
     And the tab "Day 12" is fully on the screen
 
   @nominal @component
-  Scenario: A part at the end of the tabs stays in view
+  Scenario: With many Workout Days, a button at the end of the tabs stays within reach
     Given "Workout Days" tabs of 12 Workout Days "Day 1" to "Day 12", with "Day 1" chosen, and a button "Add Workout Day" at the end, on a screen 360 px wide
     Then the button "Add Workout Day" is fully on the screen

@@ -21,7 +21,7 @@ Given(
 );
 
 Given(
-	'the phone deleted {string}, still shows its Undo, and both Devices synced',
+	'the phone deleted {string}, can still undo it, and both Devices synced',
 	async (world: World, day: string) => {
 		await deleteOn(world, 'phone', day, '10:00:00');
 		await bothSync(world);
@@ -29,7 +29,7 @@ Given(
 );
 
 Given(
-	'the laptop deleted {string}, which then offered Delete, and both Devices synced',
+	'the laptop deleted {string}, which was then free to delete, and both Devices synced',
 	async (world: World, name: string) => {
 		const { exercises, setTime } = on(world, 'laptop');
 		setTime('10:00:05');
@@ -42,7 +42,7 @@ Given(
 	}
 );
 
-When('the phone taps Undo for {string}', async (world: World, day: string) => {
+When('the phone undoes the delete of {string}', async (world: World, day: string) => {
 	const phone = on(world, 'phone');
 	phone.setTime('10:00:10');
 	world.action = 'Undo';
@@ -50,7 +50,7 @@ When('the phone taps Undo for {string}', async (world: World, day: string) => {
 });
 
 Then(
-	'the phone shows {string} holding {string}, marked Archived, and the Exercise library shows {string} as Archived, with Restore',
+	'the phone shows {string} holding {string}, marked Archived, and the Exercise library shows {string} as Archived, which can be restored',
 	async (world: World, day: string, name: string) => {
 		const { programs, exercises } = on(world, 'phone');
 		const held = await programs.prescriptions(dayOf(world, day).id);

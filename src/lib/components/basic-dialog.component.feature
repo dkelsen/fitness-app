@@ -1,4 +1,4 @@
-Feature: A basic dialog keeps its headline and buttons in view
+Feature: The Owner can always read what a basic dialog asks and answer it
 
   @violation @component
   Scenario: On a short screen only the text of a basic dialog scrolls
@@ -9,10 +9,9 @@ Feature: A basic dialog keeps its headline and buttons in view
     And the dialog box itself does not scroll
 
   @nominal @component
-  Scenario: A basic dialog asks for a name in a field under its headline
+  Scenario: A dialog that asks for a name is ready for typing
     Given a basic dialog "Rename Workout Day" with a field "Name" and no text
-    Then the field "Name" is between the headline "Rename Workout Day" and the buttons
-    And the field "Name" has the focus
+    Then the field "Name" has the focus
     And the dialog "Rename Workout Day" has no description
 
   @nominal @component

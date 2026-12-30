@@ -1,10 +1,10 @@
 Feature: The Prescription dialog shows the Exercise and its Muscle, and for a Timed Exercise "· Seconds held"
 
   @nominal @component
-  Scenario Outline: The title and subtitle
+  Scenario Outline: The Owner sees which Exercise and Muscle a Prescription is for
     Given the Workout Day "Push" holds <Exercise>
-    When the Owner opens <Exercise>
-    Then the dialog title is <Exercise> and its subtitle is <subtitle>
+    When the Owner opens the Prescription of <Exercise>
+    Then the Owner sees it is for <Exercise>, with <subtitle>
 
     Examples:
       | Exercise              | subtitle              |
@@ -12,16 +12,16 @@ Feature: The Prescription dialog shows the Exercise and its Muscle, and for a Ti
       | "Plank"               | "Core · Seconds held" |
 
   @violation @component
-  Scenario: Errors show on Save, not while typing
-    Given the dialog for "Barbell Bench Press" is open, with 12 typed in "from" and 8 in "to", and no error shown
-    When the Owner taps Save
-    Then "to" shows "To can't be lower than From (12)."
+  Scenario: A Prescription's mistakes show when the Owner saves, not while typing
+    Given the Owner is prescribing "Barbell Bench Press", with 12 as the "from" number and 8 as the "to" number, and no mistake shown yet
+    When the Owner saves the Prescription
+    Then the "to" number is refused: "To can't be lower than From (12)."
 
   @limit @component
-  Scenario Outline: A number field takes at most 3 digits
-    Given the dialog for "Barbell Bench Press" is open
-    When the Owner types "1234" in <field>
-    Then the <field> field holds "123"
+  Scenario Outline: A Prescription number takes at most 3 digits
+    Given the Owner is prescribing "Barbell Bench Press"
+    When the Owner types "1234" as the <field> number
+    Then the <field> number is "123"
 
     Examples:
       | field  |
@@ -30,25 +30,25 @@ Feature: The Prescription dialog shows the Exercise and its Muscle, and for a Ti
       | "to"   |
 
   @nominal @component
-  Scenario: The unit follows the number when a stepper changes its digit count
-    Given the dialog for "Barbell Bench Press" is open
-    When the Owner types "9" in "from"
-    And the Owner taps the "More Reps from" stepper
-    Then "from" holds "10" with the unit right after it
+  Scenario: The Owner can step a typed From up by one
+    Given the Owner is prescribing "Barbell Bench Press"
+    When the Owner types "9" as the "from" number
+    And the Owner raises From by one step
+    Then the "from" number is "10"
 
   @limit @component
-  Scenario: Fewer works on a typed number above the lower limit
-    Given the dialog for "Barbell Bench Press" is open
-    When the Owner types "1" in "Sets"
-    And the Owner leaves the field
-    And the Owner types "5" in "Sets"
-    And the Owner taps the "Fewer Sets" stepper
-    Then the "Sets" field holds "4"
+  Scenario: A typed number above the lower limit can be stepped down
+    Given the Owner is prescribing "Barbell Bench Press"
+    When the Owner types "1" as the "Sets" number
+    And the Owner moves on from that number
+    And the Owner types "5" as the "Sets" number
+    And the Owner lowers Sets by one step
+    Then the "Sets" number is "4"
 
   @nominal @component
-  Scenario: A stepper tap on a typed number keeps its result after the field loses focus
-    Given the dialog for "Barbell Bench Press" is open
-    When the Owner types "4" in "Sets"
-    And the Owner taps the "Fewer Sets" stepper
-    And the Owner leaves the field
-    Then the "Sets" field holds "3"
+  Scenario: A step down from a typed number stays when the Owner moves on
+    Given the Owner is prescribing "Barbell Bench Press"
+    When the Owner types "4" as the "Sets" number
+    And the Owner lowers Sets by one step
+    And the Owner moves on from that number
+    Then the "Sets" number is "3"

@@ -2,12 +2,12 @@
 
 ## Levels
 
-| Level       | Tag          | Runs in                                               | Use it for                                                                            |
-| ----------- | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Module      | `@domain`    | Vitest, one Device store on fake-indexeddb, no server | Rules inside one module: validation, numbering, search, counts                        |
-| Integration | `@sync`      | Vitest, `src/lib/testing/sync-world.ts`               | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore |
-| Component   | `@component` | Vitest browser mode                                   | Logic in a Svelte component or page: sheet states, error text, each page's Back rules |
-| End-to-end  | `@browser`   | Playwright on the production build, in `e2e/`         | Only behaviour that exists in a real browser or build, and one E2E test per spec      |
+| Level       | Tag          | Runs in                                               | Use it for                                                                                             |
+| ----------- | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Module      | `@domain`    | Vitest, one Device store on fake-indexeddb, no server | Rules inside one module: validation, numbering, search, counts                                         |
+| Integration | `@sync`      | Vitest, `src/lib/testing/sync-world.ts`               | Rules across Devices or the server: sync, conflicts, safety rules, backup and restore                  |
+| Component   | `@component` | Vitest browser mode                                   | Logic in a Svelte component or page: sheet states, error text, each page's Back rules, look and motion |
+| End-to-end  | `@browser`   | Playwright on the production build, in `e2e/`         | Only behaviour that exists in a real browser or build, and one E2E test per spec                       |
 
 Before you write a component test, read [component-tests.md](component-tests.md).
 

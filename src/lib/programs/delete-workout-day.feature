@@ -4,7 +4,7 @@ Feature: Deleting a Workout Day writes one change on it, hides its Prescriptions
   Scenario: Undo of a Workout Day delete
     Given the Program "Push Pull Legs" with the Workout Days "Push", "Pull", "Legs", and "Pull" holds 8 Prescriptions
     And the Owner deleted "Pull", which wrote 1 change
-    When the Owner taps Undo
+    When the Owner undoes the delete
     Then the Rotation of "Push Pull Legs" is "Push", "Pull", "Legs", and "Pull" holds the same 8 Prescriptions in the same order
     And the Undo wrote 1 change
 

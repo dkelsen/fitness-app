@@ -22,7 +22,7 @@ Read `GLOSSARY.md` first: Scenarios use its words. Read `docs/agents/scenario-te
 One **Feature File** (a Gherkin `.feature` file) per business rule and level:
 
 - The file name is the rule ID, in kebab case: `same-name.feature`. Rules have no numbers.
-- A UI behaviour, such as a swipe, a drag or a sheet that moves, is a rule too.
+- A Scenario states behaviour: what the user needs. Sort each one with "State the intent".
 - The `Feature:` line states the rule as one sentence.
 - Each Scenario has exactly one branch tag and one level tag:
 
@@ -37,6 +37,16 @@ One **Feature File** (a Gherkin `.feature` file) per business rule and level:
 - **Concrete data**: real names, times and counts ("Blue mug" at 10:00:05), not "a product". When one rule needs several examples of the same shape, use a `Scenario Outline` with an `Examples` table of concrete rows.
 - **Declarative steps**: what the user does and sees, not clicks or selectors. 3–5 steps, one `When`.
 
+### State the intent
+
+Ask of each Scenario: **"Would this still be true if we redesigned the screen?"**
+
+1. **Intent in UI words** ("taps ✕ on the edit sheet"): say it in domain words ("tries to leave without saving"). The step body still drives the real UI.
+2. **The interaction is the rule** (keyboard, Back, swipe, drag, focus, accessibility): it is a Scenario. Say what the user needs from it.
+3. **Look and motion** (colour, size, position, font, durations, curves): no Scenario. The `design-review` skill judges new looks. Write a plain component test only for a measurable rule in `DESIGN.md`, an accessibility limit (contrast, 48 px touch targets), or a guard against a regression that happened. An existing look or motion Scenario moves to a plain test with the same name and assertions.
+
+A Scenario that mixes intent with look or motion splits in two. The original moves to a plain test with its name and every assertion. A new intent Scenario covers only behaviour that the original asserted.
+
 ## Review the Scenarios
 
 Before you show the Scenarios to the user, review each Feature File. Done when you can state, for every rule:
@@ -49,7 +59,7 @@ Fix what the review finds. The user then approves the Scenarios in the spec issu
 
 ## Write the Scenario tests
 
-Copy the approved Scenarios into the Feature File unchanged. A wording change is a question for the user.
+Copy the approved Scenarios into the Feature File unchanged. A wording change is a question for the user. So is a Scenario that the approved spec lacks: ask before the RED commit, don't add it.
 
 1. Register each step with `Given`, `When` or `Then`, at the top level of the file.
 2. Write the step as a Cucumber expression with a parameter for each value: `Given('two products are added as {string}', (world, name) => …)`. In the TypeScript string, write `(` as `\\(` and `/` as `\\/`.

@@ -3,7 +3,10 @@
 ## Feature Files
 
 - `@component` Scenarios go in a second file for the same rule, `<rule>.component.feature`, because they run in a browser. `@domain` and `@sync` Scenarios stay in `<rule>.feature`. Both files have the same `Feature:` line.
-- Every test in the browser-mode `component` project is a Scenario in a `.component.feature` file. `src/lib/components/swipe-row.component.feature` is the example.
+- The browser-mode `component` project runs two kinds of test. The `atdd` skill, "State the intent", says which is which:
+  - a Scenario, in `<rule>.component.feature`;
+  - a look or motion test, a plain test in `<rule>.component.test.ts` next to it ([component-tests.md](component-tests.md#plain-tests)).
+- `src/lib/exercises/discard-changes.component.feature` and `discard-changes.component.test.ts` are the example.
 
 ## Step definitions
 

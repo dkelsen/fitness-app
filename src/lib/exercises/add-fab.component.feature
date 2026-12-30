@@ -1,9 +1,4 @@
-Feature: The Add Exercise button floats at the lower right, above the navigation bar
-
-  @nominal @component
-  Scenario: The Add Exercise button sits at the lower right, above the navigation bar
-    Given the Owner is on the All Exercises list page
-    Then the "Add Exercise" button sits at the lower right, above the navigation bar, 56 px square
+Feature: The Owner can add an Exercise from the All Exercises list, and learn what the add button does
 
   @nominal @component
   Scenario: Pointing at the Add Exercise button shows its tooltip
@@ -12,10 +7,10 @@ Feature: The Add Exercise button floats at the lower right, above the navigation
     Then the tooltip says "Add Exercise"
 
   @limit @component
-  Scenario: The tooltip goes 1.5 s after the pointer leaves
+  Scenario: The tooltip goes away after the pointer leaves
     Given the Owner is on the All Exercises list page, pointing at the "Add Exercise" button
-    When the pointer leaves and 1.5 s pass
-    Then the tooltip is gone
+    When the pointer moves away from the Add Exercise button
+    Then the tooltip of the Add Exercise button goes away
 
   @nominal @component
   Scenario: A long press on the Add Exercise button shows its tooltip and opens nothing
@@ -30,26 +25,19 @@ Feature: The Add Exercise button floats at the lower right, above the navigation
     When the Owner tabs to the "Add Exercise" button
     Then the tooltip says "Add Exercise"
 
-  @limit @component
-  Scenario: The Add Exercise button stays put when the page scrolls
+  @nominal @component
+  Scenario: The Owner starts a new Exercise from All Exercises, with an empty name
     Given the Owner is on the All Exercises list page
-    When the Owner scrolls the page down 600 px
-    Then the "Add Exercise" button has not moved
-    And the top app bar turns "rgb(27, 29, 34)"
+    When the Owner starts to add an Exercise
+    Then the Owner is adding an Exercise with the name ""
 
   @nominal @component
-  Scenario: The Add Exercise button opens an empty add sheet
+  Scenario: Going Back stops adding an Exercise, and the Owner can start again
     Given the Owner is on the All Exercises list page
-    When the Owner taps the "Add Exercise" button
-    Then the "Add Exercise" sheet opens with the name ""
-
-  @nominal @component
-  Scenario: Back closes the add sheet and the Add Exercise button shows again
-    Given the Owner is on the All Exercises list page
-    And the Owner taps the "Add Exercise" button
+    And the Owner started to add an Exercise
     When the Owner goes Back
-    Then the "Add Exercise" sheet is closed
-    And the "Add Exercise" button shows
+    Then the Owner is not adding an Exercise
+    And the Owner can start to add an Exercise
 
   @violation @component
   Scenario: A release on the Add Exercise button after a press that started elsewhere opens nothing
@@ -58,14 +46,14 @@ Feature: The Add Exercise button floats at the lower right, above the navigation
     Then the "Add Exercise" sheet is closed
 
   @nominal @component
-  Scenario: A script click on the Add Exercise button opens the add sheet
+  Scenario: A script click on the Add Exercise button starts a new Exercise
     Given the Owner is on the All Exercises list page
     When a script clicks "Add Exercise"
-    Then the "Add Exercise" sheet opens with the name ""
+    Then the Owner is adding an Exercise with the name ""
 
   @nominal @component
-  Scenario: Enter on the Add Exercise button opens the add sheet
+  Scenario: The Owner starts a new Exercise with the keyboard
     Given the Owner is on the All Exercises list page
     When the Owner tabs to the "Add Exercise" button
     And the Owner presses "Enter"
-    Then the "Add Exercise" sheet opens with the name ""
+    Then the Owner is adding an Exercise with the name ""

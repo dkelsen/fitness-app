@@ -1,4 +1,4 @@
-Feature: A held Prescription row stays under the Owner's finger, in front of the other rows
+Feature: A drag of a Prescription row swipes no row and selects no text
 
   @limit @component
   Scenario: A drag that drifts sideways does not swipe the row

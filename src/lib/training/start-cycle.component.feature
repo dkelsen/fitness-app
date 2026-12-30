@@ -1,4 +1,4 @@
-Feature: "Start a Cycle" and "End Cycle" are first in the menu of a Program on the Programs page
+Feature: The Owner starts and ends a Cycle from a Program on the Programs page, and is asked before a running Cycle ends
 
   @nominal @component
   Scenario: Starting while another Cycle runs asks first

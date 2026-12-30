@@ -1,4 +1,4 @@
-Feature: The top app bar stays at the top and shows the title small once the headline is under it
+Feature: On a long page the Owner can always read the title and go Back
 
   @nominal @component
   Scenario: After a scroll down a long sub-page, the Owner still sees its title and can go Back

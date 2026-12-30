@@ -1,4 +1,4 @@
-Feature: A segmented button shows one choice by a check mark and its fill, and each button can be seen
+Feature: A segmented button holds one choice at a time
 
   @nominal @component
   Scenario: Picking one option drops the one picked before

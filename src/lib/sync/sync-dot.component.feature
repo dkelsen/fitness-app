@@ -1,4 +1,4 @@
-Feature: The navigation bar shows a dot when changes wait and sync needs the Owner
+Feature: The Owner is warned on Settings when changes wait and sync needs the Owner
 
   @nominal @component
   Scenario: Signed out with an Exercise added, from Home the app warns about Settings only

@@ -1,4 +1,4 @@
-Feature: The Program page shows Workout Days as tabs, hides shape controls while a Cycle runs, and dims an Archived Program
+Feature: The Program page shows each Workout Day of a Program, and a running Cycle or an archived Program limits what the Owner can change
 
   @nominal @component
   Scenario: The Owner adds a Workout Day at the end of the Rotation

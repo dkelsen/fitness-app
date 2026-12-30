@@ -1,4 +1,4 @@
-Feature: A basic dialog keeps its headline and buttons in view
+Feature: The Owner can always read what a basic dialog asks and answer it
 
   @violation @component
   Scenario: On a short screen only the text of a basic dialog scrolls

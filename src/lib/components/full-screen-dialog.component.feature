@@ -1,4 +1,4 @@
-Feature: A full-screen dialog can show a subtitle, and in a step a ← back in place of ✕
+Feature: The Owner can close a full-screen dialog, or go back one step in it, without touching the page behind
 
   @nominal @component
   Scenario: A subtitle adds to the title and does not change the name of the dialog

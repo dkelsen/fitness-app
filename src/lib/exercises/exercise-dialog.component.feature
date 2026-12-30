@@ -1,4 +1,4 @@
-Feature: The full-screen Exercise dialog holds the focus, guards changes and has 48-pixel targets
+Feature: The full-screen Exercise dialog holds the focus and guards changes
 
   @nominal @component
   Scenario: The Edit dialog takes the focus, keeps Tab inside, closes on Esc and gives the focus back to Edit

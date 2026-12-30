@@ -1,4 +1,4 @@
-Feature: A long lettered list keeps its letter in view and has a fast-scroll thumb
+Feature: In a long lettered list the Owner knows which letter they are in and can scroll fast
 
   @nominal @component
   Scenario: Deep in the "B" Exercises, the Owner still sees which letter they are in

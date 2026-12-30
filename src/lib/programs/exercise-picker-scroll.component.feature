@@ -1,4 +1,4 @@
-Feature: On scroll the picker's top bar and search bar act as on the Exercises pages, and a press lights the whole row
+Feature: The picker's search stays in reach while the Owner types in it
 
   @limit @component
   Scenario: The picker's search bar does not hide while its search field has the focus

@@ -1,4 +1,4 @@
-Feature: A sheet closes on a swipe down or on its drag handle, and a tall sheet opens at half height
+Feature: The Owner can close a sheet by a swipe down or its drag handle, and can expand a tall sheet
 
   @nominal @component
   Scenario: A short, slow drag on a sheet lets it spring back

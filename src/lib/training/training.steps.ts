@@ -152,6 +152,10 @@ Given(
 	}
 );
 
+When('the Owner undoes the skip', async (world: World) => {
+	world.result = await world.undo();
+});
+
 When(
 	/^the Owner starts a Cycle of "([^"]*)" with (no|\d+) Cycle Weeks$/,
 	async (world: World, name: string, weeks: string) => {

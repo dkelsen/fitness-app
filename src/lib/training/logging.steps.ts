@@ -38,9 +38,13 @@ Given(
 	}
 );
 
-Given('the logging page of {string} with nothing logged', async (world: World, name: string) => {
+async function givenNothingLogged(world: World, name: string) {
 	await givenLoggingPage(world, name, ['Cable Fly']);
-});
+}
+
+Given('the logging page of {string} with nothing logged', givenNothingLogged);
+
+Given('the Owner is about to log {string}, with nothing logged', givenNothingLogged);
 
 Given(
 	'the logging page of {string} with {string}',
@@ -360,7 +364,7 @@ Then(
 	}
 );
 
-Then('it offers Resume but not Skip', (world: World) => {
+Then('the Owner can resume it but not skip it', (world: World) => {
 	const { inProgress, canSkip } = world.cycleDay;
 	expect({ inProgress, canSkip }).toEqual({ inProgress: true, canSkip: false });
 });

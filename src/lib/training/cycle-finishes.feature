@@ -10,7 +10,7 @@ Feature: A Cycle finishes by itself when every Cycle Day is done or skipped and 
   @nominal @domain
   Scenario: Undo after skipping the last Cycle Day
     Given a Cycle of "Push Pull Legs" that finished because the Owner just skipped its last Cycle Day
-    When the Owner taps Undo
+    When the Owner undoes the skip
     Then the Cycle of "Push Pull Legs" runs again, with that Cycle Day next
 
   @limit @domain

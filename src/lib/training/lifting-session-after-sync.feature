@@ -23,7 +23,7 @@ Feature: A Lifting Session changed on two Devices merges without losing a Set
   @limit @sync
   Scenario: Undo of a skip that both Devices made
     Given both Devices skipped Cycle Day 1 offline, the phone last, and then synced
-    When the Owner taps Undo on the phone and both Devices sync
+    When the Owner undoes the skip on the phone and both Devices sync
     Then Cycle Day 1 is next on both Devices
 
   @limit @sync

@@ -10,11 +10,11 @@ Feature: Skipping marks one Cycle Day as skipped, and Undo opens it again
   @nominal @domain
   Scenario: Undo of a skip
     Given a running Cycle of "Push Pull Legs" where the Owner just skipped Cycle Day 1
-    When the Owner taps Undo
+    When the Owner undoes the skip
     Then the next Cycle Day is Cycle Day 1, "Push"
 
   @violation @domain
   Scenario: The Cycle Day in progress can't be skipped
     Given a running Cycle of "Push Pull Legs" with the Lifting Session of Cycle Day 1, "Push", in progress
     When the Owner opens Cycle Day 1
-    Then it offers Resume but not Skip
+    Then the Owner can resume it but not skip it

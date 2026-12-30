@@ -152,13 +152,13 @@ When('the Owner finishes', async (world: World) => {
 	await mustFinish(world);
 });
 
-When('the Owner taps Finish', async (world: World) => {
+async function openToFinish(world: World) {
 	world.logging = await loggingPage(world);
-});
+}
 
-When('the Owner looks for Finish', async (world: World) => {
-	world.logging = await loggingPage(world);
-});
+When('the Owner wants to finish', openToFinish);
+
+When('the Owner looks for Finish', openToFinish);
 
 When(
 	'the Owner finishes the Lifting Session of Cycle Day {int}, {string}',
@@ -213,7 +213,7 @@ Then(
 	}
 );
 
-Then('the logging page offers no Finish', (world: World) => {
+Then('there is nothing to finish', (world: World) => {
 	expect(world.logging.inProgress).toBe(false);
 });
 

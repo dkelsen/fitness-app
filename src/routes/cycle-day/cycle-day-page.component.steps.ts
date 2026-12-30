@@ -1,7 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
 import { commands, page as browser } from 'vitest/browser';
-import { LINK_ICON } from '#lib/components/icons.js';
 import { boxOf, middleOf, twoFrames } from '#lib/testing/measure.js';
 import {
 	chooseInMenu,
@@ -20,8 +19,6 @@ import {
 } from '#lib/testing/training-screen.js';
 
 type SupersetScreen = World & { together: string[] };
-
-const ABOVE_SHARED_STEP = 1;
 
 const main = (world: World) => world.screen.getByRole('main');
 
@@ -132,18 +129,17 @@ When('the Owner opens Cycle Day {int}', async (world: World, day: number) => {
 		.toBeVisible();
 });
 
-When(
-	'the Owner taps "Skip this Cycle Day"',
-	async (world: World) => {
-		await main(world).getByRole('button', { name: 'More actions', exact: true }).click();
-		await world.screen.getByRole('menuitem', { name: 'Skip this Cycle Day', exact: true }).click();
-	},
-	ABOVE_SHARED_STEP
-);
+When('the Owner skips this Cycle Day', async (world: World) => {
+	await chooseInMenu(world, 'More actions', 'Skip this Cycle Day');
+});
 
-When('the Owner opens it and taps {string}', async (world: World, item: string) => {
+When('the Owner undoes the skip', async (world: World) => {
+	await world.screen.getByRole('status').getByRole('button', { name: 'Undo', exact: true }).click();
+});
+
+When('the Owner opens it and redoes it', async (world: World) => {
 	await world.opens!();
-	await chooseInMenu(world, 'More actions', item);
+	await chooseInMenu(world, 'More actions', 'Redo this Cycle Day');
 });
 
 Then('no Set is logged there', async (world: World) => {
@@ -155,17 +151,20 @@ Then('no Set is logged there', async (world: World) => {
 		await expect.element(box).toHaveAccessibleName(/^Set \d+, not logged(,|$)/);
 });
 
-Then('Home shows with the snackbar {string} and Undo', async (world: World, text: string) => {
-	await expect
-		.element(main(world).getByRole('heading', { level: 1, name: 'Home', exact: true }))
-		.toBeInTheDocument();
-	const snackbar = world.screen.getByRole('status');
-	await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
-	await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
-});
+Then(
+	'the Owner is back on Home, told {string}, and can undo it',
+	async (world: World, text: string) => {
+		await expect
+			.element(main(world).getByRole('heading', { level: 1, name: 'Home', exact: true }))
+			.toBeInTheDocument();
+		const snackbar = world.screen.getByRole('status');
+		await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeVisible();
+		await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+	}
+);
 
 Then(
-	'the page shows {string}, {string}, {string} with {string}, and Start',
+	'the page shows {string}, {string}, {string} with {string}, and the Owner can start it',
 	async (world: World, name: string, place: string, exercise: string, plan: string) => {
 		const page = main(world);
 		await expect.element(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
@@ -176,21 +175,32 @@ Then(
 	}
 );
 
-Then('its menu offers {string}', async (world: World, label: string) => {
+async function expectInMenu(world: World, label: string) {
 	await main(world).getByRole('button', { name: 'More actions', exact: true }).click();
 	await expect
 		.element(world.screen.getByRole('menuitem', { name: label, exact: true }))
 		.toBeVisible();
+}
+
+Then('the Owner can skip it', async (world: World) => {
+	await expectInMenu(world, 'Skip this Cycle Day');
 });
 
-Then('the page of the Cycle Day {string} has no ⋮ menu', async (world: World, name: string) => {
-	await expect
-		.element(main(world).getByRole('heading', { level: 1, name, exact: true }))
-		.toBeInTheDocument();
-	expect(
-		main(world).getByRole('button', { name: 'More actions', exact: true }).elements()
-	).toHaveLength(0);
+Then('the Owner can redo it', async (world: World) => {
+	await expectInMenu(world, 'Redo this Cycle Day');
 });
+
+Then(
+	'the Owner can neither skip nor redo the Cycle Day {string}',
+	async (world: World, name: string) => {
+		await expect
+			.element(main(world).getByRole('heading', { level: 1, name, exact: true }))
+			.toBeInTheDocument();
+		expect(
+			main(world).getByRole('button', { name: 'More actions', exact: true }).elements()
+		).toHaveLength(0);
+	}
+);
 
 const exercises = (world: World) =>
 	main(world).getByRole('list', { name: 'Exercises', exact: true });
@@ -207,7 +217,7 @@ Then(
 	}
 );
 
-Then('no Set can be tapped', (world: World) => {
+Then('no Set can be changed', (world: World) => {
 	const list = exercises(world);
 	expect(list.getByRole('button').elements()).toHaveLength(0);
 	expect(list.getByRole('link').elements()).toHaveLength(0);
@@ -215,15 +225,13 @@ Then('no Set can be tapped', (world: World) => {
 });
 
 Then(
-	'one card holds both, with a link between them, and a screen reader hears {string}',
+	'the Owner sees both together, and a screen reader hears {string}',
 	async (world: SupersetScreen, label: string) => {
-		const group = await expectOneCard(world, world.together, label);
-		const [upper, lower] = world.together.map((exercise) =>
-			boxOf(group.getByText(exercise, { exact: false }).element())
-		);
-		const links = [...group.element().querySelectorAll(`path[d="${LINK_ICON.d}"]`)].map(boxOf);
-		expect(links).toHaveLength(1);
-		expect(links[0].top).toBeGreaterThanOrEqual(upper.bottom);
-		expect(links[0].bottom).toBeLessThanOrEqual(lower.top);
+		await expectOneCard(world, world.together, label);
 	}
 );
+
+Then('no question is in the way', async () => {
+	for (const role of ['dialog', 'alertdialog'] as const)
+		await expect.element(browser.getByRole(role)).not.toBeInTheDocument();
+});

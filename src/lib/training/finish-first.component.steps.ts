@@ -32,36 +32,56 @@ const ofProgram = (name: string) => `More actions for ${name}`;
 
 Given('the Lifting Session "Push" in progress in a Cycle of "Push Pull Legs"', givenPushInProgress);
 
-When('the Owner taps {string} for {string}', async (world: World, item: string, name: string) => {
+async function chooseForProgram(world: World, program: string, item: string) {
 	await openPage(world, '/programs');
-	await chooseInMenu(world, ofProgram(name), item);
+	await chooseInMenu(world, ofProgram(program), item);
+}
+
+When('the Owner tries to end the Cycle of {string}', async (world: World, name: string) => {
+	await chooseForProgram(world, name, 'End Cycle');
 });
 
-When(
-	'the Owner taps Start on the Cycle Day page of {string}',
-	async (world: World, name: string) => {
-		await openDay(world, name);
-		await main(world).getByRole('link', { name: 'Start', exact: true }).click();
-	}
-);
-
-When(
-	'the Owner taps {string} on the done {string}',
-	async (world: World, item: string, name: string) => {
-		await openDay(world, name);
-		await chooseInMenu(world, 'More actions', item);
-	}
-);
-
-When('the Owner archives {string} on the Programs page', async (world: World, name: string) => {
-	await openPage(world, '/programs');
-	await chooseInMenu(world, ofProgram(name), 'Archive');
+When('the Owner tries to start a new Cycle of {string}', async (world: World, name: string) => {
+	await chooseForProgram(world, name, 'Start a Cycle');
 });
+
+When('the Owner tries to start the Cycle Day {string}', async (world: World, name: string) => {
+	await openDay(world, name);
+	await main(world).getByRole('link', { name: 'Start', exact: true }).click();
+});
+
+When('the Owner tries to redo the done Cycle Day {string}', async (world: World, name: string) => {
+	await openDay(world, name);
+	await chooseInMenu(world, 'More actions', 'Redo this Cycle Day');
+});
+
+When('the Owner tries to archive the Program {string}', async (world: World, name: string) => {
+	await chooseForProgram(world, name, 'Archive');
+});
+
+const finishFirst = () =>
+	browser.getByRole('alertdialog', { name: 'Finish your Lifting Session first', exact: true });
 
 Then(
-	'{string} opens the logging page of {string}',
-	async (world: World, label: string, name: string) => {
-		await browser.getByRole('button', { name: label, exact: true }).click();
+	'the app asks the Owner to finish the Lifting Session first: {string}',
+	async (_world: World, text: string) => {
+		await expect.element(finishFirst()).toBeVisible();
+		await expect.element(finishFirst()).toHaveAccessibleDescription(text);
+	}
+);
+
+When('the Owner cancels', async () => {
+	await finishFirst().getByRole('button', { name: 'Cancel', exact: true }).click();
+});
+
+async function goToLiftingSession(name: string) {
+	await browser.getByRole('button', { name: `Go to ${name}`, exact: true }).click();
+}
+
+Then(
+	'the Owner can go straight to the Lifting Session {string}',
+	async (world: World, name: string) => {
+		await goToLiftingSession(name);
 		await expect
 			.element(main(world).getByRole('heading', { level: 1, name, exact: true }))
 			.toBeVisible();
@@ -93,24 +113,25 @@ const setSheet = (number: string, exercise: string) =>
 const setField = (number: string, exercise: string, name: string) =>
 	setSheet(number, exercise).getByRole('textbox', { name, exact: true });
 
-const tapButton = {
-	Log: () => browser.getByRole('button', { name: 'Log', exact: true }).click(),
-	Start: () => startForm().getByRole('button', { name: 'Start', exact: true }).click()
+const tryTo = {
+	'log the Set': () => browser.getByRole('button', { name: 'Log', exact: true }).click(),
+	'start the Cycle': () => startForm().getByRole('button', { name: 'Start', exact: true }).click()
 };
 
 Given(
-	/^the sheet of Set (\d+) of "([^"]*)" in "([^"]*)" is open with ([\d.]+) × ([\d.]+)$/,
-	async (world: World, number: string, exercise: string, day: string, ...typed: string[]) => {
+	/^the Owner has entered ([\d.]+) × ([\d.]+) for Set (\d+) of "([^"]*)" in "([^"]*)"$/,
+	async (world: World, weight: string, reps: string, ...rest: string[]) => {
+		const [number, exercise, day] = rest;
 		const place = await placeOf(1, DAYS.indexOf(day) + 1);
 		await openPage(world, `/logging?${searchOf(place)}`);
 		await setBox(world, Number(number)).click();
-		await setField(number, exercise, 'Weight').fill(typed[0]);
-		await setField(number, exercise, 'Reps').fill(typed[1]);
+		await setField(number, exercise, 'Weight').fill(weight);
+		await setField(number, exercise, 'Reps').fill(reps);
 	}
 );
 
 Given(
-	'the form "Start a Cycle" is open with {string} picked and {int} Cycle Weeks',
+	'the Owner has picked {string} and {int} Cycle Weeks for a new Cycle',
 	async (world: World, name: string, weeks: number) => {
 		await fillProgram(await givenProgramOnDevice('Full Body', ['Day 1']));
 		await openPage(world, '/programs');
@@ -137,31 +158,26 @@ Given(
 	}
 );
 
-When('the Owner taps Start', tapButton.Start);
+When('the Owner tries to log the Set', tryTo['log the Set']);
+
+When('the Owner tries to start the Cycle', tryTo['start the Cycle']);
 
 When(
-	/^the Owner taps (Log|Start) again, and then "([^"]*)"$/,
-	async (_world: World, button: keyof typeof tapButton, label: string) => {
-		await tapButton[button]();
-		await browser.getByRole('button', { name: label, exact: true }).click();
+	/^the Owner tries to (log the Set|start the Cycle) again, and then goes to the Lifting Session "([^"]*)"$/,
+	async (_world: World, action: keyof typeof tryTo, name: string) => {
+		await tryTo[action]();
+		await goToLiftingSession(name);
 	}
 );
 
 Then(
-	/^the sheet of Set (\d+) of "([^"]*)" in "([^"]*)" still has ([\d.]+) × ([\d.]+)$/,
-	async (world: World, number: string, exercise: string, day: string, ...typed: string[]) => {
-		await expect.element(setField(number, exercise, 'Weight')).toHaveValue(typed[0]);
-		await expect.element(setField(number, exercise, 'Reps')).toHaveValue(typed[1]);
+	/^([\d.]+) × ([\d.]+) is still entered for Set (\d+) of "([^"]*)" in "([^"]*)"$/,
+	async (world: World, weight: string, reps: string, ...rest: string[]) => {
+		const [number, exercise, day] = rest;
+		await expect.element(setField(number, exercise, 'Weight')).toHaveValue(weight);
+		await expect.element(setField(number, exercise, 'Reps')).toHaveValue(reps);
 		const title = world.screen.getByRole('heading', { level: 1, name: day, includeHidden: true });
 		await expect.element(title).toBeInTheDocument();
-	}
-);
-
-Then(
-	'the form "Start a Cycle" still has {string} picked and {int} Cycle Weeks',
-	async (_world: World, name: string, weeks: number) => {
-		await expect.element(programChoice(name)).toBeChecked();
-		await expect.element(weeksField()).toHaveValue(String(weeks));
 	}
 );
 

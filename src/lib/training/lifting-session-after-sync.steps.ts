@@ -175,7 +175,7 @@ When(
 );
 
 When(
-	'the Owner taps Undo on the {device} and both Devices sync',
+	'the Owner undoes the skip on the {device} and both Devices sync',
 	async (world: World, on: string) => {
 		const undone = await world.devices[on].undo();
 		if (!undone.ok) throw new Error(`could not undo: ${undone.problem}`);

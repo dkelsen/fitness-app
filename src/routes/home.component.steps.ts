@@ -36,8 +36,9 @@ Given('no Program that can start a Cycle', async () => {
 });
 
 Given(
-	'no Program that can start a Cycle, and the Owner tapped {string} on Home',
-	async (world: World, name: string) => {
+	'no Program that can start a Cycle, and the Owner is making a new Program from Home',
+	async (world: World) => {
+		const name = 'New Program';
 		await givenProgramOnDevice('Push Pull Legs');
 		await openPage(world, '/');
 		await button(world, name).click();
@@ -100,20 +101,16 @@ Given(
 	}
 );
 
-When('the Owner taps Start on the card of {string}', async (world: World, name: string) => {
+When('the Owner starts {string} from Home', async (world: World, name: string) => {
 	await openPage(world, '/');
 	await cardOf(world, name).getByRole('link', { name: 'Start', exact: true }).click();
 	world.startedDay = name;
 });
 
-When(
-	'the Owner taps "Start a Cycle"',
-	async (world: World) => {
-		await openPage(world, '/');
-		await button(world, 'Start a Cycle').click();
-	},
-	ABOVE_SHARED_STEP
-);
+When('the Owner starts a new Cycle from Home', async (world: World) => {
+	await openPage(world, '/');
+	await button(world, 'Start a Cycle').click();
+});
 
 When('the Owner opens Home', async (world: World) => {
 	await openPage(world, '/');
@@ -143,7 +140,7 @@ Then(
 );
 
 Then(
-	/^the cards read (".+" with Start.*)$/,
+	/^the Cycle Days read (".+" with Start.*)$/,
 	async (world: World, list: string) => {
 		const expected = list.match(/"[^"]*"(?: with Start)?/g);
 		await expect.poll(() => cardTexts(world)).toEqual(expected);
@@ -152,7 +149,7 @@ Then(
 );
 
 Then(
-	'Home shows {string} and the button {string}',
+	'Home says {string} and offers {string}',
 	async (world: World, title: string, name: string) => {
 		await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
 		await expect.element(button(world, name)).toBeVisible();
@@ -160,7 +157,7 @@ Then(
 );
 
 Then(
-	'the form has {string} picked and {int} Cycle Weeks',
+	'{string} and {int} Cycle Weeks are already picked for the new Cycle',
 	async (_world: World, name: string, weeks: number) => {
 		await expect.element(programChoice(name)).toBeChecked();
 		await expect.element(weeksField()).toHaveValue(String(weeks));
@@ -180,13 +177,10 @@ Then('the logging page of {string} opens', async (world: World, name: string) =>
 	await expect.element(heading(world, name)).toBeVisible();
 });
 
-Then(
-	'after Back, a tap on the rest of that card opens the Cycle Day page',
-	async (world: World) => {
-		await back();
-		const card = cardOf(world, world.startedDay);
-		await card.getByText(world.startedDay, { exact: true }).click();
-		await expect.element(heading(world, world.startedDay)).toBeVisible();
-		expect(page.url.pathname).toBe('/cycle-day');
-	}
-);
+Then('after Back, the Owner can open that Cycle Day without starting it', async (world: World) => {
+	await back();
+	const card = cardOf(world, world.startedDay);
+	await card.getByText(world.startedDay, { exact: true }).click();
+	await expect.element(heading(world, world.startedDay)).toBeVisible();
+	expect(page.url.pathname).toBe('/cycle-day');
+});

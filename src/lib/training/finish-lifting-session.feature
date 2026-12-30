@@ -10,7 +10,7 @@ Feature: Finishing makes the Cycle Day done, and says how many Sets are missing
   @limit @domain
   Scenario: The number of missing Sets
     Given the Lifting Session "Push" in progress with 3 planned Sets of "Cable Fly" and 3 of "Push-Up", and only Set 1 of "Cable Fly" logged
-    When the Owner taps Finish
+    When the Owner wants to finish
     Then 5 Sets are missing
 
   @limit @domain
@@ -21,6 +21,6 @@ Feature: Finishing makes the Cycle Day done, and says how many Sets are missing
 
   @violation @domain
   Scenario: Nothing to finish
-    Given the logging page of "Push" with nothing logged
-    When the Owner looks for Finish
-    Then the logging page offers no Finish
+    Given the Owner is about to log "Push", with nothing logged
+    When the Owner wants to finish
+    Then there is nothing to finish

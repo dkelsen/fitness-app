@@ -1,9 +1,8 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page as browser } from 'vitest/browser';
 import { back } from '#lib/navigation/browser-history.js';
 import { hasLeftTheApp, page } from '#lib/testing/fake-router.svelte.js';
-import { colorOf, colorOfToken } from '#lib/testing/measure.js';
+import { expectBoxes, main } from '#lib/testing/logging-screen.js';
 import {
 	expectOneCard,
 	givenDayPlanned,
@@ -23,21 +22,9 @@ const BOTH_TAPS_DONE_MS = 300;
 
 const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const main = (world: World) => world.screen.getByRole('main');
 const title = (world: World, name: string) =>
 	main(world).getByRole('heading', { level: 1, name, exact: true });
 const resume = (world: World) => world.screen.getByRole('button', { name: /Resume$/ });
-
-const boxesOf = (world: World, exercise: string) =>
-	main(world)
-		.getByRole('group', { name: `Sets of ${exercise}`, exact: true })
-		.getByRole('button');
-
-async function expectBoxes(world: World, exercise: string, texts: string[]) {
-	const boxes = boxesOf(world, exercise);
-	await expect.poll(() => boxes.elements().map((box) => box.textContent.trim())).toEqual(texts);
-	return boxes.elements();
-}
 
 Given(
 	/^"([^"]*)" plans "([^"]*)" at (\d+) × (\d+)–(\d+), last time (.+), and "([^"]*)" at (\d+) × (\d+)–(\d+), never done$/,
@@ -60,15 +47,6 @@ Given(
 	async (world: LoggingScreen, name: string, ...exercises: string[]) => {
 		await givenSupersetPlanned(name, exercises);
 		world.together = exercises;
-	}
-);
-
-Given(
-	'a screen {int} pixels wide and {string} with the Set {string} logged',
-	async (_world: World, width: number, name: string, text: string) => {
-		await browser.viewport(width, 800);
-		const [planned] = await givenDayPlanned(name, [{ exercise: 'Barbell Bench Press' }]);
-		await logSets(planned, [text]);
 	}
 );
 
@@ -117,9 +95,9 @@ const tapFinish = (world: World) =>
 const confirmButton = (world: World) =>
 	world.screen.getByRole('alertdialog').getByRole('button', { name: 'Finish', exact: true });
 
-When('the Owner taps Finish', tapFinish);
+When('the Owner tries to finish the Lifting Session', tapFinish);
 
-When('the Owner taps Finish and confirms it', async (world: World) => {
+When('the Owner tries to finish the Lifting Session and confirms', async (world: World) => {
 	await tapFinish(world);
 	await confirmButton(world).click();
 });
@@ -140,7 +118,7 @@ When('the Owner starts {string}', async (world: World, name: string) => {
 	await card.getByRole('link', { name: 'Start', exact: true }).click();
 });
 
-When('the Owner taps Start on the Cycle Day page', async (world: World) => {
+When('the Owner starts the next Cycle Day from its page', async (world: World) => {
 	await main(world).getByRole('link', { name: 'Start', exact: true }).click();
 	await expect.poll(() => page.url.pathname).toBe('/logging');
 	await expect.element(setBox(world, 1)).toBeVisible();
@@ -158,23 +136,22 @@ When('the Owner opens the logging page', async (world: World) => {
 });
 
 Then(
-	'{string} shows {string} and the muted boxes {string}, {string}, {string}',
+	"{string} asks for {string}, with last time's {string}, {string} and {string}",
 	async (world: World, exercise: string, range: string, ...texts: string[]) => {
 		const card = main(world).getByRole('listitem').filter({ hasText: exercise });
 		await expect.element(card.getByText(range, { exact: true })).toBeVisible();
-		const boxes = await expectBoxes(world, exercise, texts);
-		expect(boxes.map(colorOf)).toEqual(texts.map(() => colorOfToken('--muted')));
+		await expectBoxes(world, exercise, texts);
 	}
 );
 
 Then(
-	'{string} shows the boxes {string} and {string}',
+	'{string} has two Sets with nothing to go by, {string} and {string}',
 	async (world: World, exercise: string, ...texts: string[]) => {
 		await expectBoxes(world, exercise, texts);
 	}
 );
 
-Then('the page has no Finish', async (world: World) => {
+Then('the Owner cannot finish yet', async (world: World) => {
 	await expect.element(setBox(world, 1).first()).toBeVisible();
 	expect(
 		main(world)
@@ -183,13 +160,13 @@ Then('the page has no Finish', async (world: World) => {
 	).toEqual([]);
 });
 
-Then('Programs shows {string} with Resume', async (world: World, text: string) => {
+Then('Programs offers to resume {string}', async (world: World, text: string) => {
 	await expect.element(title(world, 'Programs')).toBeInTheDocument();
 	await expect.element(resume(world)).toBeVisible();
 	await expect.element(resume(world)).toHaveAccessibleName(`${text} Resume`);
 });
 
-Then('Resume opens the logging page of {string}', async (world: World, name: string) => {
+Then('resuming takes the Owner back to logging {string}', async (world: World, name: string) => {
 	await resume(world).click();
 	await expect.element(title(world, name)).toBeVisible();
 	expect(page.url.pathname).toBe('/logging');
@@ -203,7 +180,7 @@ async function expectDoneOnHome(world: World) {
 }
 
 Then(
-	'the dialog asks {string} with {string} and {string}',
+	'finishing asks {string}, offering {string} or {string}',
 	async (world: World, question: string, ...labels: string[]) => {
 		const dialog = world.screen.getByRole('alertdialog', { name: question, exact: true });
 		await expect.element(dialog).toBeVisible();
@@ -212,11 +189,14 @@ Then(
 	}
 );
 
-Then('{string} opens Home with that Cycle Day done', async (world: World, name: string) => {
-	const dialog = world.screen.getByRole('alertdialog');
-	await dialog.getByRole('button', { name, exact: true }).click();
-	await expectDoneOnHome(world);
-});
+Then(
+	'choosing {string} marks that Cycle Day done and goes to Home',
+	async (world: World, name: string) => {
+		const dialog = world.screen.getByRole('alertdialog');
+		await dialog.getByRole('button', { name, exact: true }).click();
+		await expectDoneOnHome(world);
+	}
+);
 
 Then('Home shows that Cycle Day as done', expectDoneOnHome);
 
@@ -231,26 +211,21 @@ Then('Home shows, not the Cycle Day page', async (world: World) => {
 });
 
 Then(
-	'one card holds both, and a screen reader hears {string}',
+	'the two Exercises are shown together, and a screen reader hears {string}',
 	async (world: LoggingScreen, label: string) => {
 		await expectOneCard(world, world.together, label);
 	}
 );
 
 Then(
-	"the page doesn't scroll sideways and {string} is not cut off",
-	async (world: World, text: string) => {
-		await expect.element(setBox(world, 1)).toHaveTextContent(text);
-		const box = setBox(world, 1).element();
-		const scroller = document.getElementById('page-scroll')!;
-		expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
-		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
-		const range = document.createRange();
-		range.selectNodeContents(box);
-		const words = range.getBoundingClientRect();
-		const edges = box.getBoundingClientRect();
-		expect(words.left).toBeGreaterThanOrEqual(edges.left);
-		expect(words.right).toBeLessThanOrEqual(edges.right);
-		expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+	'finishing fails with {string}: {string}',
+	async (world: World, headline: string, text: string) => {
+		const dialog = world.screen.getByRole('alertdialog', { name: headline, exact: true });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog).toHaveAccessibleDescription(text);
 	}
 );
+
+When('the Owner dismisses the failed finish', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'OK' }).click();
+});

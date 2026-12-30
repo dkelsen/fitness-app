@@ -16,7 +16,7 @@ Feature: Logged Sets stay with the Exercise they were logged for
   @limit @domain
   Scenario: Only the Sets of a swapped-out Exercise are logged
     Given today only "Barbell Bench Press" had a Set logged, and it was swapped to "Dumbbell Bench Press"
-    When the Owner looks for Finish
+    When the Owner wants to finish
     Then the logging page offers Finish
 
   @limit @domain

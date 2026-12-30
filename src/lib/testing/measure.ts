@@ -1,3 +1,10 @@
+export function isOnTop(element: Element): boolean {
+	const box = element.getBoundingClientRect();
+	return element.contains(
+		document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+	);
+}
+
 export const boxOf = (element: Element): DOMRect => element.getBoundingClientRect();
 
 export const middleOf = (box: DOMRect): number => box.y + box.height / 2;

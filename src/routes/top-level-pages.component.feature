@@ -29,7 +29,7 @@ Feature: Each top-level page shows its title and only what is built
   @limit @component
   Scenario Outline: With nothing in it yet, the <page> page says "<title>", with no how-to text
     Given the Owner opens the <page> page
-    Then the page reports "<title>"
+    Then the Owner is told "<title>"
     And the page does not say "<how-to>"
 
     Examples:

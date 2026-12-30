@@ -148,8 +148,6 @@ async function expectTodays(world: World, exercise: string, range: string, sets:
 	expect(shown.boxes).toHaveLength(sets);
 }
 
-Then('the logging page shows {string} at {string} with {int} Set boxes', expectTodays);
-
 Then("today's Lifting Session has {string} at {string} with {int} Sets", expectTodays);
 
 When('the Owner undoes the Swap', async (world: World) => {

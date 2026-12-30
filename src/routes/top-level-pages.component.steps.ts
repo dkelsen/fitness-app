@@ -37,10 +37,6 @@ Then('the page offers no Start, no {string} and no {string}', (world: World) => 
 	}
 });
 
-Then('the page reports {string}', async (world: World, title: string) => {
-	await expect.element(main(world).getByText(title, { exact: true })).toBeVisible();
-});
-
 Then('the page says {string}', async (_world: World, text: string) => {
 	await expect.element(page.getByRole('main').getByText(text)).toBeVisible();
 });

@@ -3,21 +3,19 @@ import { expect } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import {
 	dragThumbToBottom,
-	expectHeaderOnTop,
-	expectHeaderUnderTopBar,
 	expectThumbGone,
-	expectWideThumbAtEdge,
+	header,
+	shownThumb,
 	pressAndHoldThumb,
 	scroller,
 	scrollToMiddleOf,
 	scrollUpALittle,
 	searchSlot,
 	section,
-	shownThumb,
 	thumb,
 	topAppBar
 } from '#lib/testing/lettered-list-screen.js';
-import { boxOf, twoFrames } from '#lib/testing/measure.js';
+import { boxOf, isOnTop, twoFrames } from '#lib/testing/measure.js';
 import { navigations } from '#lib/testing/fake-router.svelte.js';
 
 When(
@@ -30,8 +28,8 @@ When(
 Then(
 	'the Owner still sees that these are the {string} Exercises',
 	async (_world: unknown, letter: string) => {
-		await expectHeaderUnderTopBar(letter);
-		expectHeaderOnTop(letter);
+		await expect.element(page.elementLocator(header(letter))).toBeVisible();
+		await expect.poll(() => isOnTop(header(letter))).toBe(true);
 	}
 );
 
@@ -40,7 +38,7 @@ When('the Owner scrolls up a little', async () => {
 });
 
 Then('the Owner is offered fast scrolling', async () => {
-	await expectWideThumbAtEdge();
+	await expect.poll(shownThumb).not.toBeNull();
 });
 
 Then('the offer of fast scrolling goes out of the way within 3 s', async () => {

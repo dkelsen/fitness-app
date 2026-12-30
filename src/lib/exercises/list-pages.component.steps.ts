@@ -5,7 +5,6 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	expectSearchBarAway,
-	expectSearchBarUnderTopBar,
 	expectSearchReady,
 	fabNamed,
 	groupLink,
@@ -21,7 +20,7 @@ import {
 } from '../testing/list-page-screen.js';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { twoFrames } from '#lib/testing/measure.js';
+import { isOnTop, twoFrames } from '#lib/testing/measure.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import type { MuscleKey } from './muscles.js';
@@ -304,7 +303,7 @@ Then('the search says how many it found', async (world: World) => {
 	);
 });
 
-When('the Owner leaves the search', async (world: World) => {
+When("the Owner uses the search's own Back button", async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Back', exact: true }).click();
 });
 
@@ -706,7 +705,7 @@ Then('the search bar is out of sight under the top app bar', async (world: World
 
 Then('the Owner can reach search again without going back to the top', async (world: World) => {
 	expect(scroller().scrollTop).toBeGreaterThan(0);
-	await expectSearchBarUnderTopBar(world);
+	await expect.poll(() => isOnTop(searchBar(world).element())).toBe(true);
 });
 
 When('the Owner touches the results to scroll them', async (world: World) => {

@@ -5,7 +5,6 @@ import { EXERCISE } from '#lib/exercises/exercises.js';
 import {
 	addArchivedExercise,
 	expectExerciseCount,
-	expectScreenReaderTitle,
 	expectSearchBarSays,
 	hubLink,
 	main,
@@ -26,11 +25,9 @@ Then('the Owner can search Exercises', async (world: World) => {
 });
 
 Then('a screen reader names the page {string}', async (world: World, title: string) => {
-	await expectScreenReaderTitle(world, title);
-});
-
-Then('the Owner is told {string}', async (world: World, text: string) => {
-	await expect.element(main(world).getByText(text, { exact: true })).toBeVisible();
+	await expect
+		.element(main(world).getByRole('heading', { level: 1, name: title }))
+		.toBeInTheDocument();
 });
 
 Given('the Device holds no Exercises', async () => {

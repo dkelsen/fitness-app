@@ -107,3 +107,7 @@ When('the Owner starts choosing the primary Muscle', () => startChoosing('Primar
 When('the Owner starts choosing the secondary Muscles', () => startChoosing('Secondary Muscles'));
 
 When('the Owner goes Back', () => back());
+
+Then('the Owner is told {string}', async (_world: unknown, text: string) => {
+	await expect.element(page.getByRole('main').getByText(text, { exact: true })).toBeVisible();
+});

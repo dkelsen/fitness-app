@@ -28,7 +28,7 @@ Feature: The Owner searches the Exercises from a list page
     And the search does not say "Nothing found"
     And the search offers "Add “Zottman Twist”"
 
-  @nominal @component
+  @nominal @motion @component
   Scenario: Adding from a search starts with the searched name filled in
     Given the Owner is on the Exercises list page, searching for "Zottman Twist"
     When the Owner chooses to add "Zottman Twist" from the search
@@ -45,7 +45,7 @@ Feature: The Owner searches the Exercises from a list page
   @nominal @component
   Scenario: Leaving the search starts the next search empty
     Given the Owner is on the Exercises list page, searching for "row"
-    When the Owner leaves the search
+    When the Owner uses the search's own Back button
     Then the search is closed
     And the next search starts empty
 

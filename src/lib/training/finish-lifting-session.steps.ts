@@ -158,8 +158,6 @@ async function openToFinish(world: World) {
 
 When('the Owner wants to finish', openToFinish);
 
-When('the Owner looks for Finish', openToFinish);
-
 When(
 	'the Owner finishes the Lifting Session of Cycle Day {int}, {string}',
 	async (world: World, number: number, name: string) => {

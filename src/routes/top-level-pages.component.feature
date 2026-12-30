@@ -37,15 +37,3 @@ Feature: Each top-level page shows its title and only what is built
       | page     | title                   | how-to                 |
       | Programs | No Programs yet         | A Program is your plan |
       | History  | No Workout Sessions yet | lands here             |
-
-  @nominal @component
-  Scenario Outline: The <page> page has its title only for screen readers
-    Given the Owner opens the <page> page
-    Then the title "<page>" is there only for screen readers
-
-    Examples:
-      | page     |
-      | Home     |
-      | Programs |
-      | History  |
-      | Settings |

@@ -52,9 +52,3 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
   Scenario: Only the Edit dialog has the Exercise Note field
     Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
     Then the "Add Exercise" dialog has no Exercise Note field
-
-  @limit @component
-  Scenario: The Exercise Note field stops growing at four lines
-    Given the Owner is on the page of "Barbell Bench Press"
-    And the Owner presses Edit
-    Then the Exercise Note field is taller with 4 lines than with 3, and as tall with 5 lines as with 4

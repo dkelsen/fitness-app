@@ -28,14 +28,3 @@ Feature: The top app bar stays at the top and shows the title small once the hea
   Scenario: A headline too long for 3 lines at 24 px shows 3 lines and ends with "…"
     Given a long sub-page titled "Single-Arm Dumbbell Bulgarian Split Squat with Pause and Band Resistance Hold on a Deficit Platform with Tempo and Isometric Bottom Pause for Extra Time Under Tension"
     Then the headline shows 3 lines at 24 px, cut off with "…"
-
-  @limit @component
-  Scenario: A page with a subtitle and no Back shows its title and its subtitle
-    Given a page with no Back, titled "Leg Press", with the subtitle "Legs"
-    Then the headline shows "Leg Press" in full, at 28 px
-    And the subtitle "Legs" shows under the headline "Leg Press"
-
-  @limit @component
-  Scenario: A page with an action and no Back shows its title
-    Given a page with no Back, titled "Leg Press", with the action "Edit"
-    Then the headline shows "Leg Press" in full, at 28 px

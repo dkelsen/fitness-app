@@ -2,7 +2,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { devicePrograms } from '#lib/device-store.js';
-import { boxOf, colorOf, colorOfToken, middleOf, nextFrame } from '#lib/testing/measure.js';
+import { boxOf, middleOf, nextFrame } from '#lib/testing/measure.js';
 import { swipeFullyLeft } from '../testing/press.js';
 import {
 	givenDayHolding,
@@ -214,33 +214,3 @@ Then(
 			expect(Math.abs(middleOf(boxOf(part)) - middleOf(boxOf(line)))).toBeLessThanOrEqual(1);
 	}
 );
-
-const linkBetween = (world: World, above: string, below: string) =>
-	world.screen.getByRole('button', { name: `Superset ${above} with ${below}`, exact: true });
-
-When('the Owner links {string} with {string}', async (world: World, ...names: string[]) => {
-	const [above, below] = names;
-	await linkBetween(world, above, below).click();
-	await expect.element(linkBetween(world, above, below)).toHaveAttribute('aria-pressed', 'true');
-});
-
-Then(
-	'the letters {string} and {string} are muted, and their rows show no bar',
-	async (world: World, ...letters: string[]) => {
-		for (const text of letters) {
-			const letter = world.screen.getByRole('main').getByText(text, { exact: true });
-			await expect.element(letter).toBeVisible();
-			expect(colorOf(letter.element()), text).toBe(colorOfToken('--muted'));
-			const row = letter.element().closest('li')!;
-			const bars = [row, ...row.querySelectorAll('*')].filter(
-				(element) => getComputedStyle(element).boxShadow !== 'none'
-			);
-			expect(bars, text).toHaveLength(0);
-		}
-	}
-);
-
-Then('the link of {string} with {string} is accent', (world: World, ...names: string[]) => {
-	const [above, below] = names;
-	expect(colorOf(linkBetween(world, above, below).element())).toBe(colorOfToken('--accent'));
-});

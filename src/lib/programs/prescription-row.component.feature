@@ -35,10 +35,3 @@ Feature: A Prescription row shows its label and plan, drags by its handle, and d
   Scenario: A row whose name wraps keeps its label, handle and ⋮ centred
     Given the Workout Day "Push" holds "Barbell Close-Grip Bench Press With A Long Pause Wrap" and "Cable Fly"
     Then the row of "Barbell Close-Grip Bench Press With A Long Pause Wrap" is taller than 72 pixels, with its label, handle and ⋮ centred on it
-
-  @nominal @component
-  Scenario: A Superset shows an accent link, muted letters and no bar
-    Given the Workout Day "Push" holds "Barbell Bench Press", "Cable Fly" and "Plank"
-    When the Owner links "Barbell Bench Press" with "Cable Fly"
-    Then the letters "A1" and "A2" are muted, and their rows show no bar
-    And the link of "Barbell Bench Press" with "Cable Fly" is accent

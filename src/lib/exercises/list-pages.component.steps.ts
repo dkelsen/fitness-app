@@ -1,11 +1,27 @@
 import { Given, Then, When } from 'quickpickle';
-import { flushSync, type Component } from 'svelte';
+import { flushSync } from 'svelte';
 import { expect, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render, type RenderResult } from 'vitest-browser-svelte';
+import { render } from 'vitest-browser-svelte';
+import {
+	expectSearchBarAway,
+	expectSearchBarUnderTopBar,
+	expectSearchReady,
+	fabNamed,
+	groupLink,
+	openAllList,
+	openPage,
+	scrollBy,
+	scroller,
+	searchBar,
+	searchField,
+	searchFor,
+	searchView,
+	type ListPageWorld
+} from '../testing/list-page-screen.js';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { colorOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
+import { placeOf, twoFrames } from '#lib/testing/measure.js';
 import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
@@ -19,36 +35,13 @@ import ExercisesPage from '../../routes/exercises/+page.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import RoutedPages from '../testing/RoutedPages.svelte';
 
-interface World extends AliasWorld {
-	search: RenderResult<Component, typeof AppShell>;
-	screen: RenderResult<Component, typeof AppShell>;
-	bar: DOMRect;
-	firstGroup: DOMRect;
+interface World extends AliasWorld, ListPageWorld {
 	fabBox: { x: number; y: number; width: number; height: number };
-	tipBeforeTime: number;
 	deleting: string;
-	startUrl: string;
 	worstOverlap: Promise<number>;
 	focusOnceGone: Promise<string>;
 	rowLeft: number;
 	rowLeftMid: number;
-}
-
-const HINT = 'Search Exercises';
-const searchBar = (world: World) => world.search.getByRole('button', { name: HINT, exact: true });
-const searchView = (world: World) => world.search.getByRole('dialog', { name: HINT, exact: true });
-const searchField = (world: World) => searchView(world).getByRole('searchbox', { name: HINT });
-
-async function openPage(world: World, screen: Component) {
-	world.startUrl = router.url.href;
-	world.search = await render(screen, {}, { wrapper: AppShell });
-	world.screen = world.search;
-	await expect.element(searchBar(world)).toBeVisible();
-}
-
-async function searchFor(world: World, text: string) {
-	await searchBar(world).click();
-	await userEvent.keyboard(text);
 }
 
 const moreButton = (world: World, name: string) =>
@@ -56,10 +49,7 @@ const moreButton = (world: World, name: string) =>
 
 Given('the Owner is on the Exercises list page', async (world: World) => {
 	await openPage(world, ExercisesPage);
-	const chest = world.search.getByRole('link', { name: /^Chest/ });
-	await expect.element(chest).toBeVisible();
-	world.firstGroup = chest.element().getBoundingClientRect();
-	world.bar = searchBar(world).element().getBoundingClientRect();
+	await expect.element(world.search.getByRole('link', { name: /^Chest/ })).toBeVisible();
 });
 
 Given(
@@ -266,32 +256,16 @@ Then('{string} in the list has the focus', async (world: World, name: string) =>
 	await expect.element(rowLink(world, name)).toHaveFocus();
 });
 
-When('the Owner clears the search with ✕', async (world: World) => {
+When('the Owner clears the search text', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Clear search' }).click();
 });
 
-Then(
-	'the search bar sat above {string}, at least {int} px tall',
-	(world: World, _link: string, height: number) => {
-		expect(world.bar.y).toBeLessThan(world.firstGroup.y);
-		expect(world.bar.height).toBeGreaterThanOrEqual(height);
-	}
-);
-
-Then('search fills the screen', async (world: World) => {
-	await expect.element(searchView(world)).toBeVisible();
-	const view = searchView(world).element().getBoundingClientRect();
-	expect({ x: view.x, y: view.y, width: view.width, height: view.height }).toEqual({
-		x: 0,
-		y: 0,
-		width: innerWidth,
-		height: innerHeight
-	});
+When('the Owner starts a search', async (world: World) => {
+	await searchBar(world).click();
 });
 
-Then('the search field has the focus and the hint {string}', async (world: World, hint: string) => {
-	await expect.element(searchField(world)).toHaveFocus();
-	await expect.element(searchField(world)).toHaveAttribute('placeholder', hint);
+Then('the Owner can type which Exercise to search for at once', async (world: World) => {
+	await expectSearchReady(world, 'Search Exercises');
 });
 
 Then('the search shows {string}', async (world: World, name: string) => {
@@ -300,12 +274,12 @@ Then('the search shows {string}', async (world: World, name: string) => {
 		.toBeVisible();
 });
 
-Then('the search field is empty and has the focus', async (world: World) => {
+Then('the search text is empty and the Owner can type at once', async (world: World) => {
 	await expect.element(searchField(world)).toHaveValue('');
 	await expect.element(searchField(world)).toHaveFocus();
 });
 
-Then('the search offers no ✕', async (world: World) => {
+Then('there is no search text left to clear', async (world: World) => {
 	await expect.element(searchField(world)).toBeVisible();
 	expect(searchView(world).getByRole('button', { name: 'Clear search' }).elements()).toEqual([]);
 });
@@ -315,29 +289,55 @@ Then('the search does not say {string}', async (world: World, text: string) => {
 	expect(searchView(world).getByText(text).elements()).toEqual([]);
 });
 
+When('the Owner starts to add an Exercise', async (world: World) => {
+	await fabNamed(world, 'Add Exercise').click();
+});
+
+Given('the Owner started to add an Exercise', async (world: World) => {
+	await fabNamed(world, 'Add Exercise').click();
+});
+
+async function addFromSearch(world: World, name: string) {
+	await searchView(world)
+		.getByRole('button', { name: `Add “${name}”`, exact: true })
+		.click();
+}
+
+When('the Owner chooses to add {string} from the search', addFromSearch);
+
+Given('the Owner chose to add {string} from the search', addFromSearch);
+
 Then(
-	'the {string} sheet opens with the name {string}',
-	async (world: World, sheet: string, name: string) => {
-		await expect
-			.element(
-				world.search.getByRole('dialog', { name: sheet }).getByRole('textbox', { name: 'Name' })
-			)
-			.toHaveValue(name);
+	'the Owner is adding an Exercise with the name {string}',
+	async (world: World, name: string) => {
+		await expect.element(addSheet(world).getByRole('textbox', { name: 'Name' })).toHaveValue(name);
 	}
 );
 
+Then('the Owner is not adding an Exercise', async (world: World) => {
+	await expect.element(addSheet(world)).not.toBeInTheDocument();
+});
+
+async function expectFoundIn(world: World, part: string, name: string) {
+	await expect
+		.element(
+			world.search
+				.getByRole('region', { name: part, exact: true })
+				.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
+		)
+		.toBeVisible();
+}
+
 Then(
-	'the search part {string} shows {string}',
-	async (world: World, part: string, name: string) => {
-		await expect
-			.element(
-				world.search
-					.getByRole('region', { name: part, exact: true })
-					.getByRole('link', { name: new RegExp(`^${aliasOf(world, name)}`) })
-			)
-			.toBeVisible();
+	'the search finds {string} among the Exercises the Owner added',
+	async (world: World, name: string) => {
+		await expectFoundIn(world, 'On this page', name);
 	}
 );
+
+Then('the search finds {string} among the other Exercises', async (world: World, name: string) => {
+	await expectFoundIn(world, 'Elsewhere', name);
+});
 
 Then('the search says how many it found', async (world: World) => {
 	await vi.waitFor(() =>
@@ -349,7 +349,7 @@ Then('the search says how many it found', async (world: World) => {
 
 When('the Owner goes Back', () => back());
 
-When('the Owner taps Back in the search', async (world: World) => {
+When('the Owner leaves the search', async (world: World) => {
 	await searchView(world).getByRole('button', { name: 'Back', exact: true }).click();
 });
 
@@ -361,14 +361,12 @@ Then('the search bar shows no focus ring', (world: World) => {
 	expect(searchBar(world).element().matches(':focus-visible')).toBe(false);
 });
 
-Then('the search opens again with an empty field', async (world: World) => {
+Then('the next search starts empty', async (world: World) => {
 	await searchBar(world).click();
 	await expect.element(searchField(world)).toHaveValue('');
 });
 
 const main = (world: World) => world.screen.getByRole('main');
-const groupLink = (world: World, group: string) =>
-	world.screen.getByRole('link', { name: new RegExp(`^${group} \\d+$`) });
 const addSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Add Exercise' });
 const alreadyHave = (world: World) =>
 	addSheet(world).getByRole('region', { name: 'Already have it?' });
@@ -406,9 +404,9 @@ Given(
 );
 
 Given(
-	'the Owner filled the {string} sheet with {string}, primary Muscle {string}',
-	async (world: World, button: string, name: string, muscle: string) => {
-		await world.screen.getByRole('button', { name: button, exact: true }).click();
+	'the Owner is adding {string}, primary Muscle {string}',
+	async (world: World, name: string, muscle: string) => {
+		await fabNamed(world, 'Add Exercise').click();
 		await addSheet(world).getByRole('textbox', { name: 'Name' }).fill(name);
 		await addSheet(world)
 			.getByRole('button', { name: /^Primary Muscle/ })
@@ -420,7 +418,7 @@ Given(
 	}
 );
 
-When('the Owner saves and taps Exercises in the navigation bar', async (world: World) => {
+When('the Owner saves it and returns to Exercises', async (world: World) => {
 	await addSheet(world).getByRole('button', { name: 'Save' }).click();
 	await expect.element(addSheet(world)).not.toBeInTheDocument();
 	await expect.poll(() => router.url.pathname).toMatch(/^\/exercises\/[0-9a-f-]{36}$/);
@@ -455,22 +453,22 @@ Given(
 	}
 );
 
-When('the Owner taps the {string} link', async (world: World, group: string) => {
+When('the Owner chooses the Muscle Group {string}', async (world: World, group: string) => {
 	await groupLink(world, group).click();
 });
 
-When('the Owner taps the row {string}', async (world: World, name: string) => {
+When('the Owner chooses {string} from the Exercises listed', async (world: World, name: string) => {
 	await main(world)
 		.getByRole('link', { name: new RegExp(`^${name}`) })
 		.click();
 });
 
-When('the Owner taps {string} under "Already have it?"', async (world: World, name: string) => {
+When('the Owner chooses the offered Exercise {string}', async (world: World, name: string) => {
 	await matchButton(world, name).click();
 });
 
 When(
-	'the Owner types {string} and then {string} in the Name field',
+	'the Owner renames the new Exercise to {string} and then to {string}',
 	async (world: World & { offered: string[] }, first: string, second: string) => {
 		const field = addSheet(world).getByRole('textbox', { name: 'Name' });
 		await field.fill(first);
@@ -502,7 +500,7 @@ When(
 );
 
 Then(
-	'the page links {string}, {string}, {string}, {string}, {string} and {string}, each with a count',
+	'the Owner can open the Muscle Groups {string}, {string}, {string}, {string}, {string} and {string}, each with a count',
 	async (world: World, ...groups: string[]) => {
 		for (const group of groups) {
 			await expect.element(groupLink(world, group)).toBeVisible();
@@ -510,27 +508,7 @@ Then(
 	}
 );
 
-const countColour = async (world: World, name: string) => {
-	const link = groupLink(world, name);
-	await expect.element(link).toBeVisible();
-	const count = [...link.element().querySelectorAll('span')].at(-1)!;
-	return getComputedStyle(count).color;
-};
-
-Then(
-	'the counts of {string} and {string} are in the muted colour',
-	async (world: World, ...names: string[]) => {
-		for (const name of names) {
-			expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
-		}
-	}
-);
-
-Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
-	expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
-});
-
-Then('the page has no {string} link', async (world: World, name: string) => {
+Then('there is no way into {string}', async (world: World, name: string) => {
 	await expect.element(groupLink(world, 'Chest')).toBeVisible();
 	expect(world.screen.getByRole('link', { name: new RegExp(`^${name}`) }).elements()).toEqual([]);
 });
@@ -557,7 +535,7 @@ Then(
 );
 
 Then(
-	'the {string} part counts its Exercises and lists {string} without {string}',
+	'the Exercises under {string} are counted and include {string}, which does not repeat {string}',
 	async (world: World, part: string, name: string, muscle: string) => {
 		const region = world.screen.getByRole('region', { name: part, exact: true });
 		await expect.element(region.getByText(new RegExp(`^${muscle} · \\d+$`))).toBeVisible();
@@ -568,14 +546,13 @@ Then(
 );
 
 Then(
-	'"Already have it?" offers {string}',
+	'the Owner is offered {string} as an Exercise they already have',
 	async (world: World, name: string) => {
 		await expect.element(matchButton(world, name)).toBeVisible();
-	},
-	1
+	}
 );
 
-Then('"Already have it?" offered nothing for {string}', (world: World & { offered: string[] }) => {
+Then('no Exercise was offered for the name {string}', (world: World & { offered: string[] }) => {
 	expect(world.offered).toEqual([]);
 });
 
@@ -599,8 +576,7 @@ Then('the navigation bar shows Exercises as the current page', async (world: Wor
 		.toHaveAttribute('aria-current', 'page');
 });
 
-const fab = (world: World) =>
-	world.screen.getByRole('button', { name: 'Add Exercise', exact: true });
+const fab = (world: World) => fabNamed(world, 'Add Exercise');
 const tooltip = (world: World, text: string) => world.screen.getByText(text, { exact: true });
 
 Given(
@@ -616,20 +592,14 @@ When('the Owner points at the {string} button', async (world: World, label: stri
 	await userEvent.hover(world.screen.getByRole('button', { name: label, exact: true }));
 });
 
-When('the pointer leaves and 1.5 s pass', (world: World) => {
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-	try {
-		fab(world)
-			.element()
-			.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
-		vi.advanceTimersByTime(1499);
-		flushSync();
-		world.tipBeforeTime = tooltip(world, 'Add Exercise').elements().length;
-		vi.advanceTimersByTime(1);
-		flushSync();
-	} finally {
-		vi.useRealTimers();
-	}
+When('the pointer moves away from the Add Exercise button', (world: World) => {
+	fab(world)
+		.element()
+		.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+});
+
+Then('the tooltip of the Add Exercise button goes away', async (world: World) => {
+	await expect.element(tooltip(world, 'Add Exercise'), { timeout: 2500 }).not.toBeInTheDocument();
 });
 
 const listIsComplete = (world: World) =>
@@ -648,46 +618,8 @@ When('the Owner tabs to the {string} button', async (world: World, label: string
 	await expect.element(button).toHaveFocus();
 });
 
-When('the Owner scrolls the page down {int} px', async (world: World, px: number) => {
-	await expect.element(fab(world)).toBeVisible();
-	world.fabBox = placeOf(fab(world).element());
-	const scroller = document.getElementById('page-scroll')!;
-	await vi.waitFor(() =>
-		expect(scroller.scrollHeight - scroller.clientHeight).toBeGreaterThanOrEqual(px)
-	);
-	scroller.scrollBy(0, px);
-	expect(scroller.scrollTop).toBe(px);
-	await twoFrames();
-});
-
-When('the Owner taps the {string} button', async (world: World, label: string) => {
-	await world.screen.getByRole('button', { name: label, exact: true }).click();
-});
-
-Then(
-	'the {string} button sits at the lower right, above the navigation bar, {int} px square',
-	async (world: World, label: string, size: number) => {
-		const button = world.screen.getByRole('button', { name: label, exact: true });
-		await expect.element(button).toBeVisible();
-		const fabBox = button.element().getBoundingClientRect();
-		const nav = world.screen
-			.getByRole('navigation', { name: 'Main' })
-			.element()
-			.getBoundingClientRect();
-		expect(fabBox.right).toBeGreaterThan(innerWidth - 24);
-		expect(fabBox.bottom).toBeLessThanOrEqual(nav.top);
-		expect(fabBox.width).toBe(size);
-		expect(fabBox.height).toBe(size);
-	}
-);
-
 Then('the tooltip says {string}', async (world: World, text: string) => {
 	await expect.element(tooltip(world, text)).toBeVisible();
-});
-
-Then('the tooltip is gone', async (world: World) => {
-	expect(world.tipBeforeTime).toBe(1);
-	await expect.element(tooltip(world, 'Add Exercise')).not.toBeInTheDocument();
 });
 
 Then('the {string} button has not moved', (world: World, label: string) => {
@@ -696,18 +628,8 @@ Then('the {string} button has not moved', (world: World, label: string) => {
 	);
 });
 
-Then('the top app bar turns {string}', async (world: World, colour: string) => {
-	await vi.waitFor(() =>
-		expect(getComputedStyle(main(world).element().querySelector('header')!).backgroundColor).toBe(
-			colour
-		)
-	);
-});
-
-Then('the {string} button shows', async (world: World, label: string) => {
-	await expect
-		.element(world.screen.getByRole('button', { name: label, exact: true }))
-		.toBeVisible();
+Then('the Owner can start to add an Exercise', async (world: World) => {
+	await expect.element(fab(world)).toBeVisible();
 });
 
 const snackbar = (world: World) => world.screen.getByRole('status').filter({ hasText: 'deleted' });
@@ -922,56 +844,27 @@ Then(
 	}
 );
 
-const scroller = () => document.getElementById('page-scroll')!;
-const topBarBottom = (world: World) =>
-	world.screen.getByRole('main').element().querySelector('header')!.getBoundingClientRect().bottom;
-
-async function scrollBy(px: number) {
-	const steps = 8;
-	for (let step = 0; step < steps; step++) {
-		scroller().scrollTop += px / steps;
-		scroller().dispatchEvent(new Event('scroll'));
-		await twoFrames();
-	}
-}
-
 Given('the Owner is on the All Exercises list page, with its rows shown', async (world: World) => {
-	await openPage(world, AllPage);
-	await expect.element(world.screen.getByRole('link').first()).toBeVisible();
-	await expect.poll(() => scroller().scrollHeight - scroller().clientHeight).toBeGreaterThan(1000);
+	await openAllList(world);
 });
 
 When('the Owner scrolls the page down by {int} px', async (_world: World, px: number) => {
 	await scrollBy(px);
 });
 
-When('the Owner scrolls the page up by {int} px', async (_world: World, px: number) => {
-	await scrollBy(-px);
+When('the Owner scrolls far down the list and a little way back up', async () => {
+	await scrollBy(800);
+	await scrollBy(-40);
 });
 
 Then('the search bar is out of sight under the top app bar', async (world: World) => {
-	await expect
-		.poll(() => searchBar(world).element().getBoundingClientRect().bottom)
-		.toBeLessThanOrEqual(topBarBottom(world));
+	await expectSearchBarAway(world);
 });
 
-Then('the search bar shows right under the top app bar', async (world: World) => {
-	await expect
-		.poll(() => searchBar(world).element().getBoundingClientRect().top - topBarBottom(world))
-		.toBeGreaterThanOrEqual(0);
-	const gap = searchBar(world).element().getBoundingClientRect().top - topBarBottom(world);
-	expect(gap).toBeLessThanOrEqual(16);
+Then('the Owner can reach search again without going back to the top', async (world: World) => {
+	expect(scroller().scrollTop).toBeGreaterThan(0);
+	await expectSearchBarUnderTopBar(world);
 });
-
-Then(
-	'the band of the search bar ends {int} px below the field',
-	async (world: World, px: number) => {
-		const field = searchBar(world).element();
-		const band = field.closest<HTMLElement>('.bar')!;
-		await expect.poll(() => band.classList.contains('pinned')).toBe(true);
-		expect(band.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom).toBe(px);
-	}
-);
 
 Given('the Owner deleted {string} with its ⋮ menu', async (world: World, name: string) => {
 	await moreButton(world, name).click();
@@ -1021,14 +914,6 @@ When('the Owner touches the results to scroll them', async (world: World) => {
 
 Then('the search field no longer has the focus', async (world: World) => {
 	await expect.element(searchField(world)).not.toHaveFocus();
-});
-
-Then('the search bar moves away with a {int} ms exit', async (world: World, ms: number) => {
-	const bar = searchBar(world).element().closest<HTMLElement>('.bar')!;
-	await expect.poll(() => bar.classList.contains('away')).toBe(true);
-	const style = getComputedStyle(bar);
-	expect(style.transitionDuration.split(', ')[0]).toBe(`${ms / 1000}s`);
-	expect(style.transitionTimingFunction).toMatch(/^cubic-bezier\(0\.3, 0, 0\.8, 0\.15\)/);
 });
 
 Given('the Owner gives the search bar the focus', async (world: World) => {

@@ -2,7 +2,6 @@ import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import {
-	link,
 	more,
 	renderList,
 	renderRow,

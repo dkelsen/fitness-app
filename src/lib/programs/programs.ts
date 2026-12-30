@@ -1,14 +1,25 @@
 import { derived, type Readable } from 'svelte/store';
+import { orSaveFailed, refused, save, SAVE_FAILED, type CommandResult } from '#lib/commands.js';
 import {
+	ARCHIVED,
+	changedNote,
 	EXERCISE,
 	librarySafetyRule,
 	nameTaken,
 	normalizeName,
-	sameName,
-	SAVE_FAILED
+	noteOf,
+	sameName
 } from '#lib/exercises/exercises.js';
+import { finishFirst, type FinishFirst, type InProgress } from '#lib/problem/finish-first.js';
 import { keyBetween } from '#lib/sync/sort-key.js';
-import type { RecordType, RecordWrite, SafetyRule, Shown, Store } from '#lib/sync/store.js';
+import type {
+	ReadRecords,
+	RecordType,
+	RecordWrite,
+	SafetyRule,
+	Shown,
+	Store
+} from '#lib/sync/store.js';
 import { newId } from '#lib/sync/uuid.js';
 
 export const PROGRAM: RecordType = {
@@ -30,9 +41,8 @@ export const STARTING_SETS = 3;
 export const STARTING_REPS = { from: 8, to: 12 };
 export const STARTING_SECONDS = { from: 30, to: 45 };
 
-export interface Prescription {
+export interface PlanRow {
 	id: string;
-	workoutDayId: string;
 	exerciseId: string;
 	exercise: string;
 	exerciseArchived?: boolean;
@@ -40,9 +50,13 @@ export interface Prescription {
 	sets: number;
 	from: number;
 	to: number;
-	note: string;
 	supersetId: string;
 	label: string;
+}
+
+export interface Prescription extends PlanRow {
+	workoutDayId: string;
+	exerciseNote?: string;
 }
 
 export interface Program {
@@ -52,6 +66,8 @@ export interface Program {
 	archived: boolean;
 	workoutDays: number;
 	cycleRunning: boolean;
+	inProgress?: InProgress;
+	logged: boolean;
 	storedName?: string;
 }
 
@@ -65,7 +81,10 @@ export interface PrescriptionDraft {
 	sets: number | undefined;
 	from: number | undefined;
 	to: number | undefined;
-	note: string;
+}
+
+export interface PrescriptionForm extends PrescriptionDraft {
+	exerciseNote?: string;
 }
 
 export interface PrescriptionProblems {
@@ -95,6 +114,11 @@ export interface DraftProblems {
 	perWeek?: string;
 }
 
+export interface ProgramMenuItem {
+	label: string;
+	run: () => unknown;
+}
+
 export type ProgramAction = 'delete' | 'archive' | 'restore';
 
 export type WorkoutDayAction = 'rename' | 'move left' | 'move right' | 'delete';
@@ -103,7 +127,6 @@ export type Way = 'left' | 'right';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: string };
 export type CopyResult = { ok: true; id: string; name: string } | { ok: false; problem: string };
-export type CommandResult = { ok: true } | { ok: false; problem: string };
 export type EditResult =
 	{ ok: true } | { ok: false; problem: string; problems?: PrescriptionProblems };
 export type AddResult = { ok: true } | { ok: false; problem: string; deletedElsewhere?: true };
@@ -111,8 +134,11 @@ export type AddResult = { ok: true } | { ok: false; problem: string; deletedElse
 export type ProgramStore = Pick<Store, 'write' | 'writeMany' | 'remove' | 'read' | 'live'>;
 
 export interface ProgramSources {
-	hasLoggedData?: (id: string) => boolean;
-	isCycleRunning?: (id: string) => boolean;
+	loggedProgramIds: (read: ReadRecords) => Promise<ReadonlySet<string>>;
+	runningPrograms: (
+		read: ReadRecords,
+		programs: readonly Shown[]
+	) => Promise<ReadonlyMap<string, InProgress | undefined>>;
 }
 
 export { SAVE_FAILED };
@@ -143,7 +169,7 @@ function loggedProblem(name: string) {
 function notArchivedProblem(name: string) {
 	return `${name} is not Archived.`;
 }
-function alreadyInProblem(exercise: string, day: string) {
+export function alreadyInProblem(exercise: string, day: string) {
 	return `${exercise} is already in ${day}.`;
 }
 function deletedElsewhereProblem(day: string) {
@@ -156,18 +182,6 @@ const EXERCISE_NOT_HERE = 'This Exercise is not on this Device.';
 const PRESCRIPTION_NOT_HERE = 'This Prescription is not on this Device.';
 
 const saved = { ok: true } as const;
-function refused(problem: string) {
-	return { ok: false, problem } as const;
-}
-
-async function stored(write: () => Promise<unknown>): Promise<CommandResult> {
-	try {
-		await write();
-	} catch {
-		return refused(SAVE_FAILED);
-	}
-	return saved;
-}
 
 export function daysLine(program: Program): string {
 	const days = program.workoutDays;
@@ -190,15 +204,26 @@ export function nextWorkoutDayName(days: readonly WorkoutDay[]): string {
 	return `Day ${days.length + 1}`;
 }
 
-export function planOf(prescription: Prescription): string {
-	const { sets, from, to, timed, note } = prescription;
-	const range = from === to ? `${from}` : `${from}–${to}`;
-	const plan = `${sets} × ${range}${timed ? ' s' : ''}`;
-	return note ? `${plan} · ${note}` : plan;
+export function planOf(prescription: Pick<PlanRow, 'sets' | 'from' | 'to' | 'timed'>): string {
+	return `${prescription.sets} × ${rangeText(prescription)}${prescription.timed ? ' s' : ''}`;
+}
+
+export type Range = Pick<PlanRow, 'from' | 'to' | 'timed'>;
+
+function rangeText({ from, to }: Range): string {
+	return from === to ? `${from}` : `${from}–${to}`;
+}
+
+export function rangeOf(range: Range): string {
+	return `${rangeText(range)} ${range.timed ? 's' : 'reps'}`;
 }
 
 function within(value: number | undefined, top: number) {
 	return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= top;
+}
+
+export function sameNumbers(a: PrescriptionDraft, b: PrescriptionDraft): boolean {
+	return a.sets === b.sets && a.from === b.from && a.to === b.to;
 }
 
 export function prescriptionProblems(
@@ -224,6 +249,26 @@ export function prescriptionMenu(held: readonly Prescription[], id: string): Pre
 	return menu;
 }
 
+function programSafetyRule(sources: ProgramSources): SafetyRule {
+	return async (records, clockOf, read) => {
+		const logged = await sources.loggedProgramIds(read);
+		const shown = await librarySafetyRule((id) => logged.has(id))(records, clockOf, read);
+		const running = await sources.runningPrograms(read, shown);
+		return shown.map((record) => ({
+			...record,
+			logged: logged.has(record.id),
+			cycleRunning: running.has(record.id),
+			inProgress: running.get(record.id)
+		}));
+	};
+}
+
+function markOf(record: Shown, mark: 'logged' | 'cycleRunning'): boolean {
+	const value = record[mark];
+	if (typeof value !== 'boolean') throw new Error('Open the store with programSafetyRules.');
+	return value;
+}
+
 const workoutDaySafetyRule: SafetyRule = async (records, _clockOf, read) => {
 	const programs = new Set((await read(PROGRAM.name)).map((program) => program.id));
 	return records.filter((record) => programs.has(text(record.programId)));
@@ -238,7 +283,7 @@ const prescriptionSafetyRule: SafetyRule = async (records, clockOf, read) => {
 
 export function programSafetyRules(sources: ProgramSources): Record<string, SafetyRule> {
 	return {
-		[PROGRAM.name]: librarySafetyRule((id) => sources.hasLoggedData?.(id) ?? false),
+		[PROGRAM.name]: programSafetyRule(sources),
 		[WORKOUT_DAY.name]: workoutDaySafetyRule,
 		[PRESCRIPTION.name]: prescriptionSafetyRule
 	};
@@ -267,7 +312,7 @@ function text(value: unknown) {
 	return typeof value === 'string' ? value : '';
 }
 
-function byPlace(a: Shown, b: Shown): number {
+export function byPlace(a: Shown, b: Shown): number {
 	const [keyA, keyB] = [text(a.sortKey), text(b.sortKey)];
 	if (keyA !== keyB) return keyA < keyB ? -1 : 1;
 	const [timeA, timeB] = [text(a.placedAt), text(b.placedAt)];
@@ -289,6 +334,15 @@ type Grouped = Pick<Shown, 'id'> & { supersetId?: unknown };
 export function linkedToNext(held: readonly Grouped[], at: number): boolean {
 	const id = text(held[at]?.supersetId);
 	return id !== '' && id === text(held[at + 1]?.supersetId);
+}
+
+export function inSupersets<Row extends Grouped>(held: readonly Row[]): Row[][] {
+	const groups: Row[][] = [];
+	held.forEach((row, at) => {
+		if (linkedToNext(held, at - 1)) groups.at(-1)?.push(row);
+		else groups.push([row]);
+	});
+	return groups;
 }
 
 function supersetOf(held: readonly Grouped[], at: number): number[] {
@@ -325,15 +379,14 @@ function labelsOf(held: readonly Grouped[]): string[] {
 	return labels;
 }
 
-function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: string) {
+export function planRows(records: readonly Shown[], exercises: readonly Shown[]): PlanRow[] {
 	const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-	const held = heldIn(records, workoutDayId);
+	const held = [...records].sort(byPlace);
 	const labels = labelsOf(held);
-	return held.map((record, at): Prescription => {
+	return held.map((record, at) => {
 		const exercise = byId.get(text(record.exerciseId));
 		return {
 			id: record.id,
-			workoutDayId,
 			exerciseId: text(record.exerciseId),
 			exercise: text(exercise?.name),
 			exerciseArchived: exercise?.archived === true,
@@ -341,11 +394,24 @@ function prescriptionsOf(records: Shown[], exercises: Shown[], workoutDayId: str
 			sets: number(record.sets),
 			from: number(record.from),
 			to: number(record.to),
-			note: text(record.note),
 			supersetId: text(record.supersetId),
 			label: labels[at]
 		};
 	});
+}
+
+function prescriptionsOf(
+	records: Shown[],
+	exercises: Shown[],
+	workoutDayId: string
+): Prescription[] {
+	const held = records.filter((record) => record.workoutDayId === workoutDayId);
+	const noteById = new Map(exercises.map((exercise) => [exercise.id, noteOf(exercise)]));
+	return planRows(held, exercises).map((row) => ({
+		...row,
+		workoutDayId,
+		exerciseNote: noteById.get(row.exerciseId) ?? ''
+	}));
 }
 
 function rotationOf(days: Shown[], programId: string): Shown[] {
@@ -357,6 +423,39 @@ function daysOf(days: Shown[], programId: string): WorkoutDay[] {
 		id: day.id,
 		name: text(day.name),
 		programId
+	}));
+}
+
+export interface PlannedDay {
+	id: string;
+	name: string;
+	exercises: number;
+}
+
+export interface ProgramPlan {
+	id: string;
+	name: string;
+	perWeek: number;
+	archived: boolean;
+	rotation: PlannedDay[];
+}
+
+export async function readPlans(read: ReadRecords): Promise<ProgramPlan[]> {
+	const [programs, days, prescriptions] = await Promise.all([
+		read(PROGRAM.name),
+		read(WORKOUT_DAY.name),
+		read(PRESCRIPTION.name)
+	]);
+	return programs.sort(byPlace).map((program) => ({
+		id: program.id,
+		name: text(program.name),
+		perWeek: number(program.perWeek),
+		archived: program.archived === true,
+		rotation: rotationOf(days, program.id).map((day) => ({
+			id: day.id,
+			name: text(day.name),
+			exercises: heldIn(prescriptions, day.id).length
+		}))
 	}));
 }
 
@@ -395,7 +494,6 @@ function copyOfDay(
 				sets: number(row.sets),
 				from: number(row.from),
 				to: number(row.to),
-				note: text(row.note),
 				sortKey: last,
 				supersetId: supersets.get(old) ?? ''
 			}
@@ -420,10 +518,7 @@ export function workoutDayMenu(
 	return menu;
 }
 
-export function programLibrary(store: ProgramStore, sources: ProgramSources = {}) {
-	const hasLoggedData = (id: string) => sources.hasLoggedData?.(id) ?? false;
-	const isCycleRunning = (id: string) => sources.isCycleRunning?.(id) ?? false;
-
+export function programLibrary(store: ProgramStore) {
 	function programsOf(records: Shown[], days: Shown[]): Program[] {
 		const count = new Map<string, number>();
 		for (const day of days)
@@ -435,7 +530,9 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				perWeek: typeof record.perWeek === 'number' ? record.perWeek : 0,
 				archived: record.archived === true,
 				workoutDays: count.get(record.id) ?? 0,
-				cycleRunning: isCycleRunning(record.id)
+				cycleRunning: markOf(record, 'cycleRunning'),
+				inProgress: record.inProgress as InProgress | undefined,
+				logged: markOf(record, 'logged')
 			};
 			if (typeof record.storedName === 'string') program.storedName = record.storedName;
 			return program;
@@ -534,19 +631,16 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 		return { ok: true, held, at, beside: held[at + 1]?.id === below } as const;
 	}
 
-	async function writeSupersetIds(rows: readonly (readonly [Shown, string])[]) {
-		try {
-			await store.writeMany(
+	function writeSupersetIds(rows: readonly (readonly [Shown, string])[]) {
+		return save(() =>
+			store.writeMany(
 				rows.map(([row, supersetId]) => ({
 					recordType: PRESCRIPTION.name,
 					id: row.id,
 					fields: { supersetId }
 				}))
-			);
-		} catch {
-			return refused(SAVE_FAILED);
-		}
-		return saved;
+			)
+		);
 	}
 
 	return {
@@ -618,38 +712,44 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 						sets: STARTING_SETS,
 						from: range.from,
 						to: range.to,
-						note: '',
 						sortKey,
 						supersetId: ''
 					}
 				};
 			});
-			try {
-				await store.writeMany(writes);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return saved;
+			return save(() => store.writeMany(writes));
 		},
 
-		async editPrescription(id: string, draft: PrescriptionDraft): Promise<EditResult> {
-			const found = await prescriptionInDay(id);
-			if (!found.ok) return found;
-			const { shown } = found;
-			const exercise = (await store.read(EXERCISE.name)).find(
-				(record) => record.id === shown.exerciseId
-			);
-			const problems = prescriptionProblems(draft, exercise?.timed === true);
-			const problem = problems.sets ?? problems.from ?? problems.to;
-			if (problem) return { ok: false, problem, problems };
-			return stored(() =>
-				store.write(PRESCRIPTION.name, id, {
-					sets: draft.sets,
-					from: draft.from,
-					to: draft.to,
-					note: draft.note.trim()
-				})
-			);
+		editPrescription(
+			id: string,
+			draft: PrescriptionForm,
+			opened?: Prescription
+		): Promise<EditResult> {
+			return orSaveFailed(async (): Promise<EditResult> => {
+				const found = await prescriptionInDay(id);
+				if (!found.ok) return found;
+				const exercises = await store.read(EXERCISE.name);
+				const exerciseOf = (id: unknown) => exercises.find((record) => record.id === id);
+				const planned = exerciseOf(found.shown.exerciseId);
+				const writes: RecordWrite[] = [];
+				if (!opened || !sameNumbers(draft, opened)) {
+					const problems = prescriptionProblems(draft, planned?.timed === true);
+					const problem = problems.sets ?? problems.from ?? problems.to;
+					if (problem) return { ok: false, problem, problems };
+					const { sets, from, to } = draft;
+					writes.push({ recordType: PRESCRIPTION.name, id, fields: { sets, from, to } });
+				}
+				const exercise = opened ? exerciseOf(opened.exerciseId) : planned;
+				const before = opened?.exerciseNote ?? noteOf(exercise);
+				const note = changedNote({ note: before }, draft.exerciseNote);
+				if ('note' in note) {
+					if (!exercise) return refused(EXERCISE_NOT_HERE);
+					if (exercise.archived === true) return refused(ARCHIVED);
+					writes.push({ recordType: EXERCISE.name, id: exercise.id, fields: note });
+				}
+				if (writes.length) await store.writeMany(writes);
+				return saved;
+			});
 		},
 
 		async joinSuperset(above: string, below: string): Promise<CommandResult> {
@@ -740,8 +840,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				.sort()
 				.at(-1);
 			const id = newId();
-			try {
-				await store.writeMany([
+			const created = await save(() =>
+				store.writeMany([
 					{
 						recordType: PROGRAM.name,
 						id,
@@ -761,11 +861,9 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 							sortKey: keyBetween(undefined, undefined)
 						}
 					}
-				]);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return { ok: true, id };
+				])
+			);
+			return created.ok ? { ok: true, id } : created;
 		},
 
 		async duplicate(id: string): Promise<CopyResult> {
@@ -788,8 +886,8 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 				dayKey = keyBetween(dayKey, undefined);
 				return copyOfDay(day, copyId, dayKey, prescriptions, supersets);
 			});
-			try {
-				await store.writeMany([
+			const written = await save(() =>
+				store.writeMany([
 					{
 						recordType: PROGRAM.name,
 						id: copyId,
@@ -801,11 +899,9 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 						}
 					},
 					...copied
-				]);
-			} catch {
-				return refused(SAVE_FAILED);
-			}
-			return { ok: true, id: copyId, name };
+				])
+			);
+			return written.ok ? { ok: true, id: copyId, name } : written;
 		},
 
 		async addWorkoutDay(programId: string, name: string): Promise<CreateResult> {
@@ -816,7 +912,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (!normalizeName(name)) return refused(NO_NAME);
 			const last = rotationOf(await store.read(WORKOUT_DAY.name), programId).at(-1);
 			const id = newId();
-			const written = await stored(() =>
+			const written = await save(() =>
 				store.write(WORKOUT_DAY.name, id, {
 					programId,
 					name: normalizeName(name),
@@ -830,7 +926,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			const found = await dayInProgram(id);
 			if (!found.ok) return found;
 			if (!normalizeName(name)) return refused(NO_NAME);
-			return stored(() => store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) }));
+			return save(() => store.write(WORKOUT_DAY.name, id, { name: normalizeName(name) }));
 		},
 
 		async moveWorkoutDay(id: string, way: Way): Promise<CommandResult> {
@@ -871,7 +967,7 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 			if (before.cycleRunning && draft.perWeek !== before.perWeek) return refused(SHAPE_LOCKED);
 			const problem = draftProblem(draft, all, before);
 			if (problem) return refused(problem);
-			return stored(() =>
+			return save(() =>
 				store.write(PROGRAM.name, id, {
 					name: normalizeName(draft.name),
 					perWeek: draft.perWeek
@@ -881,24 +977,28 @@ export function programLibrary(store: ProgramStore, sources: ProgramSources = {}
 
 		actionFor(program: Program): ProgramAction {
 			if (program.archived) return 'restore';
-			return hasLoggedData(program.id) ? 'archive' : 'delete';
+			return program.logged ? 'archive' : 'delete';
 		},
 
 		async remove(id: string): Promise<CommandResult> {
 			const program = await find(id);
 			if (program?.archived) return refused(archivedProblem(program.name));
-			if (program && hasLoggedData(id)) return refused(loggedProblem(program.name));
+			if (program?.logged) return refused(loggedProblem(program.name));
 			await store.remove(PROGRAM.name, id);
 			return saved;
 		},
 
-		async archive(id: string): Promise<CommandResult> {
-			if (!hasLoggedData(id)) return refused(NOTHING_LOGGED);
+		async archive(id: string): Promise<CommandResult | FinishFirst> {
+			const program = await find(id);
+			if (!program?.logged) return refused(NOTHING_LOGGED);
+			if (program.inProgress) return finishFirst(program.inProgress, `archive ${program.name}`);
 			await store.write(PROGRAM.name, id, { archived: true });
 			return saved;
 		},
 
-		async undoRestore(id: string): Promise<CommandResult> {
+		async undoRestore(id: string): Promise<CommandResult | FinishFirst> {
+			const program = await find(id);
+			if (program?.inProgress) return finishFirst(program.inProgress, `archive ${program.name}`);
 			await store.write(PROGRAM.name, id, { archived: true });
 			return saved;
 		},

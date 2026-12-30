@@ -1,6 +1,6 @@
 import type * as Navigation from '$app/navigation';
 import type * as State from '$app/state';
-import { flushSync, onDestroy } from 'svelte';
+import { flushSync, onDestroy, settled } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
 
 interface Entry {
@@ -60,6 +60,30 @@ export const afterNavigate: typeof Navigation.afterNavigate = (callback) => {
 
 const targetOf = (url: string) => ({ url: new URL(url), params: {}, route: { id: null } });
 
+const tellPages = (navigation: AfterNavigation) => {
+	for (const callback of afterNavigations) callback(navigation);
+};
+
+async function navigate(
+	type: 'goto' | 'link',
+	entry: Entry,
+	{ replaces = false, shallow = false }
+) {
+	const from = entries[at].url;
+	if (replaces) replace(entry);
+	else push(entry);
+	await settled();
+	if (entries[at] !== entry) return;
+	tellPages({
+		type,
+		shallow,
+		from: targetOf(from),
+		to: targetOf(entry.url),
+		willUnload: false,
+		complete: Promise.resolve()
+	} as AfterNavigation);
+}
+
 function traverse(delta: number) {
 	const target = at + delta;
 	if (target < 0 || target >= entries.length) return;
@@ -78,8 +102,21 @@ function traverse(delta: number) {
 			willUnload: false,
 			complete: Promise.resolve()
 		} as AfterNavigation;
-		for (const callback of afterNavigations) callback(navigation);
+		tellPages(navigation);
 	});
+}
+
+let held: Promise<void> | undefined;
+let letGo = () => {};
+
+export function holdHistory(): () => void {
+	held = new Promise((resolve) => {
+		letGo = () => {
+			held = undefined;
+			resolve();
+		};
+	});
+	return letGo;
 }
 
 export const ELSEWHERE = 'http://elsewhere.test/';
@@ -92,11 +129,13 @@ export const replaceEntry = (url: string) => replace({ url: hrefOf(url), state: 
 
 export const openEntry = (url: string) => push({ url: hrefOf(url), state: {}, opened: true });
 
-export const go = (delta: number) =>
-	new Promise<void>((resolve) => {
+export const go = async (delta: number) => {
+	if (held) await held;
+	await new Promise<void>((resolve) => {
 		addEventListener('popstate', () => resolve(), { once: true });
 		traverse(delta);
 	});
+};
 
 export const leaveFor = (url: string) => replace({ url: hrefOf(url), state: {} });
 
@@ -117,19 +156,24 @@ addEventListener('click', (event) => {
 	const href = hrefOf(link.getAttribute('href') ?? '');
 	if (new URL(href).origin !== location.origin) return;
 	event.preventDefault();
-	void goto(href);
+	notePath(href);
+	const replaces = link.matches('[data-sveltekit-replacestate]');
+	void navigate('link', { url: href, state: {} }, { replaces });
 });
+
+function notePath(href: string) {
+	const { pathname, search, hash } = new SvelteURL(href);
+	navigations.push(pathname + search + hash);
+}
 
 export const goto: typeof Navigation.goto = (url, options = {}) => {
 	const entry = { url: hrefOf(url), state: options.state ?? {} };
-	if (!options.shallow) {
-		const { pathname, search, hash } = new SvelteURL(entry.url);
-		navigations.push(pathname + search + hash);
-	}
-	if (options.replace || options.replaceState) replace(entry);
-	else push(entry);
-	return Promise.resolve();
+	if (!options.shallow) notePath(entry.url);
+	const replaces = options.replace ?? options.replaceState;
+	return navigate('goto', entry, { replaces, shallow: options.shallow });
 };
+
+export const preloadCode: typeof Navigation.preloadCode = () => Promise.resolve();
 
 export const pushState: typeof Navigation.pushState = (url, state) => {
 	push({ url: url === '' ? page.url.href : hrefOf(url), state });
@@ -148,6 +192,7 @@ export async function resetRouter(url: string = START): Promise<void> {
 	at = 0;
 	navigations.length = 0;
 	reloads.length = 0;
+	letGo();
 	page.params = {};
 	page.status = 200;
 	show(entries[0]);

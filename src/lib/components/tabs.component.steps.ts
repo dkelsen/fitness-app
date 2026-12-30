@@ -3,7 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
-import { nextFrame } from '#lib/testing/measure.js';
+import { colorOfToken, nextFrame } from '#lib/testing/measure.js';
 import AppShell from './AppShell.svelte';
 import Tabs from './Tabs.svelte';
 
@@ -18,15 +18,6 @@ const tablist = (world: World) => world.screen.getByRole('tablist', { name: worl
 const tab = (world: World, name: string) => tablist(world).getByRole('tab', { name, exact: true });
 const tabs = (world: World) => tablist(world).getByRole('tab').elements();
 const idOf = (world: World, name: string) => world.tabs.find((one) => one.label === name)!.id;
-
-const colourOfToken = (name: string) => {
-	const probe = document.createElement('div');
-	probe.style.color = `var(${name})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-};
 
 const indicatorOf = (element: Element) => getComputedStyle(element, '::after');
 
@@ -202,16 +193,16 @@ Then(
 	(world: World, name: string) => {
 		const element = tab(world, name).element();
 		const indicator = indicatorOf(element);
-		expect(getComputedStyle(element).color).toBe(colourOfToken('--accent'));
+		expect(getComputedStyle(element).color).toBe(colorOfToken('--accent'));
 		expect(indicator.content).not.toBe('none');
-		expect(indicator.backgroundColor).toBe(colourOfToken('--accent'));
+		expect(indicator.backgroundColor).toBe(colorOfToken('--accent'));
 		expect(indicator.bottom).toBe('0px');
 	}
 );
 
 Then('the tab {string} is muted with no indicator', (world: World, name: string) => {
 	const element = tab(world, name).element();
-	expect(getComputedStyle(element).color).toBe(colourOfToken('--muted'));
+	expect(getComputedStyle(element).color).toBe(colorOfToken('--muted'));
 	expect(indicatorOf(element).content).toBe('none');
 });
 

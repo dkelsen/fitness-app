@@ -9,7 +9,7 @@
 	import {
 		loggedAs,
 		type Exercise,
-		type ExerciseDraft,
+		type ExerciseEdit,
 		type ExerciseLibrary
 	} from '#lib/exercises/exercises.js';
 	import { muscleGroupOf, muscleName } from '#lib/exercises/muscles.js';
@@ -53,7 +53,7 @@
 		await openSheet('exercise-edit');
 	}
 
-	async function save(id: string, draft: ExerciseDraft): Promise<string | undefined> {
+	async function save(id: string, draft: ExerciseEdit): Promise<string | undefined> {
 		const result = await library?.edit(id, draft);
 		if (!result) return 'The Exercises are not ready yet.';
 		if (!result.ok) return result.problem;
@@ -81,9 +81,9 @@
 			<dt class="label">Primary Muscle</dt>
 			<dd>{exercise.primaryMuscle ? muscleName(exercise.primaryMuscle) : '—'}</dd>
 			<dt class="label">Secondary Muscles</dt>
-			<dd class:none={!exercise.secondaryMuscles.length}>
-				{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}
-			</dd>
+			<dd>{exercise.secondaryMuscles.map(muscleName).join(' · ') || 'None'}</dd>
+			<dt class="label">Exercise Note</dt>
+			<dd class="note">{exercise.note || 'None'}</dd>
 		</dl>
 	{:else if $all}
 		<p class="lead">This Exercise is not on this Device.</p>
@@ -113,7 +113,7 @@
 		{editing}
 		{loggedAsFixed}
 		exercises={$all ?? []}
-		onsave={(draft: ExerciseDraft) => save(editing.id, draft)}
+		onsave={(draft: ExerciseEdit) => save(editing.id, draft)}
 	/>
 {/if}
 
@@ -128,7 +128,8 @@
 		margin: 4px 0 0;
 		font-size: 17px;
 	}
-	.none {
-		color: var(--muted);
+	.note {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 </style>

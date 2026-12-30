@@ -2,7 +2,7 @@
 	import { BACK_ICON, CLOSE_ICON } from './icons.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { coverNav } from './cover.svelte.js';
-	import { focusAfterBack, giveFocus, keepTabInside } from './focus.js';
+	import { focusAfterBack, focusOnReturn, giveFocus, keepTabInside } from './focus.js';
 	import IconButton from './IconButton.svelte';
 	import { exit, motionMs } from './motion.js';
 
@@ -106,6 +106,7 @@
 	bind:this={box}
 	out:exit
 	{@attach coverNav}
+	{@attach focusOnReturn}
 	onkeydown={keydown}
 	onpointerdown={() => (tabbed = false)}
 >

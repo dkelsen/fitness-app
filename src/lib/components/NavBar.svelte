@@ -4,7 +4,6 @@
 	import { authSession } from '#lib/auth/auth-session.svelte.js';
 	import { syncStatus } from '#lib/device-store.js';
 	import { showsDot } from '#lib/sync/status.js';
-	import { dockNav } from './cover.svelte.js';
 	import Dot from './Dot.svelte';
 	import Icon from './Icon.svelte';
 
@@ -22,7 +21,7 @@
 	}
 </script>
 
-<nav class="bar" aria-label="Main" {@attach dockNav}>
+<nav class="bar" aria-label="Main">
 	{#each destinations as destination (destination.id)}
 		{@const on = current === destination.id}
 		{@const flagged = !on && destination.badge === 'sync-problem' && syncProblem}
@@ -44,7 +43,7 @@
 <style>
 	.bar {
 		display: flex;
-		height: var(--nav-height);
+		height: var(--nav-bar-height);
 		padding: 8px 4px calc(12px + var(--safe-bottom));
 		border-top: 1px solid var(--line);
 		background: var(--bg);

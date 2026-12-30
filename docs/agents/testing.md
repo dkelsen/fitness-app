@@ -27,6 +27,5 @@ Before you write a component test, read [component-tests.md](component-tests.md)
 
 ## CI
 
-- CI runs the job "Mutation testing (changed files)" on each PR that is not a draft; the test jobs skip a draft too. Before any local Stryker run on a branch with a CI run, download CI's Stryker report and read it: `gh run download <run id> --pattern 'mutation-report-*' --dir reports/ci` gives `reports/ci/mutation-report-<shard>/mutation.json` for each shard.
-- Run Stryker locally with `pnpm test:mutation:changed`. It mutates only the committed lines changed against the local `origin/main`, as CI does, so run `git fetch origin` and commit first. Leave the full `pnpm test:mutation` to the weekly run: it takes more than an hour.
+- PRs don't run mutation tests. They run once a week on `main` ([checks.md](checks.md#mutation-testing)).
 - `Tests kept` fails when a change removes or skips tests ([checks.md](checks.md)).

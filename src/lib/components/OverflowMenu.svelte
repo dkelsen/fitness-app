@@ -10,8 +10,9 @@
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
-	import { giveFocus } from './focus.js';
-	import { exit } from './motion.js';
+	import { focusOnReturn, giveFocus } from './focus.js';
+	import { exit, guardSecondTap } from './motion.js';
+	import { registerMenu } from './menus-on-page.svelte.js';
 	import { swallowClickOfPress } from './outside-press.js';
 	import { actOnlyOnOwnPress } from './press-origin.js';
 	import Tooltip from './Tooltip.svelte';
@@ -28,6 +29,8 @@
 	const tooltip = new TooltipState();
 	const sheet = $derived(`${name}:${id}` as Sheet);
 	const open = $derived(openSheetName() === sheet);
+
+	$effect(() => registerMenu(sheet));
 	let top = $state(0);
 	let right = $state(0);
 	let above = $state(false);
@@ -43,6 +46,8 @@
 		top = below ? rect.bottom + 4 : rect.top - 4 - height;
 		right = innerWidth - rect.right;
 	});
+
+	$effect(() => (open ? guardSecondTap() : undefined));
 
 	let wasOpen = false;
 	$effect(() => {
@@ -65,9 +70,14 @@
 		else void openSheet(sheet);
 	}
 
+	let picked = false;
+
 	async function pick(item: MenuItem) {
-		if (item.disabled) return;
+		if (item.disabled || picked || !open) return;
+		picked = true;
+		guardSecondTap();
 		await closeSheet();
+		picked = false;
 		await item.run();
 	}
 
@@ -120,6 +130,7 @@
 		style:right="{right}px"
 		onkeydown={keys}
 		onpointerdown={keepFromRow}
+		{@attach focusOnReturn}
 	>
 		{#each items as item, index (item.label)}
 			{#if item.danger && index > 0 && !items[index - 1].danger}
@@ -187,18 +198,18 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(0 0 100% 0);
+			mask: linear-gradient(black, black) top / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) top / 100% 100% no-repeat;
 		}
 	}
 	@keyframes expand-up {
 		from {
-			clip-path: inset(100% 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 100% no-repeat;
 		}
 	}
 	@keyframes fade {

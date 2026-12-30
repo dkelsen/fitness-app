@@ -92,3 +92,9 @@ Feature: A ⋮ menu opens alone and closes on Esc or a press outside it
     When the Owner holds "More actions for Row One" down by touch, and no click follows
     And the Owner tabs to "More actions for Row One" and presses "Enter"
     Then one menu is open
+
+  @violation @motion @component
+  Scenario: A tap on a menu item works while the ⋮ menu still opens
+    Given a page with a FAB
+    When the Owner taps "More actions for Row One", and 50 ms later taps the last menu item with a finger
+    Then the last menu item ran once

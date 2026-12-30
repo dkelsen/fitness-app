@@ -2,9 +2,13 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { inertBehind, keepTabInside, takeFocus } from './focus.js';
-	import { exit, motionMs } from './motion.js';
+	import { exit, guardSecondTap, motionMs } from './motion.js';
 
-	let { label, children }: { label: string; children: Snippet } = $props();
+	let {
+		label,
+		wholeAtOnce = false,
+		children
+	}: { label: string; wholeAtOnce?: boolean; children: Snippet } = $props();
 
 	const SLOP = 8;
 	const FLING = 0.5;
@@ -14,7 +18,8 @@
 	let scrim = $state<HTMLButtonElement>();
 	let body = $state<HTMLDivElement>();
 	let tall = $state(false);
-	let expanded = $state(false);
+	// svelte-ignore state_referenced_locally
+	let expanded = $state(wholeAtOnce);
 	let offset = $state(0);
 	let grow = $state(0);
 	let dragging = $state(false);
@@ -32,9 +37,11 @@
 	});
 
 	onMount(() => {
-		const free = sheet ? inertBehind(sheet, scrim) : () => {};
 		const giveBack = takeFocus(sheet);
+		const free = sheet ? inertBehind(sheet, scrim) : () => {};
+		const unguard = guardSecondTap();
 		return () => {
+			unguard();
 			free();
 			giveBack();
 		};

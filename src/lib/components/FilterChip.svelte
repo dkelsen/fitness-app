@@ -58,6 +58,7 @@
 		width: 26px;
 		margin-left: -8px;
 		overflow: hidden;
+		color: var(--accent);
 	}
 	.on .pill {
 		border-color: var(--surface);

@@ -1,54 +1,61 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Fab from '#lib/components/Fab.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
-	import { devicePrograms } from '#lib/device-store.js';
-	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
-	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
+	import { devicePrograms, deviceTraining } from '#lib/device-store.js';
+	import NewProgram from '#lib/programs/NewProgram.svelte';
 	import ProgramRow from '#lib/programs/ProgramRow.svelte';
-	import { programCount, type Program, type ProgramDraft } from '#lib/programs/programs.js';
+	import { programCount, type Program, type ProgramMenuItem } from '#lib/programs/programs.js';
+	import EndCycle from '#lib/training/EndCycle.svelte';
+	import StartCycle from '#lib/training/StartCycle.svelte';
+	import type { Home, RunningCycle, StartableProgram } from '#lib/training/training.js';
 
 	let all = $state<Readable<Program[] | undefined>>();
 
 	onMount(async () => {
 		all = (await devicePrograms()).live();
+		const training = await deviceTraining();
+		startable = training.startable.live();
+		home = training.home.live();
 	});
 
 	const programs = $derived($all ?? []);
 	const active = $derived(programs.filter((program) => !program.archived));
 	const archived = $derived(programs.filter((program) => program.archived));
 
-	const START: ProgramDraft = { name: '', perWeek: 3 };
-	let draft = $state<ProgramDraft>({ ...START });
-	let fabBox = $state<DOMRect>();
+	let startable = $state<Readable<StartableProgram[] | undefined>>();
+	let home = $state<Readable<Home | undefined>>();
+	const running = $derived($home?.cycle);
 
-	$effect(() => {
-		if (!isSheetOpen('program-add')) fabBox = undefined;
-	});
-
-	function startAdding(fab: HTMLElement) {
-		draft = { ...START };
-		fabBox = fab.getBoundingClientRect();
-		void openSheet('program-add');
+	function cycleItem({ id }: Program): ProgramMenuItem | undefined {
+		if (!$home) return undefined;
+		if (running?.programId === id)
+			return { label: 'End Cycle', run: () => running && endCycle?.askToEnd(running) };
+		if (!$startable?.some((program) => program.id === id)) return undefined;
+		const start = () => startCycle?.open(id);
+		return {
+			label: 'Start a Cycle',
+			run: () => (running ? endCycle?.askToReplace(running, start) : start())
+		};
 	}
 
-	async function create(saved: ProgramDraft): Promise<string | undefined> {
-		const result = await (await devicePrograms()).create(saved);
-		if (!result.ok) return result.problem;
-		await closeSheet();
-		await goto(resolve('/programs/[program]', { program: result.id }));
-	}
+	let endCycle = $state<{
+		askToEnd: (cycle: RunningCycle) => void;
+		askToReplace: (cycle: RunningCycle, startAnother: () => void) => void;
+	}>();
+
+	let startCycle = $state<{ open: (programId: string) => void }>();
+	let newProgram = $state<{ open: (from: DOMRect) => void }>();
 </script>
 
 <Scaffold title="Programs" {fab}>
 	{#if active.length}
 		<p class="lead">{programCount(active.length)}</p>
 		{#each active as program (program.id)}
-			<ProgramRow {program} />
+			<ProgramRow {program} cycleItem={cycleItem(program)} />
 		{/each}
 	{:else if $all}
 		<EmptyCard title="No Programs yet" />
@@ -63,19 +70,15 @@
 </Scaffold>
 
 {#snippet fab()}
-	<Fab label="New Program" onclick={startAdding} />
+	<Fab
+		label="New Program"
+		onclick={(fab: HTMLElement) => newProgram?.open(fab.getBoundingClientRect())}
+	/>
 {/snippet}
 
-{#if isSheetOpen('program-add')}
-	<ProgramDialog
-		title="New Program"
-		start={START}
-		bind:draft
-		{programs}
-		from={fabBox}
-		onsave={create}
-	/>
-{/if}
+<NewProgram bind:this={newProgram} {programs} />
+<EndCycle bind:this={endCycle} />
+<StartCycle bind:this={startCycle} programs={$startable ?? []} />
 
 <style>
 	.small {

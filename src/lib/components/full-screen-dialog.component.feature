@@ -31,3 +31,17 @@ Feature: A full-screen dialog can show a subtitle, and in a step a ← back in p
     When the Owner presses Esc
     Then the dialog went back one step
     And the dialog "Chest" is still open
+
+  @violation @component
+  Scenario: Esc gives the focus back to the pressed button in a browser that does not focus a pressed button
+    Given a browser that does not focus a button on a press, as Safari
+    And the Owner opened a full-screen dialog with a tap on "New Program"
+    When the Owner presses Esc
+    Then "New Program" has the focus
+
+  @violation @motion @component
+  Scenario: A tap while a full-screen dialog still grows from its button does not reach the page behind
+    Given a page with a FAB that opens a full-screen dialog "New Program"
+    When the Owner taps the FAB, and 100 ms later taps "Close" with a finger
+    Then the dialog closes
+    And the page behind took no tap

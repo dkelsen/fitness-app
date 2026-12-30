@@ -17,7 +17,10 @@ const CATALOGUE: [name: string, primaryMuscle: MuscleKey, timed?: 'timed'][] = [
 	['Face Pull', 'rear-delts'],
 	['Pull-Up', 'lats'],
 	['Calf Raise', 'calves'],
-	['Dips', 'triceps']
+	['Dips', 'triceps'],
+	['Machine Chest Press', 'chest'],
+	['Dumbbell Bench Press', 'chest'],
+	['Side Plank', 'abs', 'timed']
 ];
 
 const idOf = (at: number) => `00000000-0000-4000-8000-${String(at + 1).padStart(12, '0')}`;

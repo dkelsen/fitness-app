@@ -18,10 +18,9 @@ import {
 	type ProgramWorld as World
 } from '../testing/program-world.js';
 import { PROGRAM, SAVE_FAILED, WORKOUT_DAY, factsLine } from './programs.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 const perWeekOf = (cell: string) => (cell === 'empty' ? undefined : Number(cell));
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 After((world: World) => {
 	world.restoreStorage?.();

@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { deviceExercises } from '#lib/device-store.js';
 import { itemAction } from './item-action.js';
-import { placeOf, twoFrames } from '#lib/testing/measure.js';
+import { colorOfToken, placeOf, twoFrames } from '#lib/testing/measure.js';
 import { longPressByTouch } from '#lib/testing/press.js';
 import { addToDevice, aliasOf, idOnDevice, type AliasWorld } from '../testing/exercise-screens.js';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
@@ -510,15 +510,6 @@ Then(
 	}
 );
 
-const colourOfToken = (name: string) => {
-	const probe = document.createElement('div');
-	probe.style.color = `var(${name})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-};
-
 const countColour = async (world: World, name: string) => {
 	const link = groupLink(world, name);
 	await expect.element(link).toBeVisible();
@@ -527,16 +518,16 @@ const countColour = async (world: World, name: string) => {
 };
 
 Then(
-	'the counts of {string} and {string} are in the accent colour',
+	'the counts of {string} and {string} are in the muted colour',
 	async (world: World, ...names: string[]) => {
 		for (const name of names) {
-			expect(await countColour(world, name), name).toBe(colourOfToken('--accent'));
+			expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
 		}
 	}
 );
 
 Then('the count of {string} is in the muted colour', async (world: World, name: string) => {
-	expect(await countColour(world, name), name).toBe(colourOfToken('--muted'));
+	expect(await countColour(world, name), name).toBe(colorOfToken('--muted'));
 });
 
 Then('the page has no {string} link', async (world: World, name: string) => {
@@ -641,7 +632,13 @@ When('the pointer leaves and 1.5 s pass', (world: World) => {
 	}
 });
 
+const listIsComplete = (world: World) =>
+	expect
+		.element(world.screen.getByRole('button', { name: /^More actions for / }).last())
+		.toBeVisible();
+
 When('the Owner tabs to the {string} button', async (world: World, label: string) => {
+	await listIsComplete(world);
 	const button = world.screen.getByRole('button', { name: label, exact: true });
 	await userEvent.hover(world.screen.getByRole('navigation', { name: 'Main' }));
 	await expect.element(tooltip(world, label)).not.toBeInTheDocument();

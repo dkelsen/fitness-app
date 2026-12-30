@@ -47,3 +47,8 @@ Feature: The full-screen Exercise dialog holds the focus, guards changes and has
     When the Owner presses Save in the dialog
     And "Zercher Squat" joins the Exercise list while the dialog is still on screen
     Then the dialog shows no name error and no "Already have it?" match
+
+  @violation @component
+  Scenario: Only the Edit dialog has the Exercise Note field
+    Given the Owner adds a new Exercise and picks "Quads" as its primary Muscle
+    Then the "Add Exercise" dialog has no Exercise Note field

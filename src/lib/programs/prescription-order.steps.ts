@@ -7,8 +7,7 @@ import {
 	shownIn,
 	type PrescriptionWorld as World
 } from '../testing/prescription-world.js';
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
+import { quoted } from '#lib/testing/quoted.js';
 
 Given(
 	'the Workout Day {string} holds {string}, {string} and {string}, none in a Superset',

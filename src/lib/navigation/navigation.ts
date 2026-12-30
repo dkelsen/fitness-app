@@ -1,5 +1,5 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { goto, preloadCode } from '$app/navigation';
+import { match, resolve } from '$app/paths';
 import { page } from '$app/state';
 
 import { entryUrl, go, isNewEntry, leaveFor, replaceEntry } from './browser-history.js';
@@ -17,6 +17,16 @@ export type Sheet =
 	| 'exercise-menu'
 	| 'program-add'
 	| 'program-edit'
+	| 'cycle-start'
+	| 'cycle-end'
+	| 'log-set'
+	| 'exercise-note'
+	| 'exercise-note-edit'
+	| 'session-note'
+	| 'session-note-edit'
+	| 'last-note'
+	| 'finish'
+	| 'swap-choice'
 	| 'workout-day-name'
 	| 'prescription-edit'
 	| 'exercise-picker'
@@ -59,9 +69,8 @@ async function replaceInNextTaskForFirefox(url: string): Promise<void> {
 }
 
 export async function leaveAppFor(url: string): Promise<void> {
-	const steps = openSheets().length + levelOf(page.url.pathname);
-	if (steps === 0) return leaveFor(url);
-	await go(-steps);
+	if (stepsTo(0) === 0) return leaveFor(url);
+	await climbTo(0);
 	await replaceInNextTaskForFirefox(url);
 }
 
@@ -71,6 +80,10 @@ export function currentPage(): Page {
 
 function openSheets(): Sheet[] {
 	return page.state.sheets ?? [];
+}
+
+function sheetsOfEntry(): Sheet[] {
+	return page.url.href === entryUrl().href ? openSheets() : [];
 }
 
 export function openSheetName(): Sheet | undefined {
@@ -103,21 +116,27 @@ export function openSheet(name: Sheet): Promise<void> {
 
 export function closeSheet(): Promise<void> {
 	return inTurn(async () => {
-		if (openSheets().length) await go(-1);
+		if (sheetsOfEntry().length) await go(-1);
 	});
 }
 
 export function closeSheetIfOnTop(name: Sheet): Promise<void> {
 	return inTurn(async () => {
-		if (openSheetName() === name) await go(-1);
+		if (sheetsOfEntry().at(-1) === name) await go(-1);
 	});
 }
 
 export function closeSheetsFrom(name: Sheet): Promise<void> {
 	return inTurn(async () => {
-		const at = openSheets().indexOf(name);
-		if (at >= 0) await go(at - openSheets().length);
+		const open = sheetsOfEntry();
+		const at = open.indexOf(name);
+		if (at >= 0) await go(at - open.length);
 	});
+}
+
+export function closeEmptySheets(hasContent: Partial<Record<Sheet, boolean>>): void {
+	const empty = openSheets().find((name) => hasContent[name] === false);
+	if (empty) void closeSheetsFrom(empty);
 }
 
 export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
@@ -128,30 +147,89 @@ export function reopenWithConfirm(name: Sheet, confirm: Sheet): Promise<void> {
 	});
 }
 
+function stepsTo(level: number): number {
+	return sheetsOfEntry().length + Math.max(0, levelOf(entryUrl().pathname) - level);
+}
+
+async function climbTo(level: number): Promise<void> {
+	const steps = stepsTo(level);
+	if (steps > 0) await go(-steps);
+	while (levelOf(entryUrl().pathname) > level) await go(-1);
+}
+
 let cameByMenu: string | undefined;
+let passing = false;
 
 export function cameByMenuTo(pathname: string): boolean {
+	if (cameByMenu !== pathname && passing) return true;
 	const came = cameByMenu === pathname;
 	cameByMenu = undefined;
 	return came;
 }
 
-export async function goToPage(name: Page): Promise<void> {
-	const target = destination(name).href;
-	const level = levelOf(target);
-	const pageLevel = levelOf(page.url.pathname);
-	const steps = openSheets().length + Math.max(0, pageLevel - level);
-	if (steps > 0) {
-		cameByMenu = target;
-		await go(-steps);
-	}
-	if (entryUrl().pathname === target) return;
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
-	await goto(target, { replace: pageLevel >= level });
+export function isPassingPages(): boolean {
+	return passing;
+}
+
+async function loadCodeOf(url: string): Promise<void> {
+	const route = await match(new URL(url, entryUrl()));
+	if (route) await preloadCode(route.id);
+}
+
+async function stayedWhileLoading(url: string): Promise<boolean> {
+	const from = entryUrl().href;
+	await loadCodeOf(url).catch(() => {});
+	return entryUrl().href === from;
+}
+
+function passPages(leave: () => Promise<void>): Promise<void> {
+	return inTurn(async () => {
+		passing = true;
+		try {
+			await leave();
+		} finally {
+			passing = false;
+		}
+	});
+}
+
+export function goToPage(name: Page): Promise<void> {
+	return passPages(async () => {
+		const target = destination(name).href;
+		const level = levelOf(target);
+		const pageLevel = levelOf(entryUrl().pathname);
+		if (stepsTo(level) > 0) cameByMenu = target;
+		await climbTo(level);
+		if (entryUrl().pathname === target) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- destinations hold resolved paths
+		await goto(target, { replace: pageLevel >= level });
+	});
+}
+
+export function openAboveHome(url: string): Promise<void> {
+	return passPages(async () => {
+		if (!(await stayedWhileLoading(url))) return;
+		const level = levelOf(entryUrl().pathname);
+		await climbTo(1);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
+		await goto(url, { replace: level > 0 });
+	});
+}
+
+export function openAfreshAboveHome(url: string): Promise<void> {
+	return passPages(async () => {
+		if (!(await stayedWhileLoading(url))) return;
+		const samePage = entryUrl().pathname === new URL(url, entryUrl()).pathname;
+		await climbTo(0);
+		if (samePage) await goto(resolve('/'), { replace: true });
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolved the path
+		await goto(url);
+	});
 }
 
 export function resetNavigation(): void {
 	openedAt = undefined;
 	cameByMenu = undefined;
+	passing = false;
 	pending = Promise.resolve();
 }

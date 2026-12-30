@@ -29,6 +29,7 @@
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import PrescriptionRow from '#lib/programs/PrescriptionRow.svelte';
 	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
+	import SupersetSign from '#lib/programs/SupersetSign.svelte';
 	import {
 		canAddWorkoutDay,
 		daysLine,
@@ -39,7 +40,7 @@
 		workoutDayMenu,
 		type Prescription,
 		type PrescriptionAction,
-		type PrescriptionDraft,
+		type PrescriptionForm,
 		type Program,
 		type ProgramDraft,
 		type ProgramLibrary,
@@ -240,8 +241,8 @@
 	}
 
 	let editing = $state<Prescription>();
-	let prescriptionStart = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
-	let prescriptionDraft = $state<PrescriptionDraft>({ sets: 0, from: 0, to: 0, note: '' });
+	let prescriptionStart = $state<PrescriptionForm>({ sets: 0, from: 0, to: 0 });
+	let prescriptionDraft = $state<PrescriptionForm>({ sets: 0, from: 0, to: 0 });
 	const editedExercise = $derived(
 		editing && ($exercises ?? []).find((exercise) => exercise.id === editing?.exerciseId)
 	);
@@ -256,16 +257,23 @@
 	function startEditingPrescription(target: Prescription, from?: DOMRect) {
 		editing = target;
 		editFrom = from;
-		prescriptionStart = { sets: target.sets, from: target.from, to: target.to, note: target.note };
+		prescriptionStart = {
+			sets: target.sets,
+			from: target.from,
+			to: target.to,
+			exerciseNote: target.exerciseNote
+		};
 		prescriptionDraft = { ...prescriptionStart };
 		void openSheet('prescription-edit');
 	}
 
-	async function savePrescription(saved: PrescriptionDraft): Promise<boolean> {
+	async function savePrescription(saved: PrescriptionForm): Promise<boolean> {
 		if (!editing) return false;
 		const target = editing;
 		if (
-			!(await command("Couldn't save", (programs) => programs.editPrescription(target.id, saved)))
+			!(await command("Couldn't save", (programs) =>
+				programs.editPrescription(target.id, saved, target)
+			))
 		)
 			return false;
 		await closeSheet();
@@ -430,6 +438,8 @@
 					{#if day}
 						<ul class="prescriptions" aria-label="Exercises in {day.name}" bind:this={list}>
 							{#each rows as prescription, at (prescription.id)}
+								{@const below = rows[at + 1]}
+								{@const linked = linkedToNext(rows, at)}
 								<li
 									data-row
 									animate:slideRow={{
@@ -441,29 +451,30 @@
 										{prescription}
 										readonly={program.archived}
 										lifted={dragging === prescription.id}
-										grouped={linkedToNext(rows, at - 1) || linkedToNext(rows, at)}
+										grouped={linkedToNext(rows, at - 1) || linked}
 										menu={rowMenu(prescription)}
 										onopen={(from?: DOMRect) => startEditingPrescription(prescription, from)}
 										ongrab={(event: PointerEvent) => grab(event, prescription)}
 										onmove={(way: 'up' | 'down') => moveByKey(prescription, way)}
 										onremove={() => removePrescription(prescription)}
 									/>
-									{#if !program.archived}
-										{@const below = rows[at + 1]}
-										{@const linked = linkedToNext(rows, at)}
-										<div class="joint" class:on={linked}>
-											{#if below && !dragging}
-												<span class="link">
+									<div class="joint" class:on={linked}>
+										{#if below && !dragging && (linked || !program.archived)}
+											{@const label = `Superset ${prescription.exercise} with ${below.exercise}`}
+											<span class="link">
+												{#if program.archived}
+													<SupersetSign {label} />
+												{:else}
 													<IconButton
 														icon={LINK_ICON}
-														label="Superset {prescription.exercise} with {below.exercise}"
+														{label}
 														pressed={linked}
 														onclick={() => void toggleSuperset(prescription, below, linked)}
 													/>
-												</span>
-											{/if}
-										</div>
-									{/if}
+												{/if}
+											</span>
+										{/if}
+									</div>
 								</li>
 							{/each}
 						</ul>
@@ -540,6 +551,7 @@
 		title={editing.exercise}
 		subtitle={editedSubtitle}
 		timed={editing.timed}
+		noteFixed={editing.exerciseArchived}
 		start={prescriptionStart}
 		from={editFrom}
 		bind:draft={prescriptionDraft}
@@ -570,12 +582,6 @@
 		padding: 0;
 		list-style: none;
 	}
-	.prescriptions li + li {
-		border-top: 1px solid var(--line);
-	}
-	.prescriptions:has(.joint) li + li {
-		border-top: 0;
-	}
 	.joint {
 		position: relative;
 		height: 1px;
@@ -583,7 +589,6 @@
 	}
 	.joint.on {
 		background: none;
-		box-shadow: inset 2px 0 var(--accent);
 	}
 	li:last-child .joint {
 		display: none;

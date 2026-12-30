@@ -1,7 +1,8 @@
 import { get } from 'svelte/store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSyncWorld, type SyncWorld } from './testing/sync-world.js';
-import { recordTypes, schemaVersion } from './device-records.js';
+import { recordTypes, safetyRules, schemaVersion } from './device-records.js';
+import { planOf, programLibrary } from './programs/programs.js';
 import type { Store } from './sync/store.js';
 import { newId } from './sync/uuid.js';
 
@@ -13,7 +14,7 @@ const oldApp = {
 	schemaVersion: 3,
 	appVersion: 'before-53'
 };
-const thisApp = { recordTypes, schemaVersion, appVersion: 'after-53' };
+const thisApp = { recordTypes, schemaVersion, safetyRules, appVersion: 'after-53' };
 
 let world: SyncWorld;
 
@@ -64,16 +65,44 @@ describe('a Device whose log holds old note changes', () => {
 	});
 });
 
+describe('a Prescription from an old app that still writes a note', () => {
+	it('syncs with its note, and an edit in this app leaves the note as it was', async () => {
+		const oldPhone = await world.device({ ...thisApp, appVersion: 'before-197' });
+		const laptop = await world.device(thisApp);
+		const onPhone = programLibrary(oldPhone);
+		const onLaptop = programLibrary(laptop);
+		const created = await onPhone.create({ name: `Push Pull Legs ${newId()}`, perWeek: 4 });
+		if (!created.ok) throw new Error(created.problem);
+		const [day] = await onPhone.workoutDays(created.id);
+		const id = newId();
+		const plan = { workoutDayId: day.id, exerciseId: newId(), sortKey: 'a0', supersetId: '' };
+		await oldPhone.write('prescription', id, { ...plan, sets: 3, from: 8, to: 12, note: 'Slow' });
+		await oldPhone.sync();
+		await laptop.sync();
+		expect((await onLaptop.prescriptions(day.id)).map(planOf)).toEqual(['3 × 8–12']);
+
+		expect(await onLaptop.editPrescription(id, { sets: 4, from: 6, to: 8 })).toEqual({ ok: true });
+		await laptop.sync();
+		await oldPhone.sync();
+
+		for (const device of [laptop, oldPhone]) {
+			const held = (await device.read('prescription')).find((record) => record.id === id);
+			expect(held).toMatchObject({ sets: 4, from: 6, to: 8, note: 'Slow' });
+			expect(get(device.progress).waiting).toBe(0);
+		}
+	});
+});
+
 describe('the schema version', () => {
 	it('goes up with every change to the record types: raise schemaVersion, then update this list', () => {
 		const shape = recordTypes.map(({ name, fields }) => ({ name, fields }));
 
 		expect({ schemaVersion, recordTypes: shape }).toEqual({
-			schemaVersion: 6,
+			schemaVersion: 14,
 			recordTypes: [
 				{
 					name: 'exercise',
-					fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived']
+					fields: ['name', 'primaryMuscle', 'secondaryMuscles', 'timed', 'archived', 'note']
 				},
 				{ name: 'program', fields: ['name', 'perWeek', 'sortKey', 'archived'] },
 				{ name: 'workoutDay', fields: ['programId', 'name', 'sortKey'] },
@@ -89,7 +118,45 @@ describe('the schema version', () => {
 						'sortKey',
 						'supersetId'
 					]
-				}
+				},
+				{
+					name: 'cycle',
+					fields: ['programId', 'weeks', 'perWeek', 'startedAt', 'endedEarlyInWeek']
+				},
+				{
+					name: 'skippedCycleDay',
+					fields: ['cycleId', 'week', 'day', 'workoutDayId', 'name']
+				},
+				{
+					name: 'prescriptionCopy',
+					fields: [
+						'parentId',
+						'prescriptionId',
+						'exerciseId',
+						'sets',
+						'from',
+						'to',
+						'sortKey',
+						'supersetId',
+						'swappedInAt',
+						'sessionNote',
+						'notedAt'
+					]
+				},
+				{
+					name: 'liftingSession',
+					fields: [
+						'cycleId',
+						'week',
+						'day',
+						'programId',
+						'workoutDayId',
+						'name',
+						'startedAt',
+						'finishedAt'
+					]
+				},
+				{ name: 'set', fields: ['prescriptionCopyId', 'number', 'weight', 'count', 'savedAt'] }
 			]
 		});
 	});

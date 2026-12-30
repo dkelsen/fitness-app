@@ -5,18 +5,18 @@ import { commands, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
 import { devicePrograms } from '#lib/device-store.js';
-import { programSources } from '#lib/programs/sources.js';
 import { page as router, resetRouter } from '#lib/testing/fake-router.svelte.js';
 import { exerciseId } from '#lib/testing/program-screen.js';
+import { archiveTrained, startCycleOf } from '#lib/testing/training-screen.js';
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import ProgramPage from './[program]/+page.svelte';
+import { quoted } from '#lib/testing/quoted.js';
 
 interface World {
+	opens?: () => Promise<void>;
 	screen: RenderResult<Component, typeof AppShell>;
 	programId: string;
 }
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 const main = (world: World) => world.screen.getByRole('main');
 const tab = (world: World, name: string) => main(world).getByRole('tab', { name, exact: true });
@@ -71,8 +71,7 @@ Given(
 
 Given('the Program {string} with a Cycle running', async (world: World, name: string) => {
 	await addProgram(world, name);
-	const id = world.programId;
-	programSources.isCycleRunning = (program) => program === id;
+	await startCycleOf(world.programId);
 });
 
 Given('the Archived Program {string}', async (world: World, name: string) => {
@@ -86,13 +85,11 @@ Given('the Archived Program {string}', async (world: World, name: string) => {
 	const [upper, lower] = await programs.prescriptions(first.id);
 	const joined = await programs.joinSuperset(upper.id, lower.id);
 	if (!joined.ok) throw new Error(`could not join in ${first.name}: ${joined.problem}`);
-	programSources.hasLoggedData = (program) => program === id;
-	const archived = await (await devicePrograms()).archive(id);
-	if (!archived.ok) throw new Error(`could not archive ${name}: ${archived.problem}`);
+	await archiveTrained(id);
 });
 
 When('the Owner opens it', async (world: World) => {
-	await openProgram(world);
+	await (world.opens ? world.opens() : openProgram(world));
 });
 
 When('the Owner taps "+", types {string} and taps Save', async (world: World, name: string) => {

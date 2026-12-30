@@ -1,16 +1,18 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { closeSnackbar, showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { resetRouter } from '#lib/testing/fake-router.svelte.js';
+import { twoFrames } from '#lib/testing/measure.js';
 import ShellStage from '#lib/testing/ShellStage.svelte';
 
 export interface World {
 	stage: RenderResult<typeof ShellStage>;
 	searchClosed: number;
 	rowOpened: number;
-	undone: number;
+	lastItemRuns: number;
+	undos: number;
 	worstOverlap: Promise<number>;
 	positions: number[];
 }
@@ -26,21 +28,36 @@ async function stage(world: World, searching: boolean) {
 	await resetRouter();
 	world.searchClosed = 0;
 	world.rowOpened = 0;
-	world.undone = 0;
+	world.lastItemRuns = 0;
+	world.undos = 0;
 	world.stage = await render(ShellStage, {
 		searching,
 		onsearchclose: () => world.searchClosed++,
-		onrowopen: () => world.rowOpened++
+		onrowopen: () => world.rowOpened++,
+		onlastitem: () => world.lastItemRuns++
 	});
 }
 
 Given('the Owner searches on a page with a FAB', (world: World) => stage(world, true));
 Given('a page with a FAB', (world: World) => stage(world, false));
 
+const sayWithUndo = (world: World, text: string) =>
+	showSnackbar({ text, action: { label: 'Undo', run: () => world.undos++ } });
+
 When('a snackbar says {string} with Undo', async (world: World, text: string) => {
-	showSnackbar({ text, action: { label: 'Undo', run: () => world.undone++ } });
+	sayWithUndo(world, text);
 	await expect.poll(() => status()?.textContent).toContain(text);
 });
+
+When(
+	'a snackbar says {string} with Undo, and {int} ms later the Owner taps "Undo" with a finger',
+	async (world: World, text: string, ms: number) => {
+		sayWithUndo(world, text);
+		await new Promise((resolve) => setTimeout(resolve, ms));
+		await commands.tap(page.getByRole('button', { name: 'Undo', exact: true }).selector);
+		await twoFrames();
+	}
+);
 
 Then(
 	'the snackbar sits {int} px above the bottom of the screen',
@@ -112,7 +129,7 @@ When('the Owner focuses Undo and presses {string}', async (_world: World, key: s
 });
 
 Then('Undo ran', (world: World) => {
-	expect(world.undone).toBe(1);
+	expect(world.undos).toBe(1);
 });
 
 Then('no snackbar shows', async () => {

@@ -1,8 +1,10 @@
 import type { Icon } from '#lib/navigation/destinations.js';
-import { showProblem } from '#lib/problem/problem.svelte.js';
+import type { FinishFirst } from '#lib/problem/finish-first.js';
+import { showRefused } from '#lib/problem/problem.svelte.js';
 import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { markReturning } from './row-motion.js';
-import type { CommandResult, ExerciseAction } from './exercises.js';
+import type { CommandResult } from '#lib/commands.js';
+import type { ExerciseAction } from './exercises.js';
 
 export interface ItemAction {
 	kind: ExerciseAction;
@@ -33,9 +35,9 @@ const DONE: Record<ExerciseAction, string> = {
 export interface ItemLibrary<T> {
 	actionFor(item: T): ExerciseAction;
 	remove(id: string): Promise<CommandResult>;
-	archive(id: string): Promise<CommandResult>;
+	archive(id: string): Promise<CommandResult | FinishFirst>;
 	restore(id: string): Promise<CommandResult>;
-	undoRestore(id: string): Promise<CommandResult>;
+	undoRestore(id: string): Promise<CommandResult | FinishFirst>;
 }
 
 export function itemAction<T extends { id: string; name: string }>(
@@ -45,7 +47,7 @@ export function itemAction<T extends { id: string; name: string }>(
 ): ItemAction {
 	const kind = library.actionFor(item);
 	const { id, name } = item;
-	const act: Record<ExerciseAction, () => Promise<CommandResult>> = {
+	const act: Record<ExerciseAction, () => Promise<CommandResult | FinishFirst>> = {
 		delete: () => library.remove(id),
 		archive: () => library.archive(id),
 		restore: () => library.restore(id)
@@ -57,7 +59,7 @@ export function itemAction<T extends { id: string; name: string }>(
 		async run() {
 			const result = await act[kind]();
 			if (!result.ok) {
-				showProblem({ headline: `Couldn't ${LABEL[kind].toLowerCase()}`, text: result.problem });
+				showRefused(`Couldn't ${LABEL[kind].toLowerCase()}`, result);
 				return false;
 			}
 			const undo = kind === 'restore' ? () => library.undoRestore(id) : act.restore;
@@ -69,7 +71,7 @@ export function itemAction<T extends { id: string; name: string }>(
 					async run() {
 						markReturning(id);
 						const undone = await undo();
-						if (!undone.ok) showProblem({ headline: "Couldn't undo", text: undone.problem });
+						if (!undone.ok) showRefused("Couldn't undo", undone);
 					}
 				}
 			});

@@ -15,6 +15,7 @@ test('signed in and offline, Settings counts the changes waiting and the navigat
 	page
 }, testInfo) => {
 	await signIn(page);
+	await expect(account(page).getByText('Last synced just now', { exact: true })).toBeVisible();
 	await expect(account(page).getByText('All changes synced', { exact: true })).toBeVisible();
 	await waitForServiceWorker(page);
 	await goOffline(page.context());

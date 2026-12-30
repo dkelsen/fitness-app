@@ -63,6 +63,30 @@ describe('sync runs by itself', () => {
 		expect(server.requests).toHaveLength(3);
 	});
 
+	it.each<[string, (device: SyncingStore, id: string) => Promise<void>]>([
+		[
+			'writes several records at once',
+			(device, id) =>
+				device.writeMany([
+					{ recordType: 'note', id, fields: { text: 'Bench' } },
+					{ recordType: 'note', id: newId(), fields: { text: 'Squat' } }
+				])
+		],
+		[
+			'deletes several records at once',
+			(device, id) => device.removeMany([{ recordType: 'note', id }])
+		]
+	])('runs 2 seconds after the app %s', async (_what, change) => {
+		const { server, timers, device } = await start();
+
+		await change(device, newId());
+		await timers.advance(1999);
+		expect(server.requests).toHaveLength(1);
+		await timers.advance(1);
+
+		await vi.waitFor(() => expect(server.requests).toHaveLength(2));
+	});
+
 	it('starts no sync once closed', async () => {
 		const { server, timers, page, device } = await start();
 		await device.write('note', newId(), { text: 'written just before closing' });

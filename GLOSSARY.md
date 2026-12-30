@@ -20,6 +20,10 @@ _Avoid_: Sequence, order
 A lifting movement, such as "Barbell Bench Press". It works one primary **Muscle** and may work secondary **Muscles**. It is measured in reps, or in time when it is a **Timed Exercise**.
 _Avoid_: Lift, movement, workout, custom exercise
 
+**Exercise Note**:
+Your lasting note about an **Exercise**, such as a machine setting or a cue. There is one for each Exercise, the same in every **Program**.
+_Avoid_: Prescription Note, Program Note, sticky note, pinned note
+
 **Timed Exercise**:
 An **Exercise** measured in seconds held, not in reps, such as a plank.
 _Avoid_: Duration exercise, hold, isometric
@@ -40,10 +44,6 @@ _Avoid_: Region, body part
 The planned target for one **Exercise** on a **Workout Day**: a fixed number of **Sets** and a **Rep Range** (or a **Time Range** for a **Timed Exercise**).
 _Avoid_: Planned exercise, target, slot
 
-**Prescription Note**:
-A note on a **Prescription** about how to perform its **Exercise** on that **Workout Day**, such as "pause at the bottom".
-_Avoid_: Exercise Note, Lifting Session Note, instructions
-
 **Rep Range**:
 The span of reps a **Prescription** targets, such as 8–10. A fixed target of 5 reps is the Rep Range 5–5.
 _Avoid_: Rep target, rep scheme
@@ -61,8 +61,12 @@ One run of a **Program**, from its start to its end.
 _Avoid_: Mesocycle, block, phase
 
 **Cycle Week**:
-One week of a **Cycle**. It holds a set number of **Workout Days**, taken in turn from the **Rotation**. It is not tied to calendar dates.
+One week of a **Cycle**. It holds a set number of **Cycle Days**. It is not tied to calendar dates.
 _Avoid_: Week, calendar week, microcycle
+
+**Cycle Day**:
+One numbered place in a **Cycle Week**, filled by a **Workout Day** from the **Rotation**. It is open, next, done or skipped.
+_Avoid_: Workout Day (for one place in a Cycle Week), slot, training day
 
 **Archived**:
 An **Exercise** or **Program** hidden from picking but kept, because a **Program** or **Workout Session** uses it. Unlike a deleted one, you can still see it and restore it. Something unused is deleted instead.
@@ -87,8 +91,12 @@ A **Workout Session** of cardio, such as running or spinning. It is never part o
 _Avoid_: Cardio workout, activity
 
 **Set**:
-One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only; a negative weight is assistance.
+One performed effort of an **Exercise** within a **Lifting Session**: an optional weight and the reps done (or the seconds held, for a **Timed Exercise**). With no weight it is bodyweight only.
 _Avoid_: Entry, rep
+
+**Lifting Session Note**:
+A note on one **Exercise** in one **Lifting Session**, such as "felt easy, go heavier". It does not carry over to the next Lifting Session.
+_Avoid_: Exercise Note, Set note, workout note
 
 **Swap**:
 Doing a different **Exercise** from the one planned on the **Workout Day**, during a **Lifting Session**. It applies to that Lifting Session only, or to the Workout Day from then on.

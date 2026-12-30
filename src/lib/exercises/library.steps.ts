@@ -17,6 +17,7 @@ import { recordTypes, safetyRules } from '#lib/device-records.js';
 import { openStore } from '#lib/sync/store.js';
 import { isProgramWorld, programCommand, programOffers } from '../testing/program-world.js';
 import { EXERCISE, exerciseLibrary, nameTaken, type Exercise } from './exercises.js';
+import { exerciseSources } from '#lib/training/sources.js';
 
 defineParameterType({
 	name: 'ordinal',
@@ -28,7 +29,7 @@ defineParameterType({ name: 'device', regexp: /phone|laptop|tablet/ });
 
 defineParameterType({
 	name: 'action',
-	regexp: /add|create|save|rename|edit|delete|archive|restore|Undo|join|split|duplicate/
+	regexp: /add|create|start|save|rename|edit|delete|archive|restore|Undo|join|split|duplicate/
 });
 
 defineParameterType({ name: 'command', regexp: /deletes|archives|restores/ });
@@ -240,7 +241,7 @@ Given("the app's library, where nothing uses an Exercise yet", async (world: Wor
 		fetch: () => Promise.reject(new Error('offline')),
 		safetyRules
 	});
-	world.exercises = exerciseLibrary(world.store);
+	world.exercises = exerciseLibrary(world.store, exerciseSources(world.store));
 });
 
 Then('{string} counts as having logged Sets', async (world: World, name: string) => {

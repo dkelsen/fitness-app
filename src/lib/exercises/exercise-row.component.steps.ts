@@ -24,7 +24,8 @@ Given(
 				primaryMuscle: primaryMuscle as MuscleKey,
 				secondaryMuscles: [],
 				timed: loggedAs === 'seconds held',
-				archived: false
+				archived: false,
+				note: ''
 			}
 		});
 	}
@@ -65,7 +66,8 @@ Given('a row for {string} that opens in place', async (world: World, name: strin
 			primaryMuscle: 'chest',
 			secondaryMuscles: [],
 			timed: false,
-			archived: false
+			archived: false,
+			note: ''
 		},
 		onopen: (exercise: Exercise) => world.opened.push(exercise)
 	});

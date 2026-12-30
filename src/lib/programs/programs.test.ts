@@ -5,6 +5,7 @@ import { deviceSafetyRules } from '#lib/device-records.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { catalogueId, TEST_EXERCISES } from '#lib/testing/exercise-catalogue.js';
 import { failStorageAfterRecords } from '#lib/testing/failing-storage.js';
+import { TEST_RECORD_TYPES, sourcesOf } from '#lib/testing/program-world.js';
 import { openStore } from '#lib/sync/store.js';
 import {
 	PRESCRIPTION,
@@ -17,6 +18,7 @@ import {
 	planOf,
 	prescriptionMenu,
 	factsLine,
+	inSupersets,
 	programCount,
 	programLibrary,
 	workoutDayMenu,
@@ -30,16 +32,16 @@ async function open() {
 	const logged = new Set<string>();
 	const cycles = new Set<string>();
 	const sources = {
-		hasLoggedData: (id: string) => logged.has(id),
-		isCycleRunning: (id: string) => cycles.has(id)
+		loggedProgramIds: () => Promise.resolve(logged),
+		runningPrograms: () => Promise.resolve(new Map([...cycles].map((id) => [id, undefined])))
 	};
 	const store = await openStore({
 		indexedDB: new IDBFactory(),
 		IDBKeyRange,
-		recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
+		recordTypes: TEST_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(sources)
 	});
-	const programs = programLibrary(store, sources);
+	const programs = programLibrary(store);
 	async function create(name: string, perWeek = 4) {
 		const created = await programs.create({ name, perWeek });
 		if (!created.ok) throw new Error(created.problem);
@@ -77,6 +79,7 @@ const program = (fields: Partial<Program>): Program => ({
 	archived: false,
 	workoutDays: 1,
 	cycleRunning: false,
+	logged: false,
 	...fields
 });
 
@@ -225,8 +228,8 @@ describe('the Program library', () => {
 		const store = await openStore({
 			indexedDB: new IDBFactory(),
 			IDBKeyRange,
-			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION],
-			safetyRules: deviceSafetyRules({})
+			recordTypes: TEST_RECORD_TYPES,
+			safetyRules: deviceSafetyRules(sourcesOf(new Set()))
 		});
 		const programs = programLibrary(store);
 		const created = await programs.create({ name: 'Full Body', perWeek: 3 });
@@ -234,6 +237,18 @@ describe('the Program library', () => {
 		expect(await programs.find(created.id)).toMatchObject({ cycleRunning: false });
 		expect(await programs.remove(created.id)).toEqual({ ok: true });
 		expect(await programs.list()).toEqual([]);
+	});
+
+	it('refuses a store that does not say what is logged or running', async () => {
+		const store = await openStore({
+			indexedDB: new IDBFactory(),
+			IDBKeyRange,
+			recordTypes: [{ ...EXERCISE, starting: TEST_EXERCISES }, PROGRAM, WORKOUT_DAY, PRESCRIPTION]
+		});
+		await store.write(PROGRAM.name, '0193b3a0-0000-7000-8000-00000000000c', { name: 'Full Body' });
+		await expect(programLibrary(store).list()).rejects.toThrow(
+			'Open the store with programSafetyRules.'
+		);
 	});
 
 	it('deletes nothing and says so when the Program is already gone', async () => {
@@ -443,7 +458,6 @@ describe('the Prescriptions of a Workout Day', () => {
 		workoutDayId: 'd',
 		exerciseId: 'e',
 		exercise: 'Plank',
-		note: '',
 		supersetId: '',
 		label: 'A',
 		...fields
@@ -667,18 +681,25 @@ describe('the Prescriptions of a Workout Day', () => {
 			await programs.editPrescription('0193b3a0-0000-7000-8000-00000000000c', {
 				sets: 3,
 				from: 8,
-				to: 12,
-				note: ''
+				to: 12
 			})
 		).toEqual({ ok: false, problem: 'This Prescription is not on this Device.' });
 	});
 
-	it('save an edited note without the spaces around it', async () => {
-		const { programs, push } = await pushDay();
+	it('show a row with an old note without it, and keep the stored note through an edit', async () => {
+		const { programs, store, push } = await pushDay();
 		await programs.addPrescriptions(push, [catalogueId('Plank')]);
 		const [plank] = await programs.prescriptions(push.id);
-		await programs.editPrescription(plank.id, { sets: 3, from: 30, to: 45, note: '  Brace  ' });
-		expect((await programs.prescriptions(push.id))[0].note).toBe('Brace');
+		await store.write(PRESCRIPTION.name, plank.id, { note: 'Brace' });
+
+		const [shown] = await programs.prescriptions(push.id);
+		expect(planOf(shown)).toBe('3 × 30–45 s');
+		expect(shown).not.toHaveProperty('note');
+
+		expect(await programs.editPrescription(plank.id, { sets: 4, from: 30, to: 45 })).toEqual({
+			ok: true
+		});
+		expect(await store.read(PRESCRIPTION.name)).toMatchObject([{ sets: 4, note: 'Brace' }]);
 	});
 
 	it('say the Workout Day was deleted elsewhere when an add finds it gone', async () => {
@@ -699,7 +720,6 @@ describe('the Prescriptions of a Workout Day', () => {
 			sets: 3,
 			from: 'eight',
 			to: 12,
-			note: '',
 			sortKey: 'a0',
 			supersetId: ''
 		});
@@ -718,7 +738,6 @@ describe('the Prescriptions of a Workout Day', () => {
 				sets: 3,
 				from: 8,
 				to: 12,
-				note: '',
 				sortKey: 'V',
 				supersetId: ''
 			});
@@ -740,7 +759,6 @@ describe('the Prescriptions of a Workout Day', () => {
 				sets: 3,
 				from: 8,
 				to: 12,
-				note: '',
 				sortKey: 'a0',
 				supersetId: ''
 			});
@@ -891,6 +909,21 @@ describe('a duplicate of a Program', () => {
 		return { ...opened, id, push, copy: copied.id, copyDay };
 	}
 
+	it('leaves an old note on the original, and writes none on the copy', async () => {
+		const { programs, store, id, idOf } = await rotation(['Push']);
+		const push = { id: await idOf('Push'), name: 'Push', programId: id };
+		await programs.addPrescriptions(push, [catalogueId('Plank')]);
+		const [plank] = await programs.prescriptions(push.id);
+		await store.write(PRESCRIPTION.name, plank.id, { note: 'Brace' });
+
+		await programs.duplicate(id);
+
+		const records = await store.read(PRESCRIPTION.name);
+		expect(records).toHaveLength(2);
+		expect(records.find((record) => record.id === plank.id)).toHaveProperty('note', 'Brace');
+		expect(records.find((record) => record.id !== plank.id)).not.toHaveProperty('note');
+	});
+
 	it('gives the copy new ids for its Workout Days, Prescriptions and Supersets', async () => {
 		const { programs, push, copyDay } = await withSupersets();
 		const [before, after] = await Promise.all([
@@ -1006,9 +1039,9 @@ describe('a write when the Device storage fails', () => {
 	it('tells that an edit of a Prescription was not saved', async () => {
 		const { programs, prescription, restore } = await failing();
 		try {
-			expect(
-				await programs.editPrescription(prescription.id, { sets: 4, from: 5, to: 8, note: '' })
-			).toEqual(failed);
+			expect(await programs.editPrescription(prescription.id, { sets: 4, from: 5, to: 8 })).toEqual(
+				failed
+			);
 		} finally {
 			restore();
 		}
@@ -1030,5 +1063,19 @@ describe('a write when the Device storage fails', () => {
 		} finally {
 			restore();
 		}
+	});
+});
+
+describe('the rows of a plan, in Supersets', () => {
+	const row = (id: string, supersetId = '') => ({ id, supersetId });
+
+	it('puts linked rows next to each other in one group, and every other row alone', () => {
+		const rows = [row('a'), row('b', 's'), row('c', 's'), row('d', 't'), row('e', 't'), row('f')];
+		const ids = inSupersets(rows).map((group) => group.map(({ id }) => id).join(''));
+		expect(ids).toEqual(['a', 'bc', 'de', 'f']);
+	});
+
+	it('keeps rows with one Superset id apart when another row is between them', () => {
+		expect(inSupersets([row('a', 's'), row('b'), row('c', 's')])).toHaveLength(3);
 	});
 });

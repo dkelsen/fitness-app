@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie';
+import { liveQuery, type PromiseExtended } from 'dexie';
 import { readable, writable, type Readable } from 'svelte/store';
 import { nextClock } from './clock.js';
 import {
@@ -7,7 +7,8 @@ import {
 	DeviceDb,
 	inOutbox,
 	type RecordType,
-	type StoredChange
+	type StoredChange,
+	type StoredRecord
 } from './database.js';
 import { own, put, type RecordFields } from './merge.js';
 import { syncRounds } from './rounds.js';
@@ -20,17 +21,29 @@ export { ChangeLogChanged, ServerUnreachable, SyncError } from './sync.js';
 
 export type Shown = { id: string; deleted?: boolean } & Record<string, unknown>;
 
-export type SafetyRule = (
-	records: Shown[],
-	clockOf: ClockOf,
-	read: (recordType: string) => Promise<Shown[]>
-) => Shown[] | Promise<Shown[]>;
+export type ReadRecords = (recordType: string) => Promise<Shown[]>;
+
+export type Query<T> = (read: ReadRecords) => Promise<T>;
+
+export interface SafetyRule {
+	(records: Shown[], clockOf: ClockOf, read: ReadRecords): Shown[] | Promise<Shown[]>;
+	usesOwnRecordsOnly?: true;
+}
+
+export function ownRecordsRule(rule: (records: Shown[], clockOf: ClockOf) => Shown[]): SafetyRule {
+	const own: SafetyRule = (records, clockOf) => rule(records, clockOf);
+	own.usesOwnRecordsOnly = true;
+	return own;
+}
 
 export type ClockOf = (id: string, field: string) => string | undefined;
 
-export interface RecordWrite {
+export interface RecordKey {
 	recordType: string;
 	id: string;
+}
+
+export interface RecordWrite extends RecordKey {
 	fields: Record<string, unknown>;
 }
 
@@ -52,8 +65,11 @@ export interface Store {
 	write(recordType: string, id: string, fields: Record<string, unknown>): Promise<void>;
 	writeMany(writes: readonly RecordWrite[]): Promise<void>;
 	remove(recordType: string, id: string): Promise<void>;
+	removeMany(records: readonly RecordKey[]): Promise<void>;
 	read(recordType: string): Promise<Shown[]>;
 	live(recordType: string): Readable<Shown[] | undefined>;
+	snapshot<T>(query: Query<T>): Promise<T>;
+	watch<T>(query: Query<T>): Readable<T | undefined>;
 	sync(): Promise<void>;
 	readonly progress: Readable<SyncProgress>;
 	readonly pulling: Readable<number | undefined>;
@@ -102,9 +118,11 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		await addChanges(writes);
 	}
 
-	async function remove(recordType: string, id: string) {
-		assertKnownType(recordType);
-		await addChanges([{ recordType, id, fields: { [DELETED]: true } }]);
+	async function removeMany(records: readonly RecordKey[]) {
+		records.forEach(({ recordType }) => assertKnownType(recordType));
+		await addChanges(
+			records.map(({ recordType, id }) => ({ recordType, id, fields: { [DELETED]: true } }))
+		);
 	}
 
 	async function addChanges(writes: readonly RecordWrite[]) {
@@ -119,7 +137,8 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 					stored = { ...(await db.records(recordType).get(id))?.fields };
 					pending.set(key, stored);
 				}
-				for (const [field, value] of Object.entries(fields)) {
+				for (const [field, given] of Object.entries(fields)) {
+					const value = typeof given === 'object' ? structuredClone(given) : given;
 					if (unchanged(stored, field, value)) continue;
 					clock = nextClock(clock, now(), deviceId);
 					put(stored, field, { value, clock });
@@ -142,27 +161,89 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		});
 	}
 
-	async function read(recordType: string, reading: readonly string[] = []): Promise<Shown[]> {
-		assertKnownType(recordType);
-		const chain = [...reading, recordType];
-		if (reading.includes(recordType)) {
-			throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+	const shownOf = new WeakMap<StoredRecord, Shown>();
+	const ruledOf = new WeakMap<StoredRecord[], Shown[]>();
+
+	function show(row: StoredRecord): Shown {
+		const known = shownOf.get(row);
+		if (known) return known;
+		const record: Shown = { id: row.id };
+		for (const [field, { value }] of Object.entries(row.fields)) {
+			put(record, field, frozen(value));
 		}
-		const rows = await db.records(recordType).toArray();
-		const byId = new Map(rows.map((row) => [row.id, row.fields]));
-		const clockOf: ClockOf = (id, field) => {
-			const fields = byId.get(id);
-			return fields && own(fields, field)?.clock;
-		};
-		const shown = rows.map(({ id, fields }) => {
-			const record: Shown = { id };
-			for (const [field, { value }] of Object.entries(fields)) put(record, field, value);
-			return record;
-		});
-		const rule = own(options.safetyRules ?? {}, recordType);
-		const kept = rule ? await rule(shown, clockOf, (other) => read(other, chain)) : shown;
-		return kept.filter((record) => own(record, DELETED) !== true);
+		shownOf.set(row, Object.freeze(record));
+		return record;
 	}
+
+	const reachedByRules = new Map<string, Set<string>>();
+
+	function noteReached(reading: readonly string[], recordType: string) {
+		for (const type of reading) {
+			reachedByRules.set(type, (reachedByRules.get(type) ?? new Set()).add(recordType));
+		}
+	}
+
+	function readerOf(
+		loaded: Map<string, StoredRecord[]>,
+		askFor: (recordType: string) => Promise<StoredRecord[]>
+	): ReadRecords {
+		async function read(recordType: string, reading: readonly string[]): Promise<Shown[]> {
+			assertKnownType(recordType);
+			const chain = [...reading, recordType];
+			if (reading.includes(recordType)) {
+				throw new Error(`Safety rules read in a circle: ${chain.join(' → ')}`);
+			}
+			noteReached(reading, recordType);
+			const rows = loaded.get(recordType) ?? (await askFor(recordType));
+			const ruled = ruledOf.get(rows);
+			if (ruled) return [...ruled];
+			const rule = own(options.safetyRules ?? {}, recordType);
+			const shown = rows.map(show);
+			const kept = rule
+				? await rule(
+						shown.map((record) => ({ ...record })),
+						clocksIn(rows),
+						(other) => read(other, chain)
+					)
+				: shown;
+			const left = kept.filter((record) => own(record, DELETED) !== true);
+			if (rule?.usesOwnRecordsOnly) ruledOf.set(rows, left.map(Object.freeze) as Shown[]);
+			return left;
+		}
+		return (recordType) => read(recordType, []);
+	}
+
+	function attempt<T>(
+		query: Query<T>,
+		types: Set<string>,
+		loaded: Map<string, StoredRecord[]>
+	): Promise<{ answer: T } | undefined> {
+		return new Promise((resolve, reject) => {
+			const askFor = (recordType: string) => {
+				types.add(recordType);
+				reachedByRules.get(recordType)?.forEach((reached) => types.add(reached));
+				resolve(undefined);
+				return new Promise<never>(() => {});
+			};
+			query(readerOf(loaded, askFor)).then((answer) => resolve({ answer }), reject);
+		});
+	}
+
+	function runInOneState<T>(query: Query<T>, types = new Set<string>()): PromiseExtended<T> {
+		return db
+			.recordsOf([...types])
+			.then((loaded) => attempt(query, types, loaded))
+			.then((done) => (done ? done.answer : runInOneState(query, types)));
+	}
+
+	const snapshot = async <T>(query: Query<T>): Promise<T> => runInOneState(query);
+
+	const watch = <T>(query: Query<T>): Readable<T | undefined> =>
+		readable<T | undefined>(undefined, (set) => {
+			const types = new Set<string>();
+			const subscription = liveQuery(() => runInOneState(query, types)).subscribe({ next: set });
+			return () => subscription.unsubscribe();
+		});
 
 	const pulling = writable<number | undefined>(undefined);
 
@@ -170,13 +251,12 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 		deviceId,
 		write: (recordType, id, fields) => writeMany([{ recordType, id, fields }]),
 		writeMany,
-		remove,
-		read: (recordType) => read(recordType),
-		live: (recordType) =>
-			readable<Shown[] | undefined>(undefined, (set) => {
-				const subscription = liveQuery(() => read(recordType)).subscribe({ next: set });
-				return () => subscription.unsubscribe();
-			}),
+		remove: (recordType, id) => removeMany([{ recordType, id }]),
+		removeMany,
+		read: (recordType) => snapshot((read) => read(recordType)),
+		live: (recordType) => watch((read) => read(recordType)),
+		snapshot,
+		watch,
 		progress: readable<SyncProgress>({ waiting: 0, lastSyncedAt: undefined }, (set) => {
 			const query = liveQuery(async () => ({
 				waiting: await db.outbox().count(),
@@ -201,6 +281,20 @@ export async function openStore(options: StoreOptions): Promise<Store> {
 			}
 		},
 		close: () => db.close()
+	};
+}
+
+function frozen<T>(value: T): T {
+	if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
+	Object.values(value).forEach(frozen);
+	return Object.freeze(value);
+}
+
+function clocksIn(rows: readonly StoredRecord[]): ClockOf {
+	const byId = new Map(rows.map((row) => [row.id, row.fields]));
+	return (id, field) => {
+		const fields = byId.get(id);
+		return fields && own(fields, field)?.clock;
 	};
 }
 

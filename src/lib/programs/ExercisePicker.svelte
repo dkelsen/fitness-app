@@ -1,8 +1,10 @@
 <script lang="ts">
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import CountedName from '#lib/components/CountedName.svelte';
 	import FilterChip from '#lib/components/FilterChip.svelte';
+	import Radio from '#lib/components/Radio.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
-	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
+	import { comeBackOnScrollUp, showBar } from '#lib/components/scroll-back.js';
 	import { byEquipment, type Equipment } from '#lib/exercises/equipment.js';
 	import type { Exercise } from '#lib/exercises/exercises.js';
 	import { MUSCLE_GROUPS, type MuscleGroupName } from '#lib/exercises/muscles.js';
@@ -22,19 +24,26 @@
 		holds,
 		exercises,
 		picks = $bindable(),
-		onsave
+		onsave,
+		title = `Add to ${day.name}`,
+		save: saveLabel,
+		single = false
 	}: {
-		day: WorkoutDay;
+		day: Pick<WorkoutDay, 'name'>;
 		holds: ReadonlySet<string>;
 		exercises: readonly Exercise[];
 		picks: { query: string; ids: string[] };
 		onsave: (ids: string[]) => Promise<boolean>;
+		title?: string;
+		save?: string;
+		single?: boolean;
 	} = $props();
 
 	let group = $state<MuscleGroupName>();
 	let only = $state<Equipment>();
 	let field = $state<HTMLInputElement>();
 	let saving = false;
+	let asked = $state(false);
 	let kept = $state<ReadonlySet<string>>();
 	const there = $derived(kept ?? holds);
 
@@ -104,11 +113,14 @@
 	const on = $derived(chips.includes(only as Equipment) ? only : undefined);
 	const shown = $derived(on ? groups.filter(({ equipment }) => equipment === on) : groups);
 	const found = $derived(shown.reduce((sum, { items }) => sum + items.length, 0));
-	const subtitle = $derived(
-		[group, picks.ids.length ? `${picks.ids.length} selected` : undefined]
-			.filter(Boolean)
-			.join(' · ') || undefined
+	const picked = $derived(
+		single
+			? exercises.find(({ id }) => picks.ids.includes(id))?.name
+			: picks.ids.length
+				? `${picks.ids.length} selected`
+				: undefined
 	);
+	const subtitle = $derived([group, picked].filter(Boolean).join(' · ') || undefined);
 
 	async function pickGroup(name: MuscleGroupName) {
 		group = name;
@@ -118,6 +130,10 @@
 	}
 
 	function toggle(id: string) {
+		if (single) {
+			picks.ids = [id];
+			return;
+		}
 		picks.ids = picks.ids.includes(id)
 			? picks.ids.filter((picked) => picked !== id)
 			: [...picks.ids, id];
@@ -125,6 +141,11 @@
 
 	async function save() {
 		if (saving) return;
+		asked = true;
+		if (single && !picks.ids.length) {
+			showBar(box);
+			return;
+		}
 		saving = true;
 		kept = holds;
 		if (await onsave([...picks.ids])) return;
@@ -135,7 +156,8 @@
 
 <FullScreenDialog
 	name="exercise-picker"
-	title="Add to {day.name}"
+	{title}
+	save={saveLabel}
 	{subtitle}
 	{dirty}
 	keep={() => {}}
@@ -152,6 +174,9 @@
 		onfocusout={() => (focused = false)}
 	>
 		<SearchBar {hint} bind:query={picks.query} bind:field />
+		{#if single && asked && !picks.ids.length}
+			<p class="warn" role="alert">Pick an Exercise.</p>
+		{/if}
 	</div>
 	{#key group}
 		<div class="step" class:moved class:deeper={!!group}>
@@ -196,7 +221,9 @@
 					<div class="filtered">
 						{#each shown as { equipment, items }, at (equipment)}
 							<section aria-labelledby="equipment-{at}">
-								<h3 class="label section" id="equipment-{at}">{equipment} · {items.length}</h3>
+								<h3 class="label section" id="equipment-{at}">
+									<CountedName name={equipment} count={items.length} />
+								</h3>
 								<ul class="rows" aria-label="{equipment} Exercises">
 									{#each items as row (row.id)}
 										<li>
@@ -205,14 +232,25 @@
 													<span class="name" id="pick-name-{row.id}">{row.name}</span>
 													<span class="support" id="pick-{row.id}">{row.support}</span>
 												</span>
-												<input
-													type="checkbox"
-													aria-labelledby="pick-name-{row.id}"
-													aria-describedby="pick-{row.id}"
-													checked={row.there || picks.ids.includes(row.id)}
-													disabled={row.there}
-													onchange={() => toggle(row.id)}
-												/>
+												{#if single}
+													<Radio
+														name="picked-exercise"
+														aria-labelledby="pick-name-{row.id}"
+														aria-describedby="pick-{row.id}"
+														checked={picks.ids.includes(row.id)}
+														disabled={row.there}
+														onchange={() => toggle(row.id)}
+													/>
+												{:else}
+													<input
+														type="checkbox"
+														aria-labelledby="pick-name-{row.id}"
+														aria-describedby="pick-{row.id}"
+														checked={row.there || picks.ids.includes(row.id)}
+														disabled={row.there}
+														onchange={() => toggle(row.id)}
+													/>
+												{/if}
 											</label>
 										</li>
 									{/each}
@@ -274,6 +312,11 @@
 		margin: calc(-1 * var(--dialog-body-top)) calc(-1 * var(--page-margin)) 0;
 		padding: 16px var(--page-margin) 8px;
 	}
+	.warn {
+		margin: 8px 0 0;
+		font-size: 14px;
+		color: var(--danger);
+	}
 	.filtered {
 		animation: var(--motion-effects-duration) var(--motion-effects) both step-fade-in;
 	}
@@ -309,7 +352,7 @@
 	}
 	.count {
 		font: 600 14px var(--font-num);
-		color: var(--accent);
+		color: var(--muted);
 	}
 	.rows {
 		margin: 8px 0 0;

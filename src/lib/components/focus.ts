@@ -1,8 +1,19 @@
+import { isLeaving } from './motion.js';
+
 let keyboard = false;
+let pressed: Element | null | undefined;
 
 if (typeof window !== 'undefined') {
-	addEventListener('pointerdown', () => (keyboard = false), true);
-	addEventListener('keydown', (event) => (keyboard ||= movesFocus(event)), true);
+	const press = (event: PointerEvent) => {
+		keyboard = false;
+		pressed = event.target instanceof Element ? event.target.closest(FOCUSABLE) : undefined;
+	};
+	const key = (event: KeyboardEvent) => {
+		keyboard ||= movesFocus(event);
+		pressed = undefined;
+	};
+	addEventListener('pointerdown', press, true);
+	addEventListener('keydown', key, true);
 }
 
 function movesFocus(event: KeyboardEvent): boolean {
@@ -133,14 +144,52 @@ function entryOf(stop: HTMLElement, list: HTMLElement[]): HTMLElement {
 	);
 }
 
+const DIALOG = '[role=dialog], [role=alertdialog]';
+
+const openers = new Map<HTMLElement, Element | null>();
+
+function openerNow(): Element | null {
+	const now = document.activeElement;
+	for (const [box, opener] of openers) {
+		if (isLeaving(box) && (now === document.body || box.contains(now))) return opener;
+	}
+	return pressed && now?.contains(pressed) ? pressed : now;
+}
+
+function inAnotherOpenDialog(box: HTMLElement | undefined): boolean {
+	const dialog = document.activeElement?.closest<HTMLElement>(DIALOG);
+	return !!dialog && dialog !== box && !isLeaving(dialog);
+}
+
 export function takeFocus(
 	box: HTMLElement | undefined,
 	{ first = false }: { first?: boolean } = {}
 ): () => void {
-	const opener = document.activeElement;
+	const opener = openerNow();
+	if (box) openers.set(box, opener);
 	if (box && !box.contains(document.activeElement)) giveFocus((first && focusables(box)[0]) || box);
+	const stop = box && focusOnReturn(box);
 	return () => {
+		stop?.();
+		if (box) openers.delete(box);
+		if (inAnotherOpenDialog(box)) return;
 		if (opener instanceof HTMLElement && opener.isConnected) giveFocus(opener);
+	};
+}
+
+export function focusOnReturn(box: HTMLElement): () => void {
+	const inside = () => (box.contains(document.activeElement) ? document.activeElement : null);
+	let last = inside();
+	const note = () => (last = inside());
+	const observer = new MutationObserver(() => {
+		if (box.inert || inside()) return;
+		giveFocus(last instanceof HTMLElement && last.isConnected ? last : box);
+	});
+	box.addEventListener('focusin', note);
+	observer.observe(box, { attributeFilter: ['inert'] });
+	return () => {
+		observer.disconnect();
+		box.removeEventListener('focusin', note);
 	};
 }
 
@@ -156,10 +205,9 @@ export function focusWhenOpen(field: HTMLElement, open: () => boolean = () => tr
 
 const WAIT_FOR_LIST_MS = 1000;
 
-export function focusAfterBack(
-	left: string,
-	root = document.querySelector<HTMLElement>('main') ?? undefined
-): void {
+const pageRegion = () => document.querySelector<HTMLElement>('main');
+
+export function focusAfterBack(left: string, root = pageRegion() ?? undefined): void {
 	if (!root) return;
 	const hrefs = [left, ...(rowsNearLeft.get(left) ?? [])];
 	let given: HTMLElement | undefined;
@@ -213,4 +261,8 @@ export function refocusWhenLost(
 	addEventListener('pointerdown', stop, true);
 	addEventListener('keydown', stop, true);
 	focus();
+}
+
+export function refocusPageWhenLost(find?: () => HTMLElement | null | undefined): void {
+	refocusWhenLost(document.body, () => find?.() ?? pageRegion());
 }

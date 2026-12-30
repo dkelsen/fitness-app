@@ -8,8 +8,9 @@ import { keepData } from '#lib/sync/keep-data.js';
 import { recordTypes, safetyRules, schemaVersion } from '#lib/device-records.js';
 import { exerciseLibrary, type ExerciseLibrary } from '#lib/exercises/exercises.js';
 import { programLibrary, type ProgramLibrary } from '#lib/programs/programs.js';
-import { programSources } from '#lib/programs/sources.js';
 import { openStore } from '#lib/sync/store.js';
+import { exerciseSources } from '#lib/training/sources.js';
+import { trainingLog, type TrainingLog } from '#lib/training/training.js';
 import { readable, type Readable } from 'svelte/store';
 
 export type { SyncStatus };
@@ -44,7 +45,7 @@ export async function deviceExercises(): Promise<ExerciseLibrary> {
 	const store = await deviceStore();
 	let library = libraries.get(store);
 	if (!library) {
-		library = exerciseLibrary(store);
+		library = exerciseLibrary(store, exerciseSources(store));
 		libraries.set(store, library);
 	}
 	return library;
@@ -56,10 +57,22 @@ export async function devicePrograms(): Promise<ProgramLibrary> {
 	const store = await deviceStore();
 	let library = programLibraries.get(store);
 	if (!library) {
-		library = programLibrary(store, programSources);
+		library = programLibrary(store);
 		programLibraries.set(store, library);
 	}
 	return library;
+}
+
+const trainingLogs = new WeakMap<SyncingStore, TrainingLog>();
+
+export async function deviceTraining(): Promise<TrainingLog> {
+	const store = await deviceStore();
+	let training = trainingLogs.get(store);
+	if (!training) {
+		training = trainingLog(store, { now: () => Date.now() });
+		trainingLogs.set(store, training);
+	}
+	return training;
 }
 
 export async function refreshAuthSessionAndSync(): Promise<void> {

@@ -40,29 +40,29 @@
 	let offset = $state(0);
 	let press: { id: number; x: number } | undefined;
 	let before: HTMLElement | undefined;
-	let box = $state<HTMLElement>();
 
-	function focusin(event: FocusEvent) {
+	function focusin(event: FocusEvent & { currentTarget: HTMLElement }) {
 		const from = event.relatedTarget;
-		if (from instanceof HTMLElement && from !== document.body && !box?.contains(from))
-			before = from;
+		const inside = from instanceof Node && event.currentTarget.contains(from);
+		if (from instanceof HTMLElement && from !== document.body && !inside) before = from;
 	}
-	function giveFocusBack() {
-		if (!box?.contains(document.activeElement)) return;
+	function giveFocusBack({ currentTarget }: Event) {
+		const snackbar = (currentTarget as Element).closest('.snackbar');
+		if (!snackbar?.contains(document.activeElement)) return;
 		const to = before?.isConnected ? before : fallback?.();
 		before = undefined;
 		to?.focus();
 	}
-	function close() {
-		giveFocusBack();
+	function close(event: Event) {
+		giveFocusBack(event);
 		closeSnackbar();
 	}
-	function act() {
-		giveFocusBack();
+	function act(event: Event) {
+		giveFocusBack(event);
 		void runSnackbarAction();
 	}
 	function escape(event: KeyboardEvent) {
-		if (event.key === 'Escape') close();
+		if (event.key === 'Escape') close(event);
 	}
 	function down(event: PointerEvent) {
 		if ((event.target as Element).closest('button')) return;
@@ -101,7 +101,6 @@
 				onpointerup={up}
 				onpointercancel={() => ((press = undefined), (offset = 0))}
 				onfocusin={focusin}
-				bind:this={box}
 				out:exit|global={{ skip: () => !!currentSnackbar() }}
 				{@attach dockSnackbar}
 			>
@@ -213,10 +212,10 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(100% 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) bottom / 100% 100% no-repeat;
 		}
 	}
 	@keyframes no-taps-while-page-hides {

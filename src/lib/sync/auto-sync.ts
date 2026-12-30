@@ -110,14 +110,28 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 
 	void requestSync();
 	return {
-		...store,
+		deviceId: store.deviceId,
+		read: (recordType) => store.read(recordType),
+		live: (recordType) => store.live(recordType),
+		snapshot: (query) => store.snapshot(query),
+		watch: (query) => store.watch(query),
+		progress: store.progress,
+		pulling: store.pulling,
 		sync: requestSync,
 		async write(recordType, id, fields) {
 			await store.write(recordType, id, fields);
 			changed();
 		},
+		async writeMany(writes) {
+			await store.writeMany(writes);
+			changed();
+		},
 		async remove(recordType, id) {
 			await store.remove(recordType, id);
+			changed();
+		},
+		async removeMany(records) {
+			await store.removeMany(records);
 			changed();
 		},
 		syncState: { subscribe: state.subscribe },

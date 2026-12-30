@@ -3,7 +3,7 @@
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { keepTabInside, takeFocus } from './focus.js';
 	import { takeDialogLayer } from './dialog-layers.js';
-	import { exit } from './motion.js';
+	import { exit, guardSecondTap } from './motion.js';
 
 	let {
 		headline,
@@ -21,8 +21,10 @@
 	const { layer, release } = takeDialogLayer();
 
 	onMount(() => {
+		const unguard = guardSecondTap();
 		const giveBack = takeFocus(box, { first: true });
 		return () => {
+			unguard();
 			release();
 			giveBack();
 		};
@@ -58,8 +60,10 @@
 	onkeydown={keydown}
 >
 	{#if headline}<h2 id="{id}-headline">{headline}</h2>{/if}
-	{#if text}<p id="{id}-text">{text}</p>{/if}
-	{#if field}<div class="field">{@render field()}</div>{/if}
+	<div class="content">
+		{#if text}<p id="{id}-text">{text}</p>{/if}
+		{#if field}<div class="field">{@render field()}</div>{/if}
+	</div>
 	<div class="actions">
 		{@render children()}
 	</div>
@@ -94,19 +98,35 @@
 	.dialog:focus {
 		outline: none;
 	}
+	.content {
+		flex: 0 1000 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		margin: -4px -24px;
+		padding: 4px 24px;
+		overflow-y: auto;
+	}
+	.content:has(p) {
+		min-height: calc(1lh + 8px);
+	}
+	.content:has(.field) {
+		min-height: 72px;
+	}
 	h2 {
+		flex: 0 1 auto;
+		min-height: 1lh;
+		overflow-y: auto;
 		margin: 0 0 16px;
+		overflow-wrap: anywhere;
 		font-size: 22px;
 		font-weight: 700;
 	}
-	h2,
-	.actions {
-		flex: none;
-	}
 	p {
 		margin: 0;
-		min-height: 0;
+		min-height: 1lh;
 		overflow-y: auto;
+		overflow-wrap: anywhere;
 		color: var(--muted);
 	}
 	p + .field {
@@ -116,6 +136,7 @@
 		flex: none;
 	}
 	.actions {
+		flex: none;
 		display: flex;
 		gap: 8px;
 		justify-content: flex-end;
@@ -133,7 +154,8 @@
 		font-size: 14px;
 		font-weight: 500;
 		color: var(--accent);
-		white-space: nowrap;
+		text-align: end;
+		overflow-wrap: anywhere;
 	}
 	.actions:not(:has(:global(.danger))) :global(.btn:not(:last-child)) {
 		color: var(--muted);
@@ -143,10 +165,10 @@
 	}
 	@keyframes expand {
 		from {
-			clip-path: inset(0 0 100% 0);
+			mask: linear-gradient(black, black) top / 100% 0 no-repeat;
 		}
 		to {
-			clip-path: inset(0 0 0 0);
+			mask: linear-gradient(black, black) top / 100% 100% no-repeat;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

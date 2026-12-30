@@ -8,7 +8,7 @@
 	const notFound = $derived(page.status === 404);
 </script>
 
-<Scaffold title={notFound ? 'Nothing here' : 'Something went wrong'}>
+<Scaffold title={notFound ? 'Nothing here' : 'Something went wrong'} variant="medium">
 	<p>{notFound ? "This page doesn't exist." : "This page couldn't load."}</p>
 	{#if notFound}
 		<WideButton variant="primary" onclick={() => void goToPage('home')}>Go to Home</WideButton>

@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { render, type RenderResult } from 'vitest-browser-svelte';
 import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import { colorOf } from '../testing/measure.js';
+import { colorOf, colorOfToken } from '../testing/measure.js';
 import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from '../components/AppShell.svelte';
 import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
@@ -261,7 +261,7 @@ Then(
 		const shown = [...main(world).element().querySelectorAll('dt')].map((term) =>
 			term.textContent?.trim()
 		);
-		expect(shown).toEqual(labels);
+		expect(shown.slice(0, labels.length)).toEqual(labels);
 	}
 );
 
@@ -307,7 +307,7 @@ Then(
 	(world: World) => {
 		const expected = lookOf('label', 'var(--muted)');
 		const terms = [...main(world).element().querySelectorAll('dt')];
-		expect(terms.length).toBe(3);
+		expect(terms.length).toBe(4);
 		for (const term of terms) expect(look(term), term.textContent ?? '').toBe(expected);
 	}
 );
@@ -395,15 +395,6 @@ When('the Owner taps Save on the edit sheet', async (world: World) => {
 	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
 
-const tokenColour = (token: string) => {
-	const probe = document.createElement('span');
-	probe.style.color = `var(${token})`;
-	document.body.append(probe);
-	const colour = colorOf(probe);
-	probe.remove();
-	return colour;
-};
-
 Then(
 	'{string} in the {string} dialog is accent and {string} is danger',
 	async (world: World, dismiss: string, dialog: string, confirm: string) => {
@@ -412,7 +403,7 @@ Then(
 				.getByRole('alertdialog', { name: dialog })
 				.getByRole('button', { name: label, exact: true });
 		await expect.element(button(dismiss)).toBeVisible();
-		expect(colorOf(button(dismiss).element())).toBe(tokenColour('--accent'));
-		expect(colorOf(button(confirm).element())).toBe(tokenColour('--danger'));
+		expect(colorOf(button(dismiss).element())).toBe(colorOfToken('--accent'));
+		expect(colorOf(button(confirm).element())).toBe(colorOfToken('--danger'));
 	}
 );

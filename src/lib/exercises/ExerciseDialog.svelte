@@ -5,6 +5,7 @@
 	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import FullScreenDialog from '#lib/components/FullScreenDialog.svelte';
+	import Radio from '#lib/components/Radio.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import { closeSheet, openSheet, openSheetName } from '#lib/navigation/navigation.js';
 	import {
@@ -14,10 +15,11 @@
 		nameProblem,
 		normalizeName,
 		type Exercise,
-		type ExerciseDraft
+		type ExerciseEdit
 	} from './exercises.js';
 	import { keepDraft, takeKeptDraft } from './kept-draft.js';
 	import { MUSCLE_GROUPS, muscleName, type MuscleKey } from './muscles.js';
+	import NoteField from './NoteField.svelte';
 	import { closeMatchTag, closeMatches } from './search.js';
 
 	const LOGGED_AS_OPTIONS = [
@@ -38,13 +40,13 @@
 		exercises: readonly Exercise[];
 		editing?: Exercise;
 		loggedAsFixed?: boolean;
-		onsave: (draft: ExerciseDraft) => Promise<string | undefined>;
+		onsave: (draft: ExerciseEdit) => Promise<string | undefined>;
 		onopen?: (exercise: Exercise) => void;
 		growFrom?: DOMRect;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const start: ExerciseDraft = editing
+	const start: ExerciseEdit = editing
 		? draftOf(editing)
 		: { name: draftName, primaryMuscle: undefined, secondaryMuscles: [], timed: false };
 	// svelte-ignore state_referenced_locally
@@ -54,6 +56,7 @@
 
 	let name = $state(from.name);
 	let timed = $state(from.timed);
+	let note = $state(from.note);
 	let primaryMuscle = $state<MuscleKey | undefined>(from.primaryMuscle);
 	let secondaryMuscles = $state<MuscleKey[]>([...from.secondaryMuscles]);
 	// svelte-ignore state_referenced_locally
@@ -67,7 +70,7 @@
 	const others = $derived(savedAgainst ?? exercises);
 	let failed = $state<string>();
 
-	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed });
+	const draft = $derived({ name, primaryMuscle, secondaryMuscles, timed, note });
 	const nameError = $derived(
 		tried || normalizeName(name) ? nameProblem(name, others, editing) : undefined
 	);
@@ -79,6 +82,7 @@
 			!saved &&
 			(name !== start.name ||
 				timed !== start.timed ||
+				note !== start.note ||
 				primaryMuscle !== start.primaryMuscle ||
 				secondaryMuscles.length !== start.secondaryMuscles.length ||
 				secondaryMuscles.some((muscle) => !start.secondaryMuscles.includes(muscle)))
@@ -88,7 +92,7 @@
 	function keep() {
 		keepDraft({
 			key,
-			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed },
+			draft: { name, primaryMuscle, secondaryMuscles: [...secondaryMuscles], timed, note },
 			tried
 		});
 	}
@@ -252,6 +256,9 @@
 				</span>
 			</button>
 		</div>
+		{#if editing}
+			<NoteField label="Exercise Note" bind:value={note} />
+		{/if}
 		<p class="hint"><span aria-hidden="true">*</span> Required</p>
 	</form>
 </FullScreenDialog>
@@ -285,8 +292,7 @@
 					{#if picking === 'primary'}
 						<label class="m">
 							<span>{muscleName(muscle)}</span>
-							<input
-								type="radio"
+							<Radio
 								name="primary-muscle"
 								value={muscle}
 								checked={marked === muscle}
@@ -430,14 +436,14 @@
 	.m + .m {
 		border-top: 1px solid var(--line);
 	}
-	.m:has(input:focus-visible) {
+	.m:has(:global(input:focus-visible)) {
 		outline: 2px solid var(--accent);
 		outline-offset: -2px;
 	}
 	.m input:focus-visible {
 		outline: none;
 	}
-	.m:has(input[type='radio']) {
+	.m:has(:global(input[type='radio'])) {
 		scroll-margin-top: 48px;
 	}
 	.m > span:first-child {
@@ -465,28 +471,14 @@
 		height: 20px;
 		margin: 0 2px;
 		border: 2px solid var(--muted);
-		cursor: inherit;
-	}
-	.m input[type='radio'] {
-		border-radius: 50%;
-	}
-	.m input[type='checkbox'] {
 		border-radius: 4px;
+		cursor: inherit;
 	}
 	.m input:checked {
 		border-color: var(--accent);
-	}
-	.m input[type='radio']:checked::after {
-		content: '';
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
 		background: var(--accent);
 	}
-	.m input[type='checkbox']:checked {
-		background: var(--accent);
-	}
-	.m input[type='checkbox']:checked::after {
+	.m input:checked::after {
 		content: '';
 		width: 5px;
 		height: 10px;

@@ -72,7 +72,3 @@ Then('the page does not say {string}', async (world: World, text: string) => {
 	await expect.element(main(world)).toBeVisible();
 	expect(main(world).element().textContent).not.toContain(text);
 });
-
-Then('the page has no link to Programs', (world: World) => {
-	expect(main(world).getByRole('link', { name: 'Programs' }).elements()).toHaveLength(0);
-});

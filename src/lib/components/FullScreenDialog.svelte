@@ -10,11 +10,12 @@
 	import BasicDialog from './BasicDialog.svelte';
 	import IconButton from './IconButton.svelte';
 	import { giveFocus, keepTabInside, takeFocus } from './focus.js';
-	import { exit, motionMs } from './motion.js';
+	import { exit, guardSecondTap, motionMs, roundedWindow } from './motion.js';
 	import { watchHeight } from './watch-height.js';
 	import {
 		closeSheet,
 		closeSheetsFrom,
+		isPassingPages,
 		isSheetOpen,
 		openSheet,
 		openSheetName,
@@ -71,17 +72,19 @@
 	});
 
 	onMount(() => {
+		const unguard = guardSecondTap();
 		const path = entryUrl().pathname;
 		const giveBack = takeFocus(box, { first: true });
 		const kept = field === undefined ? undefined : fieldsIn(box)[field];
 		if (kept) giveFocus(kept);
 		if (grows && from && box) grow(box, from);
 		return () => {
+			unguard();
 			const focused = lastField;
 			giveBack();
 			if (discarded || !dirty()) return;
 			void tick().then(() => {
-				if (entryUrl().pathname !== path || isSheetOpen(name)) return;
+				if (isPassingPages() || entryUrl().pathname !== path || isSheetOpen(name)) return;
 				keep();
 				returning.to = name;
 				returning.field = focused >= 0 ? focused : undefined;
@@ -97,15 +100,14 @@
 	function grow(element: HTMLElement, origin: DOMRect) {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const size = element.getBoundingClientRect();
-		const top = origin.top - size.top;
-		const left = origin.left - size.left;
-		const bottom = size.bottom - origin.bottom;
-		const right = size.right - origin.right;
 		const duration = motionMs('--motion-full-screen-enter-duration');
 		element.animate(
 			[
-				{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` },
-				{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }
+				roundedWindow(
+					new DOMRect(origin.left - size.left, origin.top - size.top, origin.width, origin.height),
+					16
+				),
+				roundedWindow(new DOMRect(0, 0, size.width, size.height), 0)
 			],
 			{
 				duration,

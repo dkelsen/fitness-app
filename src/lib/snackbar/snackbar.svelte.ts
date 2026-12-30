@@ -1,6 +1,7 @@
 export interface SnackbarAction {
 	label: string;
 	run: () => unknown;
+	spent?: () => Promise<boolean>;
 }
 
 export interface SnackbarMessage {
@@ -30,6 +31,11 @@ export function closeSnackbar(id?: number): void {
 	if (id !== undefined && shown?.id !== id) return;
 	clearTimeout(timer);
 	shown = undefined;
+}
+
+export async function closeSpentSnackbar(): Promise<void> {
+	const message = shown;
+	if (await message?.action?.spent?.()) closeSnackbar(message?.id);
 }
 
 export async function runSnackbarAction(): Promise<void> {

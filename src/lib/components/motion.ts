@@ -44,13 +44,41 @@ export interface ExitOptions {
 }
 
 const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_SLOP = 40;
 
-function guardTaps(ms: number) {
+let lastPress: { x: number; y: number } | undefined;
+
+if (typeof window !== 'undefined') {
+	const press = ({ clientX, clientY }: PointerEvent) => (lastPress = { x: clientX, y: clientY });
+	addEventListener('pointerdown', press, true);
+	addEventListener('keydown', () => (lastPress = undefined), true);
+}
+
+export function guardSecondTap(): () => void {
+	if (!lastPress) return () => {};
+	const { x, y } = lastPress;
+	const size = `${2 * DOUBLE_TAP_SLOP}px`;
+	const place = `left: ${x - DOUBLE_TAP_SLOP}px; top: ${y - DOUBLE_TAP_SLOP}px;`;
+	return guardTaps(DOUBLE_TAP_MS, `${place} width: ${size}; height: ${size};`);
+}
+
+function guardTaps(ms: number, area = 'inset: 0;'): () => void {
 	const guard = document.createElement('div');
 	guard.setAttribute('aria-hidden', 'true');
-	guard.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; touch-action: none;';
+	guard.style.cssText = `position: fixed; ${area} z-index: 2147483647; touch-action: none;`;
+	guard.addEventListener('mousedown', (event) => event.preventDefault());
 	document.body.append(guard);
-	setTimeout(() => guard.remove(), ms);
+	const timer = setTimeout(() => guard.remove(), ms);
+	return () => {
+		clearTimeout(timer);
+		guard.remove();
+	};
+}
+
+const leaving = new WeakSet<Element>();
+
+export function isLeaving(element: HTMLElement): boolean {
+	return leaving.has(element) && element.inert;
 }
 
 export function exit(
@@ -58,14 +86,16 @@ export function exit(
 	{ style = (shown) => `opacity: ${shown}`, skip = () => false, guard = false }: ExitOptions = {}
 ): Motion {
 	node.inert = true;
+	leaving.add(node);
 	if (skip()) return { duration: 0, easing: (t) => t, css: () => '' };
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const duration = motionMs('--motion-exit-duration');
 	if (guard && duration > 0) guardTaps(duration + DOUBLE_TAP_MS);
+	const look = reduced ? (shown: number) => `opacity: ${shown}` : style;
 	return {
 		duration,
 		easing: reduced ? (t) => t : curveOf('--motion-exit'),
-		css: reduced ? (shown) => `opacity: ${shown}` : style
+		css: (shown) => (skip() ? 'opacity: 0' : look(shown))
 	};
 }
 
@@ -85,6 +115,36 @@ export function enter({
 		duration: motionMs(duration),
 		easing: reduced ? (t) => t : curveOf(curve),
 		css: reduced ? (shown) => `opacity: ${shown}` : style
+	};
+}
+
+export function roundedWindow(
+	{ left, top, right, bottom, width, height }: DOMRect,
+	radius: number
+): Keyframe {
+	const bar = (x: number, y: number) => ({
+		image: 'linear-gradient(black, black)',
+		position: `${left + x}px ${top + y}px`,
+		size: `${width - 2 * x}px ${height - 2 * y}px`
+	});
+	const cornerCircle = (x: number, y: number) => ({
+		image: 'radial-gradient(closest-side, black 100%, transparent)',
+		position: `${x}px ${y}px`,
+		size: `${2 * radius}px ${2 * radius}px`
+	});
+	const layers = [
+		bar(radius, 0),
+		bar(0, radius),
+		cornerCircle(left, top),
+		cornerCircle(right - 2 * radius, top),
+		cornerCircle(left, bottom - 2 * radius),
+		cornerCircle(right - 2 * radius, bottom - 2 * radius)
+	];
+	return {
+		maskImage: layers.map(({ image }) => image).join(', '),
+		maskPosition: layers.map(({ position }) => position).join(', '),
+		maskSize: layers.map(({ size }) => size).join(', '),
+		maskRepeat: 'no-repeat'
 	};
 }
 

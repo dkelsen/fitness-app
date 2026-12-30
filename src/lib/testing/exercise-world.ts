@@ -10,6 +10,7 @@ import {
 } from '../exercises/exercises.js';
 import type { MuscleKey } from '../exercises/muscles.js';
 import { createSyncWorld, type SyncWorld } from './sync-world.js';
+import { nothingLogged } from '#lib/testing/nothing-logged.js';
 
 export const [FIRST, SECOND, THIRD, FOURTH] = [
 	'0193b3a0-0000-7000-8000-0000000000f4',
@@ -75,7 +76,7 @@ export async function openLibrary(world: ExerciseWorld, { starters = false } = {
 		starters
 	);
 	world.exercises = exerciseLibrary(world.store, {
-		loggedSets: () => Promise.resolve([...world.logged].map((exerciseId) => ({ exerciseId })))
+		loggedExerciseIds: () => Promise.resolve(world.logged)
 	});
 }
 
@@ -151,14 +152,14 @@ export async function device(world: ExerciseWorld, name: string, time: string) {
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store),
+		exercises: exerciseLibrary(store, nothingLogged),
 		referred,
 		added: ''
 	};
 	return world.devices[name];
 }
 
-export async function bothSync(world: ExerciseWorld) {
+export async function bothSync(world: { devices: Record<string, Pick<Device, 'store'>> }) {
 	const { phone, laptop } = world.devices;
 	await phone.store.sync();
 	await laptop.store.sync();

@@ -10,6 +10,7 @@
 	let {
 		title,
 		subtitle,
+		subtitleLead,
 		accentSubtitle = false,
 		back = false,
 		actions,
@@ -18,14 +19,17 @@
 	}: {
 		title: string;
 		subtitle?: string;
+		subtitleLead?: string;
 		accentSubtitle?: boolean;
 		back?: boolean;
 		actions?: Snippet;
 		search?: SearchAction;
-		variant?: 'small' | 'medium' | 'search';
+		variant?: 'medium';
 	} = $props();
 
-	const kind = $derived(variant ?? (search ? 'search' : back ? 'medium' : 'small'));
+	const kind = $derived(
+		variant ?? (search ? 'search' : back || subtitle || actions ? 'medium' : 'bare')
+	);
 
 	let bar = $state<HTMLElement>();
 	let marker = $state<HTMLElement>();
@@ -54,11 +58,8 @@
 	{#if back}
 		<IconButton label="Back" icon={BACK_ICON} onclick={() => void goBack()} />
 	{/if}
-	{#if kind === 'small'}
-		<div class="title" class:after-back={back}>
-			<h1>{title}</h1>
-			{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
-		</div>
+	{#if kind === 'bare'}
+		<h1 class="visually-hidden">{title}</h1>
 	{:else if kind === 'medium'}
 		<span class="title collapsed-title" class:after-back={back} aria-hidden="true">{title}</span>
 	{:else}
@@ -76,10 +77,15 @@
 {#if kind === 'medium'}
 	<div class="expanded">
 		<h1 class="headline" bind:this={marker} {@attach fitSize(title, 2, 24)}>{title}</h1>
-		{#if subtitle}<p class="label subtitle" class:accent={accentSubtitle}>{subtitle}</p>{/if}
+		{#if subtitle}
+			<p class="label subtitle" class:accent={accentSubtitle}>
+				{#if subtitleLead}<span class="accent">{subtitleLead}</span> ·{/if}
+				{subtitle}
+			</p>
+		{/if}
 	</div>
 {:else}
-	<div class="top" bind:this={marker}></div>
+	<div class="top {kind}" bind:this={marker}></div>
 {/if}
 
 <style>
@@ -116,18 +122,15 @@
 		font-weight: 700;
 		line-height: 1.2;
 	}
-	.title .subtitle {
-		margin: 2px 0 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
 	.collapsed-title {
 		opacity: 0;
 		transition: opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
 	}
 	.scrolled .collapsed-title {
 		opacity: 1;
+	}
+	.row.bare {
+		height: var(--safe-top);
 	}
 	.row.search {
 		height: auto;
@@ -168,11 +171,15 @@
 	.expanded .subtitle {
 		margin: 8px 0 0;
 	}
-	.subtitle.accent {
+	.subtitle.accent,
+	.subtitle .accent {
 		color: var(--accent);
 	}
 	.top {
 		height: 8px;
+	}
+	.top.bare {
+		height: 32px;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.row,

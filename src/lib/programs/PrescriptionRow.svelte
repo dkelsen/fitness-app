@@ -69,7 +69,7 @@
 {/snippet}
 
 {#if readonly}
-	<div class="line" class:grouped><div class="open">{@render text()}</div></div>
+	<div class="line"><div class="open">{@render text()}</div></div>
 {:else}
 	<SwipeRow
 		label="Delete"
@@ -78,7 +78,7 @@
 		danger
 		run={onremove}
 	>
-		<div class="line" class:lifted class:grouped data-rx-row {@attach listKeys('[data-rx-row]')}>
+		<div class="line" class:lifted data-rx-row {@attach listKeys('[data-rx-row]')}>
 			<button
 				class="open state-layer"
 				data-list-stop
@@ -121,12 +121,6 @@
 	.line.lifted {
 		background: var(--raised);
 	}
-	.line.grouped {
-		box-shadow: inset 2px 0 var(--accent);
-	}
-	.grouped .letter {
-		color: var(--accent);
-	}
 	.open {
 		flex: 1;
 		min-width: 0;
@@ -168,14 +162,11 @@
 		color: var(--muted);
 	}
 	.plan {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
 		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		font-size: 14px;
 		color: var(--muted);
-		overflow-wrap: anywhere;
 	}
 	.grip {
 		flex: none;

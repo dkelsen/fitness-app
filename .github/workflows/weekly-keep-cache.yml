@@ -1,0 +1,27 @@
+name: Keep mutation results
+
+on:
+  schedule:
+    - cron: '0 3 * * 4'
+
+permissions: {}
+
+jobs:
+  keep:
+    name: Read the saved results (part ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/mutation-plan.json
+          key: mutation-plan-${{ github.run_id }}
+          restore-keys: mutation-plan-
+      - uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: mutation-part-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: mutation-part-${{ matrix.part }}-

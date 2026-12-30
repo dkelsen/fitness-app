@@ -1,29 +1,25 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { deviceSafetyRules } from '#lib/device-records.js';
+import { deviceSafetyRules, recordTypes } from '#lib/device-records.js';
 import { EXERCISE, exerciseLibrary } from '#lib/exercises/exercises.js';
 import {
-	PRESCRIPTION,
-	PROGRAM,
-	WORKOUT_DAY,
 	programLibrary,
 	workoutDayMenu,
 	type Prescription,
 	type Program,
 	type ProgramDraft,
-	type ProgramLibrary
+	type ProgramLibrary,
+	type ProgramSources
 } from '#lib/programs/programs.js';
+import { exerciseSources } from '#lib/training/sources.js';
 import type { Change } from '#lib/sync/protocol.js';
 import { openStore, type RecordWrite, type Store } from '#lib/sync/store.js';
 import { changeLog, changesSince } from './change-log.js';
 import { TEST_EXERCISES } from './exercise-catalogue.js';
 import { alias, at, sharedSyncWorld, type Device, type ExerciseWorld } from './exercise-world.js';
 
-export const PROGRAM_RECORD_TYPES = [
-	{ ...EXERCISE, starting: TEST_EXERCISES },
-	PROGRAM,
-	WORKOUT_DAY,
-	PRESCRIPTION
-];
+export const TEST_RECORD_TYPES = recordTypes.map((type) =>
+	type.name === EXERCISE.name ? { ...type, starting: TEST_EXERCISES } : type
+);
 
 export interface ProgramDevice extends Device {
 	programs: ProgramLibrary;
@@ -46,8 +42,8 @@ const offline = () => Promise.reject(new Error('offline'));
 
 export function sourcesOf(logged: Set<string>, cycles = new Set<string>()) {
 	return {
-		hasLoggedData: (id: string) => logged.has(id),
-		isCycleRunning: (id: string) => cycles.has(id)
+		loggedProgramIds: () => Promise.resolve(logged),
+		runningPrograms: () => Promise.resolve(new Map([...cycles].map((id) => [id, undefined])))
 	};
 }
 
@@ -65,6 +61,10 @@ export function counting(store: Store, written: RecordWrite[]): Store {
 		remove: (recordType, id) => {
 			written.push({ recordType, id, fields: { deleted: true } });
 			return store.remove(recordType, id);
+		},
+		removeMany: (records) => {
+			written.push(...records.map((record) => ({ ...record, fields: { deleted: true } })));
+			return store.removeMany(records);
 		}
 	};
 }
@@ -74,21 +74,25 @@ export function isProgramWorld(world: object): world is ProgramWorld {
 	return programs !== undefined || Object.values(devices).some((device) => 'programs' in device);
 }
 
-export async function openPrograms(world: ProgramWorld): Promise<ProgramLibrary> {
+export async function openPrograms(
+	world: ProgramWorld,
+	real: { sources?: ProgramSources; now?: () => number; indexedDB?: IDBFactory } = {}
+): Promise<ProgramLibrary> {
 	world.loggedPrograms ??= new Set();
 	world.cycles ??= new Set();
 	world.ids ??= new Map();
-	world.indexedDB = new IDBFactory();
-	const sources = sourcesOf(world.loggedPrograms, world.cycles);
+	world.indexedDB = real.indexedDB ?? new IDBFactory();
+	const sources = real.sources ?? sourcesOf(world.loggedPrograms, world.cycles);
 	world.store = await openStore({
 		indexedDB: world.indexedDB,
 		IDBKeyRange,
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		fetch: offline,
+		now: real.now,
 		safetyRules: deviceSafetyRules(sources)
 	});
-	world.programs = programLibrary(world.store, sources);
-	world.exercises = exerciseLibrary(world.store);
+	world.programs = programLibrary(world.store);
+	world.exercises = exerciseLibrary(world.store, exerciseSources(world.store));
 	return world.programs;
 }
 
@@ -160,6 +164,7 @@ export async function programCommand(
 	};
 	world.action = action;
 	world.result = await run[action](id);
+	if (action !== 'restore') world.undo = () => library.restore(id);
 }
 
 export async function programOffers(world: ProgramWorld, name: string) {
@@ -204,14 +209,14 @@ export async function programDevice(world: ProgramWorld, name: string, time: str
 		await sharedSyncWorld()
 	).device({
 		now: () => at(clock.time),
-		recordTypes: PROGRAM_RECORD_TYPES,
+		recordTypes: TEST_RECORD_TYPES,
 		safetyRules: deviceSafetyRules(sources)
 	});
 	world.devices ??= {};
 	world.devices[name] = {
 		store,
-		exercises: exerciseLibrary(store),
-		programs: programLibrary(counting(store, written), sources),
+		exercises: exerciseLibrary(store, exerciseSources(store)),
+		programs: programLibrary(counting(store, written)),
 		loggedPrograms,
 		referred: new Set(),
 		added: '',

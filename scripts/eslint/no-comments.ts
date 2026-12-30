@@ -11,8 +11,7 @@ const directives = [
 	/^\s*prettier-ignore\b/,
 	/^\s*Stryker\s+(disable|restore)\b/,
 	/^\s*(c8|v8|istanbul)\s+ignore\b/,
-	/^\s*[@#]__PURE__\s*$/,
-	/^\s*PLACEHOLDER\(\w+\):/
+	/^\s*[@#]__PURE__\s*$/
 ];
 
 export function isDirective(value: string): boolean {

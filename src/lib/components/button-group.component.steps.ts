@@ -5,7 +5,7 @@ import {
 	WCAG_MIN_BOUNDARY_CONTRAST,
 	wcagBoundaryContrastOnBackground
 } from '#lib/testing/contrast.js';
-import { boxOf } from '#lib/testing/measure.js';
+import { boxOf, colorOfToken } from '#lib/testing/measure.js';
 import { holdPress, releasePress } from '#lib/testing/press.js';
 import ButtonGroup from './ButtonGroup.svelte';
 
@@ -24,15 +24,6 @@ const buttons = (world: World) => group(world).getByRole('button').elements();
 
 const token = (name: string) =>
 	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-const colourOfToken = (name: string) => {
-	const probe = document.createElement('div');
-	probe.style.color = `var(${name})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-};
 
 const cornersOf = (element: Element) => {
 	const style = getComputedStyle(element);
@@ -104,8 +95,8 @@ Then(
 
 Then('{string} fills in accent with accent-ink text', (world: World, name: string) => {
 	const style = getComputedStyle(button(world, name).element());
-	expect(style.backgroundColor).toBe(colourOfToken('--accent'));
-	expect(style.color).toBe(colourOfToken('--accent-ink'));
+	expect(style.backgroundColor).toBe(colorOfToken('--accent'));
+	expect(style.color).toBe(colorOfToken('--accent-ink'));
 });
 
 Then('each button in the group has a boundary with a contrast of at least 3:1', (world: World) => {

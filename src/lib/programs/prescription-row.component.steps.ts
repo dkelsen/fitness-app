@@ -17,17 +17,9 @@ const containing = (names: string[]): unknown[] =>
 	names.map((name): unknown => expect.stringContaining(name));
 
 Given(
-	'the Workout Day {string} holds {string} at {int} × {int}–{int} with the note {string}',
-	async (
-		world: World,
-		day: string,
-		name: string,
-		sets: number,
-		from: number,
-		to: number,
-		note: string
-	) => {
-		await givenDayHoldingAs(world, day, name, { sets, from, to, note });
+	'the Workout Day {string} holds {string} at {int} × {int}–{int}',
+	async (world: World, day: string, name: string, sets: number, from: number, to: number) => {
+		await givenDayHoldingAs(world, day, name, { sets, from, to });
 	}
 );
 
@@ -63,15 +55,15 @@ When('the Owner opens {string}', async (world: World, name: string) => {
 		await rowOf(world, name).getByRole('button', { name, exact: false }).first().click();
 		const dialog = world.screen.getByRole('dialog', { name, exact: true });
 		await expect.element(dialog).toBeInTheDocument();
-		const note = () => dialog.element().querySelector('textarea');
-		expect(shownOpacity(note())).toBe(0);
+		const field = () => dialog.element().querySelector('input');
+		expect(shownOpacity(field())).toBe(0);
 		await Promise.all(
 			dialog
 				.element()
 				.getAnimations({ subtree: true })
 				.map((run) => run.finished)
 		);
-		expect(shownOpacity(note())).toBe(1);
+		expect(shownOpacity(field())).toBe(1);
 	} finally {
 		root.removeProperty('--motion-full-screen-enter-duration');
 		await commands.emulateMotion('reduce');

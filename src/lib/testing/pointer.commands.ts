@@ -133,6 +133,27 @@ export const tap: BrowserCommand<[selector: string, holdMs?: number]> = async (
 	await touchFor(context, x, y, holdMs);
 };
 
+export const doubleTap: BrowserCommand<[selector: string, apartMs: number]> = async (
+	context,
+	selector,
+	apartMs
+) => {
+	const cdp = await openTouchSession(context, 'doubleTap');
+	const { x, y } = await centreOf(context, selector, 'tap');
+	const touch = async () => {
+		await cdp.send('Input.dispatchTouchEvent', {
+			type: 'touchStart',
+			touchPoints: [{ x, y, id: 1 }]
+		});
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	};
+	const apart = new Promise((resolve) => setTimeout(resolve, apartMs));
+	await touch();
+	await apart;
+	await touch();
+	await cdp.detach();
+};
+
 const touchesPerSession = new Map<
 	string,
 	{ cdp: Awaited<ReturnType<typeof openTouchSession>>; x: number; y: number; scale: number }

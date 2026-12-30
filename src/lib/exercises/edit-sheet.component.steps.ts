@@ -18,7 +18,8 @@ const chestExercise = (id: string, name: string): Exercise => ({
 	primaryMuscle: 'chest',
 	secondaryMuscles: [],
 	timed: false,
-	archived: false
+	archived: false,
+	note: ''
 });
 
 Given(
@@ -88,7 +89,8 @@ Given(
 				primaryMuscle: primary as MuscleKey,
 				secondaryMuscles: [secondary as MuscleKey],
 				timed: false,
-				archived: false
+				archived: false,
+				note: ''
 			},
 			exercises: [],
 			onsave: world.onsave

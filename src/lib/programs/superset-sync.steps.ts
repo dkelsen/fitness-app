@@ -2,10 +2,9 @@ import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
 import { dayOnBoth, type PrescriptionWorld as World } from '../testing/prescription-world.js';
 import { between, dropOn, joinOn, rowOn, shownOn } from '../testing/superset-world.js';
+import { quoted } from '#lib/testing/quoted.js';
 
 const DEVICES = ['phone', 'laptop'];
-
-const quoted = (list: string) => [...list.matchAll(/"([^"]*)"/g)].map(([, name]) => name);
 
 const LABELLED = /^[A-Z]\d* /;
 

@@ -80,7 +80,8 @@ Given(
 					primaryMuscle: muscle.toLowerCase() as 'quads',
 					secondaryMuscles: [],
 					timed: false,
-					archived: false
+					archived: false,
+					note: ''
 				}
 			],
 			onsave: vi.fn(() => Promise.resolve(undefined))
@@ -182,7 +183,8 @@ When(
 					primaryMuscle: world.muscle?.toLowerCase() as 'quads',
 					secondaryMuscles: [],
 					timed: false,
-					archived: false
+					archived: false,
+					note: ''
 				}
 			]
 		});
@@ -195,4 +197,11 @@ Then('the dialog shows no name error and no "Already have it?" match', async (wo
 	await expect
 		.element(world.screen.getByRole('region', { name: 'Already have it?' }))
 		.not.toBeInTheDocument();
+});
+
+const noteField = (world: World) => world.screen.getByRole('textbox', { name: 'Exercise Note' });
+
+Then('the {string} dialog has no Exercise Note field', async (world: World, name: string) => {
+	await expect.element(dialog(world, name)).toBeVisible();
+	await expect.element(noteField(world)).not.toBeInTheDocument();
 });

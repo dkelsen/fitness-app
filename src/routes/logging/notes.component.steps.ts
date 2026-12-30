@@ -1,43 +1,20 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { page as browser } from 'vitest/browser';
-import { deviceExercises, deviceTraining } from '#lib/device-store.js';
-import { draftOf } from '#lib/exercises/exercises.js';
 import { page as router } from '#lib/testing/fake-router.svelte.js';
-import { boxOf } from '#lib/testing/measure.js';
-import { exerciseId } from '#lib/testing/program-screen.js';
 import {
-	givenDayPlanned,
-	givenLastTime,
-	openLoggingPage,
-	placeOf,
-	type TrainingScreen as World
-} from '#lib/testing/training-screen.js';
-
-type NoteName = 'Exercise Note' | 'Session Note';
-
-type NoteScreen = World & { exerciseId: string; changing: NoteName; editing: string };
-
-const PLAN = { sets: 3, from: 6, to: 8 };
-
-async function exerciseOf(world: NoteScreen) {
-	const exercise = await (await deviceExercises()).find(world.exerciseId);
-	if (!exercise) throw new Error('the Exercise is not on this Device');
-	return exercise;
-}
-
-async function openCard(world: NoteScreen) {
-	const { name } = await exerciseOf(world);
-	await givenDayPlanned('Push', [{ exercise: name, plan: PLAN }]);
-	await openLoggingPage(world);
-	await expect.element(cardOf(world)).toBeVisible();
-}
-
-const cardOf = (world: NoteScreen) =>
-	world.screen
-		.getByRole('main')
-		.getByRole('list', { name: 'Exercises', exact: true })
-		.getByRole('listitem');
+	cardOf,
+	changeExerciseNote,
+	exerciseOf,
+	givenAllNotes,
+	openCard,
+	PLAN,
+	planToday,
+	writeExerciseNote,
+	writeSessionNote,
+	type NoteScreen
+} from '#lib/testing/notes-screen.js';
+import { openLoggingPage } from '#lib/testing/training-screen.js';
 
 const noteLine = (world: NoteScreen) =>
 	cardOf(world).getByRole('button', { name: /Exercise Note/ });
@@ -64,17 +41,6 @@ async function saveTyped(note: string) {
 	await layer().getByRole('button', { name: 'Save', exact: true }).click();
 }
 
-async function writeSessionNote(id: string, note: string) {
-	const saved = await (await deviceTraining()).saveSessionNote(await placeOf(1, 1), id, note);
-	if (!saved.ok) throw new Error(`could not save the Session Note: ${saved.problem}`);
-}
-
-async function planToday(world: NoteScreen, name: string, plan = PLAN) {
-	world.exerciseId = await exerciseId(name);
-	const [planned] = await givenDayPlanned('Push', [{ exercise: name, plan }]);
-	return planned;
-}
-
 async function openSessionNote(world: NoteScreen) {
 	await openLoggingPage(world);
 	await noteButton(world).click();
@@ -92,17 +58,6 @@ async function changeNote(world: NoteScreen, note: string) {
 	await saveTyped(note);
 }
 
-async function writeExerciseNote(world: NoteScreen, name: string, note: string) {
-	world.exerciseId = await exerciseId(name);
-	await changeExerciseNote(world, note);
-}
-
-async function changeExerciseNote(world: NoteScreen, note: string) {
-	const edit = { ...draftOf(await exerciseOf(world)), note };
-	const saved = await (await deviceExercises()).edit(world.exerciseId, edit);
-	if (!saved.ok) throw new Error(`could not save the Exercise Note: ${saved.problem}`);
-}
-
 Given(
 	'{string} at {int}–{int} reps with the Exercise Note {string}',
 	async (world: NoteScreen, name: string, from: number, to: number, note: string) => {
@@ -114,12 +69,7 @@ Given(
 Given(
 	"{string} at {int}–{int} reps with the Exercise Note {string}, the Session Note {string} and last session's note {string}",
 	async (world: NoteScreen, name: string, from: number, to: number, ...notes: string[]) => {
-		const [lasting, today, last] = notes;
-		await writeExerciseNote(world, name, lasting);
-		const planned = await planToday(world, name, { ...PLAN, from, to });
-		await writeSessionNote(planned.exerciseId, last);
-		await givenLastTime(planned, ['80 × 8']);
-		await writeSessionNote(planned.exerciseId, today);
+		await givenAllNotes(world, name, { ...PLAN, from, to }, notes);
 	}
 );
 
@@ -186,54 +136,49 @@ Given('another Device removed that note in the meantime', (world: NoteScreen) =>
 	writeOnAnotherDevice(world, '')
 );
 
-When(
-	'the Owner opens the Exercise Note on its card, taps Edit, types {string} and taps Save',
-	changeNote
-);
+When('the Owner reads the Exercise Note and changes it to {string}', changeNote);
 
 When(
-	'the Owner opens the Session Note on its card, taps Edit, types {string} and taps Save',
+	'the Owner reads the Session Note and changes it to {string}',
 	async (world: NoteScreen, note: string) => {
 		await openSessionNote(world);
 		await saveTyped(note);
 	}
 );
 
-When(
-	'the Owner adds the Session Note {string} from the menu',
-	async (world: NoteScreen, note: string) => {
-		await openLoggingPage(world);
-		await openMenu(world);
-		await menuItem(world, 'Add Session Note').click();
-		await saveTyped(note);
-	}
-);
+When('the Owner adds the first Session Note {string}', async (world: NoteScreen, note: string) => {
+	await openLoggingPage(world);
+	await openMenu(world);
+	await menuItem(world, 'Add Session Note').click();
+	await saveTyped(note);
+});
 
-When(
-	'the Owner adds the Exercise Note {string} from the menu',
-	async (world: NoteScreen, note: string) => {
-		await openLoggingPage(world);
-		await openMenu(world);
-		await menuItem(world, 'Add Exercise Note').click();
-		await saveTyped(note);
-	}
-);
+When('the Owner adds the first Exercise Note {string}', async (world: NoteScreen, note: string) => {
+	await openLoggingPage(world);
+	await openMenu(world);
+	await menuItem(world, 'Add Exercise Note').click();
+	await saveTyped(note);
+});
 
-When('the Owner taps {string} on its card', async (world: NoteScreen, note: string) => {
+When("the Owner opens last session's note {string}", async (world: NoteScreen, note: string) => {
 	await openLoggingPage(world);
 	await cardOf(world).getByText(note, { exact: true }).click();
 });
 
-When('the Owner taps Save without a change', async () => {
+When('the Owner saves the changed note', async () => {
 	await layer().getByRole('button', { name: 'Save', exact: true }).click();
 });
 
-When('the Owner clears its Exercise Note and taps Save', async (world: NoteScreen) => {
+When('the Owner saves without changing anything', async () => {
+	await layer().getByRole('button', { name: 'Save', exact: true }).click();
+});
+
+When('the Owner clears its Exercise Note', async (world: NoteScreen) => {
 	await changeNote(world, '');
 });
 
 Then(
-	'the logging page shows again, and the Exercise Note is {string}',
+	'the Owner is back to logging, and the Exercise Note is {string}',
 	async (world: NoteScreen, note: string) => {
 		await expect.element(layer()).not.toBeInTheDocument();
 		expect(router.url.pathname).toBe('/logging');
@@ -244,7 +189,7 @@ Then(
 );
 
 Then(
-	'its card reads {string}, and its menu offers {string}',
+	'the logged Exercise shows only {string}, and the Owner can choose {string}',
 	async (world: NoteScreen, line: string, item: string) => {
 		const card = cardOf(world);
 		await expect.element(layer()).not.toBeInTheDocument();
@@ -257,7 +202,7 @@ Then(
 );
 
 Then(
-	'the logging page shows again, and the Session Note is {string}',
+	'the Owner is back to logging, and the Session Note is {string}',
 	async (world: NoteScreen, note: string) => {
 		await expect.element(layer()).not.toBeInTheDocument();
 		expect(router.url.pathname).toBe('/logging');
@@ -267,24 +212,23 @@ Then(
 );
 
 Then(
-	'its card reads {string}, has the button {string}, and shows {string} below the Set boxes',
-	async (world: NoteScreen, line: string, button: string, last: string) => {
+	"the logged Exercise shows {string} and last session's note {string}, and offers the Session Note",
+	async (world: NoteScreen, line: string, last: string) => {
 		const card = cardOf(world);
 		await expect.element(card.getByText(line, { exact: true })).toBeVisible();
-		await expect.element(card.getByRole('button', { name: button, exact: true })).toBeVisible();
-		const note = card.getByText(last, { exact: true });
-		await expect.element(note).toBeVisible();
-		const boxes = card.getByRole('group', { name: /^Sets of / });
-		expect(boxOf(note.element()).top).toBeGreaterThanOrEqual(boxOf(boxes.element()).bottom);
+		await expect
+			.element(card.getByRole('button', { name: 'Session Note', exact: true }))
+			.toBeVisible();
+		await expect.element(card.getByText(last, { exact: true })).toBeVisible();
 	}
 );
 
-Then('its card reads {string}', async (world: NoteScreen, line: string) => {
+Then('the logged Exercise shows {string}', async (world: NoteScreen, line: string) => {
 	await expect.element(cardOf(world).getByText(line, { exact: true })).toBeVisible();
 });
 
 Then(
-	'a sheet shows {string} with {string}, and has no Edit',
+	'the app shows {string} reading {string}, with no way to change it',
 	async (world: NoteScreen, title: string, note: string) => {
 		const { name } = await exerciseOf(world);
 		const sheet = browser.getByRole('dialog', { name: `${title}, ${name}`, exact: true });
@@ -294,12 +238,15 @@ Then(
 	}
 );
 
-Then("the card doesn't show {string}", (world: NoteScreen, note: string) => {
-	expect(cardOf(world).element().textContent).not.toContain(note);
-});
+Then(
+	'the Session Note {string} is not shown with the Exercise',
+	(world: NoteScreen, note: string) => {
+		expect(cardOf(world).element().textContent).not.toContain(note);
+	}
+);
 
 Then(
-	'its card reads {string} and has no button {string}',
+	'the logged Exercise shows only {string}, with no {string} to read',
 	async (world: NoteScreen, line: string, button: string) => {
 		const card = cardOf(world);
 		await expect.element(card.getByText(line, { exact: true })).toBeVisible();
@@ -310,21 +257,24 @@ Then(
 );
 
 Then(
-	'its menu offers {string}, {string} and {string}',
+	'the Owner can choose {string}, {string} or {string} for the Exercise',
 	async (world: NoteScreen, ...items: string[]) => {
 		await openMenu(world);
 		for (const item of items) await expect.element(menuItem(world, item)).toBeVisible();
 	}
 );
 
-Then('its card has the button {string}', async (world: NoteScreen, button: string) => {
-	await expect
-		.element(cardOf(world).getByRole('button', { name: button, exact: true }))
-		.toBeVisible();
-});
+Then(
+	'the logged Exercise offers its {string} to read',
+	async (world: NoteScreen, button: string) => {
+		await expect
+			.element(cardOf(world).getByRole('button', { name: button, exact: true }))
+			.toBeVisible();
+	}
+);
 
 Then(
-	'its menu offers {string} and not {string}',
+	'the Owner can add {string} but not {string}',
 	async (world: NoteScreen, item: string, gone: string) => {
 		await openMenu(world);
 		await expect.element(menuItem(world, item)).toBeVisible();

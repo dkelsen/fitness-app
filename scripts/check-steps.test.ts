@@ -173,9 +173,10 @@ describe('loading quickpickle without an import statement', () => {
 });
 
 describe('Feature Files that cannot be read', () => {
-	it('reports a syntax error with its path and reads the other files', () => {
+	it('reports a syntax error with its path, and calls no step unused', () => {
 		const result = check({
 			'src/a.steps.ts': steps("Given('a used step', () => {});"),
+			'src/b.steps.ts': steps("Given('a step', () => {});"),
 			'src/broken.feature': feature('Given a step', 'nonsense', '| a |', 'Feature: again'),
 			'src/good.feature': feature('Given a used step')
 		});

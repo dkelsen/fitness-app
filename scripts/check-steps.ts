@@ -193,7 +193,12 @@ export function checkSteps(files: Source[]) {
 	}
 
 	unused.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line);
-	return { unused, problems, definitions, featureFiles: features.length };
+	return {
+		unused: problems.length > 0 ? [] : unused,
+		problems,
+		definitions,
+		featureFiles: features.length
+	};
 }
 
 function main() {

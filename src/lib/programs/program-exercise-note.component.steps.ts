@@ -86,7 +86,7 @@ Given(
 );
 
 When(
-	'the Owner opens its row, sets {int} Sets and the Exercise Note {string}, and saves',
+	'the Owner prescribes {int} Sets of it and notes {string}',
 	async (world: World, sets: number, note: string) => {
 		await openRow(world);
 		await dialog(world).getByRole('textbox', { name: 'Sets', exact: true }).fill(String(sets));
@@ -96,7 +96,7 @@ When(
 );
 
 When(
-	'the Owner opens its row, changes the Exercise Note to {string} and discards the changes',
+	'the Owner changes its Exercise Note to {string} and discards the change',
 	async (world: World, note: string) => {
 		await openRow(world);
 		await noteField(world).fill(note);
@@ -108,7 +108,7 @@ When(
 	}
 );
 
-When('the Owner opens each Workout Day', async (world: World) => {
+When('the Owner looks at each Workout Day', async (world: World) => {
 	await openProgramPage(world);
 	world.rowOnDay = new Map();
 	for (const day of world.days) {
@@ -122,14 +122,18 @@ When('the Owner opens each Workout Day', async (world: World) => {
 	}
 });
 
-When('the Owner opens its row', openRow);
+When('the Owner opens its Prescription', openRow);
 
-Then('the row shows {int} Sets and {string}', async (world: World, sets: number, note: string) => {
-	await expect.element(dialog(world)).not.toBeInTheDocument();
-	const row = rowOf(world, world.exercise);
-	await expect.poll(() => row.element().textContent).toContain(`${sets} × `);
-	await expect.poll(() => row.element().textContent).toContain(note);
-});
+Then(
+	'{string} shows {int} Sets and {string} for it',
+	async (world: World, day: string, sets: number, note: string) => {
+		expect(day).toBe(world.days[0]);
+		await expect.element(dialog(world)).not.toBeInTheDocument();
+		const row = rowOf(world, world.exercise);
+		await expect.poll(() => row.element().textContent).toContain(`${sets} × `);
+		await expect.poll(() => row.element().textContent).toContain(note);
+	}
+);
 
 Then(
 	'the Exercise Note of {string} is {string} everywhere',
@@ -147,7 +151,7 @@ Then(
 );
 
 Then(
-	'the row of {string} shows {string} after its Sets and reps on both',
+	'both show {string} with {string} after its Sets and reps',
 	(world: World, name: string, note: string) => {
 		expect(world.rowOnDay.size).toBe(2);
 		for (const [day, row] of world.rowOnDay) {
@@ -157,10 +161,7 @@ Then(
 	}
 );
 
-Then(
-	'the dialog shows {string} without a field to change it',
-	async (world: World, note: string) => {
-		await expect.element(dialog(world).getByText(note, { exact: true })).toBeVisible();
-		await expect.element(noteField(world)).not.toBeInTheDocument();
-	}
-);
+Then("the Owner sees {string} and can't change it", async (world: World, note: string) => {
+	await expect.element(dialog(world).getByText(note, { exact: true })).toBeVisible();
+	await expect.element(noteField(world)).not.toBeInTheDocument();
+});

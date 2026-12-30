@@ -1,57 +1,27 @@
 import { Given, Then, When } from 'quickpickle';
-import type { Component } from 'svelte';
 import { expect } from 'vitest';
-import { render, type RenderResult } from 'vitest-browser-svelte';
 import { currentSnackbar } from '#lib/snackbar/snackbar.svelte.js';
-import { addToDevice, aliasOf, type AliasWorld } from '../testing/exercise-screens.js';
-import { colorOf, colorOfToken } from '../testing/measure.js';
-import { goto, page as router, resetRouter } from '../testing/fake-router.svelte.js';
-import AppShell from '../components/AppShell.svelte';
-import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
-import type { MuscleKey } from './muscles.js';
+import { aliasOf } from '../testing/exercise-screens.js';
+import {
+	changeName,
+	changeNameAndTapClose,
+	editSheet,
+	main,
+	nameField,
+	openEdit,
+	openExercisePage,
+	openSettledEdit,
+	tapClose,
+	title,
+	type ExercisePageWorld
+} from '../testing/exercise-page-screen.js';
+import { page as router } from '../testing/fake-router.svelte.js';
 
-interface World extends AliasWorld {
-	screen: RenderResult<Component, typeof AppShell>;
+interface World extends ExercisePageWorld {
 	titles?: Promise<string[]>;
 }
 
-const main = (world: World) => world.screen.getByRole('main');
-const title = (world: World, name: string) =>
-	main(world).getByRole('heading', { level: 1, name: aliasOf(world, name), exact: true });
-const editSheet = (world: World) => world.screen.getByRole('dialog', { name: 'Edit Exercise' });
-const nameField = (world: World) => editSheet(world).getByRole('textbox', { name: 'Name' });
 const muscleList = (world: World) => world.screen.getByRole('dialog', { name: /Muscles?$/ });
-const discard = (world: World) =>
-	world.screen.getByRole('alertdialog', { name: 'Discard changes?' });
-
-async function openExercisePage(
-	world: World,
-	name: string,
-	primaryMuscle: string,
-	from?: string,
-	secondaryMuscles: string[] = []
-) {
-	if (from) await resetRouter(from);
-	world.suffix = crypto.randomUUID().slice(0, 8);
-	const id = await addToDevice(
-		aliasOf(world, name),
-		primaryMuscle as MuscleKey,
-		secondaryMuscles as MuscleKey[]
-	);
-	if (from) await goto(`/exercises/${id}`);
-	router.params = { id };
-	world.screen = await render(ExercisePage, {}, { wrapper: AppShell });
-	await expect.element(title(world, name)).toBeVisible();
-}
-
-async function openEdit(world: World) {
-	await main(world).getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect.element(editSheet(world)).toBeVisible();
-}
-
-async function tapClose(world: World) {
-	await editSheet(world).getByRole('button', { name: 'Close', exact: true }).click();
-}
 
 Given(
 	'the Owner is on the page of {string}, primary Muscle {string}',
@@ -68,23 +38,30 @@ Given(
 	}
 );
 
+Given(
+	'the Owner is editing the Exercise {string}, primary Muscle {string}',
+	async (world: World, name: string, primaryMuscle: string) => {
+		await openExercisePage(world, name, primaryMuscle);
+		await openEdit(world);
+	}
+);
+
 Given('the Owner changed the name to {string}', async (world: World, name: string) => {
-	await nameField(world).fill(aliasOf(world, name));
+	await changeName(world, name);
 });
 
-Given('the Owner changed the name to {string} and tapped ✕', async (world: World, name: string) => {
-	await nameField(world).fill(aliasOf(world, name));
-	await tapClose(world);
-	await expect.element(discard(world)).toBeVisible();
-});
+Given(
+	'the Owner changed the name to {string} and tried to leave without saving',
+	async (world: World, name: string) => {
+		await changeNameAndTapClose(world, name);
+	}
+);
 
 Given(
 	'the Owner is on the page of {string}, primary Muscle {string}, with the edit sheet open and settled',
 	async (world: World, name: string, primaryMuscle: string) => {
 		await openExercisePage(world, name, primaryMuscle);
-		await openEdit(world);
-		const sheet = editSheet(world).element();
-		await Promise.all(sheet.getAnimations().map((motion) => motion.finished));
+		await openSettledEdit(world);
 	}
 );
 
@@ -92,8 +69,24 @@ When('the Owner opens the edit sheet', async (world: World) => {
 	await openEdit(world);
 });
 
-When('the Owner taps ✕ on the edit sheet', async (world: World) => {
+When('the Owner tries to stop editing the Exercise without saving', async (world: World) => {
 	await tapClose(world);
+});
+
+Then('the Owner is no longer editing the Exercise', async (world: World) => {
+	await expect.element(editSheet(world)).not.toBeInTheDocument();
+});
+
+Then('the Owner is still editing the Exercise', async (world: World) => {
+	await expect.element(editSheet(world)).toBeVisible();
+});
+
+Then('the name being edited is still {string}', async (world: World, name: string) => {
+	await expect.element(nameField(world)).toHaveValue(aliasOf(world, name));
+});
+
+Then('the Exercise is still called {string}', async (world: World, name: string) => {
+	await expect.element(title(world, name)).toBeVisible();
 });
 
 When(
@@ -142,16 +135,6 @@ Then(
 	}
 );
 
-Then('the Exercise page is titled {string}', async (world: World, name: string) => {
-	await expect.element(title(world, name)).toBeVisible();
-});
-
-Then('nothing asks {string}', async (world: World, headline: string) => {
-	await expect
-		.element(world.screen.getByRole('alertdialog', { name: headline }))
-		.not.toBeInTheDocument();
-});
-
 Then('{string} asks', async (world: World, headline: string) => {
 	await expect.element(world.screen.getByRole('alertdialog', { name: headline })).toBeVisible();
 });
@@ -166,16 +149,6 @@ When('the Owner taps {string} in the search', async (world: World, label: string
 		.getByRole('button', { name: label, exact: true })
 		.click();
 });
-
-When(
-	'the Owner taps {string} in the {string} dialog',
-	async (world: World, label: string, dialog: string) => {
-		await world.screen
-			.getByRole('alertdialog', { name: dialog })
-			.getByRole('button', { name: label, exact: true })
-			.click();
-	}
-);
 
 Given(
 	'the Owner came to the page of {string} from the Exercises page',
@@ -329,45 +302,6 @@ Then(
 	}
 );
 
-const token = (name: string) =>
-	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-const motionOf = (element: Element) => {
-	const style = getComputedStyle(element);
-	return { duration: style.animationDuration, curve: style.animationTimingFunction };
-};
-
-Then(
-	'the {string} dialog grows open in {int}ms on the spatial curve',
-	async (world: World, name: string, ms: number) => {
-		const dialog = world.screen.getByRole('alertdialog', { name });
-		await expect.element(dialog).toBeVisible();
-		expect(motionOf(dialog.element())).toEqual({
-			duration: `${ms / 1000}s`,
-			curve: token('--motion-spatial')
-		});
-	}
-);
-
-Then('its scrim fades in {int}ms on the effects curve', (world: World, ms: number) => {
-	const scrim = discard(world).element().previousElementSibling!;
-	expect(motionOf(scrim)).toEqual({ duration: `${ms / 1000}s`, curve: token('--motion-effects') });
-});
-
-Then(
-	'the {string} sheet is open and did not slide in again',
-	async (world: World, sheet: string) => {
-		const dialog = world.screen.getByRole('dialog', { name: sheet });
-		await expect.element(dialog).toBeVisible();
-		expect(
-			dialog
-				.element()
-				.getAnimations()
-				.map((motion) => motion.playState)
-		).toEqual([]);
-	}
-);
-
 Then('the page of {string} is still open', async (world: World, name: string) => {
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	await expect.element(title(world, name)).toBeVisible();
@@ -394,16 +328,3 @@ When('{string} is deleted on another Device', async (world: World, name: string)
 When('the Owner taps Save on the edit sheet', async (world: World) => {
 	await editSheet(world).getByRole('button', { name: 'Save', exact: true }).click();
 });
-
-Then(
-	'{string} in the {string} dialog is accent and {string} is danger',
-	async (world: World, dismiss: string, dialog: string, confirm: string) => {
-		const button = (label: string) =>
-			world.screen
-				.getByRole('alertdialog', { name: dialog })
-				.getByRole('button', { name: label, exact: true });
-		await expect.element(button(dismiss)).toBeVisible();
-		expect(colorOf(button(dismiss).element())).toBe(colorOfToken('--accent'));
-		expect(colorOf(button(confirm).element())).toBe(colorOfToken('--danger'));
-	}
-);

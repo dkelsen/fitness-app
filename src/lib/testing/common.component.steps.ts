@@ -1,7 +1,8 @@
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { commands, page, type Locator } from 'vitest/browser';
-import { labelOf, motionsStarted, type StartedMotion } from './motion-recorder.js';
+import { expectExit } from './expect-exit.js';
+import { labelOf } from './motion-recorder.js';
 import { longPressByTouch } from './press.js';
 
 const startingWith = (text: string) =>
@@ -14,6 +15,27 @@ Then('the {string} sheet is closed', async (_world: unknown, name: string) => {
 Then('the menu is closed', async () => {
 	await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
 });
+
+Then('the app asks whether to discard the changes', async () => {
+	await expect.element(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible();
+});
+
+Then('the app does not ask about discarding the changes', async () => {
+	await expect
+		.element(page.getByRole('alertdialog', { name: 'Discard changes?' }))
+		.not.toBeInTheDocument();
+});
+
+async function tapInDiscardDialog(label: string) {
+	await page
+		.getByRole('alertdialog', { name: 'Discard changes?' })
+		.getByRole('button', { name: label, exact: true })
+		.click();
+}
+
+When('the Owner chooses to keep editing', () => tapInDiscardDialog('Keep editing'));
+
+When('the Owner chooses to discard the changes', () => tapInDiscardDialog('Discard'));
 
 Then('{string} offers {string}', async (_world: unknown, region: string, button: string) => {
 	await expect
@@ -33,14 +55,6 @@ Then(
 	}
 );
 
-async function expectExit(leaving: (motion: StartedMotion) => boolean, ms: number) {
-	await expect
-		.poll(() => motionsStarted(leaving).map((motion) => motion.ms), { interval: 10 })
-		.toContain(ms);
-	const element = motionsStarted(leaving).find((motion) => motion.ms === ms)!.target;
-	await expect.poll(() => element.isConnected).toBe(false);
-}
-
 Then('the menu leaves with a {int} ms exit', async (_world: unknown, ms: number) => {
 	await expectExit(({ target }) => target.matches('[role="menu"]'), ms);
 });
@@ -52,33 +66,11 @@ Then('the search leaves with a {int} ms exit', async (_world: unknown, ms: numbe
 	);
 });
 
-Then(
-	'the {string} sheet leaves with a {int} ms exit',
-	async (_world: unknown, name: string, ms: number) => {
-		await expectExit(
-			({ target }) => target.matches('[role="dialog"]') && labelOf(target) === name,
-			ms
-		);
-	}
-);
-
 When('the Owner holds {string} down by touch', async (_world: unknown, label: string) => {
 	const button = page.getByRole('button', { name: label, exact: true });
 	await expect.element(button).toBeVisible();
 	await longPressByTouch(button.element() as HTMLElement);
 });
-
-Then(
-	'the {string} dialog and its scrim leave with a {int} ms exit',
-	async (_world: unknown, name: string, ms: number) => {
-		const isDialog = (element: Element | null) =>
-			!!element?.matches('[role="alertdialog"]') && labelOf(element) === name;
-		await Promise.all([
-			expectExit(({ target }) => isDialog(target), ms),
-			expectExit(({ nextWhenStarted }) => isDialog(nextWhenStarted), ms)
-		]);
-	}
-);
 
 Then(
 	'the {string} sheet slides down and its scrim fades in a {int} ms exit',

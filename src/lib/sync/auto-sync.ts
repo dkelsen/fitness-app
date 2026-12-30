@@ -40,6 +40,7 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 	let afterChange: unknown;
 	let running: Promise<void> | undefined;
 	let again = false;
+	let cameOnline = false;
 
 	async function runSync(): Promise<boolean> {
 		try {
@@ -64,8 +65,9 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 			let worked: boolean;
 			do {
 				again = false;
+				cameOnline = false;
 				worked = await runSync();
-			} while (worked && again);
+			} while (worked ? again : cameOnline);
 		} finally {
 			running = undefined;
 		}
@@ -96,7 +98,10 @@ export function autoSync(store: Store, options: AutoSyncOptions): SyncingStore {
 		syncEveryFewMinutesWhileVisible();
 		if (isVisible()) void requestSync();
 	};
-	const onOnline = () => void requestSync();
+	const onOnline = () => {
+		cameOnline = true;
+		void requestSync();
+	};
 	document?.addEventListener('visibilitychange', onVisibilityChange);
 	window?.addEventListener('online', onOnline);
 	syncEveryFewMinutesWhileVisible();

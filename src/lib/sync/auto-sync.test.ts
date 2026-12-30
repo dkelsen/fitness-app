@@ -137,6 +137,32 @@ describe('sync runs by itself', () => {
 		expect(get(device.syncState)).toBe('idle');
 	});
 
+	it('tries only once more when the connection stays bad after the phone comes online', async () => {
+		const { server, page, device } = await start();
+		server.status = 503;
+		server.hold();
+		const running = device.sync();
+		await vi.waitFor(() => expect(server.requests).toHaveLength(2));
+
+		page.goOnline();
+		server.release();
+		await running;
+
+		expect(server.requests).toHaveLength(3);
+		expect(get(device.syncState)).toBe('offline');
+	});
+
+	it('does not repeat a failing sync that the returning connection started', async () => {
+		const { server, page, device } = await start();
+		server.status = 503;
+
+		page.goOnline();
+		await device.sync();
+
+		expect(server.requests).toHaveLength(2);
+		expect(get(device.syncState)).toBe('offline');
+	});
+
 	it('does not run the sync asked for meanwhile when the running one fails', async () => {
 		const { server, device } = await start();
 		server.status = 503;

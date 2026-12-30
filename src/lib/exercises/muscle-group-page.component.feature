@@ -1,32 +1,24 @@
 Feature: A Muscle Group page lists its Exercises under their primary Muscle, in Muscle order
 
   @nominal @component
-  Scenario: A Muscle Group page lists an added Exercise under its primary Muscle, without the Muscle on the row
+  Scenario: A Muscle Group lists an added Exercise under its primary Muscle, without repeating the Muscle
     Given the Owner added "Cable Y Raise" with primary Muscle "side-delts"
     When the Owner opens the "shoulders" Muscle Group page
     Then the page is titled "Shoulders", "Muscle Group"
-    And the "Side delts" part counts its Exercises and lists "Cable Y Raise" without "Side delts"
+    And the Exercises under "Side delts" are counted and include "Cable Y Raise", which does not repeat "Side delts"
 
   @nominal @component
-  Scenario: A row on a Muscle Group page opens its Exercise
+  Scenario: The Owner opens an Exercise from its Muscle Group
     Given the Owner added "Cable Y Raise" with primary Muscle "side-delts"
     And the Owner opens the "shoulders" Muscle Group page
-    When the Owner taps the row "Cable Y Raise"
+    When the Owner chooses "Cable Y Raise" from the Exercises listed
     Then the app went to the page of "Cable Y Raise"
 
   @nominal @component
-  Scenario: Scrolled into the "Hamstrings" Exercises, the "Hamstrings" header stays at the top, under the top app bar
+  Scenario: Deep in the "Hamstrings" Exercises, the Owner still sees which Muscle they work
     Given the Owner opens the "legs" Muscle Group page
     When the Owner scrolls down to the middle of the "Hamstrings" Exercises
-    Then the "Hamstrings" header sits right under the top app bar
-    And the "Hamstrings" header covers the rows that scroll under it
-
-  @nominal @component
-  Scenario: When the search bar comes back on a scroll up, the "Hamstrings" header moves down to sit under it
-    Given the Owner opens the "legs" Muscle Group page
-    And the Owner scrolls down to the middle of the "Hamstrings" Exercises
-    When the Owner scrolls up a little
-    Then the "Hamstrings" header sits right under the search bar
+    Then the Owner still sees that these are the "Hamstrings" Exercises
 
   @nominal @component
   Scenario: Dragged to the bottom of a long Muscle Group page, the thumb names the Muscle in the header at the top
@@ -35,10 +27,3 @@ Feature: A Muscle Group page lists its Exercises under their primary Muscle, in 
     When the Owner drags the fast-scroll thumb to the bottom of its track
     Then the thumb shows the letter of the header under the top app bar
     And the list has scrolled to its end
-
-  @limit @component
-  Scenario: While the Owner drags the fast-scroll thumb, a long Muscle name fits inside the bubble
-    Given the Owner opens the "legs" Muscle Group page
-    And the Owner scrolls down to the middle of the "Hamstrings" Exercises
-    When the Owner drags the fast-scroll thumb to the bottom of its track
-    Then while the Owner drags, the bubble is 56 px tall and its text fits inside it

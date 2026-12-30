@@ -1,61 +1,27 @@
 import { Given, Then, When } from 'quickpickle';
-import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { back, navigations, page as router, resetRouter } from '../testing/fake-router.svelte.js';
-import { render, type RenderResult } from 'vitest-browser-svelte';
+import { render } from 'vitest-browser-svelte';
+import {
+	exerciseOf,
+	openListSearch,
+	renderSearch,
+	searchDialog as searchView,
+	searchThePage,
+	type ListSearchWorld as World
+} from '../testing/list-search-screen.js';
 import NavBar from '../components/NavBar.svelte';
-import ExerciseSearch from './ExerciseSearch.svelte';
-import type { Exercise } from './exercises.js';
-import { muscleGroupOf, type MuscleKey } from './muscles.js';
-
-interface World {
-	search: RenderResult<typeof ExerciseSearch>;
-	exercises: Exercise[];
-}
 
 const idOf = (world: World, name: string) =>
 	world.exercises.find((exercise) => exercise.name === name)?.id;
 
-const exerciseOf = (row: Record<string, string>, index: number): Exercise => ({
-	id: `exercise-${index}`,
-	name: row.name,
-	...(row['stored as'] ? { storedName: row['stored as'] } : {}),
-	primaryMuscle: row['primary Muscle'] as MuscleKey,
-	secondaryMuscles: [],
-	timed: false,
-	archived: false,
-	note: ''
-});
-
-const ON_PAGE: Record<string, (exercise: Exercise) => boolean> = {
-	All: () => true,
-	Arms: (exercise) => !!exercise.primaryMuscle && muscleGroupOf(exercise.primaryMuscle) === 'Arms'
-};
-
 Given(
 	'the Owner is on the {word} page, next to:',
 	async (world: World, onPage: string, table: { hashes(): Record<string, string>[] }) => {
-		world.exercises = table.hashes().map(exerciseOf);
-		world.search = await render(ExerciseSearch, {
-			exercises: world.exercises,
-			onPage: ON_PAGE[onPage],
-			title: onPage,
-			children: createRawSnippet(() => ({ render: () => '<p>page</p>' }))
-		});
-		await expect.element(world.search.getByText('page')).toBeVisible();
-		expect(searchView(world).elements()).toHaveLength(0);
+		await openListSearch(world, onPage, table.hashes());
 	}
 );
-
-function renderSearch(world: World, onPage: string) {
-	return render(ExerciseSearch, {
-		exercises: world.exercises,
-		onPage: ON_PAGE[onPage],
-		title: onPage,
-		children: createRawSnippet(() => ({ render: () => '<p>page</p>' }))
-	});
-}
 
 Given(
 	'the Owner opened the result {string} of the search {string} on the Exercises page, next to:',
@@ -77,18 +43,15 @@ Given(
 	}
 );
 
-When(
-	'the Owner picks Exercises in the navigation bar, and the Exercises page opens',
-	async (world: World) => {
-		const exercises = page.getByRole('navigation', { name: 'Main' }).getByRole('button', {
-			name: /^Exercises/
-		});
-		await exercises.click();
-		await expect.poll(() => router.url.pathname).toBe('/exercises');
-		world.search = await renderSearch(world, 'All');
-		await expect.element(world.search.getByText('page')).toBeVisible();
-	}
-);
+When('the Owner goes from that result to Exercises', async (world: World) => {
+	const exercises = page.getByRole('navigation', { name: 'Main' }).getByRole('button', {
+		name: /^Exercises/
+	});
+	await exercises.click();
+	await expect.poll(() => router.url.pathname).toBe('/exercises');
+	world.search = await renderSearch(world, 'All');
+	await expect.element(world.search.getByText('page')).toBeVisible();
+});
 
 Then('the app is on {string} with the search closed', async (world: World, path: string) => {
 	await new Promise((resolve) => setTimeout(resolve));
@@ -105,9 +68,6 @@ Then('after a reload of the page, the search stays closed', async (world: World)
 	expect(searchView(world).elements()).toHaveLength(0);
 });
 
-const searchView = (world: World) =>
-	world.search.getByRole('dialog', { name: 'Search Exercises', exact: true });
-
 Given(
 	'the Owner came back to the {word} page from a result of the search {string}, next to:',
 	async (
@@ -118,12 +78,7 @@ Given(
 	) => {
 		router.state = { search: typed };
 		world.exercises = table.hashes().map(exerciseOf);
-		world.search = await render(ExerciseSearch, {
-			exercises: world.exercises,
-			onPage: ON_PAGE[onPage],
-			title: onPage,
-			children: createRawSnippet(() => ({ render: () => '<p>page</p>' }))
-		});
+		world.search = await renderSearch(world, onPage);
 	}
 );
 
@@ -169,8 +124,7 @@ Then('the app opened the page of {string}', async (world: World, name: string) =
 });
 
 When('the Owner searches for {string}', async (world: World, typed: string) => {
-	await world.search.getByRole('button', { name: 'Search Exercises', exact: true }).click();
-	await world.search.getByRole('searchbox', { name: 'Search Exercises' }).fill(typed);
+	await searchThePage(world, typed);
 });
 
 Then('the search says {string}', async (world: World, text: string) => {

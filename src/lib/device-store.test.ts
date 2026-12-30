@@ -23,14 +23,17 @@ const sessionOf = (email: string | null) =>
 
 const UNREACHABLE = Symbol('unreachable');
 
+type SessionReply = string | number | null | typeof UNREACHABLE;
+
 async function launch(
 	signedInAs: string | null,
-	serverSays: string | null | typeof UNREACHABLE = signedInAs,
+	serverSays: SessionReply = signedInAs,
 	syncSays: number | typeof UNREACHABLE = 401
 ) {
 	const items = new Map<string, string>();
 	if (signedInAs) items.set('fitally.session.email', signedInAs);
 	const paths: string[] = [];
+	const server: { session: SessionReply | Promise<SessionReply> } = { session: serverSays };
 	const window = new EventTarget();
 	vi.stubEnv('BETTER_AUTH_URL', ORIGIN);
 	vi.stubGlobal('localStorage', {
@@ -46,8 +49,11 @@ async function launch(
 		const path = new URL(url instanceof Request ? url.url : url, ORIGIN).pathname;
 		paths.push(path);
 		if (path === '/api/auth/get-session') {
-			if (serverSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
-			return Promise.resolve(json(sessionOf(serverSays)));
+			return Promise.resolve(server.session).then((session) => {
+				if (session === UNREACHABLE) throw new TypeError('Failed to fetch');
+				if (typeof session === 'number') return new Response(null, { status: session });
+				return json(sessionOf(session));
+			});
 		}
 		if (syncSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
 		return Promise.resolve(new Response(null, { status: syncSays }));
@@ -57,6 +63,7 @@ async function launch(
 	return {
 		open: async () => (opened = await deviceStore()),
 		window,
+		server,
 		refreshAuthSessionAndSync,
 		cachedEmail: () => items.get('fitally.session.email') ?? null,
 		syncs: () => paths.filter((path) => path === '/api/sync'),
@@ -125,12 +132,64 @@ it('on launch, the app asks the server for the Auth Session once', async () => {
 	expect(sessionChecks()).toEqual(['/api/auth/get-session']);
 });
 
+it('on launch, when the server says signed out, the app does not ask again when the connection returns', async () => {
+	const { open, window, refreshAuthSessionAndSync, sessionChecks } = await launch(null, null);
+	const store = await open();
+	await refreshAuthSessionAndSync();
+
+	window.dispatchEvent(new Event('online'));
+	await store.sync();
+
+	expect(sessionChecks()).toEqual(['/api/auth/get-session']);
+});
+
 it('on launch, when the Auth Session refresh fails, the app syncs with the cached email', async () => {
 	const { open, refreshAuthSessionAndSync, syncs } = await launch('owner@example.com', UNREACHABLE);
 
 	await open();
 	await refreshAuthSessionAndSync();
 
+	expect(syncs().length).toBeGreaterThan(0);
+});
+
+it('on a first sign-in with no answer to the session check, the app asks again when the connection returns, then syncs', async () => {
+	const { open, window, server, refreshAuthSessionAndSync, syncs } = await launch(
+		null,
+		UNREACHABLE
+	);
+	await open();
+	await refreshAuthSessionAndSync();
+
+	server.session = 'owner@example.com';
+	window.dispatchEvent(new Event('online'));
+
+	await vi.waitFor(() => expect(syncs().length).toBeGreaterThan(0));
+});
+
+it('when the connection returns during a session check that then gets no answer, the app asks again at once, then syncs', async () => {
+	const check = Promise.withResolvers<SessionReply>();
+	const { open, window, server, syncs, sessionChecks } = await launch(null);
+	server.session = check.promise;
+	await open();
+	await vi.waitFor(() => expect(sessionChecks()).toHaveLength(1));
+
+	server.session = 'owner@example.com';
+	window.dispatchEvent(new Event('online'));
+	check.resolve(UNREACHABLE);
+
+	await vi.waitFor(() => expect(syncs().length).toBeGreaterThan(0));
+	expect(sessionChecks()).toHaveLength(2);
+});
+
+it('on a first sign-in with an error reply to the session check, the next sync asks again, then syncs', async () => {
+	const { open, server, syncs, sessionChecks } = await launch(null, 503);
+	const store = await open();
+	await store.sync();
+
+	server.session = 'owner@example.com';
+	await store.sync();
+
+	expect(sessionChecks()).toHaveLength(2);
 	expect(syncs().length).toBeGreaterThan(0);
 });
 

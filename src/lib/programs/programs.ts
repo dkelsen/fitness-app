@@ -459,10 +459,26 @@ export async function readPlans(read: ReadRecords): Promise<ProgramPlan[]> {
 	}));
 }
 
-function keyBefore(keys: readonly string[], at: number): string {
-	const after = keys[at];
-	const lower = keys.filter((key) => after === undefined || key < after);
-	return keyBetween(lower.at(-1) || undefined, after);
+function placingWrites(
+	recordType: string,
+	others: readonly Shown[],
+	id: string,
+	at: number,
+	fields: Record<string, unknown> = {}
+): RecordWrite[] {
+	const keys = others.map((record) => text(record.sortKey));
+	const tied = at > 0 && keys[at - 1] === keys[at];
+	const first = tied ? keys.indexOf(keys[at]) : at;
+	const end = tied ? keys.lastIndexOf(keys[at]) + 1 : at;
+	const rekeyAbove = at - first <= end - at;
+	const ids = others.map((record) => record.id);
+	const rekeyed = rekeyAbove ? [...ids.slice(first, at), id] : [id, ...ids.slice(at, end)];
+	let low = (rekeyAbove ? keys[first - 1] : keys[at - 1]) || undefined;
+	const high = (rekeyAbove ? keys[at] : keys[end]) || undefined;
+	return rekeyed.map((row) => {
+		low = keyBetween(low, high);
+		return { recordType, id: row, fields: { sortKey: low, ...(row === id && fields) } };
+	});
 }
 
 export function copyName(name: string, programs: readonly Program[]): string {
@@ -608,17 +624,12 @@ export function programLibrary(store: ProgramStore) {
 		const from = held.indexOf(shown);
 		if (from === at) return saved;
 		const group = supersetOf(held, from).map((row) => held[row]);
-		await store.write(PRESCRIPTION.name, id, {
-			sortKey: keyBefore(
-				others.map((record) => text(record.sortKey)),
-				at
-			),
-			supersetId: supersetAfterDrop(
-				group.filter((row) => row !== shown),
-				others[at - 1],
-				others[at]
-			)
-		});
+		const supersetId = supersetAfterDrop(
+			group.filter((row) => row !== shown),
+			others[at - 1],
+			others[at]
+		);
+		await store.writeMany(placingWrites(PRESCRIPTION.name, others, id, at, { supersetId }));
 		return saved;
 	}
 
@@ -935,10 +946,10 @@ export function programLibrary(store: ProgramStore) {
 			const { days, at } = found;
 			if (at === (way === 'left' ? 0 : days.length - 1))
 				return refused(noFurther('Workout Day', way));
-			const keys = days.filter((day) => day.id !== id).map((day) => text(day.sortKey));
-			await store.write(WORKOUT_DAY.name, id, {
-				sortKey: keyBefore(keys, way === 'left' ? at - 1 : at + 1)
-			});
+			const others = days.filter((day) => day.id !== id);
+			await store.writeMany(
+				placingWrites(WORKOUT_DAY.name, others, id, way === 'left' ? at - 1 : at + 1)
+			);
 			return saved;
 		},
 

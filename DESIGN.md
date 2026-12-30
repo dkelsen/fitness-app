@@ -191,6 +191,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 - Open and close a sheet or dialog with `openSheet()` and `closeSheet()` (`src/lib/navigation/navigation.ts`). They put it in the browser history, so Back closes it.
 - A global action that is no destination, such as an account, is a trailing `IconButton` on the top-level pages.
 - Back from a search result's page opens search again with the same text. With no exact match, search offers "Add “…”", which opens the add form with the name filled in.
+- **App rule:** Back in the Swap flow leaves the whole flow and returns to the logging page, not to the step before. A form with changes still asks before it discards them.
 - **App rule:** where a page must have both tabs and swipeable rows, the row wins and the Owner taps a tab to change tabs (`tabs-and-navigation-bar.md` rule 12).
 
 ## Voice & Content

@@ -39,11 +39,12 @@ export const authSession = {
 	}
 };
 
-export async function refreshAuthSession(): Promise<void> {
+export async function refreshAuthSession(): Promise<boolean> {
 	const answer = await client.getSession().catch(() => null);
-	if (answer?.error?.status === 401) return forgetAuthSession();
-	if (!answer || answer.error) return;
-	setEmail(answer.data?.user.email ?? null);
+	if (answer?.error?.status === 401) forgetAuthSession();
+	else if (!answer || answer.error) return false;
+	else setEmail(answer.data?.user.email ?? null);
+	return true;
 }
 
 export function forgetAuthSession(): void {

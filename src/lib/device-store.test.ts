@@ -31,6 +31,7 @@ async function launch(
 	const items = new Map<string, string>();
 	if (signedInAs) items.set('fitally.session.email', signedInAs);
 	const paths: string[] = [];
+	const server = { session: serverSays };
 	const window = new EventTarget();
 	vi.stubEnv('BETTER_AUTH_URL', ORIGIN);
 	vi.stubGlobal('localStorage', {
@@ -46,8 +47,8 @@ async function launch(
 		const path = new URL(url instanceof Request ? url.url : url, ORIGIN).pathname;
 		paths.push(path);
 		if (path === '/api/auth/get-session') {
-			if (serverSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
-			return Promise.resolve(json(sessionOf(serverSays)));
+			if (server.session === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
+			return Promise.resolve(json(sessionOf(server.session)));
 		}
 		if (syncSays === UNREACHABLE) return Promise.reject(new TypeError('Failed to fetch'));
 		return Promise.resolve(new Response(null, { status: syncSays }));
@@ -57,6 +58,7 @@ async function launch(
 	return {
 		open: async () => (opened = await deviceStore()),
 		window,
+		server,
 		refreshAuthSessionAndSync,
 		cachedEmail: () => items.get('fitally.session.email') ?? null,
 		syncs: () => paths.filter((path) => path === '/api/sync'),
@@ -132,6 +134,20 @@ it('on launch, when the Auth Session refresh fails, the app syncs with the cache
 	await refreshAuthSessionAndSync();
 
 	expect(syncs().length).toBeGreaterThan(0);
+});
+
+it('on a first sign-in with no answer to the session check, the app asks again when the connection returns, then syncs', async () => {
+	const { open, window, server, refreshAuthSessionAndSync, syncs } = await launch(
+		null,
+		UNREACHABLE
+	);
+	await open();
+	await refreshAuthSessionAndSync();
+
+	server.session = 'owner@example.com';
+	window.dispatchEvent(new Event('online'));
+
+	await vi.waitFor(() => expect(syncs().length).toBeGreaterThan(0));
 });
 
 it('when the server answers a sync with 401, the app forgets the sign-in and sends no more syncs', async () => {

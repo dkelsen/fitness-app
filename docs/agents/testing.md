@@ -28,5 +28,4 @@ Before you write a component test, read [component-tests.md](component-tests.md)
 ## CI
 
 - PRs don't run mutation tests. They run once a week on `main` ([checks.md](checks.md#mutation-testing)).
-- Run Stryker locally only when the human asks, with `pnpm test:mutation:changed`. It mutates only the committed lines changed against the local `origin/main`, so run `git fetch origin` and commit first. Leave the full `pnpm test:mutation` to the weekly run: it takes many hours.
 - `Tests kept` fails when a change removes or skips tests ([checks.md](checks.md)).

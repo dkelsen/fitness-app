@@ -20,7 +20,9 @@ let resetting: Promise<void> | undefined;
 let authSessionRefreshed: Promise<void> | undefined;
 
 function refreshAuthSessionOnce(): Promise<void> {
-	authSessionRefreshed ??= refreshAuthSession();
+	authSessionRefreshed ??= refreshAuthSession().then((answered) => {
+		if (!answered) authSessionRefreshed = undefined;
+	});
 	return authSessionRefreshed;
 }
 

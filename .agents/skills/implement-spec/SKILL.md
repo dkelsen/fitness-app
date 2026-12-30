@@ -57,4 +57,4 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 8. Rewrite the body of the draft PR (keep the closing references), comment the code review's reports on it and mark it ready for review.
 
-9. Clean up all **implementer subagent** worktrees.
+9. Clean up each **implementer subagent's** worktree and branch, other than the integration branch. Run `git fetch`, then `git merge-base --is-ancestor <branch> <integration branch>` for the local and the remote branch. When both pass, delete the worktree, the local branch and the remote branch. Otherwise keep them, and report the branch.

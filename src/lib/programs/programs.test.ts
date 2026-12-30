@@ -354,6 +354,19 @@ describe('the Workout Days of a Program', () => {
 		expect(await tied.shown()).toEqual(['Push', 'Legs', 'Arms', 'Pull']);
 	});
 
+	it('move one place among Workout Days that share a sort key', async () => {
+		const names = ['Push', 'Pull', 'Legs', 'Arms', 'Abs'];
+		for (const [at, name] of names.entries())
+			for (const way of ['left', 'right'] as const) {
+				const to = way === 'left' ? at - 1 : at + 1;
+				if (to < 0 || to >= names.length) continue;
+				const tied = await rotation(names, 'x');
+				await tied.programs.moveWorkoutDay(await tied.idOf(name), way);
+				const expected = names.toSpliced(at, 1).toSpliced(to, 0, name);
+				expect(await tied.shown(), `${name} ${way}`).toEqual(expected);
+			}
+	});
+
 	it('bring a deleted Workout Day back in its place on Undo', async () => {
 		const { programs, id, idOf, shown } = await rotation(['Push', 'Pull', 'Legs']);
 		const pull = { id: await idOf('Pull'), name: 'Pull', programId: id };
@@ -747,6 +760,32 @@ describe('the Prescriptions of a Workout Day', () => {
 		expect(await drag.drop()).toEqual({ ok: true });
 		const shown = (await programs.prescriptions(push.id)).map((row) => row.exercise);
 		expect(shown.indexOf('Push-Up')).toBeLessThan(shown.indexOf('Squat'));
+		expect(shown).toEqual(['Plank', 'Push-Up', 'Squat']);
+	});
+
+	it('drop a row exactly where it lands among rows with the same sort key', async () => {
+		const names = ['Plank', 'Squat', 'Push-Up', 'Cable Fly'];
+		for (const [from, moved] of names.entries())
+			for (const to of names.keys()) {
+				const { programs, store, push } = await pushDay();
+				for (const [at, name] of names.entries())
+					await store.write(PRESCRIPTION.name, `0193b3a0-0000-7000-8000-0000000000a${at}`, {
+						workoutDayId: push.id,
+						exerciseId: catalogueId(name),
+						sets: 3,
+						from: 8,
+						to: 12,
+						sortKey: 'V',
+						supersetId: ''
+					});
+				const held = await programs.prescriptions(push.id);
+				const drag = programs.dragPrescription(held, held[from].id);
+				drag.moveTo(to);
+				await drag.drop();
+				const expected = names.toSpliced(from, 1).toSpliced(to, 0, moved);
+				const shown = (await programs.prescriptions(push.id)).map((row) => row.exercise);
+				expect(shown, `${moved} to place ${to}`).toEqual(expected);
+			}
 	});
 
 	it('order rows with the same sort key by when each was placed there, then by id', async () => {

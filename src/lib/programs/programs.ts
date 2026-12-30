@@ -470,11 +470,11 @@ function placingWrites(
 	const tied = at > 0 && keys[at - 1] === keys[at];
 	const first = tied ? keys.indexOf(keys[at]) : at;
 	const end = tied ? keys.lastIndexOf(keys[at]) + 1 : at;
-	const above = at - first <= end - at;
+	const rekeyAbove = at - first <= end - at;
 	const ids = others.map((record) => record.id);
-	const rekeyed = above ? [...ids.slice(first, at), id] : [id, ...ids.slice(at, end)];
-	let low = (above ? keys[first - 1] : keys[at - 1]) || undefined;
-	const high = (above ? keys[at] : keys[end]) || undefined;
+	const rekeyed = rekeyAbove ? [...ids.slice(first, at), id] : [id, ...ids.slice(at, end)];
+	let low = (rekeyAbove ? keys[first - 1] : keys[at - 1]) || undefined;
+	const high = (rekeyAbove ? keys[at] : keys[end]) || undefined;
 	return rekeyed.map((row) => {
 		low = keyBetween(low, high);
 		return { recordType, id: row, fields: { sortKey: low, ...(row === id && fields) } };

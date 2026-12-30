@@ -32,8 +32,14 @@ async function threeDevices(name: string) {
 	return { devices, programId: created.id };
 }
 
-async function syncAll(devices: Awaited<ReturnType<typeof device>>[]) {
+type Device = Awaited<ReturnType<typeof device>>;
+
+async function syncAll(devices: Device[]) {
 	for (const { store } of [...devices, ...devices]) await store.sync();
+}
+
+function onEvery(devices: Device[], names: (programs: Device['programs']) => Promise<string[]>) {
+	return Promise.all(devices.map(({ programs }) => names(programs)));
 }
 
 describe('a drop between rows that Devices added with the same sort key', () => {
@@ -44,10 +50,8 @@ describe('a drop between rows that Devices added with the same sort key', () => 
 			await devices[at].programs.addPrescriptions(day, [catalogueId(name)]);
 		await syncAll(devices);
 		const shown = () =>
-			Promise.all(
-				devices.map(async ({ programs }) =>
-					(await programs.prescriptions(day.id)).map((row) => row.exercise)
-				)
+			onEvery(devices, async (programs) =>
+				(await programs.prescriptions(day.id)).map((row) => row.exercise)
 			);
 		expect(await shown()).toEqual(Array(3).fill(['Plank', 'Squat', 'Push-Up']));
 
@@ -66,10 +70,8 @@ describe('a drop between rows that Devices added with the same sort key', () => 
 			await devices[at].programs.addWorkoutDay(programId, name);
 		await syncAll(devices);
 		const shown = () =>
-			Promise.all(
-				devices.map(async ({ programs }) =>
-					(await programs.workoutDays(programId)).map((day) => day.name)
-				)
+			onEvery(devices, async (programs) =>
+				(await programs.workoutDays(programId)).map((day) => day.name)
 			);
 		const [before] = await shown();
 		const [first, second, third, fourth] = before;

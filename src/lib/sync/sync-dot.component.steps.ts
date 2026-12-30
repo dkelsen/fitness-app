@@ -61,11 +61,11 @@ When('the Owner is on the {word} page', async (_world: unknown, label: string) =
 	if (label === 'Settings') await render(SettingsPage);
 });
 
-Then('the navigation bar names Settings {string}', async (_world: unknown, name: string) => {
+Then('Settings is announced as {string}', async (_world: unknown, name: string) => {
 	await expect.element(nav().getByRole('button', { name: /^Settings/ })).toHaveAccessibleName(name);
 });
 
-Then("no other destination in the navigation bar says changes can't sync", async () => {
+Then('no other destination is announced as unable to sync', async () => {
 	await expect.element(nav()).toBeVisible();
 	expect(
 		nav()
@@ -74,20 +74,20 @@ Then("no other destination in the navigation bar says changes can't sync", async
 	).toHaveLength(1);
 });
 
-Then('the line that counts the changes waiting shows the dot', async () => {
+Then("the count of waiting changes warns that they can't sync", async () => {
 	const line = page
 		.getByRole('region', { name: 'Account & sync' })
 		.getByText(/^[\d,]+ changes? waiting$/);
 	await expect.element(line.getByRole('img', { name: DOT })).toBeVisible();
 });
 
-Then('the page shows {int} dot', async (_world: unknown, count: number) => {
+Then('the Owner is warned {int} time', async (_world: unknown, count: number) => {
 	await expect.element(page.getByRole('img', { name: DOT }).first()).toBeVisible();
 	expect(page.getByRole('img', { name: DOT }).elements()).toHaveLength(count);
 });
 
 Then(
-	'pressing Settings goes to the Settings page, where the navigation bar names it {string}',
+	'going to Settings takes the Owner there, where it is announced as {string}',
 	async (_world: unknown, name: string) => {
 		await nav()
 			.getByRole('button', { name: /^Settings/ })
@@ -99,7 +99,7 @@ Then(
 	}
 );
 
-Then('going back names it {string} again', async (_world: unknown, name: string) => {
+Then('going back, it is announced as {string} again', async (_world: unknown, name: string) => {
 	await back();
 	await expect.element(nav().getByRole('button', { name: /^Settings/ })).toHaveAccessibleName(name);
 });
@@ -110,7 +110,7 @@ Given('the Owner is signed out, and no change waits on this Device', async () =>
 	await statusReaches((status) => status.state === 'sign-in');
 });
 
-Then("no destination in the navigation bar says changes can't sync", async () => {
+Then('no destination is announced as unable to sync', async () => {
 	await expect.element(nav()).toBeVisible();
 	expect(
 		nav()

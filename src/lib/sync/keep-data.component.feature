@@ -3,7 +3,7 @@ Feature: The app asks the browser once to keep the data, and says whether it kee
   @nominal @component
   Scenario Outline: Settings says the browser may clear the data only when the browser refuses to keep it: <browser>
     Given the app found that the browser <browser>
-    When the Owner reads the storage line in Settings
+    When the Owner checks in Settings whether the data is safe
     Then Settings says "This Device may clear your data": <shown>
 
     Examples:

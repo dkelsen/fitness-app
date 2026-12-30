@@ -21,7 +21,7 @@ Given(
 	}
 );
 
-When('the Owner reads the storage line in Settings', async (world: World) => {
+When('the Owner checks in Settings whether the data is safe', async (world: World) => {
 	world.screen = await render(StorageRow, { kept: world.kept });
 });
 

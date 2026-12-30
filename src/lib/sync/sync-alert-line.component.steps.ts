@@ -24,7 +24,7 @@ Then('Account & sync says {string}', async (world: World, line: string) => {
 });
 
 Then(
-	'Account & sync says {string}, with the note {string} and a dot',
+	"Account & sync warns that changes can't sync, saying {string} and {string}",
 	async (world: World, line: string, note: string) => {
 		const label = world.screen.getByText(line, { exact: true });
 		await expect.element(label).toBeVisible();
@@ -42,6 +42,6 @@ Then(
 	}
 );
 
-Then('Account & sync shows no dot', (world: World) => {
+Then("Account & sync gives no warning that changes can't sync", (world: World) => {
 	expect(world.screen.getByRole('img', { name: DOT }).elements()).toHaveLength(0);
 });

@@ -27,12 +27,11 @@
 	{#each cycles as cycle (cycle.id)}
 		{@const facts = factsOf(cycle)}
 		<li>
-			<a class="card state-layer" href={resolve(`/history/cycle?${query({ cycle: cycle.id })}`)}>
+			<a class="card state-layer" href={resolve(`/history/${cycle.id}?${query()}` as '/history')}>
 				<span class="text">
 					<span class="label" class:running={cycle.status === 'Running'}>{cycle.status}</span>
 					<span class="name">{cycle.program}</span>
-					{#if cycle.archived}<span class="support">Archived</span>{/if}
-					<span class="support">{facts.dates}</span>
+					<span class="support">{facts.dates}{cycle.archived ? ' · Archived' : ''}</span>
 					<span class="bar" aria-hidden="true">
 						<span style:width="{(facts.done / facts.total) * 100}%"></span>
 					</span>

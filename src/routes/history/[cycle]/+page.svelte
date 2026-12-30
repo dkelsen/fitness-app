@@ -15,7 +15,7 @@
 
 	keepScroll();
 
-	const cycle = $derived(cycleById(page.url.searchParams.get('cycle')));
+	const cycle = $derived(cycleById(page.params.cycle));
 	const own = $derived(sessionsOf(dataNow()).filter((session) => session.cycleId === cycle?.id));
 
 	function weeksOf(cycle: Cycle) {
@@ -38,9 +38,15 @@
 
 <Scaffold
 	title={cycle?.program ?? 'Nothing here'}
-	subtitleLead={cycle?.status}
+	subtitleLead={cycle?.status === 'Running' ? cycle.status : undefined}
 	subtitle={cycle &&
-		`${shortDate(cycle.start)} – ${cycle.end ? shortDate(cycle.end) : 'now'}${cycle.archived ? ' · Archived' : ''}`}
+		[
+			cycle.status === 'Running' ? undefined : cycle.status,
+			`${shortDate(cycle.start)} – ${cycle.end ? shortDate(cycle.end) : 'now'}`,
+			cycle.archived ? 'Archived' : undefined
+		]
+			.filter(Boolean)
+			.join(' · ')}
 	back
 >
 	{#if cycle}

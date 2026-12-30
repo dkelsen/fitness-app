@@ -1,19 +1,11 @@
 <script lang="ts">
 	import IconButton from '#lib/components/IconButton.svelte';
+	import Sheet from '#lib/components/Sheet.svelte';
+	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { FORWARD_ICON } from '#lib/components/icons.js';
 	import SessionRow from './SessionRow.svelte';
 	import { calendar } from './memory.svelte.js';
-	import {
-		cycleById,
-		longDate,
-		monthName,
-		placeOf,
-		plural,
-		plusDays,
-		summaryOf,
-		TODAY,
-		type Session
-	} from './fixtures.js';
+	import { longDate, monthName, plural, plusDays, rowOf, TODAY, type Session } from './fixtures.js';
 
 	let { sessions, data }: { sessions: Session[]; data: string } = $props();
 
@@ -43,14 +35,40 @@
 
 	function turn(by: number) {
 		const month = plusDays(first, by > 0 ? 32 : -1).slice(0, 7);
+		if (month >= firstMonth && month <= lastMonth) open(month);
+	}
+
+	function open(month: string) {
 		const trained = sessions.find((session) => session.date.startsWith(month));
 		calendar[data] = { month, day: trained?.date ?? '' };
 	}
 
-	const linesOf = (session: Session) =>
-		[cycleById(session.cycleId)?.program, placeOf(session), summaryOf(session)].filter(
-			(line) => line !== undefined
-		);
+	const firstMonth = $derived(oldest.slice(0, 7));
+	const lastMonth = TODAY.slice(0, 7);
+	const years = $derived(
+		Array.from(
+			{ length: Number(lastMonth.slice(0, 4)) - Number(firstMonth.slice(0, 4)) + 1 },
+			(_, at) => Number(firstMonth.slice(0, 4)) + at
+		)
+	);
+	const monthsOf = (year: number) =>
+		Array.from({ length: 12 }, (_, at) => `${year}-${String(at + 1).padStart(2, '0')}`);
+
+	async function pick(month: string) {
+		open(month);
+		await closeSheet();
+	}
+
+	const SWIPE_PX = 48;
+	let press: { x: number; y: number } | undefined;
+
+	function release(event: PointerEvent) {
+		if (!press) return;
+		const x = event.clientX - press.x;
+		const y = event.clientY - press.y;
+		press = undefined;
+		if (Math.abs(x) >= SWIPE_PX && Math.abs(x) > Math.abs(y)) turn(x < 0 ? 1 : -1);
+	}
 </script>
 
 <div class="month">
@@ -58,7 +76,15 @@
 		<IconButton label="Previous month" icon={PREVIOUS_ICON} onclick={() => turn(-1)} />
 	</div>
 	<div class="title">
-		<h2 aria-live="polite">{monthName(first)}</h2>
+		<h2 aria-live="polite">
+			<button
+				class="pick state-layer"
+				aria-haspopup="dialog"
+				onclick={() => void openSheet('history-month')}
+			>
+				{monthName(first)} ▾
+			</button>
+		</h2>
 		<p>{plural(inMonth, 'Lifting Session')}</p>
 	</div>
 	<div class="turn" class:off={shown.month >= TODAY.slice(0, 7)}>
@@ -66,7 +92,13 @@
 	</div>
 </div>
 
-<div class="grid">
+<div
+	class="grid"
+	role="presentation"
+	onpointerdown={(event) => (press = { x: event.clientX, y: event.clientY })}
+	onpointerup={release}
+	onpointercancel={() => (press = undefined)}
+>
 	{#each ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as name (name)}
 		<span class="head">{name}</span>
 	{/each}
@@ -94,13 +126,36 @@
 		<h3 class="label">{longDate(shown.day)}</h3>
 		<ul>
 			{#each chosen as session (session.id)}
-				<li><SessionRow {session} lines={linesOf(session)} /></li>
+				<li><SessionRow {session} {...rowOf(session)} /></li>
 			{/each}
 		</ul>
 	{:else}
 		<p class="none">No Lifting Sessions in this month</p>
 	{/if}
 </section>
+
+{#if isSheetOpen('history-month')}
+	<Sheet label="Month and year" wholeAtOnce>
+		<div class="months">
+			{#each years as year (year)}
+				<h3 class="label">{year}</h3>
+				<div class="choices">
+					{#each monthsOf(year) as month (month)}
+						<button
+							class="choice state-layer"
+							disabled={month < firstMonth || month > lastMonth}
+							aria-pressed={month === shown.month}
+							aria-label={monthName(`${month}-01`)}
+							onclick={() => void pick(month)}
+						>
+							{monthName(`${month}-01`).slice(0, 3)}
+						</button>
+					{/each}
+				</div>
+			{/each}
+		</div>
+	</Sheet>
+{/if}
 
 <style>
 	.month {
@@ -121,6 +176,46 @@
 		font-size: 14px;
 		color: var(--muted);
 	}
+	.pick {
+		display: inline-flex;
+		flex-direction: row;
+		justify-content: center;
+		height: 48px;
+		padding: 0 16px;
+		border-radius: 24px;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+	.months {
+		padding: 0 var(--page-margin) 24px;
+	}
+	.months h3 {
+		padding: 8px 0;
+	}
+	.choices {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+	}
+	.choices button {
+		justify-content: center;
+		font: 500 14px var(--font-ui);
+		height: 48px;
+		border-radius: 24px;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.choices button:disabled {
+		color: var(--dim);
+	}
+	.choices button[aria-pressed='true'] {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+	.choices button:active {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	}
 	.turn.off {
 		visibility: hidden;
 	}
@@ -129,6 +224,8 @@
 		grid-template-columns: repeat(7, 1fr);
 		margin: 0 -8px;
 		text-align: center;
+		touch-action: pan-y;
+		user-select: none;
 	}
 	.head {
 		padding: 8px 0;
@@ -144,6 +241,12 @@
 		font: 14px var(--font-num);
 		color: var(--muted);
 		cursor: default;
+	}
+	button:disabled {
+		pointer-events: none;
+	}
+	.trained:active .disc {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.disc {
 		display: grid;

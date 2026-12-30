@@ -31,9 +31,9 @@ export function keepScroll() {
 	beforeNavigate(({ from }) => {
 		if (from) scrolls[keyOf(from.url)] = scroller()?.scrollTop ?? 0;
 	});
-	afterNavigate(({ type, to }) => {
+	afterNavigate(({ type, to, shallow }) => {
 		const element = scroller();
-		if (!element || !to) return;
+		if (!element || !to || (shallow && type !== 'popstate')) return;
 		element.scrollTop = type === 'popstate' ? (scrolls[keyOf(to.url)] ?? 0) : 0;
 	});
 }

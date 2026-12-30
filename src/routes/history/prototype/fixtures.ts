@@ -320,6 +320,15 @@ export function summaryOf({ rows }: Session): string {
 	return missing ? `${sets} · ${plural(missing, 'Set')} missing` : sets;
 }
 
+export function rowOf(session: Session) {
+	const cycle = cycleById(session.cycleId);
+	return {
+		program: cycle?.program,
+		archived: !!cycle?.archived,
+		lines: [placeOf(session) + (session.redone ? ' · Redone later' : ''), summaryOf(session)]
+	};
+}
+
 export function placeOf({ week, day }: Session): string {
 	return week
 		? `Cycle\u00a0Week\u00a0${week} ·\u00a0Cycle\u00a0Day\u00a0${day}`

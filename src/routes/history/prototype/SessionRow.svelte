@@ -1,29 +1,53 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { listKeys } from '#lib/components/list-keys.js';
 	import { query } from './address.svelte.js';
 	import { weekday, type Session } from './fixtures.js';
 
 	let {
 		session,
 		lines,
+		program,
+		archived = false,
 		dated = false
-	}: { session: Session; lines: string[]; dated?: boolean } = $props();
+	}: {
+		session: Session;
+		lines: string[];
+		program?: string;
+		archived?: boolean;
+		dated?: boolean;
+	} = $props();
+
+	const path = $derived(
+		page.params.cycle
+			? `/history/${page.params.cycle}/${session.id}?${query()}`
+			: `/history/session?${query({ id: session.id })}`
+	);
 </script>
 
-<a class="row state-layer" href={resolve(`/history/cycle/session?${query({ id: session.id })}`)}>
-	{#if dated}
-		<span class="date">
-			<span>{weekday(session.date)}</span>
-			<b>{Number(session.date.slice(8))}</b>
+<div class="session-row" {@attach listKeys('.session-row')}>
+	<a class="row state-layer" href={resolve(path as '/history')}>
+		{#if dated}
+			<span class="date">
+				<span>{weekday(session.date)}</span>
+				<b>{Number(session.date.slice(8))}</b>
+			</span>
+		{/if}
+		<span class="text">
+			<span class="name">{session.name}</span>
+			{#if program}
+				<span class="support program">
+					<span class="cut">{program}</span>
+					{#if archived}<span class="kept">&nbsp;· Archived</span>{/if}
+				</span>
+			{/if}
+			{#each lines as line (line)}
+				<span class="support">{line}</span>
+			{/each}
 		</span>
-	{/if}
-	<span class="text">
-		<span class="name">{session.name}</span>
-		{#each lines as line (line)}
-			<span class="support">{line}</span>
-		{/each}
-	</span>
-</a>
+	</a>
+</div>
 
 <style>
 	.row {
@@ -62,5 +86,17 @@
 	.support {
 		font-size: 14px;
 		color: var(--muted);
+	}
+	.program {
+		display: flex;
+		min-width: 0;
+	}
+	.cut {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.kept {
+		flex: none;
 	}
 </style>

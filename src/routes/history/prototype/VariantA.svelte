@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SessionRow from './SessionRow.svelte';
-	import { cycleById, monthName, placeOf, plural, summaryOf, type Session } from './fixtures.js';
+	import { monthName, plural, rowOf, type Session } from './fixtures.js';
 
 	let { sessions }: { sessions: Session[] } = $props();
 
@@ -22,15 +22,6 @@
 		const weeks = Math.floor((Date.parse(session.date) - Date.parse(older.date)) / WEEK);
 		return weeks >= 2 ? weeks : 0;
 	}
-
-	const linesOf = (session: Session) => {
-		const cycle = cycleById(session.cycleId);
-		return [
-			cycle ? `${cycle.program}${cycle.archived ? ' (Archived)' : ''}` : undefined,
-			placeOf(session) + (session.redone ? ' · Redone later' : ''),
-			summaryOf(session)
-		].filter((line) => line !== undefined);
-	};
 </script>
 
 <p class="lead">{plural(sessions.length, 'Lifting Session')}</p>
@@ -43,7 +34,7 @@
 		<ul>
 			{#each month.sessions as session (session.id)}
 				<li>
-					<SessionRow {session} lines={linesOf(session)} dated />
+					<SessionRow {session} {...rowOf(session)} dated />
 					{#if gapAfter(session)}
 						<p class="gap">No Lifting Sessions for {gapAfter(session)} weeks</p>
 					{/if}

@@ -1,22 +1,22 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import { inSupersets } from '#lib/programs/programs.js';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import SupersetLink from '#lib/training/SupersetLink.svelte';
-	import { keepScroll } from '../../prototype/address.svelte.js';
-	import { cycleById, longDate, placeOf, sessionById } from '../../prototype/fixtures.js';
+	import { keepScroll } from './address.svelte.js';
+	import { cycleById, longDate, placeOf, sessionById } from './fixtures.js';
+
+	let { id }: { id: string | null | undefined } = $props();
 
 	keepScroll();
 
-	const session = $derived(sessionById(page.url.searchParams.get('id')));
+	const session = $derived(sessionById(id ?? null));
 	const cycle = $derived(cycleById(session?.cycleId));
 </script>
 
 <Scaffold
 	title={session?.name ?? 'Nothing here'}
-	subtitleLead={session && longDate(session.date)}
-	subtitle={session && placeOf(session)}
+	subtitle={session && `${longDate(session.date)} · ${placeOf(session)}`}
 	back
 >
 	{#if session}

@@ -7,10 +7,10 @@ Feature: The Owner can close a full-screen dialog, or go back one step in it, wi
     And the dialog is named "Bench Press"
 
   @nominal @component
-  Scenario: With no subtitle, the Owner sees only the title and can close the dialog
+  Scenario: With no subtitle, the Owner sees only the title and is offered Close
     Given a full-screen dialog "Edit Exercise"
     Then the dialog "Edit Exercise" shows no subtitle
-    And the Owner can close the full-screen dialog "Edit Exercise"
+    And the full-screen dialog offers "Close"
 
   @nominal @component
   Scenario: In a step, the way back takes the place of the way to close

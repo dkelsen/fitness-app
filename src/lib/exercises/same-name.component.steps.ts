@@ -44,6 +44,10 @@ Then('the edit is refused with {string}', (world: World, text: string) =>
 	expectRefused(world, 'Edit Exercise', text)
 );
 
+Then('the edit warns {string}', (world: World, text: string) =>
+	expectRefused(world, 'Edit Exercise', text)
+);
+
 Then('the new Exercise is refused with {string}', (world: World, text: string) =>
 	expectRefused(world, 'Add Exercise', text)
 );

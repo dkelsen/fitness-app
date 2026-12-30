@@ -192,7 +192,7 @@ Then(
 );
 
 Then(
-	'the logged Exercise shows only {string}, and the Owner can choose {string}',
+	'the Exercise shows only {string}, and the Owner can choose {string}',
 	async (world: NoteScreen, line: string, item: string) => {
 		const card = cardOf(world);
 		await expect.element(layer()).not.toBeInTheDocument();
@@ -215,7 +215,7 @@ Then(
 );
 
 Then(
-	"the logged Exercise shows {string} and last session's note {string}, and offers the Lifting Session Note",
+	"the Exercise shows {string} and last session's note {string}, and offers the Lifting Session Note",
 	async (world: NoteScreen, line: string, last: string) => {
 		const card = cardOf(world);
 		await expect.element(card.getByText(line, { exact: true })).toBeVisible();
@@ -226,7 +226,7 @@ Then(
 	}
 );
 
-Then('the logged Exercise shows {string}', async (world: NoteScreen, line: string) => {
+Then('the Exercise shows {string}', async (world: NoteScreen, line: string) => {
 	await expect.element(cardOf(world).getByText(line, { exact: true })).toBeVisible();
 });
 
@@ -249,7 +249,7 @@ Then(
 );
 
 Then(
-	'the logged Exercise shows only {string}, with no {string} to read',
+	'the Exercise shows only {string}, with no {string} to read',
 	async (world: NoteScreen, line: string, button: string) => {
 		const card = cardOf(world);
 		await expect.element(card.getByText(line, { exact: true })).toBeVisible();
@@ -267,17 +267,14 @@ Then(
 	}
 );
 
-Then(
-	'the logged Exercise offers its {string} to read',
-	async (world: NoteScreen, button: string) => {
-		await expect
-			.element(cardOf(world).getByRole('button', { name: button, exact: true }))
-			.toBeVisible();
-	}
-);
+Then('the Exercise offers its {string} to read', async (world: NoteScreen, button: string) => {
+	await expect
+		.element(cardOf(world).getByRole('button', { name: button, exact: true }))
+		.toBeVisible();
+});
 
 Then(
-	'the Owner can add {string} but not {string}',
+	'the Owner can choose {string} but not {string}',
 	async (world: NoteScreen, item: string, gone: string) => {
 		await openMenu(world);
 		await expect.element(menuItem(world, item)).toBeVisible();

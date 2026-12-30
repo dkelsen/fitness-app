@@ -18,13 +18,12 @@ When('the Owner scrolls the page down by {int} pixels', (_world: TopAppBarWorld,
 	scrollDown(pixels)
 );
 
-Then(
-	'the title {string} still shows at the top of the Page',
-	async (world: TopAppBarWorld, title: string) => {
-		await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
-		expect(smallTitle(world, title).getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-	}
-);
+Then('the Owner still sees the title {string}', async (world: TopAppBarWorld, title: string) => {
+	await expect.poll(() => opacityOf(smallTitle(world, title))).toBe('1');
+	const box = smallTitle(world, title).getBoundingClientRect();
+	expect(box.top).toBeGreaterThanOrEqual(0);
+	expect(box.bottom).toBeLessThanOrEqual(innerHeight);
+});
 
 Then('Back is on the screen', (world: TopAppBarWorld) => expectBackOnScreen(world));
 

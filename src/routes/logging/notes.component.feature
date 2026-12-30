@@ -1,17 +1,17 @@
-Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise while logging
+Feature: The Owner keeps an Exercise Note and a Lifting Session Note for an Exercise while logging
 
   @nominal @component
-  Scenario: The notes that matter show while logging, and today's Session Note stays out of the way
+  Scenario: The Exercise Note and last session's note show while logging, and today's Lifting Session Note does not
     Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Ring finger on the knurl", the Lifting Session Note "Left shoulder tight" and last session's note "Stay at 80"
     When the Owner opens the logging page
-    Then the logged Exercise shows "6–8 reps · Ring finger on the knurl" and last session's note "Stay at 80", and offers the Lifting Session Note
+    Then the Exercise shows "6–8 reps · Ring finger on the knurl" and last session's note "Stay at 80", and offers the Lifting Session Note
     And the Lifting Session Note "Left shoulder tight" is not shown with the Exercise
 
   @limit @component
   Scenario: No notes
     Given "Cable Fly" at 10–12 reps with no notes
     When the Owner opens the logging page
-    Then the logged Exercise shows only "10–12 reps", with no "Session Note" to read
+    Then the Exercise shows only "10–12 reps", with no "Session Note" to read
     And the Owner can choose "Add Exercise Note", "Add Session Note" or "Swap Exercise" for the Exercise
 
   @nominal @component
@@ -29,14 +29,14 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
   Scenario: Adding the first Session Note
     Given "Cable Fly" with no notes
     When the Owner adds the first Lifting Session Note "Go heavier"
-    Then the logged Exercise offers its "Session Note" to read
-    And the Owner can add "Add Exercise Note" but not "Add Session Note"
+    Then the Exercise offers its "Session Note" to read
+    And the Owner can choose "Add Exercise Note" but not "Add Session Note"
 
   @limit @component
   Scenario: Clearing a note removes it
     Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Seat 4"
     When the Owner clears its Exercise Note
-    Then the logged Exercise shows only "6–8 reps", and the Owner can choose "Add Exercise Note"
+    Then the Exercise shows only "6–8 reps", and the Owner can choose "Add Exercise Note"
 
   @violation @component
   Scenario: Back with a changed note asks first
@@ -49,7 +49,7 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
   Scenario: Adding the first Exercise Note
     Given "Cable Fly" at 10–12 reps with no notes
     When the Owner adds the first Exercise Note "Seat 4"
-    Then the logged Exercise shows "10–12 reps · Seat 4"
+    Then the Exercise shows "10–12 reps · Seat 4"
 
   @nominal @component
   Scenario: Last session's note opens in full

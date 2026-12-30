@@ -64,7 +64,7 @@ Then('the Owner is no longer editing the Exercise', async (world: World) => {
 	await expect.element(editSheet(world)).not.toBeInTheDocument();
 });
 
-Then('the Owner is still editing the Exercise', async (world: World) => {
+Then(/^the Owner is (?:still )?editing the Exercise$/, async (world: World) => {
 	await expect.element(editSheet(world)).toBeVisible();
 });
 

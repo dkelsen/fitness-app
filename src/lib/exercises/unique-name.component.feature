@@ -43,7 +43,7 @@ Feature: Two Exercises never have the same name, ignoring case and extra spaces
   Scenario: A name another Exercise has is flagged while the Owner types it
     Given the Owner edits "Cable Fly" next to "Pec Deck"
     When the Owner types " pec deck  " in the Name field
-    Then the edit is refused with "Pec Deck already exists. Choose another name."
+    Then the edit warns "Pec Deck already exists. Choose another name."
     And the Owner can still try to save
 
   @violation @component

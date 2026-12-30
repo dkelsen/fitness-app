@@ -107,7 +107,7 @@ When('the Owner starts {string} from Home', async (world: World, name: string) =
 	world.startedDay = name;
 });
 
-When('the Owner starts a new Cycle from Home', async (world: World) => {
+When('the Owner goes to start a new Cycle from Home', async (world: World) => {
 	await openPage(world, '/');
 	await button(world, 'Start a Cycle').click();
 });

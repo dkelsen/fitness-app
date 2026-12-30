@@ -49,7 +49,12 @@ Feature: Every icon button names itself in a tooltip on a long press, one toolti
   Scenario: A mouse click on Edit starts the editing and leaves no "Edit" tooltip behind
     Given the Owner is on the page of "Click Squat", primary Muscle "quads"
     When the Owner clicks "Edit" with a mouse
-    Then the Owner is editing the Exercise and no tooltip is left behind
+    Then the Owner is editing the Exercise
+    When the Owner goes Back
+    Then the Owner is no longer editing the Exercise
+    And no tooltip shows
+    When the Owner starts editing the Exercise
+    Then the Owner is editing the Exercise
     And no tooltip says "Edit"
 
   @violation @component

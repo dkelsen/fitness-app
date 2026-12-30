@@ -43,11 +43,6 @@ Then('the dialog {string} shows no subtitle', (world: World, name: string) => {
 	expectNoSubtitle(world, name);
 });
 
-Then('the Owner can close the full-screen dialog {string}', async (_world: World, name: string) => {
-	const named = page.getByRole('dialog', { name, exact: true });
-	await expect.element(named.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-});
-
 Then('the full-screen dialog offers {string}', async (world: World, label: string) => {
 	await expect
 		.element(dialog(world).getByRole('button', { name: label, exact: true }))

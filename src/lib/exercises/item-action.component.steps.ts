@@ -60,8 +60,6 @@ When('the Owner deletes {string} from its row', deleteFromRowMenu);
 
 When('the Owner undoes the delete', tapUndo);
 
-Given('the Owner tried to undo the delete', tapUndo);
-
 Then('the app confirms {string} was deleted', async (world: ItemActionWorld, name: string) => {
 	await expect.element(deletedSnackbar(world)).toBeVisible();
 	const message = deletedSnackbar(world).element();
@@ -77,6 +75,11 @@ Then('the app still offers to undo it', async (world: ItemActionWorld) => {
 Then('the app no longer offers to undo it', expectNoUndoMessage);
 
 const couldNotUndo = () => page.getByRole('alertdialog', { name: "Couldn't undo" });
+
+Given('the Owner tried to undo the delete', async (world: ItemActionWorld) => {
+	await tapUndo(world);
+	await expect.element(couldNotUndo()).toBeVisible();
+});
 
 Then('the app says why it could not undo: {string}', async (_world: World, text: string) => {
 	await expect.element(couldNotUndo().getByText(text, { exact: true })).toBeVisible();
@@ -120,4 +123,5 @@ Then('the Exercise can be edited and deleted', async (world: ExercisePageWorld) 
 Then('the Exercise cannot be archived', async (world: ExercisePageWorld) => {
 	await expect.element(inBar(world, 'Delete')).toBeVisible();
 	expect(world.screen.getByRole('button', { name: /^Archive/ }).elements()).toEqual([]);
+	expect(world.screen.getByRole('button', { name: /^More actions/ }).elements()).toEqual([]);
 });

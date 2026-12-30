@@ -30,7 +30,7 @@ Feature: Home shows the running Cycle, or how to start one
   @nominal @component
   Scenario: After a finished Cycle, its Program is already picked
     Given a finished Cycle of "Push Pull Legs"
-    When the Owner starts a new Cycle from Home
+    When the Owner goes to start a new Cycle from Home
     Then "Push Pull Legs" and 10 Cycle Weeks are already picked for the new Cycle
 
   @limit @component

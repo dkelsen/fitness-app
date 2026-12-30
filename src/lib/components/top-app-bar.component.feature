@@ -4,7 +4,7 @@ Feature: On a long page the Owner can always read the title and go Back
   Scenario: After a scroll down a long sub-page, the Owner still sees its title and can go Back
     Given a long sub-page titled "All Exercises"
     When the Owner scrolls the page down by 600 pixels
-    Then the title "All Exercises" still shows at the top of the Page
+    Then the Owner still sees the title "All Exercises"
     And Back is on the screen
 
   @limit @component

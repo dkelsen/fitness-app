@@ -1,7 +1,7 @@
 Feature: The navigation bar shows the five top-level destinations and marks the current one
 
   @nominal @component
-  Scenario: On History, the Owner can go to each destination, and History is marked as the current one
+  Scenario: On History, the Owner sees each destination, and History is marked as the current one
     Given the Owner is on "/history", signed out, with no change waiting
     Then the navigation bar shows "Home", "Programs", "Exercises", "History" and "Settings"
     And "History" is marked as where the Owner is

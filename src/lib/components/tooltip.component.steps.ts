@@ -1,7 +1,6 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { back } from '#lib/testing/fake-router.svelte.js';
 import { twoFrames } from '#lib/testing/measure.js';
 import { tipElement } from '#lib/testing/tooltip-screen.js';
 import { motionsMoving } from './tooltip.svelte.js';
@@ -53,11 +52,7 @@ When('the Owner clicks {string} with a mouse', async (_world: World, label: stri
 
 const SHOWN_TIPS_FRAMES = 20;
 
-Then('the Owner is editing the Exercise and no tooltip is left behind', async () => {
-	const dialog = page.getByRole('dialog', { name: 'Edit Exercise', exact: true });
-	await expect.element(dialog).toBeVisible();
-	await back();
-	await expect.element(dialog).not.toBeInTheDocument();
+Then('no tooltip shows', async () => {
 	const shown: string[] = [];
 	for (let frame = 0; frame < SHOWN_TIPS_FRAMES; frame++) {
 		for (const element of document.querySelectorAll('[data-tooltip]')) {
@@ -66,8 +61,6 @@ Then('the Owner is editing the Exercise and no tooltip is left behind', async ()
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 	}
 	expect(shown).toEqual([]);
-	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect.element(dialog).toBeVisible();
 });
 
 Given('a long page with a FAB', async () => {

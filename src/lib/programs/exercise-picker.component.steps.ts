@@ -15,6 +15,7 @@ import {
 	openProgram,
 	picker,
 	scrollPickerDownBy,
+	scrollPickerBy,
 	shownNames,
 	stepBack,
 	type PickerWorld
@@ -157,7 +158,12 @@ Then('only the group {string} shows, with its count', async (world: World, equip
 
 When('the Owner scrolls the picker down by {int} px', scrollPickerDownBy);
 
-Then("the picker's search bar shows right under its top bar", async (world: World) => {
+When('the Owner scrolls far down the picker and a little way back up', async (world: World) => {
+	await scrollPickerDownBy(world, 400);
+	await scrollPickerBy(world, -100);
+});
+
+Then("the Owner can still reach the picker's search", async (world: World) => {
 	await expectSearchBandUnderTopBar(world);
 });
 

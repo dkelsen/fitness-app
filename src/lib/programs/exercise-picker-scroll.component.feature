@@ -5,4 +5,10 @@ Feature: The picker's search stays in reach while the Owner types in it
     Given the picker for "Push" is open at Chest
     And the picker's search field has the focus
     When the Owner scrolls the picker down by 400 px
-    Then the picker's search bar shows right under its top bar
+    Then the Owner can still reach the picker's search
+
+  @nominal @component
+  Scenario: A small scroll back up brings search within reach again
+    Given the picker for "Push" is open at Chest
+    When the Owner scrolls far down the picker and a little way back up
+    Then the Owner can still reach the picker's search

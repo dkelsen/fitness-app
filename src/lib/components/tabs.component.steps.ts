@@ -2,24 +2,15 @@ import { Given, Then, When } from 'quickpickle';
 import { createRawSnippet } from 'svelte';
 import { expect } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { render, type RenderResult } from 'vitest-browser-svelte';
-import { colorOfToken, nextFrame } from '#lib/testing/measure.js';
+import { render } from 'vitest-browser-svelte';
+import { nextFrame } from '#lib/testing/measure.js';
+import { idOf, renderTabs, tab, tablist, tabs, type TabsWorld } from '#lib/testing/tabs-screen.js';
 import AppShell from './AppShell.svelte';
 import Tabs from './Tabs.svelte';
 
-interface World {
-	screen: RenderResult<typeof Tabs> | RenderResult<typeof Tabs, typeof AppShell>;
-	label: string;
-	tabs: { id: string; label: string }[];
+interface World extends TabsWorld {
 	left?: Record<string, number>;
 }
-
-const tablist = (world: World) => world.screen.getByRole('tablist', { name: world.label });
-const tab = (world: World, name: string) => tablist(world).getByRole('tab', { name, exact: true });
-const tabs = (world: World) => tablist(world).getByRole('tab').elements();
-const idOf = (world: World, name: string) => world.tabs.find((one) => one.label === name)!.id;
-
-const indicatorOf = (element: Element) => getComputedStyle(element, '::after');
 
 const SUBPIXEL_PX = 1;
 
@@ -27,26 +18,6 @@ const fullyOnScreen = (element: Element) => {
 	const { left, right } = element.getBoundingClientRect();
 	return left >= 0 && right <= innerWidth + SUBPIXEL_PX;
 };
-
-async function renderTabs(
-	world: World,
-	label: string,
-	names: string[],
-	chosen: string,
-	end?: string
-) {
-	world.label = label;
-	world.tabs = names.map((name) => ({ id: name.toLowerCase().replace(/\s+/g, '-'), label: name }));
-	world.screen = await render(Tabs, {
-		label,
-		tabs: world.tabs,
-		selected: idOf(world, chosen),
-		end: end
-			? createRawSnippet(() => ({ render: () => `<button aria-label="${end}">+</button>` }))
-			: undefined,
-		children: createRawSnippet(() => ({ render: () => '<p>The view</p>' }))
-	});
-}
 
 async function tabInto(world: World) {
 	const start = document.createElement('button');
@@ -186,24 +157,6 @@ Then('the view under the tabs is the view of {string}', async (world: World, nam
 	expect(view.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
 		tablist(world).element().getBoundingClientRect().bottom
 	);
-});
-
-Then(
-	'the tab {string} is in accent with an accent indicator under its label',
-	(world: World, name: string) => {
-		const element = tab(world, name).element();
-		const indicator = indicatorOf(element);
-		expect(getComputedStyle(element).color).toBe(colorOfToken('--accent'));
-		expect(indicator.content).not.toBe('none');
-		expect(indicator.backgroundColor).toBe(colorOfToken('--accent'));
-		expect(indicator.bottom).toBe('0px');
-	}
-);
-
-Then('the tab {string} is muted with no indicator', (world: World, name: string) => {
-	const element = tab(world, name).element();
-	expect(getComputedStyle(element).color).toBe(colorOfToken('--muted'));
-	expect(indicatorOf(element).content).toBe('none');
 });
 
 Then('the tab {string} has the focus', async (world: World, name: string) => {

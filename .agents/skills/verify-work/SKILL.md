@@ -1,6 +1,6 @@
 ---
 name: verify-work
-description: Rules for running the checks and reporting the evidence. Use before you change code or tests, before a local end-to-end or mutation run, and before you report CI.
+description: Rules for running the checks and reporting the evidence. Use before you change code or tests, before a local end-to-end run, and before you report CI.
 ---
 
 # Verify your work
@@ -14,7 +14,7 @@ Read `docs/agents/testing.md`, if it exists, for this project's test helpers, fa
 - A test that conflicts with the spec is a question for the human. Stop and report it, and keep the test as it is.
 - Add tests and assertions freely. Only the human can allow a change that removes or skips tests.
 - To reproduce a flaky test, run its one file a few times: `pnpm vitest --run <file> -t "<test name>"`. Prove a flake fix with at most 5 local runs or 2 CI runs.
-- Look at a screenshot yourself before you report a visual bug. In the main session, read a small copy (`sips -Z 800 <image> --out <small image>`), or ask a subagent to describe the image.
+- Look at a screenshot yourself before you report a visual bug. In the main session, read a small copy (take it with Playwright's screenshot option `scale: 'css'`), or ask a subagent to describe the image.
 
 ## CI
 

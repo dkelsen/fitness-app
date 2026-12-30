@@ -1,5 +1,5 @@
 import { After, Before } from 'quickpickle';
-import { expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi, type TestContext } from 'vitest';
 import { commands } from 'vitest/browser';
 import { cleanup } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
@@ -66,18 +66,34 @@ async function resetScenarioState() {
 	await resetRouter();
 }
 
-Before(async () => {
+async function startFresh() {
 	await resetScenarioState();
 	await resetDeviceStore();
 	await deleteDeviceDatabase();
-});
+}
 
-After(async () => {
+async function cleanUp() {
 	await releasePress();
 	cleanup();
 	await resetDeviceStore();
 	await new Promise((resolve) => setTimeout(resolve));
 	await resetScenarioState();
+}
+
+Before(startFresh);
+
+After(cleanUp);
+
+const isPlainTest = ({ task }: TestContext) => !task.file.name.endsWith('.feature');
+
+beforeEach(async (context) => {
+	if (isPlainTest(context)) await startFresh();
+});
+
+afterEach(async (context) => {
+	if (!isPlainTest(context)) return;
+	await cleanUp();
+	await commands.emulateMotion('reduce');
 });
 
 Before('not @component', () => {

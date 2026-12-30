@@ -12,6 +12,7 @@ const migrationTests = 'src/lib/server/db/migrations.test.ts';
 const onlyMigrations = process.env.TEST_MIGRATIONS === '1';
 const featureFiles = 'src/**/*.feature';
 const componentFeatureFiles = 'src/**/*.component.feature';
+const componentTests = 'src/**/*.component.test.ts';
 
 export default defineConfig({
 	define: {
@@ -45,7 +46,7 @@ export default defineConfig({
 								'scripts/**/*.{test,spec}.{js,ts}',
 								'.pi/lib/**/*.test.ts'
 							],
-					exclude: onlyMigrations ? [] : [migrationTests],
+					exclude: onlyMigrations ? [] : [migrationTests, componentTests],
 					setupFiles: ['src/lib/testing/no-internet.ts']
 				}
 			},
@@ -68,7 +69,7 @@ export default defineConfig({
 				test: {
 					name: 'component',
 					sequence: { groupOrder: 1 },
-					include: onlyMigrations ? [] : [componentFeatureFiles],
+					include: onlyMigrations ? [] : [componentFeatureFiles, componentTests],
 					setupFiles: ['src/lib/testing/component-steps.ts'],
 					browser: {
 						enabled: true,

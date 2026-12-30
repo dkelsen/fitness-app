@@ -4,7 +4,7 @@ A component test renders real Svelte pages and components in Chromium (Vitest br
 
 ## Plain tests
 
-A look or motion test is a Vitest `it` in `<name>.component.test.ts`, with the name of the Feature File next to it. It gets the same fakes and fresh start as a Scenario.
+A look or motion test (the `atdd` skill says when to write one) is a Vitest `it` in `<name>.component.test.ts`, with the name of the Feature File next to it. It gets the same fakes and fresh start as a Scenario.
 
 - A test that checks an animation calls `useFullMotion()` from `src/lib/testing/full-motion.ts` first.
 - Step definitions and plain tests share screen helpers in `src/lib/testing/<screen>-screen.ts`. `exercise-page-screen.ts` is the example. Import a helper from there, never from a steps file.
@@ -30,10 +30,10 @@ Scenarios run with reduced motion, so animations end at once. Tag a Scenario `@m
 
 Reuse these before you write a new one:
 
-| File                                        | Gives                                                                    |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| `src/lib/testing/measure.ts`                | Boxes, heights, colours and frame waits, for style rules you can measure |
-| `src/lib/testing/contrast.ts`               | WCAG contrast of text and boundaries, and the least ratios (4.5:1, 3:1)  |
-| `src/lib/testing/exercise-screens.ts`       | Add an Exercise to the Device and find it, with aliased names            |
-| `src/lib/testing/common.component.steps.ts` | Steps that many Feature Files share, such as "the menu is closed"        |
-| `vite.config.ts`, `browser.commands`        | Browser commands that run in Node: the fake auth server, drag, motion    |
+| File                                        | Gives                                                                   |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| `src/lib/testing/measure.ts`                | Boxes, heights, colours and frame waits, for plain tests of looks       |
+| `src/lib/testing/contrast.ts`               | WCAG contrast of text and boundaries, and the least ratios (4.5:1, 3:1) |
+| `src/lib/testing/exercise-screens.ts`       | Add an Exercise to the Device and find it, with aliased names           |
+| `src/lib/testing/common.component.steps.ts` | Steps that many Feature Files share, such as "the menu is closed"       |
+| `vite.config.ts`, `browser.commands`        | Browser commands that run in Node: the fake auth server, drag, motion   |

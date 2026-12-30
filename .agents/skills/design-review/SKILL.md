@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: Review UI before the user sees it. Three fresh subagents play it on the target screen and report what fails. Use each time you build or change a UI prototype, and before you hand over any other visible UI change.
+description: Review UI before the user sees it. Three fresh subagents play it on the target screen and report what fails. Use before the user first tries a code UI prototype, and before you hand over any other visible UI change. Still images of a prototype need no review.
 ---
 
 # Design review
@@ -12,7 +12,7 @@ Read `docs/agents/ui-review.md`, if it exists, for this project's app, screen, r
 ## Steps
 
 1. **Scope.** Start the app if it is not running. Write down:
-   - the URL of each page to review, including pages that use a changed token, global style or shared component, and for a prototype each `?variant=` key,
+   - the URL of each page to review, including pages that use a changed token, global style or shared component,
    - what the UI is for: the design question of a prototype, or the issue of a change,
    - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard :/`,
    - the behaviour rule file for each element that the change adds or alters.

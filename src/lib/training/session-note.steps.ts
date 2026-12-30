@@ -47,14 +47,14 @@ async function writeBeforeFirstSet(world: World, note: string, exercise: string,
 }
 
 Given(
-	'{string} was logged at {int} × {int} with the Session Note {string}',
+	'{string} was logged at {int} × {int} with the Lifting Session Note {string}',
 	async (world: World, exercise: string, weight: number, count: number, note: string) => {
 		await trainWithNote(world, exercise, `${weight} × ${count}`, note);
 	}
 );
 
 Given(
-	'{string} was logged with the Session Note {string}, and then again at the same range without a note',
+	'{string} was logged with the Lifting Session Note {string}, and then again at the same range without a note',
 	async (world: World, exercise: string, note: string) => {
 		await trainWithNote(world, exercise, '20 × 9', note);
 		await trainNextDay(world, { exercise, texts: ['22 × 8'], ...world.range });
@@ -62,7 +62,7 @@ Given(
 );
 
 Given(
-	'{string} was logged at {int}–{int} reps with the Session Note {string} on Monday, and at {int}–{int} reps without a note on Tuesday',
+	'{string} was logged at {int}–{int} reps with the Lifting Session Note {string} on Monday, and at {int}–{int} reps without a note on Tuesday',
 	async (
 		world: World,
 		exercise: string,
@@ -79,12 +79,12 @@ Given(
 );
 
 Given(
-	'the Owner wrote the Session Note {string} for {string} on Cycle Day {int}, and left before the first Set',
+	'the Owner wrote the Lifting Session Note {string} for {string} on Cycle Day {int}, and left before the first Set',
 	writeBeforeFirstSet
 );
 
 Given(
-	'the Owner wrote the Session Note {string} for {string} on Cycle Day {int}, {string}, with no Set, and skipped Cycle Day {int}',
+	'the Owner wrote the Lifting Session Note {string} for {string} on Cycle Day {int}, {string}, with no Set, and skipped Cycle Day {int}',
 	async (
 		world: World,
 		note: string,
@@ -101,7 +101,7 @@ Given(
 );
 
 Given(
-	'{string} has the Session Note {string} and was swapped to {string}',
+	'{string} has the Lifting Session Note {string} and was swapped to {string}',
 	async (world: World, from: string, note: string, to: string) => {
 		await givenPlanOfToday(world, [from]);
 		await mustWriteNote(world, from, note);
@@ -144,7 +144,7 @@ Then(
 	}
 );
 
-Then('{string} has no Session Note for today', async (world: World, exercise: string) => {
+Then('{string} has no Lifting Session Note for today', async (world: World, exercise: string) => {
 	expect((await notesOn(world, exercise)).today).toBe('');
 });
 
@@ -161,13 +161,13 @@ Then(
 );
 
 Then(
-	'{string} has the Session Note {string}',
+	'{string} has the Lifting Session Note {string}',
 	async (world: World, exercise: string, note: string) => {
 		expect((await notesOn(world, exercise)).today).toBe(note);
 	}
 );
 
-Then('{string} has no Session Note', async (world: World, exercise: string) => {
+Then('{string} has no Lifting Session Note', async (world: World, exercise: string) => {
 	await openLogging(world, world.cycleDay.day);
 	expect((await notesOn(world, exercise)).today).toBe('');
 });

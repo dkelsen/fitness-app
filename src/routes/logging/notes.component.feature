@@ -2,10 +2,10 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
 
   @nominal @component
   Scenario: The notes that matter show while logging, and today's Session Note stays out of the way
-    Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Ring finger on the knurl", the Session Note "Left shoulder tight" and last session's note "Stay at 80"
+    Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Ring finger on the knurl", the Lifting Session Note "Left shoulder tight" and last session's note "Stay at 80"
     When the Owner opens the logging page
-    Then the logged Exercise shows "6–8 reps · Ring finger on the knurl" and last session's note "Stay at 80", and offers the Session Note
-    And the Session Note "Left shoulder tight" is not shown with the Exercise
+    Then the logged Exercise shows "6–8 reps · Ring finger on the knurl" and last session's note "Stay at 80", and offers the Lifting Session Note
+    And the Lifting Session Note "Left shoulder tight" is not shown with the Exercise
 
   @limit @component
   Scenario: No notes
@@ -21,14 +21,14 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
     Then the Owner is back to logging, and the <note> is "Seat 5"
 
     Examples:
-      | note          |
-      | Exercise Note |
-      | Session Note  |
+      | note                 |
+      | Exercise Note        |
+      | Lifting Session Note |
 
   @nominal @component
   Scenario: Adding the first Session Note
     Given "Cable Fly" with no notes
-    When the Owner adds the first Session Note "Go heavier"
+    When the Owner adds the first Lifting Session Note "Go heavier"
     Then the logged Exercise offers its "Session Note" to read
     And the Owner can add "Add Exercise Note" but not "Add Session Note"
 
@@ -40,7 +40,7 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
 
   @violation @component
   Scenario: Back with a changed note asks first
-    Given the Owner is changing the Session Note of "Cable Fly" from "Go heavier" to "Go lighter"
+    Given the Owner is changing the Lifting Session Note of "Cable Fly" from "Go heavier" to "Go lighter"
     When the Owner goes Back
     Then the app asks whether to discard the changes
     And "Keep editing" shows "Go lighter" again
@@ -53,7 +53,7 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
 
   @nominal @component
   Scenario: Last session's note opens in full
-    Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Ring finger on the knurl", the Session Note "Left shoulder tight" and last session's note "Stay at 80"
+    Given "Barbell Bench Press" at 6–8 reps with the Exercise Note "Ring finger on the knurl", the Lifting Session Note "Left shoulder tight" and last session's note "Stay at 80"
     When the Owner opens last session's note "Stay at 80"
     Then the app shows "Last session's note" reading "Stay at 80", with no way to change it
 
@@ -65,13 +65,13 @@ Feature: The Owner keeps an Exercise Note and a Session Note for an Exercise whi
     Then the Owner is back to logging, and the <note> is "Seat 5"
 
     Examples:
-      | note          |
-      | Exercise Note |
-      | Session Note  |
+      | note                 |
+      | Exercise Note        |
+      | Lifting Session Note |
 
   @limit @component
   Scenario: A changed note is not lost when another Device removes the old one
-    Given the Owner is changing the Session Note of "Cable Fly" from "Go heavier" to "Go lighter"
+    Given the Owner is changing the Lifting Session Note of "Cable Fly" from "Go heavier" to "Go lighter"
     And another Device removed that note in the meantime
     When the Owner saves the changed note
-    Then the Owner is back to logging, and the Session Note is "Go lighter"
+    Then the Owner is back to logging, and the Lifting Session Note is "Go lighter"

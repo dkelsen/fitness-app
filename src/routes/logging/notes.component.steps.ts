@@ -67,7 +67,7 @@ Given(
 );
 
 Given(
-	"{string} at {int}–{int} reps with the Exercise Note {string}, the Session Note {string} and last session's note {string}",
+	"{string} at {int}–{int} reps with the Exercise Note {string}, the Lifting Session Note {string} and last session's note {string}",
 	async (world: NoteScreen, name: string, from: number, to: number, ...notes: string[]) => {
 		await givenAllNotes(world, name, { ...PLAN, from, to }, notes);
 	}
@@ -85,7 +85,7 @@ Given('{string} with no notes', async (world: NoteScreen, name: string) => {
 });
 
 Given(
-	'{string} with the Session Note {string}',
+	'{string} with the Lifting Session Note {string}',
 	async (world: NoteScreen, name: string, note: string) => {
 		const { exerciseId } = await planToday(world, name);
 		await writeSessionNote(exerciseId, note);
@@ -93,7 +93,7 @@ Given(
 );
 
 Given(
-	'the Owner is changing the Session Note of {string} from {string} to {string}',
+	'the Owner is changing the Lifting Session Note of {string} from {string} to {string}',
 	async (world: NoteScreen, name: string, before: string, typed: string) => {
 		const { exerciseId } = await planToday(world, name);
 		await writeSessionNote(exerciseId, before);
@@ -115,7 +115,7 @@ Given(
 );
 
 Given(
-	'the Owner opened the Session Note {string} of {string} to change it',
+	'the Owner opened the Lifting Session Note {string} of {string} to change it',
 	async (world: NoteScreen, note: string, name: string) => {
 		const { exerciseId } = await planToday(world, name);
 		await writeSessionNote(exerciseId, note);
@@ -139,19 +139,22 @@ Given('another Device removed that note in the meantime', (world: NoteScreen) =>
 When('the Owner reads the Exercise Note and changes it to {string}', changeNote);
 
 When(
-	'the Owner reads the Session Note and changes it to {string}',
+	'the Owner reads the Lifting Session Note and changes it to {string}',
 	async (world: NoteScreen, note: string) => {
 		await openSessionNote(world);
 		await saveTyped(note);
 	}
 );
 
-When('the Owner adds the first Session Note {string}', async (world: NoteScreen, note: string) => {
-	await openLoggingPage(world);
-	await openMenu(world);
-	await menuItem(world, 'Add Session Note').click();
-	await saveTyped(note);
-});
+When(
+	'the Owner adds the first Lifting Session Note {string}',
+	async (world: NoteScreen, note: string) => {
+		await openLoggingPage(world);
+		await openMenu(world);
+		await menuItem(world, 'Add Session Note').click();
+		await saveTyped(note);
+	}
+);
 
 When('the Owner adds the first Exercise Note {string}', async (world: NoteScreen, note: string) => {
 	await openLoggingPage(world);
@@ -202,7 +205,7 @@ Then(
 );
 
 Then(
-	'the Owner is back to logging, and the Session Note is {string}',
+	'the Owner is back to logging, and the Lifting Session Note is {string}',
 	async (world: NoteScreen, note: string) => {
 		await expect.element(layer()).not.toBeInTheDocument();
 		expect(router.url.pathname).toBe('/logging');
@@ -212,7 +215,7 @@ Then(
 );
 
 Then(
-	"the logged Exercise shows {string} and last session's note {string}, and offers the Session Note",
+	"the logged Exercise shows {string} and last session's note {string}, and offers the Lifting Session Note",
 	async (world: NoteScreen, line: string, last: string) => {
 		const card = cardOf(world);
 		await expect.element(card.getByText(line, { exact: true })).toBeVisible();
@@ -239,7 +242,7 @@ Then(
 );
 
 Then(
-	'the Session Note {string} is not shown with the Exercise',
+	'the Lifting Session Note {string} is not shown with the Exercise',
 	(world: NoteScreen, note: string) => {
 		expect(cardOf(world).element().textContent).not.toContain(note);
 	}

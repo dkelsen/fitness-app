@@ -13,9 +13,9 @@
 
 	const FIRST_CARDS = 5;
 	const MEASURED = {
-		weight: 'Heaviest Set per session, kg',
-		reps: 'Most reps per session',
-		seconds: 'Longest Set per session, seconds'
+		weight: 'Heaviest Set each day, kg',
+		reps: 'Most reps each day',
+		seconds: 'Longest Set each day, s'
 	};
 	const PREVIOUS_ICON = { d: 'M15 6l-6 6 6 6' };
 
@@ -79,30 +79,34 @@
 		</div>
 	</div>
 
-	<Chart {lift} {times} {at} {choose} />
+	<Chart {lift} {times} {at} label={MEASURED[lift.measure]} {choose} />
 
 	<div class="readout">
-		<div class="arrow">
-			<IconButton
-				label="Earlier time"
-				icon={PREVIOUS_ICON}
-				off={at === 0}
-				onclick={() => choose(at - 1)}
-			/>
-		</div>
+		{#if lift.times.length > 1}
+			<div class="arrow">
+				<IconButton
+					label="Earlier Lifting Session"
+					icon={PREVIOUS_ICON}
+					off={at === 0}
+					onclick={() => choose(at - 1)}
+				/>
+			</div>
+		{/if}
 		<p aria-live="polite" aria-atomic="true">
 			<b>{textOf(lift, heaviest(picked.sets))}</b>
 			<span>{dayOf(picked.date)}</span>
 		</p>
-		<div class="arrow">
-			<IconButton
-				label="Later time"
-				icon={FORWARD_ICON}
-				align="end"
-				off={at === times.length - 1}
-				onclick={() => choose(at + 1)}
-			/>
-		</div>
+		{#if lift.times.length > 1}
+			<div class="arrow">
+				<IconButton
+					label="Later Lifting Session"
+					icon={FORWARD_ICON}
+					align="end"
+					off={at === times.length - 1}
+					onclick={() => choose(at + 1)}
+				/>
+			</div>
+		{/if}
 	</div>
 
 	<h2>History</h2>
@@ -161,6 +165,7 @@
 		display: flex;
 		justify-content: flex-end;
 		align-items: center;
+		gap: 4px;
 		height: 48px;
 		margin-right: -8px;
 		color: var(--line);
@@ -187,6 +192,9 @@
 		height: 56px;
 		border-radius: 28px;
 		background-color: var(--raised);
+	}
+	.arrow :global(.icon-button:not(.off):active) {
+		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.readout p {
 		display: flex;
@@ -240,7 +248,7 @@
 	li span {
 		min-width: 76px;
 		padding: 2px 4px;
-		border-radius: 3px;
+		border-radius: var(--radius);
 		background: var(--surface-container);
 		text-align: center;
 		color: var(--muted);

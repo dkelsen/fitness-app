@@ -7,7 +7,9 @@
 	import SearchView from '#lib/components/SearchView.svelte';
 	import { exerciseCount } from '#lib/exercises/browse.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
+	import { searchExercises } from '#lib/exercises/search.js';
 	import {
+		cameByMenuTo,
 		closeSheet,
 		closeSheetsFrom,
 		isSheetOpen,
@@ -34,12 +36,18 @@
 		};
 	}
 
-	const q = $derived(normalizeName(query).toLowerCase());
-	const results = $derived(lifts.filter((lift) => lift.name.toLowerCase().includes(q)));
+	const q = $derived(normalizeName(query));
+	const searchable = $derived(lifts.map((lift) => ({ name: lift.name, archived: false, lift })));
+	const results = $derived(searchExercises(searchable, q).found.map((hit) => hit.lift));
 
 	$effect(() => {
 		const text = page.state.search;
+		const byMenu = cameByMenuTo(page.url.pathname);
 		if (text === undefined || leaving || isSheetOpen('search')) return;
+		if (byMenu) {
+			void replaceState('', { sheets: page.state.sheets });
+			return;
+		}
 		query = text;
 		focusField = false;
 		resultLeft = page.state.searchResult;

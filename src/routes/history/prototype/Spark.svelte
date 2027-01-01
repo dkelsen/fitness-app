@@ -24,13 +24,21 @@
 <svg class={direction} width="72" height="32" role="img" aria-label={WORDS[direction]}>
 	{#if points.length}
 		<polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />
-		<circle cx={points.at(-1)!.x} cy={points.at(-1)!.y} r="3.5" />
+		{@const end = points.at(-1)!}
+		{#if direction === 'flat'}
+			<circle cx={end.x} cy={end.y} r="3.5" />
+		{:else}
+			<path
+				d="M{end.x} {end.y + (direction === 'up' ? -5 : 5)}l5 {direction === 'up' ? 9 : -9}h-10z"
+			/>
+		{/if}
 	{/if}
 </svg>
 
 <style>
 	svg {
 		flex: none;
+		overflow: visible;
 		color: var(--muted);
 	}
 	.up {
@@ -45,7 +53,8 @@
 		stroke-width: 2;
 		stroke-linejoin: round;
 	}
-	circle {
+	circle,
+	path {
 		fill: currentColor;
 	}
 </style>

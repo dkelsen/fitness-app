@@ -5,15 +5,21 @@
 		lift,
 		times,
 		at,
+		label,
 		choose
-	}: { lift: Lift; times: Time[]; at: number; choose: (index: number) => void } = $props();
+	}: {
+		lift: Lift;
+		times: Time[];
+		at: number;
+		label: string;
+		choose: (index: number) => void;
+	} = $props();
 
 	const HEIGHT = 188;
 	const LEFT = 44;
 	const RIGHT = 16;
 	const TOP = 18;
 	const BOTTOM = 160;
-	const UNITS = { weight: 'kilograms', reps: 'reps', seconds: 'seconds' };
 
 	let width = $state(364);
 
@@ -57,7 +63,7 @@
 	function drag(event: PointerEvent) {
 		if (!event.buttons || !pressed) return;
 		const across = Math.abs(event.clientX - pressed.x);
-		sideways ||= across > 12 && across > 2 * Math.abs(event.clientY - pressed.y);
+		sideways ||= across > 12 && across > Math.abs(event.clientY - pressed.y);
 		if (sideways) pick(event);
 	}
 </script>
@@ -68,9 +74,7 @@
 		{width}
 		height={HEIGHT}
 		role="img"
-		aria-label="Chart of the heaviest Set in {UNITS[lift.measure]}, {dayOf(
-			times[0].date
-		)} to {dayOf(times.at(-1)!.date)}"
+		aria-label="Chart: {label}, {dayOf(times[0].date)} to {dayOf(times.at(-1)!.date)}"
 		onclick={pick}
 		onpointerdown={press}
 		onpointermove={drag}

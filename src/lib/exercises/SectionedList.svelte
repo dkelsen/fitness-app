@@ -22,12 +22,13 @@
 <div bind:this={parts}>
 	{#each sections as [name, list] (name)}
 		{@const numbers = name === NUMBER_GROUP}
-		<section aria-label={numbers ? 'Numbers' : name} data-thumb={name}>
+		{@const spoken = numbers ? 'Numbers' : name}
+		<section aria-label={spoken} data-thumb={name}>
 			<div class="label sec sticky">
 				{#if counted}
 					<CountedName {name} count={list.length} />
 				{:else if numbers}
-					<span aria-hidden="true">{name}</span><span class="visually-hidden">Numbers</span>
+					<span aria-hidden="true">{name}</span><span class="visually-hidden">{spoken}</span>
 				{:else}
 					{name}
 				{/if}

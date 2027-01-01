@@ -90,3 +90,12 @@ it('At the end of a list with names that start with a number, the fast-scroll th
 
 	await expectThumbLetter('#');
 });
+
+it('At the end of a list with only 2 names that start with a number, the fast-scroll thumb shows "#"', async () => {
+	for (const angle of [10, 11]) await addToDevice(`${angle}° Calf Raise`, 'calves');
+	await inTheBs();
+
+	await dragThumbToBottom();
+
+	await expectThumbLetter('#');
+});

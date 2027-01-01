@@ -62,7 +62,8 @@
 			const row = header?.nextElementSibling;
 			return !!row && header.getBoundingClientRect().bottom > row.getBoundingClientRect().top + 0.5;
 		};
-		const current = sections.findLast(headerOverRows);
+		const atEnd = !!root && root.scrollTop >= root.scrollHeight - root.clientHeight - 1;
+		const current = atEnd ? sections.at(-1) : sections.findLast(headerOverRows);
 		return (current ?? sections[0])?.dataset.thumb ?? '';
 	}
 

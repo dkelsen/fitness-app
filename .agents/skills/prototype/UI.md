@@ -19,7 +19,7 @@ Still images are enough here: leave working controls, app code, tests and design
 
 The main session opens each PNG with the `Read` tool, which puts the image in the chat. The user can't see a subagent's images, so a subagent returns the file paths and the main session opens them.
 
-Share the image itself: a link doesn't replace it. Never share images through a Cloudflare tunnel or any other tunnel.
+Share the image itself: a link doesn't replace it. Never share images through a tunnel.
 
 Ask your questions about the images only after the user has seen them.
 
@@ -36,7 +36,7 @@ Build **only the chosen idea**, to test the user flow. Skip steps 4 and 5 when t
 
 ## 5. Review it once
 
-Run the `design-review` skill on the code prototype. Then give the user the URL to try. If they can't reach the dev server and ask for a public link, use a Cloudflare tunnel: check that the link opens the page and doesn't serve private files, and stop it when they are done. If the user's feedback then changes the prototype, don't review it again: run `scripts/design-review-check.sh --mark`.
+Run the `design-review` skill on the code prototype. Then give the user the URL to try. If they can't reach the dev server and ask for a public link, use any free tunnel tool, such as Cloudflare Tunnel (`cloudflared`) or ngrok: check that the link opens the page and doesn't serve private files, and stop it when they are done. If the user's feedback then changes the prototype, don't review it again: run `scripts/design-review-check.sh --mark`.
 
 ## 6. Capture the answer
 

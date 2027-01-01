@@ -222,6 +222,9 @@ describe('a cleared Set whose Program is removed', () => {
 			await mustLog(world, { exercise: 'Cable Fly', number: 1 });
 			await clearAsOlderApp(world, 'Cable Fly', 1);
 			await remove();
+			await restore();
+			expect(await world.training.inProgress.read()).toBeNull();
+			await remove();
 			expect(await world.undo()).toEqual({ ok: true });
 			expect(await world.training.inProgress.read()).toBeNull();
 			await restore();

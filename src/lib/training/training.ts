@@ -1,13 +1,11 @@
 import type { Readable } from 'svelte/store';
 import type { Query, Store } from '#lib/sync/store.js';
-import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay } from './cycle-days.js';
 import { skipCycleDay, undoSkip } from './skip-cycle-day.js';
 import { readLogging } from './logging-page.js';
 import { finishSession, logSet, type SetDraft } from './sessions.js';
 import { saveSessionNote } from './save-session-note.js';
-import type { SetPlace } from './set-boxes.js';
 import {
 	readWorkoutDayUpdate,
 	swapAndUpdate,
@@ -32,7 +30,6 @@ export {
 	type StartResult
 } from './cycles.js';
 export type { UndoResult } from '#lib/commands.js';
-export type { ClearedSet, ClearResult } from './clear-set.js';
 export type { CycleDayPage, CycleDayResult, LoggedExercise } from './cycle-days.js';
 export type { CycleDayPlace, LoggingPlace } from './records.js';
 export type { FinishedCycle, Home, RunningCycle } from './home.js';
@@ -72,9 +69,6 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
 		logging: (place: LoggingPlace) => view(store, (read) => readLogging(read, place)),
 		log: (place: LoggingPlace, set: SetDraft) => logSet(store, now, place, set),
-		clear: (place: LoggingPlace, set: SetPlace) => clearSet(store, place, set),
-		canUndoClear: (cleared: ClearedSet) => canUndoClear(store, cleared),
-		undoClear: (cleared: ClearedSet) => undoClear(store, cleared),
 		swap: (place: LoggingPlace, swap: Swap, draft?: PrescriptionDraft) =>
 			swapExercise(store, now, place, swap, draft),
 		undoSwap: (place: LoggingPlace, swap: Swap) => undoSwap(store, now, place, swap),

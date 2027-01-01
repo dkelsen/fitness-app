@@ -4,7 +4,7 @@ import {
 	boxesOf,
 	inProgress,
 	loggingPage,
-	mustClear,
+	clearAsOlderApp,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -102,11 +102,9 @@ describe('a page that still shows the earlier Lifting Session', () => {
 		const place = await cycleDayPlace(phone, 1);
 		const { sessionId } = await loggingPage(phone);
 		const typed = { ...(await setPlace(phone, 'Cable Fly', 2)), weight: '99', count: '9' };
-		const shownFirst = await setPlace(phone, 'Cable Fly', 1);
 		await bothSync(world);
 
 		expect(await phone.training.log(place, typed)).toEqual(CLOSED);
-		expect(await phone.training.clear(place, shownFirst)).toEqual(CLOSED);
 		expect(await phone.training.finish(place, sessionId)).toEqual(CLOSED);
 
 		await bothSync(world);
@@ -188,18 +186,17 @@ describe('a sheet that was opened before a sync changed its box', () => {
 	it.each([
 		['corrected', false],
 		['cleared and logged again', true]
-	])('neither corrects nor clears a Set that was %s', async (_, clearsFirst) => {
+	])('does not correct a Set that was %s', async (_, clearsFirst) => {
 		const { world, phone, laptop, place, shown } = await shared();
 		const second = await shown(2);
-		if (clearsFirst) await mustClear(laptop, 'Cable Fly', 2);
+		if (clearsFirst) await clearAsOlderApp(laptop, 'Cable Fly', 2);
 		await mustLog(laptop, { exercise: 'Cable Fly', number: 2, weight: '25', count: '8' });
 		await bothSync(world);
 		expect(await phone.training.log(place, { ...second, ...TYPED })).toEqual(CHANGED);
-		expect(await phone.training.clear(place, second)).toEqual(CHANGED);
 		expect(await textsOf(phone)).toEqual(['20 × 12', '25 × 8', '–']);
 	});
 
-	it('neither corrects nor clears a Set that a merge gave the weight of one Device and the reps of the other', async () => {
+	it('does not correct a Set that a merge gave the weight of one Device and the reps of the other', async () => {
 		const { world, phone, laptop } = await shared();
 		const place = await cycleDayPlace(laptop, 1);
 		const [{ id }] = (await phone.store.read(SET.name)).filter((set) => set.number === 1);
@@ -211,34 +208,25 @@ describe('a sheet that was opened before a sync changed its box', () => {
 		expect(await laptop.training.log(place, { ...sheet, weight: '20', count: '9' })).toEqual(
 			CHANGED
 		);
-		expect(await laptop.training.clear(place, sheet)).toEqual(CHANGED);
 		expect(await textsOf(laptop)).toEqual(['30 × 8', '20 × 12', '–']);
 	});
 
-	it.each(['corrects', 'clears'])(
-		'%s a Set that another Device logged again with the same values',
-		async (action) => {
-			const { world, phone, laptop, place, shown } = await shared();
-			const second = await shown(2);
-			laptop.time = at('10:10:00');
-			await mustLog(laptop, { exercise: 'Cable Fly', number: 2 });
-			await bothSync(world);
-			const result =
-				action === 'clears'
-					? phone.training.clear(place, second)
-					: phone.training.log(place, { ...second, ...TYPED });
-			expect(await result).toMatchObject({ ok: true });
-			expect((await textsOf(phone))[1]).toBe(action === 'clears' ? '–' : '99 × 9');
-		}
-	);
+	it('corrects a Set that another Device logged again with the same values', async () => {
+		const { world, phone, laptop, place, shown } = await shared();
+		const second = await shown(2);
+		laptop.time = at('10:10:00');
+		await mustLog(laptop, { exercise: 'Cable Fly', number: 2 });
+		await bothSync(world);
+		expect(await phone.training.log(place, { ...second, ...TYPED })).toMatchObject({ ok: true });
+		expect((await textsOf(phone))[1]).toBe('99 × 9');
+	});
 
 	it('says that a Set was cleared, and logs from a sheet that shows the empty box', async () => {
 		const { world, phone, laptop, place, shown } = await shared();
 		const second = await shown(2);
-		await mustClear(laptop, 'Cable Fly', 2);
+		await clearAsOlderApp(laptop, 'Cable Fly', 2);
 		await bothSync(world);
 		expect(await phone.training.log(place, { ...second, ...TYPED })).toEqual(NOT_LOGGED);
-		expect(await phone.training.clear(place, second)).toEqual(NOT_LOGGED);
 		expect(await textsOf(phone)).toEqual(['20 × 12', '–', '–']);
 		expect(await phone.training.log(place, { ...(await shown(2)), ...TYPED })).toEqual({
 			ok: true
@@ -371,17 +359,5 @@ describe('a Set logged offline in the old Cycle after another Device started a n
 		await mustFinish(laptop);
 		await bothSync(world);
 		expect(await inProgressOnBoth(world)).toEqual([]);
-	});
-
-	it('does not stop the Undo of a clear in the new Cycle', async () => {
-		const { world, laptop, phoneLogs } = await newCycleOnLaptop();
-		const before = await inProgress(laptop);
-		await mustClear(laptop, 'Cable Fly', 1);
-		await phoneLogs();
-		expect(await inProgressOnBoth(world)).toEqual([]);
-
-		expect(await laptop.undo()).toEqual({ ok: true });
-		await bothSync(world);
-		expect(await inProgressOnBoth(world)).toEqual([...before, ...before]);
 	});
 });

@@ -13,7 +13,7 @@ import {
 	givenLoggingPage,
 	loggingPage,
 	logSet,
-	mustClear,
+	clearAsOlderApp,
 	openLogging,
 	type LoggingWorld
 } from '#lib/testing/logging-world.js';
@@ -171,7 +171,7 @@ describe('logging a Set', () => {
 		});
 		expect(await texts()).toEqual(['20 × 10', '–', '–']);
 
-		await mustClear(world, 'Cable Fly', 1);
+		await clearAsOlderApp(world, 'Cable Fly', 1);
 		expect(await world.training.log(place, second)).toEqual({
 			ok: false,
 			problem: 'This Lifting Session is not in progress any more.'

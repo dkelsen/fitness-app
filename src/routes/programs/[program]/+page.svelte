@@ -109,13 +109,14 @@
 		return order.flatMap((id) => byId.get(id) ?? []);
 	});
 
-	function grab(event: PointerEvent, prescription: Prescription) {
-		if (!list || !library || event.button !== 0) return;
+	function grab(handle: HTMLElement, y: number, prescription: Prescription) {
+		if (!list || !library) return;
 		const drag = library.dragPrescription(rows, prescription.id);
 		order = drag.order;
 		dragging = prescription.id;
 		dragRow(
-			event,
+			handle,
+			y,
 			list,
 			(to) => {
 				drag.moveTo(to);
@@ -455,7 +456,7 @@
 										grouped={linkedToNext(rows, at - 1) || linked}
 										menu={rowMenu(prescription)}
 										onopen={(from?: DOMRect) => startEditingPrescription(prescription, from)}
-										ongrab={(event: PointerEvent) => grab(event, prescription)}
+										ongrab={(handle: HTMLElement, y: number) => grab(handle, y, prescription)}
 										onmove={(way: 'up' | 'down') => moveByKey(prescription, way)}
 										onremove={() => removePrescription(prescription)}
 									/>

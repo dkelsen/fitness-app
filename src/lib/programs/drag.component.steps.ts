@@ -28,7 +28,38 @@ import {
 type World = HeldRowWorld & {
 	scrolled: number;
 	touching?: boolean;
+	order: string[];
+	menuRefused?: boolean;
 };
+
+const PAST_THE_HOLD_MS = 250;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const lineOf = (world: World, name: string): Element => {
+	const line = rowOf(world, name).element().querySelector('[data-rx-row]');
+	if (!line) throw new Error(`no row line for ${name}`);
+	return line;
+};
+
+const lookOf = (world: World, name: string) =>
+	getComputedStyle(lineOf(world, name)).backgroundColor;
+
+const isLifted = (world: World, name: string) => {
+	const other = rowTexts(world).findIndex((text) => !text.includes(name));
+	const line = listOf(world).element().querySelectorAll('[data-rx-row]')[other];
+	return lookOf(world, name) !== getComputedStyle(line).backgroundColor;
+};
+
+async function restFingerOn(world: World, name: string) {
+	const handle = handleOf(world, name);
+	await expect.element(handle).toBeVisible();
+	world.order = rowTexts(world);
+	world.scrolled = pageScroll().scrollTop;
+	world.touching = true;
+	await commands.touchDown(handle.selector);
+	await wait(PAST_THE_HOLD_MS);
+}
 
 const tabsOf = (world: World) =>
 	main(world).getByRole('tablist', { name: 'Workout Days' }).element();
@@ -116,6 +147,7 @@ Given(
 		const from = middleOf(boxOf(handle.element()));
 		world.touching = true;
 		await commands.touchDown(handle.selector);
+		await wait(PAST_THE_HOLD_MS);
 		await commands.touchMoveBy(0, boxOf(rowOf(world, above).element()).top + 8 - from);
 		await vi.waitFor(() => {
 			if (indexOf(world, name) !== 0) throw new Error('not moved yet');
@@ -257,4 +289,113 @@ Then('the page scrolls up until the top of the list shows under the tabs', async
 	expect(boxOf(listOf(world).element()).top).toBeGreaterThanOrEqual(tabs - 1);
 	expect(boxOf(listOf(world).element()).top).toBeLessThan(tabs + 16);
 	expect(pageScroll().scrollTop).toBeGreaterThan(16);
+});
+
+Given('the Owner rests a finger on the handle of {string}', restFingerOn);
+
+When(
+	'the Owner swipes up quickly from the handle of {string}',
+	async (world: World, name: string) => {
+		const handle = handleOf(world, name);
+		await expect.element(handle).toBeVisible();
+		world.order = rowTexts(world);
+		world.scrolled = pageScroll().scrollTop;
+		await commands.swipe(handle.selector, -300);
+	}
+);
+
+When(
+	'the Owner slowly moves that finger up above {string}',
+	async (world: World, above: string) => {
+		const from = middleOf(boxOf(rowOf(world, 'Drag Exercise 06').element()));
+		const up = boxOf(rowOf(world, above).element()).top + 8 - from;
+		for (let step = 0; step < 6; step++) await commands.touchMoveBy(0, -2);
+		await commands.touchMoveBy(0, up + 12);
+	}
+);
+
+When('the Owner taps the handle of {string}', async (world: World, name: string) => {
+	const handle = handleOf(world, name);
+	await expect.element(handle).toBeVisible();
+	await commands.tap(handle.selector);
+	await wait(PAST_THE_HOLD_MS);
+});
+
+When('the Owner puts a pen on the handle of {string}', async (world: World, name: string) => {
+	const handle = handleOf(world, name);
+	await expect.element(handle).toBeVisible();
+	const grip = handle.element();
+	const at = boxOf(grip);
+	grip.dispatchEvent(
+		new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 9,
+			pointerType: 'pen',
+			isPrimary: true,
+			button: 0,
+			buttons: 1,
+			clientX: at.x + at.width / 2,
+			clientY: middleOf(at)
+		})
+	);
+});
+
+When(
+	'the Owner presses the mouse on the handle of {string}',
+	async (world: World, name: string) => {
+		await hold(world, name);
+	}
+);
+
+When('the browser asks for its menu on the handle of {string}', (world: World, name: string) => {
+	const asked = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+	world.menuRefused = !handleOf(world, name).element().dispatchEvent(asked);
+});
+
+Then('the page scrolls and the Exercises keep their order', async (world: World) => {
+	await expect.poll(() => pageScroll().scrollTop).toBeGreaterThan(world.scrolled + 150);
+	await scrollEnds();
+	expect(rowTexts(world)).toEqual(world.order);
+});
+
+Then('{string} is lifted', async (world: World, name: string) => {
+	await expect.poll(() => isLifted(world, name)).toBe(true);
+});
+
+Then('{string} is lifted without a wait', (world: World, name: string) => {
+	expect(isLifted(world, name)).toBe(true);
+});
+
+Then(
+	'{string} takes the place of {string} and the page has not scrolled',
+	async (world: World, name: string, other: string) => {
+		const place = world.order.findIndex((text) => text.includes(other));
+		await expect.poll(() => indexOf(world, name)).toBe(place);
+		expect(pageScroll().scrollTop).toBe(world.scrolled);
+	}
+);
+
+Then(
+	'no row is lifted, and {string} keeps {string}, {string}, {string} in that order',
+	async (world: World, day: string, ...names: string[]) => {
+		expect(day).toBe(world.day);
+		for (const name of names) expect(lookOf(world, name)).toBe(lookOf(world, names[0]));
+		expect(await savedNames(world)).toEqual(names);
+	}
+);
+
+Then(
+	'{string} is not lifted at once, and is lifted after the hold',
+	async (world: World, name: string) => {
+		expect(isLifted(world, name)).toBe(false);
+		await wait(PAST_THE_HOLD_MS);
+		expect(isLifted(world, name)).toBe(true);
+		dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'pen' }));
+		await expect.poll(() => isLifted(world, name)).toBe(false);
+	}
+);
+
+Then('the browser menu does not open', (world: World) => {
+	expect(world.menuRefused).toBe(true);
 });

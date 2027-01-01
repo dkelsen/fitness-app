@@ -1,6 +1,5 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { page } from 'vitest/browser';
 import AllPage from '../../routes/exercises/all/+page.svelte';
 import { addToDevice } from '../testing/exercise-screens.js';
 import { section } from '../testing/lettered-list-screen.js';
@@ -18,7 +17,7 @@ Then(
 	'a screen reader hears {string}, not {string}, for the group of {string}',
 	async (_world: unknown, heard: string, sign: string, name: string) => {
 		const group = section(heard);
-		await expect.element(group.getByRole('link', { name })).toBeVisible();
+		await expect.element(group.getByText(name, { exact: true })).toBeVisible();
 		await expect
 			.element(group.getByText(sign, { exact: true }))
 			.toHaveAttribute('aria-hidden', 'true');

@@ -54,6 +54,15 @@ describe('functions that take the A–Z list keep the order they are given', () 
 	});
 });
 
+it('byFirstLetter puts "#" names and number names under one "#" header', () => {
+	const list = [exercise('#1 Curl'), exercise('45° Calf Raise'), exercise('Air Squat')];
+
+	expect(byFirstLetter(list).map(([letter, group]) => [letter, names(group)])).toEqual([
+		['A', ['Air Squat']],
+		['#', ['#1 Curl', '45° Calf Raise']]
+	]);
+});
+
 describe('search sorts its matches itself', () => {
 	it('ranks matches of the same tier A–Z, whatever order they come in', () => {
 		const list = [

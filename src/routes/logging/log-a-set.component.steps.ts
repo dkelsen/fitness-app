@@ -49,11 +49,6 @@ Given(
 	}
 );
 
-When('the Owner clears Set {int}', async (world: World, number: number) => {
-	await setBox(world, number).click();
-	await sheet(world).getByRole('button', { name: 'Clear', exact: true }).click();
-});
-
 When(
 	'the Owner logs Set {int} with {string} reps, keeping the weight of last time',
 	async (world: World, number: number, count: string) => {
@@ -118,16 +113,6 @@ Then(
 		await expect.element(sheet(world).getByText(problem, { exact: true })).toBeVisible();
 		await expect.element(field(world, 'Weight')).toHaveValue(String(weight));
 		await expect.element(field(world, 'Reps')).toHaveValue(String(count));
-	}
-);
-
-Then(
-	'Set 1 is no longer logged, and the app says {string} and offers Undo',
-	async (world: World, text: string) => {
-		await expect.element(setBox(world, 1)).toHaveAccessibleName('Set 1, not logged');
-		const snackbar = world.screen.getByRole('status');
-		await expect.element(snackbar.getByText(text, { exact: true }).first()).toBeInTheDocument();
-		await expect.element(snackbar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 	}
 );
 

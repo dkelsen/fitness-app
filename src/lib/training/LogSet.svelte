@@ -15,20 +15,17 @@
 		LoggingExercise,
 		LogResult,
 		SetDraft,
-		SetPlace,
 		SetProblems
 	} from './training.js';
 
 	let {
 		exercise,
 		box,
-		onlog,
-		onclear
+		onlog
 	}: {
 		exercise: LoggingExercise;
 		box: LoggingBox;
 		onlog: (set: SetDraft) => Promise<LogResult>;
-		onclear: (set: SetPlace) => Promise<LogResult>;
 	} = $props();
 
 	const id = $props.id();
@@ -42,7 +39,6 @@
 	let errors = $state<SetProblems>({});
 	let problem = $state<string>();
 	let saving = false;
-	let form = $state<HTMLFormElement>();
 	let weightField = $state<HTMLInputElement>();
 	let countField = $state<HTMLInputElement>();
 	let problemLines = $state<HTMLElement>();
@@ -67,12 +63,14 @@
 		keepFieldInView();
 	}
 
-	async function save(form: HTMLFormElement, write: () => Promise<LogResult>) {
+	async function log(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		event.preventDefault();
+		const form = event.currentTarget;
 		if (saving) return;
 		saving = true;
 		problem = undefined;
 		errors = {};
-		const saved = await write();
+		const saved = await onlog({ ...box.place, weight, count });
 		if (saved.ok) await closeSheet();
 		else if (isFinishFirst(saved)) showFinishFirst(saved);
 		else {
@@ -82,20 +80,10 @@
 		}
 		saving = false;
 	}
-
-	function log(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-		event.preventDefault();
-		void save(event.currentTarget, () => onlog({ ...box.place, weight, count }));
-	}
-
-	function clear() {
-		if (form) void save(form, () => onclear(box.place));
-	}
 </script>
 
 <Sheet label={`${exercise.exercise}, Set ${box.number}`} wholeAtOnce>
 	<form
-		bind:this={form}
 		onsubmit={log}
 		novalidate
 		autocomplete="off"
@@ -151,10 +139,7 @@
 			class="log"
 			{@attach (bar: HTMLElement) => watchHeight(bar, (height) => (logHeight = height))}
 		>
-			{#if box.logged}
-				<WideButton variant="surface" onclick={clear}>Clear</WideButton>
-			{/if}
-			<div class="submit"><WideButton variant="primary" type="submit">Log</WideButton></div>
+			<WideButton variant="primary" type="submit">Log</WideButton>
 		</div>
 	</form>
 </Sheet>
@@ -212,12 +197,7 @@
 	.log {
 		position: sticky;
 		bottom: 0;
-		display: flex;
-		gap: 12px;
 		background: var(--raised);
-	}
-	.submit {
-		flex: 1;
 	}
 	.problems {
 		align-content: start;

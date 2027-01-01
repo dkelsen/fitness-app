@@ -1,6 +1,12 @@
 ---
 name: prototype
 description: Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
+metadata:
+  credits:
+    - skill: prototype
+      author: Matt Pocock
+      license: MIT
+      source: https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/prototype/SKILL.md
 ---
 
 # Prototype

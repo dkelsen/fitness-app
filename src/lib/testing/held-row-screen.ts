@@ -93,6 +93,7 @@ export function inFront(world: HeldRowWorld, name: string, y: number): boolean {
 export async function letGo(world: HeldRowWorld) {
 	if (!world.holding) return;
 	world.holding = false;
+	dispatchEvent(new PointerEvent('pointercancel'));
 	await releasePress();
 	await untilSaved(world);
 }

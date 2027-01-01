@@ -391,7 +391,7 @@ Then(
 		expect(isLifted(world, name)).toBe(false);
 		await wait(PAST_THE_HOLD_MS);
 		expect(isLifted(world, name)).toBe(true);
-		dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'pen' }));
+		dispatchEvent(new PointerEvent('pointercancel', { pointerId: 9, pointerType: 'pen' }));
 		await expect.poll(() => isLifted(world, name)).toBe(false);
 	}
 );

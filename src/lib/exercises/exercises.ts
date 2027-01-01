@@ -221,14 +221,23 @@ function exercisesOf(records: Shown[]): Exercise[] {
 	return records.map(toExercise).sort(byName);
 }
 
+export const NUMBER_GROUP = '#';
+const IN_NUMBER_GROUP = /^[\p{Nd}#]/u;
+
 export function byFirstLetter(list: readonly Exercise[]): [string, Exercise[]][] {
 	const groups: [string, Exercise[]][] = [];
+	const numbers: Exercise[] = [];
 	for (const exercise of list) {
+		if (IN_NUMBER_GROUP.test(exercise.name)) {
+			numbers.push(exercise);
+			continue;
+		}
 		const letter = exercise.name.charAt(0).toUpperCase();
 		const last = groups.at(-1);
 		if (last?.[0] === letter) last[1].push(exercise);
 		else groups.push([letter, [exercise]]);
 	}
+	if (numbers.length) groups.push([NUMBER_GROUP, numbers]);
 	return groups;
 }
 

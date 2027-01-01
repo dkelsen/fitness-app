@@ -126,6 +126,11 @@ export async function expectLongNameFitsBubble() {
 	await commands.pressUp();
 }
 
+export async function expectThumbLetter(letter: string) {
+	await expect.poll(() => shownBubble()?.textContent?.trim()).toBe(letter);
+	await commands.pressUp();
+}
+
 export async function expectSquareBubble() {
 	await expect.poll(shownBubble).not.toBeNull();
 	const box = boxOf(shownBubble()!);

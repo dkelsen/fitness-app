@@ -11,12 +11,14 @@ import {
 	expectSquareBubble,
 	expectThumbGone,
 	expectWideThumbAtEdge,
+	expectThumbLetter,
 	liftFromThumb,
 	pressAndHoldThumb,
 	scroller,
 	scrollToMiddleOf,
 	scrollUpALittle
 } from '../testing/lettered-list-screen.js';
+import { addToDevice } from '../testing/exercise-screens.js';
 import { openPage, type ListPageWorld } from '../testing/list-page-screen.js';
 
 async function inTheBs() {
@@ -78,4 +80,13 @@ it('While the Owner drags the fast-scroll thumb, the letter bubble is a 56 px sq
 	await dragThumbToBottom();
 
 	await expectSquareBubble();
+});
+
+it('At the end of a list with names that start with a number, the fast-scroll thumb shows "#"', async () => {
+	for (let angle = 10; angle < 25; angle++) await addToDevice(`${angle}° Calf Raise`, 'calves');
+	await inTheBs();
+
+	await dragThumbToBottom();
+
+	await expectThumbLetter('#');
 });

@@ -1,9 +1,22 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { CHECK_ICON } from './icons.js';
+	import { CHECK_ICON, DROP_ICON } from './icons.js';
 	import { enter } from './motion.js';
+	import { actOnlyOnOwnPress } from './press-origin.js';
 
-	let { label, on, onclick }: { label: string; on: boolean; onclick: () => void } = $props();
+	let {
+		label,
+		on,
+		menu,
+		element = $bindable(),
+		onclick
+	}: {
+		label: string;
+		on: boolean;
+		menu?: { id: string; name: string; expanded: boolean };
+		element?: HTMLButtonElement;
+		onclick: () => void;
+	} = $props();
 
 	function reveal(mark: HTMLElement) {
 		const width = mark.offsetWidth;
@@ -14,12 +27,26 @@
 	}
 </script>
 
-<button type="button" class="chip" class:on aria-pressed={on} {onclick}>
+<button
+	type="button"
+	class="chip"
+	class:on
+	class:drop={!!menu}
+	id={menu?.id}
+	aria-pressed={menu ? undefined : on}
+	aria-label={menu?.name}
+	aria-haspopup={menu ? 'menu' : undefined}
+	aria-expanded={menu?.expanded}
+	bind:this={element}
+	{onclick}
+	{@attach menu ? actOnlyOnOwnPress : undefined}
+>
 	<span class="pill">
-		{#if on}
+		{#if on && !menu}
 			<span class="mark" transition:reveal><Icon icon={CHECK_ICON} size={18} /></span>
 		{/if}
 		{label}
+		{#if menu}<Icon icon={DROP_ICON} size={18} />{/if}
 	</span>
 </button>
 
@@ -64,6 +91,10 @@
 		border-color: var(--surface);
 		background: var(--surface);
 		color: var(--ink);
+	}
+	.drop .pill {
+		gap: 8px;
+		padding-right: 8px;
 	}
 	.chip:focus-visible {
 		outline: none;

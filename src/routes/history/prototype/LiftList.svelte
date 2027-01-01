@@ -79,7 +79,7 @@
 	search={lifts.length ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
 	inert={isSheetOpen('search')}
 >
-	<div class="room">
+	<div>
 		{#if lifts.length}
 			<div>
 				{#each lifts as lift (lift.slug)}
@@ -122,9 +122,6 @@
 {/if}
 
 <style>
-	.room {
-		padding-bottom: 56px;
-	}
 	.lead {
 		margin-bottom: 8px;
 	}

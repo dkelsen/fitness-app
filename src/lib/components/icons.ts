@@ -14,3 +14,4 @@ export const LINK_ICON = {
 };
 export const NOTE_ICON = { d: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6' };
 export const LAST_TIME_ICON = { d: 'M4 12a8 8 0 1 0 2.3-5.6M4 3v4h4M12 8v4l3 2' };
+export const DROP_ICON = { d: 'M7 10l5 5 5-5' };

@@ -28,7 +28,7 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 16px;
+		gap: 12px;
 		min-height: 72px;
 		margin: 0 calc(-1 * var(--page-margin));
 		padding: 12px var(--page-margin);

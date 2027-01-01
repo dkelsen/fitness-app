@@ -4,9 +4,9 @@
 
 The code on this branch now has this design only. A to E below are older screens.
 
-| List                    | One lift                | Older point                                | Scrolled                             |
-| ----------------------- | ----------------------- | ------------------------------------------ | ------------------------------------ |
-| ![List](final/list.png) | ![Lift](final/lift.png) | ![Older point](final/lift-older-point.png) | ![Scrolled](final/lift-scrolled.png) |
+| List                    | One lift                | Period menu                  | Older point                                | Scrolled                             |
+| ----------------------- | ----------------------- | ---------------------------- | ------------------------------------------ | ------------------------------------ |
+| ![List](final/list.png) | ![Lift](final/lift.png) | ![Menu](final/lift-menu.png) | ![Older point](final/lift-older-point.png) | ![Scrolled](final/lift-scrolled.png) |
 
 ## D and E: did I get stronger in this lift?
 

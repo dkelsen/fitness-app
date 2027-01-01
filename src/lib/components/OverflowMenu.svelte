@@ -4,13 +4,17 @@
 		run: () => unknown;
 		disabled?: boolean;
 		danger?: boolean;
+		checked?: boolean;
 	}
 </script>
 
 <script lang="ts">
 	import { closeSheet, openSheet, openSheetName, type Sheet } from '#lib/navigation/navigation.js';
 	import { navHeight } from './cover.svelte.js';
+	import FilterChip from './FilterChip.svelte';
 	import { focusOnReturn, giveFocus } from './focus.js';
+	import Icon from './Icon.svelte';
+	import { CHECK_ICON } from './icons.js';
 	import { exit, guardSecondTap } from './motion.js';
 	import { registerMenu } from './menus-on-page.svelte.js';
 	import { swallowClickOfPress } from './outside-press.js';
@@ -21,8 +25,9 @@
 	let {
 		name,
 		items,
-		label = 'More actions'
-	}: { name: Sheet; items: MenuItem[]; label?: string } = $props();
+		label = 'More actions',
+		chip
+	}: { name: Sheet; items: MenuItem[]; label?: string; chip?: string } = $props();
 	const id = $props.id();
 
 	let button = $state<HTMLButtonElement>();
@@ -83,7 +88,7 @@
 
 	function keys(event: KeyboardEvent) {
 		const list = [
-			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=menuitem]')
+			...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role^=menuitem]')
 		];
 		const at = list.indexOf(document.activeElement as HTMLElement);
 		if (event.key === 'Tab') {
@@ -100,20 +105,30 @@
 	}
 </script>
 
-<button
-	class="more state-layer"
-	id="{id}-more"
-	aria-label={label}
-	aria-haspopup="menu"
-	aria-expanded={open}
-	bind:this={button}
-	onclick={toggle}
-	{@attach tooltip.anchor}
-	{@attach actOnlyOnOwnPress}
->
-	⋮
-	<Tooltip tip={tooltip} text="More actions" align="end" />
-</button>
+{#if chip}
+	<FilterChip
+		label={chip}
+		on
+		menu={{ id: `${id}-more`, name: `${label}: ${chip}`, expanded: open }}
+		bind:element={button}
+		onclick={toggle}
+	/>
+{:else}
+	<button
+		class="more state-layer"
+		id="{id}-more"
+		aria-label={label}
+		aria-haspopup="menu"
+		aria-expanded={open}
+		bind:this={button}
+		onclick={toggle}
+		{@attach tooltip.anchor}
+		{@attach actOnlyOnOwnPress}
+	>
+		⋮
+		<Tooltip tip={tooltip} text="More actions" align="end" />
+	</button>
+{/if}
 
 {#if open}
 	<button class="outside" aria-label="Close menu" tabindex="-1" onpointerdown={closeOnPress}
@@ -137,15 +152,18 @@
 				<div class="divider" role="separator"></div>
 			{/if}
 			<button
-				role="menuitem"
+				role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+				aria-checked={item.checked}
 				class:danger={item.danger}
 				aria-disabled={item.disabled || undefined}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					if (index === 0) giveFocus(element);
+					const first = items.findIndex((one) => one.checked);
+					if (index === Math.max(first, 0)) giveFocus(element);
 				}}
 			>
 				{item.label}
+				{#if item.checked}<span class="check"><Icon icon={CHECK_ICON} size={18} /></span>{/if}
 			</button>
 		{/each}
 	</div>
@@ -182,8 +200,15 @@
 		margin: 8px 0;
 		border-top: 1px solid var(--line);
 	}
-	[role='menuitem'] {
-		display: block;
+	.check {
+		display: grid;
+		margin-left: 16px;
+		color: var(--accent);
+	}
+	[role^='menuitem'] {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 		width: 100%;
 		min-height: 48px;
 		padding: 0 16px;
@@ -193,7 +218,7 @@
 	.danger {
 		color: var(--danger);
 	}
-	[role='menuitem'][aria-disabled='true'] {
+	[role^='menuitem'][aria-disabled='true'] {
 		color: var(--dim);
 	}
 	@keyframes expand {

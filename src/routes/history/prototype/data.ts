@@ -54,6 +54,10 @@ function weekly(latest: number, every: number, sets: string[]): Time[] {
 }
 
 const SQUAT: [string, string][] = [
+	['2025-10-14', '40x10 40x10 40x9'],
+	['2025-11-18', '42.5x10 42.5x9'],
+	['2026-02-10', '45x10 45x10 45x8'],
+	['2026-05-12', '47.5x8 47.5x8'],
 	['2026-07-28', '47.5x10 47.5x9 47.5x9'],
 	['2026-08-11', '50x10 50x10'],
 	['2026-08-25', '50x11 50x10 50x9'],
@@ -134,8 +138,8 @@ const LIFTS: Lift[] = [
 		'reps',
 		weekly(5, 7, [
 			'5 4 4',
-			'5 5 4',
-			'6 5 4',
+			'5 5 4 4 3 3',
+			'6',
 			'6 5 5',
 			'6 6 5',
 			'7 5 5 4',
@@ -243,7 +247,24 @@ export function comparisonOf(lift: Lift) {
 
 export const lineOf = (lift: Lift) => within(lift, 0, 84);
 
-export const threeMonthsOf = (lift: Lift) => within(lift, 0, 92);
+const PERIODS = [
+	{ label: '3 months', days: 92 },
+	{ label: '6 months', days: 183 },
+	{ label: '1 year', days: 366 }
+];
+
+export interface Period {
+	label: string;
+	times: Time[];
+}
+
+export function periodsOf(lift: Lift): Period[] {
+	const shorter = PERIODS.map(({ label, days }) => ({
+		label,
+		times: within(lift, 0, days)
+	})).filter(({ times }) => times.length > 0 && times.length < lift.times.length);
+	return [...shorter, { label: 'All', times: lift.times }];
+}
 
 const format = (options: Intl.DateTimeFormatOptions) => {
 	const formatter = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' });

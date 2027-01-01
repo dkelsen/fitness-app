@@ -15,11 +15,11 @@
 		choose: (index: number) => void;
 	} = $props();
 
-	const HEIGHT = 188;
+	const HEIGHT = 156;
 	const LEFT = 44;
-	const RIGHT = 16;
-	const TOP = 18;
-	const BOTTOM = 160;
+	const RIGHT = 7;
+	const TOP = 7;
+	const BOTTOM = 149;
 
 	let width = $state(364);
 
@@ -40,7 +40,7 @@
 					: BOTTOM - ((values[index] - low) / (high - low)) * (BOTTOM - TOP)
 		}));
 	});
-	const dot = $derived(times.length > 30 ? 2 : 4.5);
+	const dot = $derived(times.length > 30 ? 2 : 4.25);
 	const picked = $derived(points[at] ?? points[0]);
 
 	function pick(event: MouseEvent) {
@@ -89,7 +89,7 @@
 		{#each points as { x, y }, index (index)}
 			<circle cx={x} cy={y} r={dot} />
 		{/each}
-		<circle class="chosen" cx={picked.x} cy={picked.y} r="13" />
+		<circle class="chosen" cx={picked.x} cy={picked.y} r="6.5" />
 	</svg>
 </div>
 

@@ -36,17 +36,23 @@ When(
 
 When('the Owner starts to rename {string} from the list', startRenaming);
 
-When('the Owner types {string} for {string} and cancels', async (world: World, to, name) => {
-	await startRenaming(world, name);
-	await nameField(world).fill(to);
-	await button(world, 'Cancel').click();
-});
+When(
+	'the Owner types {string} for {string} and cancels',
+	async (world: World, to: string, name: string) => {
+		await startRenaming(world, name);
+		await nameField(world).fill(to);
+		await button(world, 'Cancel').click();
+	}
+);
 
-When('the Owner types {string} for {string} and goes Back', async (world: World, to, name) => {
-	await startRenaming(world, name);
-	await nameField(world).fill(to);
-	await back();
-});
+When(
+	'the Owner types {string} for {string} and goes Back',
+	async (world: World, to: string, name: string) => {
+		await startRenaming(world, name);
+		await nameField(world).fill(to);
+		await back();
+	}
+);
 
 Then('the name {string} is filled in, ready to type over', async (world: World, name: string) => {
 	await expect.element(nameField(world)).toHaveValue(name);

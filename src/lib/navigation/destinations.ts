@@ -35,7 +35,7 @@ const list = [
 	},
 	{
 		id: 'history',
-		label: 'History',
+		label: 'Progress',
 		href: resolve('/history'),
 		icon: { d: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3' }
 	},

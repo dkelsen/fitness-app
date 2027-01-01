@@ -1,5 +1,13 @@
 # Prototype: History page
 
+## Chosen design: Progress
+
+The code on this branch now has this design only. A to E below are older screens.
+
+| List                    | One lift                | Older point                                | Scrolled                             |
+| ----------------------- | ----------------------- | ------------------------------------------ | ------------------------------------ |
+| ![List](final/list.png) | ![Lift](final/lift.png) | ![Older point](final/lift-older-point.png) | ![Scrolled](final/lift-scrolled.png) |
+
 ## D and E: did I get stronger in this lift?
 
 D is an Exercise log with numbers only. E is Exercise progress with an answer and a chart first; it also tries the name "Progress".

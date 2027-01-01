@@ -1,9 +1,8 @@
-# PROTOTYPE: History page (throwaway, issue #227)
+# PROTOTYPE: Progress page (throwaway, issue #227)
 
-Question: how does the Owner look back at finished Lifting Sessions, including those of ended Cycles?
+Question: does the chosen flow (list of Exercises, then one lift with its chart and history) work by touch?
 
-Five read-only variants on `/history`, switched with `?variant=`: A Timeline, B By Cycle, C Calendar.
-D Exercise log and E Exercise progress start from the Exercises, not the Lifting Sessions.
-Data: `?data=empty|one|many`. All data is in memory (`fixtures.ts`).
+Read-only, in-memory example data (`data.ts`). "Today" is fixed at 31 December 2026.
 
-Run: `pnpm dev`, then open `/history?variant=A`.
+Run: `pnpm dev`, then open `/history`. Empty state: `/history?data=empty`.
+Earlier variants A to E are in git history.

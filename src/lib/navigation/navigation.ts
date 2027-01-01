@@ -33,7 +33,6 @@ export type Sheet =
 	| 'exercise-picker-group'
 	| 'exercise-picker-search'
 	| 'save-failed'
-	| 'history-month'
 	| 'problem'
 	| `row-menu:${string}`
 	| 'discard';

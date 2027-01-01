@@ -1,44 +1,23 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { listKeys } from '#lib/components/list-keys.js';
-	import { query } from './address.svelte.js';
-	import { longDate, withoutThisYear } from './fixtures.js';
-	import { heaviest, trendOf, type Lift } from './lifts.js';
+	import { agoOf, type Lift } from './data.js';
 	import Spark from './Spark.svelte';
 
-	let {
-		lift,
-		trend,
-		onopen
-	}: { lift: Lift; trend: boolean; onopen?: (event: MouseEvent, lift: Lift) => void } = $props();
-
-	const last = $derived(lift.times[0]);
-	const path = $derived(`/history/${lift.id}?${query()}`);
-	const range = $derived(lift.ranged ? last.range : undefined);
+	let { lift, onopen }: { lift: Lift; onopen?: (event: MouseEvent, lift: Lift) => void } = $props();
 </script>
 
 <div class="lift-row" {@attach listKeys('.lift-row')}>
 	<a
 		class="row state-layer"
-		href={resolve(path as '/history')}
+		href={resolve('/history/[slug]', { slug: lift.slug })}
 		onclick={(event) => onopen?.(event, lift)}
 	>
 		<span class="text">
 			<span class="name">{lift.name}</span>
-			<span class="support">
-				{withoutThisYear(longDate(last.session.date))}{range ? ` · ${range}` : ''}
-			</span>
-			{#if trend}
-				<span class="support">
-					{heaviest(last).text} · {trendOf(lift)}
-				</span>
-			{:else}
-				<span class="support sets">
-					{#each last.sets as set, at (at)}<span>{set.text}</span>{/each}
-				</span>
-			{/if}
+			<span class="support">{agoOf(lift.times.at(-1)!.date)}</span>
 		</span>
-		{#if trend && lift.times.length > 1}<Spark {lift} />{/if}
+		<Spark {lift} />
 	</a>
 </div>
 
@@ -70,13 +49,5 @@
 	.support {
 		font-size: 14px;
 		color: var(--muted);
-	}
-	.sets {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: 16px;
-		font-family: var(--font-num);
-		font-size: 13px;
-		color: var(--ink);
 	}
 </style>

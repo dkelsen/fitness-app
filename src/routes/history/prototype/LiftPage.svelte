@@ -1,203 +1,257 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { listKeys } from '#lib/components/list-keys.js';
-	import ButtonGroup from '#lib/components/ButtonGroup.svelte';
+	import { FORWARD_ICON } from '#lib/components/icons.js';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
-	import { keepScroll, query, variantNow } from './address.svelte.js';
+	import TextButton from '#lib/components/TextButton.svelte';
 	import Chart from './Chart.svelte';
-	import { longDate, plural, shortDate, withoutThisYear } from './fixtures.js';
-	import {
-		bestOf,
-		changeFrom,
-		heaviest,
-		periodsOf,
-		progressOf,
-		type Lift,
-		type Period,
-		type Time
-	} from './lifts.js';
-	import { periods } from './memory.svelte.js';
+	import { dayOf, heaviest, heaviestOf, textOf, threeMonthsOf, type Lift } from './data.js';
+	import { keepScroll } from './scroll.js';
 
 	let { lift }: { lift: Lift } = $props();
 
 	keepScroll();
 
-	const chart = $derived(variantNow() === 'E');
-	const period = $derived(periods[lift.id] ?? '3');
-	const progress = $derived(progressOf(lift, period));
-	const PERIODS: { value: Period; label: string }[] = [
-		{ value: '3', label: '3 months' },
-		{ value: '12', label: '1 year' },
-		{ value: 'all', label: 'All' }
-	];
-	const offered = $derived(periodsOf(lift));
+	const FIRST_CARDS = 5;
+	const MEASURED = {
+		weight: 'Heaviest Set per session, kg',
+		reps: 'Most reps per session',
+		seconds: 'Longest Set per session, seconds'
+	};
+	const PREVIOUS_ICON = { d: 'M15 6l-6 6 6 6' };
 
-	const hrefOf = (time: Time) =>
-		resolve(`/history/${lift.id}/${time.session.id}?${query()}` as '/history');
+	let filter = $state<'recent' | 'all'>('recent');
+	let chosen = $state<string>();
+	let cards = $state(FIRST_CARDS);
 
-	const day = (date: string) => withoutThisYear(longDate(date));
-
-	const measured = $derived(
-		lift.measure === 'weight'
-			? 'Heaviest Set, kg'
-			: lift.measure === 'reps'
-				? 'Most reps in one Set'
-				: 'Longest Set, seconds'
+	const recent = $derived(threeMonthsOf(lift));
+	const filtered = $derived(recent.length > 0 && recent.length < lift.times.length);
+	const times = $derived(filtered && filter === 'recent' ? recent : lift.times);
+	const at = $derived.by(() => {
+		const found = times.findIndex((time) => time.date === chosen);
+		return found < 0 ? times.length - 1 : found;
+	});
+	const picked = $derived(times[at]);
+	const newest = $derived(lift.times.toReversed());
+	const shown = $derived(
+		Math.max(cards, newest.findIndex((time) => time.date === picked.date) + 1)
 	);
 
-	const cards = $derived([
-		{ label: 'Best ever', time: bestOf(lift) },
-		{ label: 'Latest', time: lift.times[0] }
-	]);
+	function choose(index: number) {
+		cards = shown;
+		chosen = times[index].date;
+	}
+
+	function show(next: 'recent' | 'all') {
+		cards = shown;
+		filter = next;
+		if (next === 'recent' && !recent.some((time) => time.date === chosen)) chosen = undefined;
+	}
 </script>
 
-<Scaffold title={lift.name} subtitle={`Done ${plural(lift.times.length, 'time')}`} back>
-	{#if chart}
-		{#if offered.length > 1}
-			<div class="periods">
-				<ButtonGroup
-					label="Period"
-					options={PERIODS.filter((option) => offered.includes(option.value))}
-					bind:value={() => period, (value) => (periods[lift.id] = value)}
-				/>
-			</div>
-		{/if}
-		<div class="answer" aria-live="polite">
-			<p class="numbers">{progress.answer}</p>
-			{#if progress.claim}<p class="claim">{progress.claim}</p>{/if}
-			<p class="support">{progress.dates}</p>
+<Scaffold title={lift.name} back>
+	<dl class="summary">
+		<div>
+			<dt>Latest</dt>
+			<dd>{textOf(lift, heaviest(lift.times.at(-1)!.sets))}</dd>
 		</div>
-		{#if progress.shown.length}
-			<h2 class="label measured">{measured}</h2>
-			<Chart {lift} times={progress.shown} />
-		{/if}
-		<div class="cards">
-			{#each cards as card (card.label)}
-				<a class="card state-layer" href={hrefOf(card.time)}>
-					<span class="label">{card.label}</span>
-					<b>{heaviest(card.time).text}</b>
-					<span class="support">{day(card.time.session.date)}</span>
-					{#if lift.ranged}<span class="support">{card.time.range}</span>{/if}
-				</a>
-			{/each}
+		<div>
+			<dt>Best</dt>
+			<dd>{textOf(lift, heaviestOf(lift.times))}</dd>
 		</div>
-		<h2 class="label">All times</h2>
-	{/if}
-	<div class="times">
-		{#each lift.times as time, at (time.session.id)}
-			{@const before = lift.times[at + 1]}
-			<div class="time-row" {@attach listKeys('.time-row')}>
-				<a class="row state-layer" href={hrefOf(time)}>
-					<span class="head">
-						<span>{day(time.session.date)}</span>
-						{#if chart}
-							<span class="value">{heaviest(time).text}</span>
-						{/if}
-					</span>
-					{#if !chart}
-						<span class="sets">
-							{#each time.sets as set, number (number)}<span>{set.text}</span>{/each}
-						</span>
-						<span class="change">{changeFrom(lift, time, before)}</span>
-					{/if}
-					{#if lift.ranged}
-						<span class="support">
-							{time.range}{before && before.range !== time.range
-								? ` · was ${before.range.replace(/^(Rep|Time) Range /, '').replace(/^No /, 'no ')}`
-								: ''}
-						</span>
-					{/if}
-				</a>
-			</div>
-		{/each}
+	</dl>
+
+	<div class="above">
+		<p>{MEASURED[lift.measure]}</p>
+		<div class="filter" role="group" aria-label="Period of the chart">
+			{#if filtered}
+				<button
+					class="state-layer"
+					aria-pressed={filter === 'recent'}
+					onclick={() => show('recent')}
+				>
+					3 months
+				</button>
+				<span aria-hidden="true">|</span>
+				<button class="state-layer" aria-pressed={filter === 'all'} onclick={() => show('all')}>
+					All
+				</button>
+			{/if}
+		</div>
 	</div>
-	<p class="since">First done {shortDate(lift.times.at(-1)!.session.date)}</p>
+
+	<Chart {lift} {times} {at} {choose} />
+
+	<div class="readout">
+		<div class="arrow">
+			<IconButton
+				label="Earlier time"
+				icon={PREVIOUS_ICON}
+				off={at === 0}
+				onclick={() => choose(at - 1)}
+			/>
+		</div>
+		<p aria-live="polite" aria-atomic="true">
+			<b>{textOf(lift, heaviest(picked.sets))}</b>
+			<span>{dayOf(picked.date)}</span>
+		</p>
+		<div class="arrow">
+			<IconButton
+				label="Later time"
+				icon={FORWARD_ICON}
+				align="end"
+				off={at === times.length - 1}
+				onclick={() => choose(at + 1)}
+			/>
+		</div>
+	</div>
+
+	<h2>History</h2>
+	<ul>
+		{#each newest.slice(0, shown) as time (time.date)}
+			<li class:chosen={time.date === picked.date} aria-current={time.date === picked.date}>
+				<h3>{dayOf(time.date)}</h3>
+				<p>
+					{#each time.sets as set, number (number)}
+						<span class:point={set === heaviest(time.sets)}>{textOf(lift, set)}</span>
+					{/each}
+				</p>
+			</li>
+		{/each}
+	</ul>
+	{#if shown < newest.length}
+		<div class="more">
+			<TextButton onclick={() => (cards = newest.length)}>Show all</TextButton>
+		</div>
+	{/if}
 </Scaffold>
 
 <style>
-	.periods {
-		margin-bottom: 16px;
-	}
-	.answer {
-		margin-bottom: 16px;
-	}
-	.answer p {
-		margin: 0;
-	}
-	.numbers {
-		font-size: 22px;
-		font-weight: 700;
-		line-height: 1.3;
-	}
-	.claim {
-		font: 700 16px var(--font-num);
-	}
-	h2.measured {
-		margin-top: 20px;
-	}
-	h2 {
-		margin: 0 0 8px;
-		font-weight: 400;
-	}
-	.cards {
+	.summary {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 8px;
-		margin: 16px 0 28px;
+		margin: 0;
 	}
-	.card {
+	.summary div + div {
+		padding-left: 20px;
+		border-left: 1px solid var(--line);
+	}
+	dt {
+		font-size: 14px;
+		color: var(--muted);
+	}
+	dd {
+		margin: 0;
+		font: 700 24px var(--font-num);
+		white-space: nowrap;
+	}
+	.above {
 		display: flex;
-		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
 		gap: 4px;
-		padding: 12px;
-		border-radius: var(--radius);
-		background-color: var(--surface);
-		text-decoration: none;
+		margin: 8px 0 4px;
+		white-space: nowrap;
 	}
-	.card:active {
-		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
+	.above p {
+		margin: 0;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.filter {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		height: 48px;
+		margin-right: -8px;
+		color: var(--line);
+	}
+	.filter button {
+		min-width: 48px;
+		min-height: 48px;
+		padding: 0 8px;
+		border-radius: var(--radius);
+		font-size: 14px;
+		color: var(--muted);
+	}
+	.filter button[aria-pressed='true'] {
+		color: var(--accent);
+		font-weight: 700;
+	}
+	.readout {
+		display: flex;
+		align-items: center;
+		margin: 12px -16px 0;
+	}
+	.arrow :global(.icon-button) {
+		width: 56px;
+		height: 56px;
+		border-radius: 28px;
+		background-color: var(--raised);
+	}
+	.readout p {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		min-width: 0;
+		margin: 0;
+		white-space: nowrap;
+		font-size: 14px;
+		color: var(--muted);
 	}
 	b {
-		font: 700 20px var(--font-num);
-	}
-	.support,
-	.since {
-		font-size: 14px;
-		color: var(--muted);
-	}
-	.time-row + .time-row {
-		border-top: 1px solid var(--line);
-	}
-	.row {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 4px;
-		min-height: 56px;
-		margin: 0 calc(-1 * var(--page-margin));
-		padding: 12px var(--page-margin);
-		text-decoration: none;
-	}
-	.head {
-		display: flex;
-		justify-content: space-between;
-		font-size: 14px;
-		color: var(--muted);
-	}
-	.value {
-		font-family: var(--font-num);
+		font: 700 28px var(--font-num);
 		color: var(--ink);
 	}
-	.sets {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		row-gap: 4px;
-		font: 600 16px var(--font-num);
+	h2 {
+		margin: 28px 0 12px;
+		font-size: 18px;
 	}
-	.change {
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		padding: 12px 10px;
+		border: 1px solid transparent;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	li.chosen {
+		border-color: var(--accent);
+	}
+	h3 {
+		margin: 0 0 8px;
 		font-size: 14px;
+		font-weight: 500;
+		color: var(--muted);
 	}
-	.since {
+	li p {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 4px;
+		margin: 0;
+		font: 13px var(--font-num);
+	}
+	li span {
+		min-width: 76px;
+		padding: 2px 4px;
+		border-radius: 3px;
+		background: var(--surface-container);
 		text-align: center;
+		color: var(--muted);
+	}
+	li .point {
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.more {
+		display: flex;
+		justify-content: center;
+		margin-top: 12px;
 	}
 </style>

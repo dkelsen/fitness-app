@@ -13,11 +13,10 @@
 		isSheetOpen,
 		openSheet
 	} from '#lib/navigation/navigation.js';
-	import { query as params } from './address.svelte.js';
 	import LiftRow from './LiftRow.svelte';
-	import type { Lift } from './lifts.js';
+	import type { Lift } from './data.js';
 
-	let { lifts, trend }: { lifts: Lift[]; trend: boolean } = $props();
+	let { lifts }: { lifts: Lift[] } = $props();
 
 	const HINT = 'Search Exercises';
 
@@ -59,25 +58,24 @@
 	async function openResult(event: MouseEvent, lift: Lift) {
 		event.preventDefault();
 		const text = query;
-		const path = `/history/${lift.id}?${params()}`;
+		const path = resolve('/history/[slug]', { slug: lift.slug });
 		leaving = true;
 		await closeSheetsFrom('search');
 		await replaceState('', { sheets: page.state.sheets, search: text, searchResult: path });
-		await goto(resolve(path as '/history'));
+		await goto(path);
 	}
 </script>
 
 <Scaffold
-	title={trend ? 'Progress' : 'History'}
+	title="Progress"
 	search={lifts.length ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
 	inert={isSheetOpen('search')}
 >
 	<div class="room">
 		{#if lifts.length}
-			<p class="lead">{lifts.length === 1 ? '1 Exercise' : `${lifts.length} Exercises`}</p>
 			<div>
-				{#each lifts as lift (lift.id)}
-					<LiftRow {lift} {trend} />
+				{#each lifts as lift (lift.slug)}
+					<LiftRow {lift} />
 				{/each}
 			</div>
 		{:else}
@@ -107,8 +105,8 @@
 				{/if}
 			</div>
 			<div>
-				{#each results as lift (lift.id)}
-					<LiftRow {lift} {trend} onopen={openResult} />
+				{#each results as lift (lift.slug)}
+					<LiftRow {lift} onopen={openResult} />
 				{/each}
 			</div>
 		{/if}

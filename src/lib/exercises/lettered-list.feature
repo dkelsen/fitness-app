@@ -20,3 +20,19 @@ Feature: The list is split under the upper-case first letter of each name
     Given an empty library
     When the list is split by first letter
     Then there are no letters
+
+  @nominal @domain
+  Scenario: Names that start with a number are all under "#", after the last letter
+    Given the library holds:
+      | name           | primary Muscle |
+      | 45° Calf Raise | calves         |
+      | 90° Hip Hold   | glutes         |
+      | Leg Press      | quads          |
+      | Leg Raise      | abs            |
+      | Zercher Squat  | quads          |
+    When the list is split by first letter
+    Then the letters are:
+      | letter | Exercises                    |
+      | L      | Leg Press, Leg Raise         |
+      | Z      | Zercher Squat                |
+      | #      | 45° Calf Raise, 90° Hip Hold |

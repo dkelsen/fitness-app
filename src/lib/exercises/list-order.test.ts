@@ -63,6 +63,41 @@ it('byFirstLetter puts "#" names and number names under one "#" header', () => {
 	]);
 });
 
+it.each([
+	['A', ['Az', 'Ǻ']],
+	['A', ['Ad', 'Æb', 'ǽc', 'Af']],
+	['O', ['Od', 'Œb', 'Of']],
+	['O', ['Oa', 'Øb', 'Oc']],
+	['L', ['La', 'Łb', 'Lc']],
+	['D', ['Da', 'Đb', 'ǅ', 'Dz']],
+	['S', ['Sr', 'ß', 'St']],
+	['F', ['Fa', 'ﬁb', 'Fz']],
+	['Þ', ['Þa', 'þb']],
+	['𝛑', ['𝛑a', '𝛑b']]
+])('byFirstLetter puts the names that sort as "%s" under one header', (header, sorted) => {
+	const list = sorted.toSorted((a, b) => a.localeCompare(b, 'en')).map((name) => exercise(name));
+
+	expect(byFirstLetter(list).map(([letter, group]) => [letter, names(group)])).toEqual([
+		[header, names(list)]
+	]);
+});
+
+it('byFirstLetter gives each letter one header, in list order', () => {
+	const list = ['Az', 'Æb', 'Ba', 'Oa', 'Œb', 'Pa', 'Za', 'Þ', '1 Curl']
+		.toSorted((a, b) => a.localeCompare(b, 'en'))
+		.map((name) => exercise(name));
+
+	expect(byFirstLetter(list).map(([letter]) => letter)).toEqual([
+		'A',
+		'B',
+		'O',
+		'P',
+		'Z',
+		'Þ',
+		'#'
+	]);
+});
+
 describe('search sorts its matches itself', () => {
 	it('ranks matches of the same tier A–Z, whatever order they come in', () => {
 		const list = [

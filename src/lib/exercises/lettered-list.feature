@@ -36,3 +36,15 @@ Feature: The list is split under the upper-case first letter of each name
       | L      | Leg Press, Leg Raise         |
       | Z      | Zercher Squat                |
       | #      | 45° Calf Raise, 90° Hip Hold |
+
+  @limit @domain
+  Scenario: Starting letters with different accents are under the plain letter
+    Given the library holds:
+      | name | primary Muscle |
+      | Ac   | abs            |
+      | Åb   | abs            |
+      | Ab   | abs            |
+    When the list is split by first letter
+    Then the letters are:
+      | letter | Exercises  |
+      | A      | Ab, Åb, Ac |

@@ -23,3 +23,10 @@ Then(
 			.toHaveAttribute('aria-hidden', 'true');
 	}
 );
+
+Then('the group {string} lists {string}', async (_world: unknown, letter: string, list: string) => {
+	const group = section(letter);
+	for (const name of list.split(', ')) {
+		await expect.element(group.getByText(name, { exact: true })).toBeVisible();
+	}
+});

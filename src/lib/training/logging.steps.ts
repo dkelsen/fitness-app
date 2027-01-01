@@ -2,13 +2,12 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
 	boxesOf,
-	clearSet,
 	givenDone,
 	givenInProgress,
 	givenLoggingPage,
 	loggingPage,
 	logSet,
-	mustClear,
+	clearAsOlderApp,
 	mustLog,
 	openLogging,
 	inProgress,
@@ -172,7 +171,7 @@ Given(
 		if (shown.name !== name) throw new Error(`Cycle Day ${cleared} is ${shown.name}, not ${name}`);
 		const [{ exercise }] = shown.exercises;
 		await mustLog(world, { exercise, number: 1 });
-		await mustClear(world, exercise, 1);
+		await clearAsOlderApp(world, exercise, 1);
 		world.time += DAY;
 		await givenDone(world, done, other);
 	}
@@ -181,7 +180,7 @@ Given(
 When(
 	'the Owner clears Set {int} of {string}',
 	async (world: World, number: number, exercise: string) => {
-		await clearSet(world, exercise, number);
+		await clearAsOlderApp(world, exercise, number);
 	}
 );
 
@@ -189,7 +188,7 @@ When('the Owner clears it', async (world: World) => {
 	const [{ exercise, boxes }] = (await loggingPage(world)).exercises;
 	const logged = boxes.find((box) => box.logged);
 	if (!logged) throw new Error(`no Set of ${exercise} is logged`);
-	await clearSet(world, exercise, logged.number);
+	await clearAsOlderApp(world, exercise, logged.number);
 });
 
 When(

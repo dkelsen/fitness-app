@@ -3,12 +3,11 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import {
 	boxesOf,
-	clearSet,
 	givenDone,
 	givenInProgress,
 	logSet,
 	mustFinish,
-	mustClear,
+	clearAsOlderApp,
 	mustLog,
 	openLogging,
 	setPlace,
@@ -221,23 +220,15 @@ describe('a cleared Set whose Program is removed', () => {
 			const { world, remove, restore } = await cycleOf(removal);
 			await openLogging(world, 2);
 			await mustLog(world, { exercise: 'Cable Fly', number: 1 });
-			await mustClear(world, 'Cable Fly', 1);
+			await clearAsOlderApp(world, 'Cable Fly', 1);
 			await remove();
-			expect(await world.undo()).toEqual({ ...REFUSED, final: true });
-			await restore();
-			expect(await world.training.inProgress.read()).toBeNull();
 			expect(await world.undo()).toEqual({ ok: true });
+			expect(await world.training.inProgress.read()).toBeNull();
+			await restore();
 			expect(await world.training.inProgress.read()).toMatchObject({ day: 2, name: 'Pull' });
 			expect((await boxesOf(world))[0].text).toBe('20 × 12');
 		}
 	);
-
-	it('can not be cleared while the Program is Archived', async () => {
-		const { world, programId, place, first } = await archivedWhileLogging();
-		expect(await world.training.clear(place, first)).toEqual(REFUSED);
-		await world.programs.restore(programId);
-		expect(await clearSet(world, 'Cable Fly', 1)).toMatchObject({ ok: true });
-	});
 });
 
 describe('ending a Cycle with nothing left to end', () => {

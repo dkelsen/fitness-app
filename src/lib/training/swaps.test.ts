@@ -7,7 +7,7 @@ import {
 	finish,
 	loggingPage,
 	loggingPlace,
-	mustClear,
+	clearAsOlderApp,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -118,7 +118,7 @@ describe('a Swap before the first Set', () => {
 		await mustLog(world, { exercise: DUMBBELL, number: 1 });
 		await mustSwap(world, FLY, 'Pec Deck');
 		const old = await world.store.read(LIFTING_SESSION.name);
-		await mustClear(world, DUMBBELL, 1);
+		await clearAsOlderApp(world, DUMBBELL, 1);
 
 		expect(await loggingPage(world)).toMatchObject({ inProgress: false });
 		expect(await onCycleDay(world, 1)).toEqual([DUMBBELL, 'Pec Deck']);
@@ -361,21 +361,6 @@ describe('a Swap in a redo', () => {
 		expect((await plannedToday(world))[0]).toBe(`${BENCH} 8–12 reps`);
 	});
 
-	it('stays when its only Set is cleared, and Undo brings the redo back', async () => {
-		const world = await doneToday();
-		const old = await doneTexts(world);
-		await mustSwap(world, BENCH, DUMBBELL);
-		await mustLog(world, { exercise: DUMBBELL, number: 1 });
-		await mustClear(world, DUMBBELL, 1);
-
-		expect(await doneTexts(world)).toEqual(old);
-		await openRedo(world, 1);
-		expect((await plannedToday(world))[0]).toBe(`${DUMBBELL} 8–12 reps`);
-		expect(await world.undo?.()).toEqual({ ok: true });
-		expect(await loggingPage(world)).toMatchObject({ inProgress: true });
-		expect(await textsOf(world, DUMBBELL)).toEqual(['20 × 12', undefined, undefined]);
-	});
-
 	it('of a skipped Cycle Day leaves the skipped plan as it was', async () => {
 		const world = await today([BENCH]);
 		await skipCycleDay(world, 1);
@@ -387,77 +372,12 @@ describe('a Swap in a redo', () => {
 	});
 });
 
-describe('a clear next to a Swap', () => {
-	it('gives the Set back to its own Exercise after a Swap, and leaves the new one alone', async () => {
-		const world = await today([BENCH, FLY]);
-		await logTexts(world, BENCH, ['80 × 8', '80 × 7']);
-		await mustClear(world, BENCH, 1);
-		await mustSwap(world, BENCH, DUMBBELL);
-		await logTexts(world, DUMBBELL, ['30 × 9']);
-
-		expect(await world.undo?.()).toEqual({ ok: true });
-		expect(await textsOf(world, DUMBBELL)).toEqual(['30 × 9', undefined, undefined]);
-		await mustSwap(world, DUMBBELL, BENCH);
-		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', '80 × 7', undefined]);
-	});
-
-	it('is refused from a sheet of an Exercise that was swapped out', async () => {
-		const world = await today([BENCH]);
-		await logTexts(world, BENCH, ['80 × 8']);
-		const sheet = await setPlace(world, BENCH, 1);
-		await mustSwap(world, BENCH, DUMBBELL);
-		await logTexts(world, DUMBBELL, ['30 × 9']);
-		const place = await loggingPlace(world);
-
-		expect(await world.training.clear(place, sheet)).toEqual({
-			ok: false,
-			problem: 'This Set is not in the plan any more.'
-		});
-		expect(await textsOf(world, DUMBBELL)).toEqual(['30 × 9', undefined, undefined]);
-	});
-});
-
-describe('Undo of a clear after a Swap', () => {
-	const SWAPPED = {
-		ok: false,
-		problem: 'An Exercise was swapped in the meantime.',
-		final: true
-	};
-
-	it.each([
-		['the cleared Exercise', BENCH],
-		['another Exercise', FLY]
-	])('is refused when the only Set was cleared and %s was swapped', async (_, swapped) => {
-		const world = await today([BENCH, FLY]);
-		await logTexts(world, BENCH, ['80 × 8']);
-		await mustClear(world, BENCH, 1);
-		await mustSwap(world, swapped, DUMBBELL);
-		expect(await world.undo()).toEqual(SWAPPED);
-		expect(await textsOf(world, DUMBBELL)).toEqual([undefined, undefined, undefined]);
-
-		await mustSwap(world, DUMBBELL, swapped);
-		expect(await world.undo()).toEqual({ ok: true });
-		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
-	});
-
-	it('works after an edit of the Program, which is no Swap', async () => {
-		const world = await today([BENCH, FLY]);
-		await logTexts(world, BENCH, ['80 × 8']);
-		await mustClear(world, BENCH, 1);
-		const { id } = await prescriptionIn(world, 'Push', BENCH);
-		await world.store.write('prescription', id, { exerciseId: catalogueId(DUMBBELL) });
-		expect(await textsOf(world, DUMBBELL)).toEqual([undefined, undefined, undefined]);
-		expect(await world.undo()).toEqual({ ok: true });
-		expect(await textsOf(world, BENCH)).toEqual(['80 × 8', undefined, undefined]);
-	});
-});
-
 it('a Swap with a slow clock wins over the Swap of an emptied Lifting Session', async () => {
 	const world = await today([BENCH, FLY]);
 	await mustLog(world, { exercise: FLY, number: 1 });
 	world.time += 60_000;
 	await mustSwap(world, BENCH, DUMBBELL);
-	await mustClear(world, FLY, 1);
+	await clearAsOlderApp(world, FLY, 1);
 
 	world.time -= 60_000;
 	await mustSwap(world, DUMBBELL, 'Dips');

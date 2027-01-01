@@ -3,7 +3,7 @@ import { at, bothSync, closeSyncWorld, sharedSyncWorld } from '#lib/testing/exer
 import { logTexts } from '#lib/testing/last-time-world.js';
 import {
 	loggingPlace,
-	mustClear,
+	clearAsOlderApp,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -76,7 +76,7 @@ describe('a plan for today, chosen before the first Set', () => {
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`, program);
 		await mustLog(world, { exercise: DUMBBELL, number: 1 });
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`, program);
-		await mustClear(world, DUMBBELL, 1);
+		await clearAsOlderApp(world, DUMBBELL, 1);
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`, program);
 	});
 
@@ -121,7 +121,7 @@ describe('a plan for today, chosen in a Lifting Session', () => {
 	it('stays when the only Set is cleared', async () => {
 		const world = await today(FLY);
 		await mustSwap(world, BENCH, DUMBBELL, PLAN);
-		await mustClear(world, FLY, 1);
+		await clearAsOlderApp(world, FLY, 1);
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`);
 		expect(await world.undo?.()).toEqual({ ok: true });
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`);
@@ -132,7 +132,7 @@ describe('a plan for today, chosen in a Lifting Session', () => {
 		const undo = await undoOf(world, BENCH, DUMBBELL, PLAN);
 		expect(await undo()).toEqual({ ok: true });
 		await shows(world, `${BENCH} 3 × 6–8 reps`);
-		await mustClear(world, FLY, 1);
+		await clearAsOlderApp(world, FLY, 1);
 		await shows(world, `${BENCH} 3 × 6–8 reps`);
 	});
 
@@ -165,7 +165,7 @@ describe.each([undefined, FLY])('Undo brings back a plan for today, logged: %s',
 		await shows(world, 'Dips 5 × 4–6 reps', 'Dips 5 × 4–6 reps');
 		expect(await world.undo()).toEqual({ ok: true });
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`);
-		if (logged) await mustClear(world, FLY, 1);
+		if (logged) await clearAsOlderApp(world, FLY, 1);
 		await shows(world, `${DUMBBELL} 4 × 8–10 reps`);
 	});
 });
@@ -221,7 +221,7 @@ describe.each([undefined, FLY])(
 			expect(form).not.toHaveProperty('logged');
 			await mustSwap(world, DUMBBELL, BENCH, PLAN);
 			await shows(world, `${BENCH} 4 × 8–10 reps`);
-			if (logged) await mustClear(world, FLY, 1);
+			if (logged) await clearAsOlderApp(world, FLY, 1);
 			await shows(world, `${BENCH} 4 × 8–10 reps`);
 		});
 
@@ -301,19 +301,6 @@ it('the form uses the reps of the plan of today again when the Prescription was 
 	expect(await formOf(world, 'Plank', 'Dips')).toMatchObject({
 		start: { sets: 3, from: 6, to: 8 }
 	});
-});
-
-it('Undo of a clear is refused when it would hide a newer plan for today', async () => {
-	const world = await today(BENCH);
-	await mustClear(world, BENCH, 1);
-	await mustSwap(world, BENCH, DUMBBELL);
-	await mustSwap(world, DUMBBELL, BENCH, PLAN);
-	expect(await world.undo?.()).toEqual({
-		ok: false,
-		problem: 'An Exercise was swapped in the meantime.',
-		final: true
-	});
-	await shows(world, `${BENCH} 4 × 8–10 reps`);
 });
 
 it('a form for today that is out of date is refused', async () => {

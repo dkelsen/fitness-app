@@ -1,16 +1,10 @@
-Feature: The Owner can log, correct or clear a Set
+Feature: The Owner can log or correct a Set
 
   @nominal @component
   Scenario: A logged Set keeps the weight of last time and the new reps
     Given the logging page with last time 80 × 8 for Set 1 of "Barbell Bench Press"
     When the Owner logs Set 1 with "7" reps, keeping the weight of last time
     Then Set 1 now reads as logged at "80 × 7"
-
-  @nominal @component
-  Scenario: Clearing, with Undo
-    Given Set 1 of "Barbell Bench Press" is logged at 80 × 7
-    When the Owner clears Set 1
-    Then Set 1 is no longer logged, and the app says "Barbell Bench Press Set 1 cleared" and offers Undo
 
   @violation @component
   Scenario: Logging a Set with no reps says what is missing

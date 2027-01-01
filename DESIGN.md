@@ -163,7 +163,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                       |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
-- A step that keeps the data (Sign out), empties a value or skips something with Undo (Clear, Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
+- A step that keeps the data (Sign out), empties a value or skips something with Undo (Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography

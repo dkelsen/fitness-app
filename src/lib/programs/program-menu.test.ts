@@ -19,4 +19,15 @@ describe('the menu of a Program', () => {
 	it('starts with "Duplicate" when the Program can not start a Cycle', () => {
 		expect(labels(programMenu({ duplicate: run, remove }))).toEqual(['Duplicate', 'Delete']);
 	});
+
+	it('offers "Rename" before "Duplicate" when the Program can be renamed', () => {
+		const rename = { label: 'Rename', run };
+		const menu = programMenu({
+			cycle: { label: 'End Cycle', run },
+			rename,
+			duplicate: run,
+			remove
+		});
+		expect(labels(menu)).toEqual(['End Cycle', 'Rename', 'Duplicate', 'Delete']);
+	});
 });

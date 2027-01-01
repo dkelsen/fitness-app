@@ -17,6 +17,7 @@ export type Sheet =
 	| 'exercise-menu'
 	| 'program-add'
 	| 'program-edit'
+	| 'program-rename'
 	| 'cycle-start'
 	| 'cycle-end'
 	| 'log-set'

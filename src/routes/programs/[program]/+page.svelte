@@ -26,6 +26,7 @@
 	import { dragRow, slideRow } from '#lib/programs/drag.js';
 	import { holdWhile } from '#lib/programs/hold.js';
 	import ExercisePicker from '#lib/programs/ExercisePicker.svelte';
+	import NameDialog from '#lib/programs/NameDialog.svelte';
 	import PrescriptionDialog from '#lib/programs/PrescriptionDialog.svelte';
 	import PrescriptionRow from '#lib/programs/PrescriptionRow.svelte';
 	import ProgramDialog from '#lib/programs/ProgramDialog.svelte';
@@ -35,6 +36,7 @@
 		daysLine,
 		linkedToNext,
 		nextWorkoutDayName,
+		NO_NAME,
 		prescriptionMenu,
 		SAVE_FAILED,
 		workoutDayMenu,
@@ -47,7 +49,6 @@
 		type WorkoutDay,
 		type WorkoutDayAction
 	} from '#lib/programs/programs.js';
-	import WorkoutDayDialog from '#lib/programs/WorkoutDayDialog.svelte';
 	import { showSnackbar } from '#lib/snackbar/snackbar.svelte.js';
 
 	const LABELS: Record<WorkoutDayAction, string> = {
@@ -560,7 +561,14 @@
 {/if}
 
 {#if naming && isSheetOpen('workout-day-name')}
-	<WorkoutDayDialog headline={naming.headline} start={naming.start} onsave={naming.save} />
+	<NameDialog
+		headline={naming.headline}
+		label="Workout Day name"
+		confirm="Save"
+		start={naming.start}
+		problem={(name: string) => (name.trim() ? undefined : NO_NAME)}
+		onsave={naming.save}
+	/>
 {/if}
 
 <style>

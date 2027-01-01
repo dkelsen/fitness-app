@@ -158,8 +158,7 @@
 				aria-disabled={item.disabled || undefined}
 				onclick={() => void pick(item)}
 				{@attach (element: HTMLButtonElement) => {
-					const first = items.findIndex((one) => one.checked);
-					if (index === Math.max(first, 0)) giveFocus(element);
+					if (index === 0) giveFocus(element);
 				}}
 			>
 				{item.label}

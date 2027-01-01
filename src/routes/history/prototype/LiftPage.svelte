@@ -148,7 +148,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 8px;
-		margin: 8px 0 0;
+		margin: 0;
 	}
 	.summary div {
 		display: flex;
@@ -226,7 +226,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 12px;
+		padding: 11px;
 		border: 1px solid transparent;
 		border-radius: var(--radius);
 		background: var(--surface);

@@ -74,7 +74,8 @@
 			border-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
 	}
-	.chip:active .pill {
+	.chip:active .pill,
+	.chip[aria-expanded='true'] .pill {
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.mark {

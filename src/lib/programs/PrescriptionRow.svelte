@@ -89,6 +89,11 @@
 			>
 				{@render text()}
 			</button>
+			<OverflowMenu
+				name={`row-menu:${prescription.id}`}
+				label={`More actions for ${prescription.exercise}`}
+				items={menu}
+			/>
 			<span
 				class="grip state-layer"
 				role="button"
@@ -100,11 +105,6 @@
 			>
 				<Icon icon={DRAG_ICON} />
 			</span>
-			<OverflowMenu
-				name={`row-menu:${prescription.id}`}
-				label={`More actions for ${prescription.exercise}`}
-				items={menu}
-			/>
 		</div>
 	</SwipeRow>
 {/if}

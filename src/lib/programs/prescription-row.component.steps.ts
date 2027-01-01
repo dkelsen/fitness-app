@@ -50,6 +50,10 @@ async function moveByKeysAndBack(world: World, name: string) {
 		rowOf(world, name).getByRole('button', { name, exact: false }).first().element() as HTMLElement
 	).focus();
 	await userEvent.keyboard('{ArrowRight}');
+	const more = rowOf(world, name).getByRole('button', { name: `More actions for ${name}` });
+	await expect.element(more).toHaveFocus();
+	await userEvent.keyboard('{Escape}');
+	await userEvent.keyboard('{ArrowRight}');
 	const handle = rowOf(world, name).getByRole('button', { name: `Reorder ${name}`, exact: true });
 	await expect.element(handle).toHaveFocus();
 	await userEvent.keyboard('{ArrowDown}');

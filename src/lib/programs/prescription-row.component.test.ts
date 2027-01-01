@@ -83,3 +83,22 @@ it('A row whose name wraps keeps its label, handle and ⋮ centred', async () =>
 	for (const part of [label, handle.element(), more.element()])
 		expect(Math.abs(middleOf(boxOf(part)) - middleOf(boxOf(line)))).toBeLessThanOrEqual(1);
 });
+
+it('The row reads text, then ⋮, then the drag handle last, as seen and as heard', async () => {
+	const name = 'Cable Fly';
+	const world = await onPush([name, 'Plank']);
+
+	const item = rowOf(world, name);
+	await expect.element(item).toBeVisible();
+	const text = item.getByRole('button', { name, exact: false }).first().element();
+	const more = item.getByRole('button', { name: `More actions for ${name}`, exact: true });
+	const handle = item.getByRole('button', { name: `Reorder ${name}`, exact: true });
+	const parts = [text, more.element(), handle.element()];
+
+	const lefts = parts.map((part) => boxOf(part).left);
+	expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+	const inRead = [...parts].sort((a, b) =>
+		a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+	);
+	expect(inRead.map((part) => parts.indexOf(part))).toEqual([0, 1, 2]);
+});

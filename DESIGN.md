@@ -174,7 +174,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 ## Layout
 
 - Each page renders one `Scaffold` and sets no outer padding or height of its own.
-- Page sides use `--page-margin`, also in sheets, full-screen dialogs, the search bar and the search view. Leave 28px (`lg`) between sections, and 8px or 12px (`xs`, `sm`) between items in a row or stack.
+- Page sides use `--page-margin`, also in sheets, full-screen dialogs, the search bar and the search view. Leave 28px (`--space-lg`) between sections, and `--card-gap` (12px) between cards in a list. Elsewhere, `--space-xs` (8px) is the default inside one row or component, such as buttons side by side, chips, or an icon and its label. `--space-sm` (12px) is between input fields side by side, as in the log sheet (8px on a screen narrower than 412px). `--space-md` (20px) is between stacked fields in a full-screen dialog, as in the Program and Prescription dialogs.
 - Place anything from the shell variables in `global.css`, never from a fixed number.
 - A sub-page's search bar sits at the top of its content, right under the top app bar.
 - Main actions other than the FAB go near the bottom, where the thumb is. A main button that the Owner may need at any scroll position goes in the `footer` of `Scaffold`, which stays on the screen.

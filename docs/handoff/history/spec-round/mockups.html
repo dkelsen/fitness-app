@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- THROWAWAY: Round 1 images for the open questions of the Progress page (#228). Open in a browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/space-grotesk/latin-400.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/space-grotesk/latin-500.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/space-grotesk/latin-700.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/jetbrains-mono/latin-400.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/jetbrains-mono/latin-700.css">
+<link rel="stylesheet" href="../../../../src/lib/styles/tokens.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; color: var(--ink); font: 16px/1.4 var(--font-ui); -webkit-font-smoothing: antialiased; }
+section { display: flex; gap: 24px; padding: 20px; width: max-content; background: #3a3d44; }
+figure { margin: 0; width: 412px; }
+figcaption { height: 52px; font-size: 16px; font-weight: 500; line-height: 22px; display: flex; align-items: flex-end; padding-bottom: 8px; }
+.phone { width: 412px; height: 915px; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+.scroll { flex: 1; overflow: hidden; position: relative; }
+.content { padding: 0 24px 20px; }
+svg.i { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.f { fill: currentColor; stroke: none; }
+.bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 4px; background: var(--bg); }
+.bar.scrolled { background: var(--surface-container); }
+.bar .t { flex: 1; min-width: 0; padding: 0 12px 0 4px; font: 700 22px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+.bar.scrolled .t { opacity: 1; }
+.ib { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+.actions { display: flex; gap: 8px; }
+.expanded { padding: 4px 24px 20px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
+.label { font: 12px var(--font-num); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.expanded .label { margin: 8px 0 0; color: var(--accent); }
+nav { display: flex; height: 76px; flex: none; padding: 8px 4px 12px; border-top: 1px solid var(--line); }
+nav div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+nav .pill { width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+nav .on { color: var(--accent); font-weight: 700; }
+nav .on .pill { background: var(--raised); }
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.summary > div { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 6px; background: var(--surface); text-align: center; }
+.k { font-size: 14px; line-height: 16px; color: var(--muted); }
+.v { font: 700 26px/32px var(--font-num); white-space: nowrap; }
+.above { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; }
+h2 { margin: 28px 0 12px; font-size: 18px; line-height: 24px; }
+.above h2 { margin: 0; }
+.chip { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 8px 0 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--surface); font-size: 14px; font-weight: 500; }
+.chart { display: block; margin-top: 22px; overflow: visible; }
+.chart text { fill: var(--muted); font: 12px var(--font-num); }
+.readout { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 22px 0 0; font-size: 14px; line-height: 16px; color: var(--muted); }
+.readout b { font: 700 28px/32px var(--font-num); color: var(--ink); }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 6px; background: var(--surface); }
+h3 { margin: 0; font-size: 14px; font-weight: 500; line-height: 16px; color: var(--muted); }
+h3 b, .day { color: var(--ink); font-weight: 500; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.day { font-size: 14px; line-height: 16px; }
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.box { display: grid; place-items: center; min-height: 48px; border-radius: 6px; background: var(--line); font: 700 13px/1.3 var(--font-num); }
+.more { margin-top: 8px; height: 48px; display: grid; place-items: center; color: var(--accent); font-weight: 700; }
+.search { padding: 24px 24px 16px; }
+.search div { height: 56px; border-radius: 28px; background: var(--raised); display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 72px; margin: 0 -24px; padding: 12px 24px; }
+.row + .row { border-top: 1px solid var(--line); }
+.row .text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: 17px; font-weight: 500; line-height: 1.35; }
+.support { font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; vertical-align: 2px; margin-left: 8px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; font: 11px/18px var(--font-num); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.row.dimmed .name { color: var(--muted); }
+.row.dimmed .spark { opacity: .4; }
+dl { margin: 0; }
+dt:not(:first-child) { margin-top: 12px; }
+dd { margin: 4px 0 0; font-size: 17px; }
+.linkrow { margin-top: 28px; border-block: 1px solid var(--line); color: var(--ink); }
+.linkcard { margin-top: 28px; }
+.linkcard .head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 500; }
+.linkcard .head .support { margin-left: auto; margin-right: 8px; }
+.linkcard .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.linkcard .pair > div { display: flex; flex-direction: column; gap: 8px; }
+</style>
+</head>
+<body>
+<script>
+const icon = (d, size = 24, cls = '', box = '0 0 24 24') => `<svg class="i ${cls}" viewBox="${box}" width="${size}" height="${size}"><path d="${d}"/></svg>`;
+const BACK = 'M20 12H4M10 6l-6 6 6 6', DROP = 'M7 10l5 5 5-5', FWD = 'M9 6l6 6-6 6';
+const SEARCH = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20';
+const EDIT = 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', ARCHIVE = 'M3 4h18v4H3zM5 8v12h14V8M10 12h4';
+const CHART = 'M4 4v16h16M7 15l4-5 3 3 5-7'; // invented for variant C
+const GEAR = 'm370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z';
+
+const nav = (on) => `<nav>${[['Home','M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z'],['Programs','M6 4h12v16H6zM9 9h6M9 13h6M9 17h3'],['Exercises','M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12'],['Progress','M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3'],['Settings',GEAR]].map(([n,d]) => `<div class="${n===on?'on':''}"><span class="pill">${n==='Settings'?icon(d,24,'f','0 -960 960 960'):icon(d)}</span>${n}</div>`).join('')}</nav>`;
+const ib = (d) => `<span class="ib">${icon(d)}</span>`;
+const phone = (caption, on, body, scroll = false) => `<figure><figcaption>${caption}</figcaption><div class="phone"><div class="scroll" ${scroll?'data-scroll':''}>${body}</div>${nav(on)}</div></figure>`;
+const page = (title, content, { actions = '', subtitle = '' } = {}) => `<div class="bar">${ib(BACK)}<span class="t">${title}</span><div class="actions">${actions}</div></div><div class="expanded"><h1>${title}</h1>${subtitle?`<p class="label">${subtitle}</p>`:''}</div><div class="content">${content}</div>`;
+
+const summary = (latest, best) => `<div class="summary"><div><span class="k">Latest</span><span class="v">${latest}</span></div><div><span class="k">Best</span><span class="v">${best}</span></div></div>`;
+const heading = (text, chip = true) => `<div class="above"><h2>${text}</h2>${chip?`<div class="chip">3 months ${icon(DROP,18)}</div>`:''}</div>`;
+// Same geometry as prototype/Chart.svelte. Points: [date, value].
+function chart(data, { single = false } = {}) {
+  const W = 364, L = 44, R = 7, TOP = 6.5, BOT = 149.5;
+  const vals = data.map(p => p[1]), lo = Math.min(...vals), hi = Math.max(...vals);
+  const start = Date.parse(data[0][0]), span = Date.parse(data.at(-1)[0]) - start;
+  const pts = data.map(([d, v]) => [span ? L + 12 + (Date.parse(d) - start) / span * (W - L - 12 - R) : (L + W) / 2, hi === lo ? (TOP + BOT) / 2 : BOT - (v - lo) / (hi - lo) * (BOT - TOP)]);
+  const guides = (hi === lo ? [hi] : [lo, hi]).map(v => { const y = hi === lo ? (TOP+BOT)/2 : v === hi ? TOP : BOT; return `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="0" y="${y+4}">${v}</text>`; }).join('');
+  const [px, py] = pts.at(-1);
+  return `<svg class="chart" width="${W}" height="156">${guides}${single?'':`<line x1="${px}" x2="${px}" y1="${py}" y2="156" stroke="var(--muted)" stroke-dasharray="3 6"/>`}<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="4.25" fill="var(--ink)"/>`).join('')}${single?'':`<circle cx="${px}" cy="${py}" r="6.5" fill="var(--accent)"/>`}</svg>`;
+}
+const readout = (v, d) => `<p class="readout"><b>${v}</b><span>${d}</span></p>`;
+const boxes = (s) => `<div class="boxes">${s.split(', ').map(x => `<div class="box">${x}</div>`).join('')}</div>`;
+const card = (date, sets) => `<div class="card"><h3>${date}</h3>${boxes(sets)}</div>`;
+const history = (cards, all = true) => `<h2 data-top>History</h2><div class="cards">${cards.join('')}</div>${all?'<div class="more">Show all</div>':''}`;
+
+const out = [];
+const section = (id, ...phones) => out.push(`<section id="${id}">${phones.join('')}</section>`);
+
+// 1. Two Lifting Sessions on one day
+const push = '52.5 × 8, 52.5 × 7, 50 × 8', full = '45 × 10, 45 × 10';
+const benchWeeks = ['2026-10-06','2026-10-13','2026-10-20','2026-10-27','2026-11-03','2026-11-10','2026-11-17','2026-11-24','2026-12-01','2026-12-08','2026-12-15','2026-12-22','2026-12-29','2026-12-31'];
+const bench = benchWeeks.map((d,i) => [d, [40,42.5,42.5,45,45,45,47.5,47.5,47.5,50,50,50,52.5,52.5][i]]);
+const sameDay = (double) => page('Barbell Bench Press', summary('52.5 × 8','52.5 × 8') + heading('Heaviest Set (kg)') + chart(bench) + readout('52.5 × 8','Thu 31 December') + history([
+  card('Thu 31 December', '52.5 × 8, 52.5 × 8, 50 × 8'),
+  ...double,
+  card('Tue 22 December', '50 × 8, 50 × 7, 50 × 6'),
+  card('Tue 15 December', '50 × 7, 50 × 6, 47.5 × 8'),
+  card('Tue 8 December', '50 × 6, 47.5 × 8, 47.5 × 7')]));
+section('same-day',
+  phone('A: one card for the day, one group per<br>Lifting Session', 'Progress', sameDay([`<div class="card"><h3>Tue 29 December</h3><div class="group"><span class="day">Push</span>${boxes(push)}</div><div class="group"><span class="day">Full Body</span>${boxes(full)}</div></div>`]), true),
+  phone('B: two cards with the same date, each<br>with its Workout Day name', 'Progress', sameDay([card('Tue 29 December · <b>Push</b>', push), card('Tue 29 December · <b>Full Body</b>', full)]), true));
+
+// 2. Archived Exercise in the Progress list
+const spark = (pts, color) => { const p = pts.split(' '); const [x,y] = (p.at(-1)).split(','); return `<svg class="spark" width="72" height="32" style="flex:none">${pts.length>6?`<polyline points="${pts}" fill="none" stroke="var(--${color})" stroke-width="2" stroke-linejoin="round"/>`:''}<circle cx="${x}" cy="${y}" r="3.5" fill="var(--${color})"/></svg>`; };
+const LIST = [
+ ['Barbell Back Squat','2 days ago','4,24 17,20 30,16 42,8 55,32 62,32 68,28'.replace('55,32 62,32 68,28','55,28 62,28 68,24'),'muted'],
+ ['Romanian Deadlift','2 days ago','4,28 12,22 20,22 28,16 36,13 44,10 52,13 60,7 68,4','accent'],
+ ['Leg Curl','2 days ago','4,9 12,9 20,9 28,9 36,28 44,9 52,9 60,9 68,9','muted'],
+ ['Barbell Bench Press','3 days ago','4,28 10,23 17,23 23,18 30,18 36,14 49,14 55,9 62,9 68,4','accent'],
+ ['Seated Dumbbell Shoulder Press','3 days ago','4,28 12,28 20,4 68,4','muted'],
+ ['Pull-up','5 days ago','4,28 12,28 20,22 36,22 44,16 52,16 60,10 68,4','accent'],
+ ['Dumbbell Curl','5 days ago','4,5 13,5 22,11 31,11 40,18 50,18 59,28 68,28','danger'],
+ ['Barbell Row','6 days ago','4,28 15,28 21,16 44,16 50,4 68,4','accent'],
+ ['Plank','9 days ago','4,18 13,10 22,6 31,14 45,18 68,28','danger'],
+ ['Hip Thrust','12 days ago','68,16','muted']];
+const list = (v) => `<div class="search"><div>${icon(SEARCH)}Search Exercises</div></div><div class="content">${LIST.map(([n,a,p,c]) => { const x = n==='Dumbbell Curl'; return `<div class="row ${x&&v==='C'?'dimmed':''}"><span class="text"><span class="name">${n}${x&&v==='B'?'<span class="tag">Archived</span>':''}</span><span class="support">${x&&v!=='B'?'Archived · ':''}${a}</span></span>${spark(p,c)}</div>`; }).join('')}</div>`;
+section('archived',
+  phone('A: “Archived” in the second line', 'Progress', list('A')),
+  phone('B: “Archived” tag at the name', 'Progress', list('B')),
+  phone('C: dimmed row and “Archived” text', 'Progress', list('C')));
+
+// 3. From the Exercise page to its Progress page
+const details = `<dl><dt class="label">Logged as</dt><dd>Reps</dd><dt class="label">Primary Muscle</dt><dd>Quads</dd><dt class="label">Secondary Muscles</dt><dd>Glutes · Lower back</dd><dt class="label">Exercise Note</dt><dd>Bar on the upper back. Rack at hole 12.</dd></dl>`;
+const ex = (extra, chartButton = false) => page('Barbell Back Squat', details + extra, { subtitle: 'Legs', actions: (chartButton?ib(CHART):'') + ib(EDIT) + ib(ARCHIVE) });
+section('exercise-link',
+  phone('A: a “Progress” list row', 'Exercises', ex(`<div class="row linkrow"><span class="text"><span class="name">Progress</span><span class="support">2 days ago</span></span>${icon(FWD)}</div>`)),
+  phone('B: a card with Latest and Best', 'Exercises', ex(`<div class="card linkcard"><div class="head">Progress<span class="support">2 days ago</span>${icon(FWD)}</div><div class="pair"><div><span class="k">Latest</span><span class="v">57.5 × 9</span></div><div><span class="k">Best</span><span class="v">70 × 5</span></div></div></div>`)),
+  phone('C: a chart icon button in the app bar', 'Exercises', ex('', true)));
+
+// 4. Done on one day
+section('one-day', phone('A lift done on one day', 'Progress', page('Hip Thrust', summary('100 × 8','100 × 8') + heading('Heaviest Set (kg)') + chart([['2026-12-19',100]], { single: true }) + readout('100 × 8','Sat 19 December') + history([card('Sat 19 December', '100 × 8, 100 × 8, 100 × 7')], false))));
+
+// 5. Weight added after body weight only
+const bw = ['2026-10-13','2026-10-20','2026-10-27','2026-11-03','2026-11-10','2026-11-17','2026-11-24','2026-12-01'].map((d,i) => [d, [6,7,7,8,9,10,11,12][i]]);
+const added = [['2026-12-08',5],['2026-12-15',5],['2026-12-22',7.5],['2026-12-29',10]];
+const pullCards = history([card('Tue 29 December','10 × 6, 10 × 5, 10 × 5'), card('Tue 22 December','7.5 × 7, 7.5 × 6, 7.5 × 5'), card('Tue 15 December','5 × 8, 5 × 7, 5 × 7'), card('Tue 8 December','5 × 7, 5 × 6, 5 × 6'), card('Tue 1 December','BW × 12, BW × 10, BW × 9')]);
+const pull = (charts) => page('Pull-Up', summary('10 × 6','10 × 6') + charts + pullCards);
+const kg = (data, chip = true) => heading('Heaviest Set (kg)', chip) + chart(data) + readout('10 × 6','Tue 29 December');
+section('weight-added',
+  phone('A: one chart, body weight Sets at 0 kg', 'Progress', pull(kg([...bw.map(([d]) => [d,0]), ...added]))),
+  phone('B: chart starts at the first day with weight<br>(older days only in History)', 'Progress', pull(kg(added))),
+  phone('C: two charts', 'Progress', pull(kg(added) + heading('Most reps without weight', false) + chart(bw) + readout('BW × 12','Tue 1 December'))));
+
+document.body.innerHTML = out.join('');
+document.fonts.ready.then(() => {
+  for (const s of document.querySelectorAll('[data-scroll]')) {
+    s.querySelector('.bar').classList.add('scrolled');
+    s.scrollTop = s.querySelector('[data-top]').offsetTop - 76;
+  }
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>

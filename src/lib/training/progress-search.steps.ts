@@ -6,7 +6,7 @@ import {
 	progressOf,
 	type ProgressWorld as World
 } from '../testing/progress-world.js';
-import { searchProgress } from './progress.js';
+import { searchProgress } from './training.js';
 
 Given(
 	/^the Owner last did the Archived (.+) on (\d+ \w+)$/,

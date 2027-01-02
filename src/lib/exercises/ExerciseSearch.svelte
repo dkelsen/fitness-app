@@ -20,6 +20,7 @@
 	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
 	import SearchCount from './SearchCount.svelte';
+	import { SearchViewState } from './search-view-state.svelte.js';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
 	import { searchInList } from './search.js';
 
@@ -43,28 +44,17 @@
 		children: Snippet;
 	} = $props();
 
-	const HINT = 'Search Exercises';
-
 	const exercises = $derived(loaded ?? []);
 	const searchable = $derived(!loaded || loaded.some(onPage));
 
-	let query = $state('');
+	const search = new SearchViewState();
 	let focusField = $state(true);
 	let resultLeft = $state<string>();
 	let draftName = $state('');
 	let fabBox = $state<DOMRect>();
-	let barBox = $state<DOMRect>();
 	let leaving = false;
-	let bar: HTMLButtonElement | undefined;
 
-	function keepBar(element: HTMLButtonElement) {
-		bar = element;
-		return () => {
-			if (bar === element) bar = undefined;
-		};
-	}
-
-	const q = $derived(normalizeName(query));
+	const q = $derived(normalizeName(search.query));
 	const results = $derived(searchInList(exercises, q, onPage));
 	const total = $derived(results.here.length + results.elsewhere.length + results.archived.length);
 	const exists = $derived(!!q && !!sameName(q, exercises));
@@ -77,10 +67,10 @@
 			void replaceState('', { sheets: page.state.sheets });
 			return;
 		}
-		query = text;
+		search.query = text;
 		focusField = false;
 		resultLeft = page.state.searchResult;
-		barBox = undefined;
+		search.from = undefined;
 		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
 	});
 
@@ -89,15 +79,13 @@
 	});
 
 	function openSearch(bar: HTMLElement) {
-		barBox = bar.getBoundingClientRect();
-		query = '';
 		focusField = true;
 		resultLeft = undefined;
-		void openSheet('search');
+		search.open(bar);
 	}
 
 	async function openResult(exercise: Exercise) {
-		const text = query;
+		const text = search.query;
 		const path = resolve('/exercises/[id]', { id: exercise.id });
 		leaving = true;
 		await closeSheetsFrom('search');
@@ -120,7 +108,7 @@
 		const result = await (await deviceExercises()).add(draft);
 		if (!result.ok) return result.problem;
 		await closeAll();
-		query = '';
+		search.query = '';
 		await goto(resolve('/exercises/[id]', { id: result.id }));
 	}
 
@@ -135,13 +123,13 @@
 	{subtitle}
 	{back}
 	search={searchAppBar && searchable
-		? { hint: HINT, onclick: openSearch, attach: keepBar }
+		? { hint: search.hint, onclick: openSearch, attach: search.attach }
 		: undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
 	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
-			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
+			<SearchBar hint={search.hint} onclick={openSearch} attach={search.attach} />
 		</div>{/if}
 	{@render children()}
 </Scaffold>
@@ -154,12 +142,12 @@
 
 {#if isSheetOpen('search')}
 	<SearchView
-		hint={HINT}
-		bind:query
+		hint={search.hint}
+		bind:query={search.query}
 		focus={focusField}
 		{resultLeft}
-		from={barBox}
-		returnTo={() => bar}
+		from={search.from}
+		returnTo={search.returnTo}
 		onclose={() => void closeSheet()}
 	>
 		{#if q}

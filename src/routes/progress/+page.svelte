@@ -7,31 +7,16 @@
 	import { deviceTraining } from '#lib/device-store.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
 	import SearchCount from '#lib/exercises/SearchCount.svelte';
-	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
+	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
+	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
 	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
 
-	const HINT = 'Search Exercises';
+	const search = new SearchViewState();
 
 	let progress = $state<Readable<ProgressRow[] | undefined>>();
-	let query = $state('');
-	let barBox = $state<DOMRect>();
-	let bar: HTMLButtonElement | undefined;
 
-	const q = $derived(normalizeName(query));
+	const q = $derived(normalizeName(search.query));
 	const results = $derived(searchProgress($progress ?? [], q));
-
-	function keepBar(element: HTMLButtonElement) {
-		bar = element;
-		return () => {
-			if (bar === element) bar = undefined;
-		};
-	}
-
-	function openSearch(from: HTMLElement) {
-		barBox = from.getBoundingClientRect();
-		query = '';
-		void openSheet('search');
-	}
 
 	onMount(async () => {
 		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
@@ -41,7 +26,9 @@
 
 <Scaffold
 	title="Progress"
-	search={$progress?.length ? { hint: HINT, onclick: openSearch, attach: keepBar } : undefined}
+	search={$progress?.length
+		? { hint: search.hint, onclick: search.open, attach: search.attach }
+		: undefined}
 	inert={isSheetOpen('search')}
 >
 	{#if $progress?.length}
@@ -53,10 +40,10 @@
 
 {#if isSheetOpen('search')}
 	<SearchView
-		hint={HINT}
-		bind:query
-		from={barBox}
-		returnTo={() => bar}
+		hint={search.hint}
+		bind:query={search.query}
+		from={search.from}
+		returnTo={search.returnTo}
 		onclose={() => void closeSheet()}
 	>
 		{#if q}

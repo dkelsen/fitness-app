@@ -160,7 +160,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                                                       |
 | `accent`            | What the Owner can do, what is selected or on now, and what names or links a group. One filled button per screen, for the main action. Never for information, such as a letter label, a count, "Next" or a logged Set: that is `muted` or `ink`.                 |
 | `danger`            | The step that deletes an item, discards input, or ends something before it is complete: the confirm button, a ⋮ menu item, the background of a swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
-| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                       |
+| `danger-soft`       | **App rule:** Delete in the app bar of an item page, and the bin at the top of a sheet. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                    |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
 - A step that keeps the data (Sign out), empties a value or skips something with Undo (Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
@@ -220,6 +220,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - An Archived item shows "Archived" under its name and has no Edit.
 - **App rule:** in every list, a row keeps its leading and trailing elements (drag handle, letter label, ⋮) centred vertically, also when it is 88 dp or taller. This replaces the top alignment in `list-swipe-and-item-menu.md` rule 6.
 - **App rule:** a row with a drag handle (⠿) reads, left to right: text, ⋮, ⠿. The handle is last, at the right edge, and focus and screen readers keep the same order. This keeps the handle at the trailing end (`reorder-and-selection-mode.md` rule 3) and puts the ⋮ menu inside it, although `list-swipe-and-item-menu.md` rule 10 puts the ⋮ menu at the trailing end. A touch or pen on the handle must rest 150 ms before it drags, so a scroll that starts on the handle moves no row; a mouse drags at once.
+- **App rule:** a remove action in a sheet is a bin `IconButton` in `danger-soft` at the top right, on the line with the sheet's title, away from the primary button. This also holds for Clear on a logged Set, which has Undo.
 - Dividers go between list items only, never after the last item of a list or group.
 
 ### Selection

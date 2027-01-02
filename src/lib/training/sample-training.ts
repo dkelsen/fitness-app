@@ -11,7 +11,7 @@ interface SampleDay {
 	ago: number;
 	weight: number | null;
 	count: number;
-	hour?: number;
+	minute?: number;
 }
 
 interface SampleLift {
@@ -38,8 +38,8 @@ const LIFTS: SampleLift[] = [
 		name: 'Sample Two Sessions',
 		muscle: 'chest',
 		days: [
-			{ ago: 1, weight: 50, count: 8, hour: 10 },
-			{ ago: 1, weight: 45, count: 10, hour: 12 }
+			{ ago: 1, weight: 50, count: 8 },
+			{ ago: 1, weight: 45, count: 10, minute: 1 }
 		]
 	},
 	{
@@ -58,17 +58,17 @@ const LIFTS: SampleLift[] = [
 ];
 
 const PER_WEEK = 2;
-const DAY_MS = 24 * 3_600_000;
+const BEFORE_EVERY_CYCLE = 0;
 
 const sampleId = (...parts: (string | number)[]) => derivedId('sample', ...parts.map(String));
 
-function timeBefore(now: number, { ago, hour = 12 }: SampleDay): number {
+function timeBefore(now: number, { ago, minute = 0 }: SampleDay): number {
 	const date = new Date(now);
 	date.setDate(date.getDate() - ago);
-	return date.setHours(hour, 0, 0, 0);
+	return date.setHours(12, minute, 0, 0);
 }
 
-async function sampleWrites(now: number, earliestStart: number): Promise<RecordWrite[]> {
+async function sampleWrites(now: number): Promise<RecordWrite[]> {
 	const programId = await sampleId('program');
 	const cycleId = await sampleId('cycle');
 	const workoutDays = await Promise.all(
@@ -100,7 +100,7 @@ async function sampleWrites(now: number, earliestStart: number): Promise<RecordW
 		programId,
 		weeks: lastWeek + 1,
 		perWeek: PER_WEEK,
-		startedAt: Math.min(sessions[0].time, earliestStart) - DAY_MS,
+		startedAt: BEFORE_EVERY_CYCLE,
 		endedEarlyInWeek: lastWeek
 	});
 	for (const lift of LIFTS)
@@ -155,7 +155,6 @@ export function loadSampleTraining(
 		const cycles = await store.snapshot(readCycles);
 		const cycleId = await sampleId('cycle');
 		if (cycles.some(({ id }) => id === cycleId)) return;
-		const earliest = Math.min(...cycles.map(({ startedAt }) => startedAt));
-		await store.writeMany(await sampleWrites(now(), earliest));
+		await store.writeMany(await sampleWrites(now()));
 	});
 }

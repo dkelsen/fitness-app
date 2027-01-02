@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
+	import { listKeys } from '#lib/components/list-keys.js';
 	import SearchView from '#lib/components/SearchView.svelte';
 	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
@@ -70,7 +71,7 @@
 	<ul>
 		{#each rows as row (row.exerciseId)}
 			{@const path = resolve('/progress/[id]', { id: row.exerciseId })}
-			<li class:archived={row.archived}>
+			<li class="progress-row" class:archived={row.archived} {@attach listKeys('.progress-row')}>
 				<a class="state-layer" href={path} onclick={(event) => onopen?.(event, path)}>
 					<span class="text">
 						<span class="name">{row.name}</span>

@@ -89,9 +89,8 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: 2px;
 		min-height: 72px;
-		padding: 12px var(--page-margin);
+		padding: var(--space-sm) var(--page-margin);
 		color: inherit;
 		text-decoration: none;
 	}

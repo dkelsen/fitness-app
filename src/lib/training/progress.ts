@@ -1,7 +1,7 @@
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
-import { loggedSets, readLogged, type LiftingSession, type LoggedSet } from './records.js';
+import { loggedSets, readLogged, setsIn, type LiftingSession, type LoggedSet } from './records.js';
 import { readSessions } from './running.js';
 import { resultsOf } from './state.js';
 
@@ -9,7 +9,6 @@ export interface ProgressRow {
 	exerciseId: string;
 	name: string;
 	archived: boolean;
-	lastDay: string;
 	since: string;
 }
 
@@ -43,15 +42,14 @@ function finishTime(session: LiftingSession, sets: readonly LoggedSet[]): number
 }
 
 async function readLastTrained(read: ReadRecords): Promise<Map<string, number>> {
-	const [{ finished }, { sets, copies }] = await Promise.all([
+	const [{ finished }, logged] = await Promise.all([
 		read(PROGRAM.name).then((programs) => readSessions(read, programs)),
 		readLogged(read)
 	]);
-	const copyOf = new Map(copies.map((copy) => [copy.id, copy]));
-	const logged = loggedSets(sets);
+	const copyOf = new Map(logged.copies.map((copy) => [copy.id, copy]));
 	const last = new Map<string, number>();
 	for (const session of resultsOf(finished)) {
-		const own = logged.filter((set) => copyOf.get(set.prescriptionCopyId)?.parentId === session.id);
+		const own = loggedSets(setsIn(logged, session.id));
 		if (!own.length) continue;
 		const time = finishTime(session, own);
 		for (const set of own) {
@@ -73,13 +71,11 @@ export async function readProgress(
 		.flatMap((exercise) => {
 			const time = last.get(exercise.id);
 			if (time === undefined || typeof exercise.name !== 'string') return [];
-			const lastDay = dayOf(time);
 			const row = {
 				exerciseId: exercise.id,
 				name: exercise.name,
 				archived: exercise.archived === true,
-				lastDay,
-				since: sinceText((today - Date.parse(lastDay)) / DAY_MS)
+				since: sinceText((today - Date.parse(dayOf(time))) / DAY_MS)
 			};
 			return [{ row, time }];
 		})

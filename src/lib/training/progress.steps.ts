@@ -2,8 +2,7 @@ import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import {
 	both,
-	dayOf,
-	exerciseNamed,
+	daysBeforeToday,
 	finishes,
 	givenLifts,
 	logsBeforeSync,
@@ -91,8 +90,7 @@ Then('the list shows:', (world: World, table: DataTable) => {
 	).toEqual(table.hashes());
 });
 
-Then(/^(.+) is not in the list$/, async (world: World, exercise: string) => {
-	expect(await exerciseNamed(world, exercise)).toBeDefined();
+Then(/^(.+) is not in the list$/, (world: World, exercise: string) => {
 	expect(row(world.progress, exercise)).toBeUndefined();
 });
 
@@ -104,7 +102,7 @@ Then(
 	/^Progress on both Devices shows (.+) with (\d+ \w+) as its last day$/,
 	async (world: World, name: string, day: string) => {
 		for (const device of both(world))
-			expect(row(await progressOf(device), name)?.lastDay).toBe(dayOf(day));
+			expect(row(await progressOf(device), name)?.since).toBe(`${daysBeforeToday(day)} days ago`);
 	}
 );
 

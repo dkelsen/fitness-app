@@ -1,6 +1,5 @@
-import { catalogueId, TEST_EXERCISES } from './exercise-catalogue.js';
 import { mustFinish, mustLog, openLogging, type LoggingWorld } from './logging-world.js';
-import { findWorkoutDay } from './program-world.js';
+import { exerciseNamed, findWorkoutDay } from './program-world.js';
 import { givenRotation, openTraining, startCycle } from './training-world.js';
 import { both, openBoth, type TwoDevicesWorld } from './two-devices-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
@@ -17,8 +16,9 @@ export type ProgressWorld = LoggingWorld &
 const ZONE = 'Europe/Amsterdam';
 const DAYS = ['Day 1', 'Day 2', 'Day 3'];
 const TODAY = '31 December 12:00';
+const DAY_MS = 24 * 3_600_000;
 
-export function dayOf(day: string): string {
+function dayOf(day: string): string {
 	const [date, month] = day.split(' ');
 	const number = new Date(`${month} 1, 2026`).getMonth() + 1;
 	return `2026-${String(number).padStart(2, '0')}-${date.padStart(2, '0')}`;
@@ -29,24 +29,21 @@ function timeOf(moment: string): number {
 	return Date.parse(`${dayOf(`${date} ${month}`)}T${time}:00+01:00`);
 }
 
-export async function exerciseNamed(world: LoggingWorld, name: string): Promise<string> {
-	if (TEST_EXERCISES.some(({ fields }) => fields.name === name)) return catalogueId(name);
-	const known = await world.exercises.add({
+export function daysBeforeToday(day: string): number {
+	return (Date.parse(dayOf(TODAY.slice(0, -6))) - Date.parse(dayOf(day))) / DAY_MS;
+}
+
+async function givenExercise(world: LoggingWorld, name: string): Promise<string> {
+	const shown = (await world.exercises.list()).find((exercise) => exercise.name === name);
+	if (shown) return shown.id;
+	const added = await world.exercises.add({
 		name,
 		primaryMuscle: 'quads',
 		secondaryMuscles: [],
 		timed: false
 	});
-	if (known.ok) return known.id;
-	const shown = await new Promise<string | undefined>((resolve) => {
-		const stop = world.exercises.live().subscribe((all) => {
-			if (!all) return;
-			resolve(all.find((exercise) => exercise.name === name)?.id);
-			queueMicrotask(() => stop());
-		});
-	});
-	if (!shown) throw new Error(`could not add ${name}: ${known.problem}`);
-	return shown;
+	if (!added.ok) throw new Error(`could not add ${name}: ${added.problem}`);
+	return added.id;
 }
 
 async function givenCycleOf(world: LoggingWorld, exercises: readonly string[]) {
@@ -54,7 +51,7 @@ async function givenCycleOf(world: LoggingWorld, exercises: readonly string[]) {
 	world.time = timeOf('1 January 12:00');
 	await givenRotation(world, 'Progress', DAYS);
 	for (const [at, day] of DAYS.entries()) {
-		const id = await exerciseNamed(world, exercises[at % exercises.length]);
+		const id = await givenExercise(world, exercises[at % exercises.length]);
 		const found = await findWorkoutDay(world, day);
 		if (!found) throw new Error(`no Workout Day is shown as ${day}`);
 		const added = await world.programs.addPrescriptions(found.day, [id]);
@@ -88,7 +85,7 @@ export async function givenLifts(world: LoggingWorld, lifts: readonly Lift[]) {
 	}
 	for (const { exercise, archived } of lifts) {
 		if (!archived) continue;
-		const done = await world.exercises.archive(await exerciseNamed(world, exercise));
+		const done = await world.exercises.archive((await exerciseNamed(world, exercise)).id);
 		if (!done.ok) throw new Error(`could not archive ${exercise}: ${done.problem}`);
 	}
 }

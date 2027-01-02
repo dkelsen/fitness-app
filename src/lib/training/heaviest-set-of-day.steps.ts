@@ -40,8 +40,7 @@ Given(
 			{ exercise: 'Plank', weight: '', count: first },
 			{ exercise: 'Plank', weight: '', count: second }
 		]);
-	},
-	1
+	}
 );
 
 Then(

@@ -144,7 +144,6 @@ function dateText(time: number, { now, timeZone }: Today): string {
 
 interface Day {
 	day: string;
-	date: string;
 	sessions: { name: string; time: number; logged: Logged[] }[];
 	heaviest: LoggedSet;
 }
@@ -153,7 +152,7 @@ function daysOf(
 	results: readonly Result[],
 	exerciseId: string,
 	timed: boolean,
-	today: Today
+	timeZone: string
 ): Day[] {
 	const own = results
 		.flatMap(({ name, time, sets }) => {
@@ -161,13 +160,12 @@ function daysOf(
 			return logged ? [{ name, time, logged }] : [];
 		})
 		.sort((a, b) => a.logged[0].loggedAt - b.logged[0].loggedAt);
-	const dayOf = dayIn(today.timeZone);
+	const dayOf = dayIn(timeZone);
 	return [...Map.groupBy(own, ({ time }) => dayOf(time))]
 		.sort(([a], [b]) => b.localeCompare(a))
 		.map(([day, sessions]) => {
 			const sets = sessions.flatMap(({ logged }) => logged.map(({ set }) => set));
-			const date = dateText(sessions[0].time, today);
-			return { day, date, sessions, heaviest: heaviest(sets, timed) };
+			return { day, sessions, heaviest: heaviest(sets, timed) };
 		});
 }
 
@@ -218,7 +216,7 @@ export async function readProgress(
 		.flatMap((exercise) => {
 			if (typeof exercise.name !== 'string') return [];
 			const timed = exercise.timed === true;
-			const days = daysOf(results, exercise.id, timed, { now, timeZone });
+			const days = daysOf(results, exercise.id, timed, timeZone);
 			if (!days.length) return [];
 			const time = Math.max(...days[0].sessions.map((session) => session.time));
 			const row = {
@@ -241,12 +239,12 @@ function monthsBefore(day: string, months: number): string {
 	return new Date(before).toISOString().slice(0, 10);
 }
 
-function daysInPeriod(days: readonly Day[], months: number): Day[] {
+function daysInPeriod<T extends Day>(days: readonly T[], months: number): T[] {
 	const start = monthsBefore(days[0].day, months);
 	return days.filter(({ day }) => day >= start);
 }
 
-function chartOf(days: readonly Day[], timed: boolean): ProgressChart {
+function chartOf(days: readonly (Day & { date: string })[], timed: boolean): ProgressChart {
 	const weighted = byWeight(days, timed);
 	return {
 		name: timed ? 'Longest Set (s)' : weighted ? 'Heaviest Set (kg)' : 'Most reps',
@@ -270,7 +268,10 @@ export async function readExerciseProgress(
 	const exercise = exercises.find((one) => one.id === exerciseId);
 	if (typeof exercise?.name !== 'string') return null;
 	const timed = exercise.timed === true;
-	const days = daysOf(results, exerciseId, timed, today);
+	const days = daysOf(results, exerciseId, timed, today.timeZone).map((day) => ({
+		...day,
+		date: dateText(day.sessions[0].time, today)
+	}));
 	if (!days.length) return null;
 	const best = heaviest(
 		days.map((day) => day.heaviest),

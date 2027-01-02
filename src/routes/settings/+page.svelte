@@ -38,13 +38,17 @@
 			.then((answer) => (staging = answer));
 	});
 
+	let loading = false;
 	async function loadSample() {
+		if (loading) return;
+		loading = true;
 		const training = await deviceTraining();
 		const before = await training.sampleLoaded.read();
 		const loaded = await training.loadSample();
 		if (loaded.ok)
 			showSnackbar({ text: `Sample training ${before ? 'is already loaded' : 'loaded'}` });
 		else showProblem({ headline: "Couldn't load", text: loaded.problem });
+		loading = false;
 	}
 
 	async function confirmSignOut() {

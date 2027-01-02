@@ -29,3 +29,30 @@ it('says that the sample training is already loaded when a load writes nothing',
 		.element(message.getByText('Sample training is already loaded', { exact: true }).first())
 		.toBeInTheDocument();
 });
+
+const messageText = () => page.getByRole('status').element().textContent;
+
+it('says that the sample training is loaded after a first load', async () => {
+	serverSaysStaging();
+	await render(Settings);
+
+	await page.getByRole('button', { name: 'Load sample training' }).click();
+
+	await expect.poll(messageText, { timeout: 10_000 }).toContain('Sample training loaded');
+});
+
+it('ignores a second tap while the sample training loads', async () => {
+	serverSaysStaging();
+	await render(Settings);
+	const load = page.getByRole('button', { name: 'Load sample training' });
+	await expect.element(load).toBeVisible();
+	const button = load.element() as HTMLButtonElement;
+
+	button.click();
+	await new Promise((done) => setTimeout(done, 120));
+	button.click();
+
+	await expect.poll(messageText, { timeout: 10_000 }).toContain('Sample training');
+	await new Promise((done) => setTimeout(done, 500));
+	expect(messageText()).toContain('Sample training loaded');
+});

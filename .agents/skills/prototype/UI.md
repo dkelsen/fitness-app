@@ -40,9 +40,9 @@ Before committing to sub-shape B, sanity-check: is there really no existing page
 
 Default to **3 variants**. More than 5 stops being radically different and starts being noise, so cap there.
 
-Write down the plan in one line, in a comment at the top of the images file:
+Write down the design question and the plan, one line each, in a comment at the top of the images file:
 
-> "Three variants of the settings page, as still images, inside the existing `/settings` page."
+> "What should the settings page show first? Three variants of the settings page, as still images, inside the existing `/settings` page."
 
 This works whether the user is here to push back or not.
 
@@ -97,5 +97,5 @@ The full set of variants is the primary source, so it lands on the throwaway bra
 
 - **Variants that differ only in colour or copy.** That's a tweak, not a prototype. Real variants disagree about structure.
 - **Sharing too much code between variants.** A shared header is fine; a shared layout defeats the point. Each variant should be free to throw out the layout.
-- **Wiring the code prototype to real mutations.** Read-only prototypes are fine. If it needs to mutate, point it at a stub: the question is "what should this look like", not "does the backend work".
+- **Wiring the code prototype to real mutations.** Read-only prototypes are fine. If it needs to mutate, point it at a stub: the question is "does this flow feel right", not "does the backend work".
 - **Promoting the prototype directly to production.** The prototype code was written under prototype constraints (no tests, minimal error handling). Rewrite it properly when you fold it in.

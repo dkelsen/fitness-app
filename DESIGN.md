@@ -162,7 +162,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `danger`            | The step that deletes an item, discards input, or ends something before it is complete: the confirm button, a ⋮ menu item, the background of a swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
 | `danger-soft`       | **App rule:** Delete as an icon button, in an app bar or a sheet. M3 makes these icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                            |
 
-- **App rule:** the small line of a lift in Progress is `accent` when the lift goes up, `danger` when it goes down and `muted` otherwise, although it is information. Its accessible name says the trend in words, so colour is not the only sign.
+- **App rule:** the small line of a lift in Progress is `accent` when the lift goes up, `danger` when it goes down and `muted` otherwise, although it is information.
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
 - A step that keeps the data (Sign out), skips something with Undo (Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.

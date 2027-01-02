@@ -76,7 +76,9 @@
 						<span class="name">{row.name}</span>
 						<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
 					</span>
-					<ProgressLine line={row.line} />
+					<span class="line">
+						<ProgressLine line={row.line} />
+					</span>
 				</a>
 			</li>
 		{/each}
@@ -107,6 +109,9 @@
 		flex-direction: column;
 		min-width: 0;
 	}
+	.line {
+		display: flex;
+	}
 	.name {
 		font-size: 17px;
 		font-weight: 500;
@@ -119,7 +124,7 @@
 	.archived .name {
 		color: var(--muted);
 	}
-	.archived :global(svg) {
+	.archived .line {
 		opacity: 0.4;
 	}
 </style>

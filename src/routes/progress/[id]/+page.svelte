@@ -8,11 +8,13 @@
 	import ProgressCard from '#lib/training/ProgressCard.svelte';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import type { ExerciseProgress } from '#lib/training/training.js';
+	import Chart from './Chart.svelte';
 
 	const NEWEST = 5;
 
 	let progress = $state<Readable<ExerciseProgress | null | undefined>>();
 	let all = $state(false);
+	let chosen = $state<string>();
 
 	onMount(async () => {
 		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
@@ -21,6 +23,11 @@
 
 	const shown = $derived($progress);
 	const days = $derived(shown?.days.slice(0, all ? undefined : NEWEST) ?? []);
+	const points = $derived(shown?.chart.points ?? []);
+	const at = $derived.by(() => {
+		const found = points.findIndex((point) => point.day === chosen);
+		return found < 0 ? points.length - 1 : found;
+	});
 </script>
 
 <Scaffold title={shown?.name ?? (shown === null ? 'Nothing here' : '')} back>
@@ -33,6 +40,14 @@
 				</ProgressCard>
 			{/each}
 		</dl>
+		<section aria-labelledby="chart-name">
+			<h2 id="chart-name">{shown.chart.name}</h2>
+			<Chart {...shown.chart} {at} choose={(index: number) => (chosen = points[index].day)} />
+			<p class="readout">
+				<b>{points[at].text}</b>
+				<span>{points[at].date}</span>
+			</p>
+		</section>
 		<h2>History</h2>
 		<ol>
 			{#each days as day (day.date)}
@@ -79,6 +94,22 @@
 	h2 {
 		margin: var(--space-lg) 0 var(--space-sm);
 		font-size: 18px;
+	}
+	section h2 {
+		margin-bottom: 0;
+	}
+	.readout {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-xs);
+		margin-top: var(--space-lg);
+		color: var(--muted);
+	}
+	b {
+		font: 700 28px/32px var(--font-num);
+		color: var(--ink);
+		white-space: nowrap;
 	}
 	ol {
 		display: flex;

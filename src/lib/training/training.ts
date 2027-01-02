@@ -52,6 +52,7 @@ export type {
 export {
 	searchProgress,
 	type ExerciseProgress,
+	type ProgressChart,
 	type ProgressDay,
 	type ProgressRow
 } from './progress.js';

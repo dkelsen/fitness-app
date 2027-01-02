@@ -142,3 +142,14 @@ it('has no Progress for an Exercise without a finished Set', async () => {
 	await logTexts(world, 'Cable Fly', ['20 × 8']);
 	expect(await progressOf(world, 'Cable Fly')).toBeNull();
 });
+
+it('charts 3 months back from the last Set, also from a month end', async () => {
+	const world = await givenTraining(['Cable Fly']);
+	for (const day of ['2031-02-27', '2031-02-28', '2031-05-31']) {
+		world.time = Date.parse(`${day}T10:00:00Z`);
+		await trainNextDay(world, { texts: ['20 × 8'] });
+	}
+	const shown = await progressOf(world, 'Cable Fly');
+	expect(shown?.chart.points.map(({ day }) => day)).toEqual(['2031-02-28', '2031-05-31']);
+	expect(shown?.days).toHaveLength(3);
+});

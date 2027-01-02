@@ -20,10 +20,23 @@ export interface ProgressDay {
 	sessions: { name?: string; boxes: SetBox[] }[];
 }
 
+export interface ChartPoint {
+	day: string;
+	date: string;
+	value: number;
+	text: string;
+}
+
+export interface ProgressChart {
+	name: string;
+	points: ChartPoint[];
+}
+
 export interface ExerciseProgress {
 	name: string;
 	latest: string;
 	best: string;
+	chart: ProgressChart;
 	days: ProgressDay[];
 }
 
@@ -33,6 +46,7 @@ export interface Today {
 }
 
 const DAY_MS = 24 * 3_600_000;
+const CHART_MONTHS = 3;
 
 function dayIn(timeZone: string): (time: number) => string {
 	const format = new Intl.DateTimeFormat('en-CA', {
@@ -178,6 +192,33 @@ function daysOf(
 		});
 }
 
+function monthsBefore(day: string, months: number): string {
+	const [year, month, date] = day.split('-').map(Number);
+	const lastDate = new Date(Date.UTC(year, month - months, 0)).getUTCDate();
+	const before = Date.UTC(year, month - 1 - months, Math.min(date, lastDate));
+	return new Date(before).toISOString().slice(0, 10);
+}
+
+function daysInPeriod(days: readonly Day[], months: number): Day[] {
+	const start = monthsBefore(days[0].day, months);
+	return days.filter(({ day }) => day >= start);
+}
+
+function chartOf(days: readonly Day[], timed: boolean, today: Today): ProgressChart {
+	const weighted = !timed && days.some((day) => day.heaviest.weight);
+	return {
+		name: timed ? 'Longest Set (s)' : weighted ? 'Heaviest Set (kg)' : 'Most reps',
+		points: daysInPeriod(days, CHART_MONTHS)
+			.toReversed()
+			.map(({ day, sessions, heaviest }) => ({
+				day,
+				date: dateText(sessions[0].time, today),
+				value: weighted ? (heaviest.weight ?? 0) : heaviest.count,
+				text: setText(heaviest, timed)
+			}))
+	};
+}
+
 export async function readExerciseProgress(
 	read: ReadRecords,
 	exerciseId: string,
@@ -197,6 +238,7 @@ export async function readExerciseProgress(
 		name: exercise.name,
 		latest: setText(days[0].heaviest, timed),
 		best: setText(best, timed),
+		chart: chartOf(days, timed, today),
 		days: days.map(({ sessions }) => ({
 			date: dateText(sessions[0].time, today),
 			sessions: sessions.map(({ name, logged }) => ({

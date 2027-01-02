@@ -1,10 +1,6 @@
 import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
-import {
-	exerciseProgressOf,
-	finishesWorkoutDay,
-	type ProgressWorld as World
-} from '../testing/progress-world.js';
+import { finishesWorkoutDay, type ProgressWorld as World } from '../testing/progress-world.js';
 
 const onDay = (day: string) => expect.stringMatching(new RegExp(`^\\w{3} ${day}$`)) as string;
 

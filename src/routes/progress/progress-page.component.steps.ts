@@ -1,5 +1,6 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { deviceTraining } from '#lib/device-store.js';
 import {
 	expectDays,
@@ -33,6 +34,51 @@ Given(
 		expect(days).toHaveLength(Number(count));
 		await tapInProgress(world, 'Back Squat');
 		await expectDays(world, days);
+	}
+);
+
+Given(
+	/^the Owner did Back Squat ([\d.]+) × (\d+) on (\d+ \w+) and ([\d.]+) × (\d+) on (\d+ \w+)$/,
+	async (
+		_: World,
+		weight: string,
+		count: string,
+		day: string,
+		laterWeight: string,
+		laterCount: string,
+		laterDay: string
+	) => {
+		await givenDaysDone(
+			'Back Squat',
+			[day, laterDay],
+			[
+				{ weight, count },
+				{ weight: laterWeight, count: laterCount }
+			]
+		);
+	}
+);
+
+Given('the Owner opened the Progress of Back Squat', async (world: World) => {
+	await tapInProgress(world, 'Back Squat');
+	await expect.element(world.screen.getByRole('heading', { name: 'History' })).toBeVisible();
+});
+
+When('the Owner moves one day back in the chart by keyboard', async (world: World) => {
+	const chart = world.screen.getByRole('slider').query() as HTMLElement | null;
+	chart?.focus();
+	await userEvent.keyboard('{ArrowLeft}');
+});
+
+Then(
+	'the page and the screen reader say {string} and {string}',
+	async (world: World, set: string, date: string) => {
+		const chart = world.screen.getByRole('region', { name: /\(kg\)|Most reps|Longest Set/ });
+		await expect.element(chart.getByText(set, { exact: true })).toBeVisible();
+		await expect.element(chart.getByText(date, { exact: true })).toBeVisible();
+		await expect
+			.element(world.screen.getByRole('slider'))
+			.toHaveAttribute('aria-valuetext', `${set}, ${date}`);
 	}
 );
 

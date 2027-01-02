@@ -55,7 +55,7 @@ Given(
 	}
 );
 
-When(/^the Owner opens the Progress of (Bench Press)$/, async (world: World, exercise: string) => {
+When(/^the Owner opens the Progress of (Bench Press|Pull-Up|Plank)$/, async (world: World, exercise: string) => {
 	world.opened = await exerciseProgressOf(world, exercise);
 });
 

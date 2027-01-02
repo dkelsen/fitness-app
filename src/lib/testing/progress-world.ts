@@ -14,6 +14,7 @@ export type ProgressWorld = LoggingWorld &
 		opened: ExerciseProgress | null;
 		found: ProgressRow[];
 		liftedDays?: number;
+		done?: (Done & { workoutDay: string })[];
 	};
 
 const ZONE = 'Europe/Amsterdam';
@@ -49,11 +50,15 @@ async function givenExercise(world: LoggingWorld, name: string): Promise<string>
 	return added.id;
 }
 
-async function givenCycleOfDays(world: LoggingWorld, days: readonly (readonly string[])[]) {
+async function givenCycleOfDays(
+	world: LoggingWorld,
+	days: readonly (readonly string[])[],
+	names = DAYS
+) {
 	await openTraining(world);
 	world.time = timeOf('1 January 12:00');
-	await givenRotation(world, 'Progress', DAYS);
-	for (const [at, day] of DAYS.entries()) {
+	await givenRotation(world, 'Progress', names);
+	for (const [at, day] of names.entries()) {
 		for (const name of days[at % days.length]) await addToDay(world, day, name);
 	}
 	const started = await startCycle(world, 'Progress', 10);
@@ -87,6 +92,35 @@ export async function redoesDayOne(world: LoggingWorld, date: string, sets: read
 	world.time = timeOf(`${date} 12:00`);
 	await openRedo(world, 1);
 	await logsSets(world, sets);
+}
+
+const WORKOUT_DAYS = ['Push', 'Full Body', 'Legs'];
+const MINUTE_MS = 60_000;
+
+export async function finishesWorkoutDay(
+	world: ProgressWorld,
+	date: string,
+	workoutDay: string,
+	sets: readonly Done[]
+) {
+	const done = (world.done ??= []);
+	if (!done.length)
+		await givenCycleOfDays(
+			world,
+			[[...new Set(sets.map(({ exercise }) => exercise))]],
+			WORKOUT_DAYS
+		);
+	world.time = timeOf(`${date} 12:00`) + done.length * MINUTE_MS;
+	await openLogging(world, WORKOUT_DAYS.indexOf(workoutDay) + 1);
+	for (const [at, set] of sets.entries())
+		await mustLog(world, {
+			...set,
+			count: String(set.count),
+			weight: String(set.weight),
+			number: at + 1
+		});
+	await mustFinish(world);
+	done.push(...sets.map((set) => ({ ...set, workoutDay })));
 }
 
 interface Lift {

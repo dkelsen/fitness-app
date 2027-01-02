@@ -53,6 +53,7 @@ export {
 	searchProgress,
 	type ExerciseProgress,
 	type ProgressDay,
+	type ProgressLine,
 	type ProgressRow
 } from './progress.js';
 export type { SetProblems } from './set-values.js';

@@ -12,6 +12,7 @@
 	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
 	import { isPlainClick } from '#lib/navigation/plain-click.js';
 	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
+	import ProgressLine from './ProgressLine.svelte';
 
 	const search = new SearchViewState();
 
@@ -71,8 +72,11 @@
 			{@const path = resolve('/progress/[id]', { id: row.exerciseId })}
 			<li class:archived={row.archived}>
 				<a class="state-layer" href={path} onclick={(event) => onopen?.(event, path)}>
-					<span class="name">{row.name}</span>
-					<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					<span class="text">
+						<span class="name">{row.name}</span>
+						<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					</span>
+					<ProgressLine line={row.line} />
 				</a>
 			</li>
 		{/each}
@@ -87,8 +91,8 @@
 	}
 	a {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
+		align-items: center;
+		gap: var(--space-sm);
 		min-height: 72px;
 		padding: var(--space-sm) var(--page-margin);
 		color: inherit;
@@ -96,6 +100,12 @@
 	}
 	li + li {
 		border-top: 1px solid var(--line);
+	}
+	.text {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
 	}
 	.name {
 		font-size: 17px;
@@ -108,5 +118,8 @@
 	}
 	.archived .name {
 		color: var(--muted);
+	}
+	.archived :global(svg) {
+		opacity: 0.4;
 	}
 </style>

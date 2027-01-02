@@ -3,7 +3,7 @@ import { exerciseNamed, findWorkoutDay } from './program-world.js';
 import { givenRotation, openTraining, runningCycle, startCycle } from './training-world.js';
 import { both, openBoth, type TwoDevicesWorld } from './two-devices-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
-import type { ExerciseProgress, ProgressRow } from '../training/training.js';
+import type { ChartPeriod, ExerciseProgress, ProgressRow } from '../training/training.js';
 
 export { both };
 
@@ -29,14 +29,14 @@ const TODAY = '31 December 12:00';
 const DAY_MS = 24 * 3_600_000;
 
 export function dayOf(day: string): string {
-	const [date, month] = day.split(' ');
+	const [date, month, year = '2026'] = day.split(' ');
 	const number = new Date(`${month} 1, 2026`).getMonth() + 1;
-	return `2026-${String(number).padStart(2, '0')}-${date.padStart(2, '0')}`;
+	return `${year}-${String(number).padStart(2, '0')}-${date.padStart(2, '0')}`;
 }
 
 function timeOf(moment: string): number {
-	const [date, month, time] = moment.split(' ');
-	return Date.parse(`${dayOf(`${date} ${month}`)}T${time}:00+01:00`);
+	const at = moment.lastIndexOf(' ');
+	return Date.parse(`${dayOf(moment.slice(0, at))}T${moment.slice(at + 1)}:00+01:00`);
 }
 
 export function daysBeforeToday(day: string): number {
@@ -215,10 +215,14 @@ export function progressOf(world: LoggingWorld): Promise<ProgressRow[]> {
 	return world.training.progress(ZONE).read();
 }
 
-export async function exerciseProgressOf(world: LoggingWorld, name: string) {
+export async function exerciseProgressOf(
+	world: LoggingWorld,
+	name: string,
+	period?: ChartPeriod
+) {
 	const { id } = await exerciseNamed(world, name);
 	world.time = timeOf(TODAY);
-	return world.training.exerciseProgress(id, ZONE).read();
+	return world.training.exerciseProgress(id, ZONE, period).read();
 }
 
 export function plansDays(world: ProgressWorld, exercise: string, dates: readonly string[]) {

@@ -8,6 +8,13 @@ Feature: The Progress page of an Exercise shows its chart and its days
     Then the page and the screen reader say "55 × 8" and "Tue 22 December"
 
   @limit @component
+  Scenario: A lift done on one day keeps its chart and all periods
+    Given the Owner did Hip Thrust only on 19 December
+    When the Owner opens the Progress of Hip Thrust
+    Then the chart shows one point
+    And the Owner can choose 3 months, 6 months, 1 year and All
+
+  @limit @component
   Scenario: Older days show on request
     Given the Owner did Back Squat on each Tuesday from 24 November to 29 December
     And the Progress of Back Squat shows the 5 days from 29 December back to 1 December

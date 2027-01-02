@@ -59,6 +59,34 @@ Given(
 	}
 );
 
+Given(/^the Owner did Hip Thrust only on (\d+ \w+)$/, async (_: World, day: string) => {
+	await givenDaysDone('Hip Thrust', [day]);
+});
+
+When('the Owner opens the Progress of Hip Thrust', async (world: World) => {
+	await tapInProgress(world, 'Hip Thrust');
+});
+
+Then('the chart shows one point', async (world: World) => {
+	const chart = world.screen.getByRole('img', { name: /^Chart: / });
+	await expect.element(chart).toBeVisible();
+	expect(chart.element().querySelectorAll('circle')).toHaveLength(1);
+});
+
+Then(
+	/^the Owner can choose (.+), (.+), (.+) and (.+)$/,
+	async (world: World, first: string, second: string, third: string, fourth: string) => {
+		const chip = world.screen
+			.getByRole('button', { name: /^Period: / })
+			.query() as HTMLElement | null;
+		chip?.click();
+		const choices = world.screen.getByRole('menuitemradio');
+		await expect
+			.poll(() => choices.elements().map((choice) => choice.textContent?.trim()))
+			.toEqual([first, second, third, fourth]);
+	}
+);
+
 Given('the Owner opened the Progress of Back Squat', async (world: World) => {
 	await tapInProgress(world, 'Back Squat');
 	await expect.element(world.screen.getByRole('heading', { name: 'History' })).toBeVisible();

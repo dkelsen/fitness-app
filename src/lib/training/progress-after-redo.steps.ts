@@ -55,9 +55,12 @@ Given(
 	}
 );
 
-When(/^the Owner opens the Progress of (Bench Press)$/, async (world: World, exercise: string) => {
-	world.opened = await exerciseProgressOf(world, exercise);
-});
+When(
+	/^the Owner opens the Progress of (Bench Press|Pull-Up|Plank)$/,
+	async (world: World, exercise: string) => {
+		world.opened = await exerciseProgressOf(world, exercise);
+	}
+);
 
 Then(
 	/^(.+) shows only (\d+ \w+), with ([\d.]+ × \d+) as Latest and Best$/,

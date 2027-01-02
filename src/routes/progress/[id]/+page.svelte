@@ -8,6 +8,7 @@
 	import ProgressCard from '#lib/training/ProgressCard.svelte';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import type { ExerciseProgress } from '#lib/training/training.js';
+	import Chart from './Chart.svelte';
 
 	const NEWEST = 5;
 
@@ -33,6 +34,10 @@
 				</ProgressCard>
 			{/each}
 		</dl>
+		<section aria-labelledby="chart-name">
+			<h2 id="chart-name">{shown.chart.name}</h2>
+			<Chart {...shown.chart} />
+		</section>
 		<h2>History</h2>
 		<ol>
 			{#each days as day (day.date)}
@@ -79,6 +84,9 @@
 	h2 {
 		margin: var(--space-lg) 0 var(--space-sm);
 		font-size: 18px;
+	}
+	section h2 {
+		margin-bottom: 0;
 	}
 	ol {
 		display: flex;

@@ -53,6 +53,7 @@ export type {
 export {
 	searchProgress,
 	type ExerciseProgress,
+	type ProgressChart,
 	type ProgressDay,
 	type ProgressLine,
 	type ProgressRow

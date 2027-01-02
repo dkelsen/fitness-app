@@ -35,7 +35,11 @@ async function givenCycleWith(exercise: string): Promise<string> {
 	return added.id;
 }
 
-export async function givenDaysDone(exercise: string, days: readonly string[]) {
+export async function givenDaysDone(
+	exercise: string,
+	days: readonly string[],
+	typed: readonly { weight: string; count: string }[] = []
+) {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(noonOn('1 January'));
 	await givenCycleWith(exercise);
@@ -48,7 +52,12 @@ export async function givenDaysDone(exercise: string, days: readonly string[]) {
 		const shown = await training.logging(place).read();
 		const box = shown?.exercises.find((one) => one.exercise === exercise)?.boxes[0];
 		if (!box) throw new Error(`${exercise} has no Set to log on ${day}`);
-		const logged = await training.log(place, { ...box.place, weight: '50', count: '8' });
+		const set = typed[at] ?? { weight: '50', count: '8' };
+		const logged = await training.log(place, {
+			...box.place,
+			weight: String(set.weight),
+			count: String(set.count)
+		});
 		if (!logged.ok) throw new Error(`could not log on ${day}: ${logged.problem}`);
 		await finishDay(place);
 	}

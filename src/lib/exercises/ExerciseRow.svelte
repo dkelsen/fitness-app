@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { isPlainClick } from '#lib/navigation/plain-click.js';
 	import { onMount } from 'svelte';
 	import { keepFocusNear, noteRowsNear } from '#lib/components/focus.js';
 	import { listKeys } from '#lib/components/list-keys.js';
@@ -50,8 +51,7 @@
 
 	function open(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
 		noteRowsNear(event.currentTarget, '.exrow');
-		if (!onopen || event.defaultPrevented || event.button !== 0) return;
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		if (!onopen || !isPlainClick(event)) return;
 		event.preventDefault();
 		onopen(exercise);
 	}

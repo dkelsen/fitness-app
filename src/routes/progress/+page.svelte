@@ -10,6 +10,7 @@
 	import SearchCount from '#lib/exercises/SearchCount.svelte';
 	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
 	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
+	import { isPlainClick } from '#lib/navigation/plain-click.js';
 	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
 
 	const search = new SearchViewState();
@@ -22,7 +23,7 @@
 	$effect(search.reopenOnBack);
 
 	function openResult(event: MouseEvent, path: string) {
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		if (!isPlainClick(event)) return;
 		event.preventDefault();
 		void search.openResult(path);
 	}

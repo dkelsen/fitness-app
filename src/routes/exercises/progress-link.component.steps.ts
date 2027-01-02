@@ -1,22 +1,15 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { deviceExercises, deviceTraining } from '#lib/device-store.js';
-import { givenDaysDone } from '#lib/testing/progress-screen.js';
+import { deviceExercises, deviceTimeZone, deviceTraining } from '#lib/device-store.js';
+import { givenDaysDone, idOnDevice } from '#lib/testing/progress-screen.js';
 import { openPage, type TrainingScreen as World } from '#lib/testing/training-screen.js';
 
-async function idOf(exercise: string): Promise<string> {
-	const found = (await (await deviceExercises()).list()).find((one) => one.name === exercise);
-	if (!found) throw new Error(`no Exercise is named ${exercise}`);
-	return found.id;
-}
-
 async function openPageOf(world: World, exercise: string) {
-	const id = await idOf(exercise);
+	const id = await idOnDevice(exercise);
 	await openPage(world, `/exercises/${id}`, { id });
 	const main = world.screen.getByRole('main');
 	await expect.element(main.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
-	const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-	await (await deviceTraining()).exerciseProgress(id, timeZone).read();
+	await (await deviceTraining()).exerciseProgress(id, deviceTimeZone()).read();
 }
 
 const heading = (world: World, level: number, name: string) =>

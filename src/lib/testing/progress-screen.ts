@@ -54,11 +54,16 @@ export async function givenDaysDone(exercise: string, days: readonly string[]) {
 	vi.setSystemTime(noonOn('31 December'));
 }
 
-export async function tapInProgress(world: TrainingScreen, exercise: string) {
+export async function idOnDevice(exercise: string): Promise<string> {
 	const found = (await (await deviceExercises()).list()).find((one) => one.name === exercise);
 	if (!found) throw new Error(`no Exercise is named ${exercise}`);
+	return found.id;
+}
+
+export async function tapInProgress(world: TrainingScreen, exercise: string) {
+	const id = await idOnDevice(exercise);
 	await openPage(world, '/progress');
-	router.params = { id: found.id };
+	router.params = { id };
 	await world.screen
 		.getByRole('main')
 		.getByRole('link', { name: new RegExp(`^${exercise} `) })

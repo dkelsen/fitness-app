@@ -6,7 +6,7 @@
 	import type { Readable } from 'svelte/store';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
-	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
+	import { deviceExercises, deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
 	import {
 		loggedAs,
@@ -30,8 +30,7 @@
 	onMount(async () => {
 		library = await deviceExercises();
 		all = library.live();
-		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-		progress = (await deviceTraining()).exerciseProgress(page.params.id!, timeZone).live();
+		progress = (await deviceTraining()).exerciseProgress(page.params.id!, deviceTimeZone()).live();
 	});
 
 	let leaving = $state<Exercise>();

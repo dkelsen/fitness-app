@@ -5,7 +5,7 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
-	import { deviceTraining } from '#lib/device-store.js';
+	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
 	import SearchCount from '#lib/exercises/SearchCount.svelte';
 	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
@@ -29,7 +29,7 @@
 	}
 
 	onMount(async () => {
-		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		const timeZone = deviceTimeZone();
 		progress = (await deviceTraining()).progress(timeZone).live();
 	});
 </script>

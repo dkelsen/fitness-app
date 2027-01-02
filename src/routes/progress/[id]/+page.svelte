@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { giveFocus } from '#lib/components/focus.js';
 	import FilterChip from '#lib/components/FilterChip.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
@@ -21,6 +22,14 @@
 	let source = $state.raw<{ training: TrainingLog; exerciseId: string }>();
 	let period = $state<ChartPeriod>(DEFAULT_CHART_PERIOD);
 	let all = $state(false);
+	let list = $state<HTMLOListElement>();
+
+	async function showAll() {
+		all = true;
+		await tick();
+		const first = list?.children[NEWEST];
+		if (first instanceof HTMLElement) giveFocus(first);
+	}
 
 	onMount(async () => {
 		const exerciseId = page.params.id!;
@@ -35,7 +44,11 @@
 	const days = $derived(shown?.days.slice(0, all ? undefined : NEWEST) ?? []);
 </script>
 
-<Scaffold title={shown?.name ?? (shown === null ? 'Nothing here' : '')} back>
+<Scaffold
+	title={shown?.name ?? (shown === null ? 'Nothing here' : '')}
+	subtitle={shown?.archived ? 'Archived' : undefined}
+	back
+>
 	{#if shown}
 		<dl>
 			{#each [['Latest', shown.latest], ['Best', shown.best]] as [label, value] (label)}
@@ -64,9 +77,9 @@
 			<Chart {...shown.chart} />
 		</section>
 		<h2>History</h2>
-		<ol>
+		<ol bind:this={list}>
 			{#each days as day (day.date)}
-				<li>
+				<li tabindex="-1">
 					<ProgressCard>
 						<h3>{day.date}</h3>
 						{#each day.sessions as session, at (at)}
@@ -79,9 +92,11 @@
 		</ol>
 		{#if days.length < shown.days.length}
 			<div class="more">
-				<TextButton onclick={() => (all = true)}>Show all</TextButton>
+				<TextButton onclick={() => void showAll()}>Show all</TextButton>
 			</div>
 		{/if}
+	{:else if shown === null}
+		<p class="lead">This Exercise has no results on this Device.</p>
 	{/if}
 </Scaffold>
 
@@ -127,6 +142,9 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	li {
+		border-radius: var(--radius);
 	}
 	h3 {
 		margin: 0;

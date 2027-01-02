@@ -40,6 +40,7 @@ export interface ProgressChart {
 
 export interface ExerciseProgress {
 	name: string;
+	archived: boolean;
 	latest: string;
 	best: string;
 	chart: ProgressChart;
@@ -289,6 +290,7 @@ export async function readExerciseProgress(
 	);
 	return {
 		name: exercise.name,
+		archived: exercise.archived === true,
 		latest: setText(days[0].heaviest, timed),
 		best: setText(best, timed),
 		chart: chartOf(days, timed, period),

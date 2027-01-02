@@ -1,6 +1,6 @@
 import { mustFinish, mustLog, openLogging, openRedo, type LoggingWorld } from './logging-world.js';
 import { exerciseNamed, findWorkoutDay } from './program-world.js';
-import { givenRotation, openTraining, startCycle } from './training-world.js';
+import { givenRotation, openTraining, runningCycle, startCycle } from './training-world.js';
 import { both, openBoth, type TwoDevicesWorld } from './two-devices-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
 import type { ExerciseProgress, ProgressRow } from '../training/training.js';
@@ -15,14 +15,20 @@ export type ProgressWorld = LoggingWorld &
 		found: ProgressRow[];
 		liftedDays?: number;
 		done?: (Done & { workoutDay: string })[];
+		planned?: Planned;
 	};
+
+export interface Planned {
+	exercise: string;
+	days: (Typed & { date: string })[];
+}
 
 const ZONE = 'Europe/Amsterdam';
 const DAYS = ['Day 1', 'Day 2', 'Day 3'];
 const TODAY = '31 December 12:00';
 const DAY_MS = 24 * 3_600_000;
 
-function dayOf(day: string): string {
+export function dayOf(day: string): string {
 	const [date, month] = day.split(' ');
 	const number = new Date(`${month} 1, 2026`).getMonth() + 1;
 	return `2026-${String(number).padStart(2, '0')}-${date.padStart(2, '0')}`;
@@ -215,6 +221,30 @@ export async function exerciseProgressOf(world: LoggingWorld, name: string) {
 	return world.training.exerciseProgress(id, ZONE).read();
 }
 
+export function plansDays(world: ProgressWorld, exercise: string, dates: readonly string[]) {
+	const days = dates.map((date) => ({ date, weight: '50', count: '8' }));
+	world.planned = { exercise, days: [...(world.planned?.days ?? []), ...days] };
+}
+
+export function plannedDays(world: ProgressWorld): Planned {
+	if (!world.planned) throw new Error('no days of a lift are given');
+	return world.planned;
+}
+
+async function logsPlanned(world: ProgressWorld) {
+	if (!world.planned) return;
+	const { exercise, days } = world.planned;
+	await givenCycleOf(world, [exercise]);
+	const places = (await runningCycle(world)).weeks.flat();
+	for (const [at, { date, weight, count }] of days.entries()) {
+		world.time = timeOf(`${date} 12:00`);
+		await openLogging(world, places[at].day);
+		await mustLog(world, { exercise, number: 1, weight, count });
+		await mustFinish(world);
+	}
+}
+
 export async function opensProgress(world: ProgressWorld) {
+	await logsPlanned(world);
 	world.progress = await progressOf(world);
 }

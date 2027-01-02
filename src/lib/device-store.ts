@@ -121,3 +121,7 @@ export function resetDeviceStore(): Promise<void> {
 		if (resetting === reset) resetting = undefined;
 	});
 }
+
+export function deviceTimeZone(): string {
+	return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}

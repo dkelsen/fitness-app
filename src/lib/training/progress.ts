@@ -13,6 +13,12 @@ export interface ProgressRow {
 	name: string;
 	archived: boolean;
 	since: string;
+	line: ProgressLine;
+}
+
+export interface ProgressLine {
+	trend: 'up' | 'down' | 'flat';
+	points: { day: string; value: number }[];
 }
 
 export interface ProgressDay {
@@ -47,6 +53,8 @@ export interface Today {
 
 const DAY_MS = 24 * 3_600_000;
 const CHART_MONTHS = 3;
+const LINE_DAYS = 12;
+const RECENT_DAYS = 4;
 
 function dayIn(timeZone: string): (time: number) => string {
 	const format = new Intl.DateTimeFormat('en-CA', {
@@ -111,14 +119,6 @@ async function readResults(read: ReadRecords): Promise<Result[]> {
 	});
 }
 
-async function readLastTrained(read: ReadRecords): Promise<Map<string, number>> {
-	const last = new Map<string, number>();
-	for (const { time, sets } of await readResults(read))
-		for (const exerciseId of sets.keys())
-			last.set(exerciseId, Math.max(time, last.get(exerciseId) ?? time));
-	return last;
-}
-
 function heaviest(sets: readonly LoggedSet[], timed: boolean): LoggedSet {
 	const ranks = ({ weight, count }: LoggedSet) =>
 		timed ? [count, weight ?? 0] : [weight ?? 0, count];
@@ -140,29 +140,6 @@ function dateText(time: number, { now, timeZone }: Today): string {
 	})
 		.format(time)
 		.replace(',', '');
-}
-
-export async function readProgress(
-	read: ReadRecords,
-	{ now, timeZone }: Today
-): Promise<ProgressRow[]> {
-	const [last, exercises] = await Promise.all([readLastTrained(read), read(EXERCISE.name)]);
-	const dayOf = dayIn(timeZone);
-	const today = Date.parse(dayOf(now));
-	return exercises
-		.flatMap((exercise) => {
-			const time = last.get(exercise.id);
-			if (time === undefined || typeof exercise.name !== 'string') return [];
-			const row = {
-				exerciseId: exercise.id,
-				name: exercise.name,
-				archived: exercise.archived === true,
-				since: sinceText((today - Date.parse(dayOf(time))) / DAY_MS)
-			};
-			return [{ row, time }];
-		})
-		.sort((a, b) => b.time - a.time || a.row.name.localeCompare(b.row.name))
-		.map(({ row }) => row);
 }
 
 interface Day {
@@ -192,6 +169,69 @@ function daysOf(
 		});
 }
 
+function byWeight(days: readonly Day[], timed: boolean): boolean {
+	return !timed && days.some((day) => Boolean(day.heaviest.weight));
+}
+
+function beats(set: LoggedSet, other: LoggedSet, timed: boolean): boolean {
+	const reps = set.count - other.count;
+	if (timed) return reps > 0;
+	const weight = (set.weight ?? 0) - (other.weight ?? 0);
+	return (weight > 0 && reps >= 0) || (weight === 0 && reps > 0);
+}
+
+function trendOf(days: readonly Day[], timed: boolean): ProgressLine['trend'] {
+	if (days.length <= RECENT_DAYS) return 'flat';
+	const heaviestOf = (some: readonly Day[]) =>
+		heaviest(
+			some.map((day) => day.heaviest),
+			timed
+		);
+	const recent = heaviestOf(days.slice(0, RECENT_DAYS));
+	const before = heaviestOf(days.slice(RECENT_DAYS));
+	if (beats(recent, before, timed)) return 'up';
+	return beats(before, recent, timed) ? 'down' : 'flat';
+}
+
+function lineOf(days: readonly Day[], timed: boolean): ProgressLine {
+	const weighted = byWeight(days, timed);
+	const shown = days.slice(0, LINE_DAYS);
+	return {
+		trend: trendOf(shown, timed),
+		points: shown.toReversed().map(({ day, heaviest: { weight, count } }) => ({
+			day,
+			value: weighted ? (weight ?? 0) : count
+		}))
+	};
+}
+
+export async function readProgress(
+	read: ReadRecords,
+	{ now, timeZone }: Today
+): Promise<ProgressRow[]> {
+	const [results, exercises] = await Promise.all([readResults(read), read(EXERCISE.name)]);
+	const dayOf = dayIn(timeZone);
+	const today = Date.parse(dayOf(now));
+	return exercises
+		.flatMap((exercise) => {
+			if (typeof exercise.name !== 'string') return [];
+			const timed = exercise.timed === true;
+			const days = daysOf(results, exercise.id, timed, timeZone);
+			if (!days.length) return [];
+			const time = Math.max(...days[0].sessions.map((session) => session.time));
+			const row = {
+				exerciseId: exercise.id,
+				name: exercise.name,
+				archived: exercise.archived === true,
+				since: sinceText((today - Date.parse(days[0].day)) / DAY_MS),
+				line: lineOf(days, timed)
+			};
+			return [{ row, time }];
+		})
+		.sort((a, b) => b.time - a.time || a.row.name.localeCompare(b.row.name))
+		.map(({ row }) => row);
+}
+
 function monthsBefore(day: string, months: number): string {
 	const [year, month, date] = day.split('-').map(Number);
 	const lastDate = new Date(Date.UTC(year, month - months, 0)).getUTCDate();
@@ -205,7 +245,7 @@ function daysInPeriod(days: readonly Day[], months: number): Day[] {
 }
 
 function chartOf(days: readonly Day[], timed: boolean, today: Today): ProgressChart {
-	const weighted = !timed && days.some((day) => day.heaviest.weight);
+	const weighted = byWeight(days, timed);
 	return {
 		name: timed ? 'Longest Set (s)' : weighted ? 'Heaviest Set (kg)' : 'Most reps',
 		points: daysInPeriod(days, CHART_MONTHS)

@@ -5,13 +5,14 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
-	import { deviceTraining } from '#lib/device-store.js';
+	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import { normalizeName } from '#lib/exercises/exercises.js';
 	import SearchCount from '#lib/exercises/SearchCount.svelte';
 	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
 	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
 	import { isPlainClick } from '#lib/navigation/plain-click.js';
 	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
+	import ProgressLine from './ProgressLine.svelte';
 
 	const search = new SearchViewState();
 
@@ -29,7 +30,7 @@
 	}
 
 	onMount(async () => {
-		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		const timeZone = deviceTimeZone();
 		progress = (await deviceTraining()).progress(timeZone).live();
 	});
 </script>
@@ -71,8 +72,13 @@
 			{@const path = resolve('/progress/[id]', { id: row.exerciseId })}
 			<li class:archived={row.archived}>
 				<a class="state-layer" href={path} onclick={(event) => onopen?.(event, path)}>
-					<span class="name">{row.name}</span>
-					<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					<span class="text">
+						<span class="name">{row.name}</span>
+						<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					</span>
+					<span class="line">
+						<ProgressLine line={row.line} />
+					</span>
 				</a>
 			</li>
 		{/each}
@@ -87,8 +93,8 @@
 	}
 	a {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
+		align-items: center;
+		gap: var(--space-sm);
 		min-height: 72px;
 		padding: var(--space-sm) var(--page-margin);
 		color: inherit;
@@ -96,6 +102,15 @@
 	}
 	li + li {
 		border-top: 1px solid var(--line);
+	}
+	.text {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.line {
+		display: flex;
 	}
 	.name {
 		font-size: 17px;
@@ -108,5 +123,8 @@
 	}
 	.archived .name {
 		color: var(--muted);
+	}
+	.archived .line {
+		opacity: 0.4;
 	}
 </style>

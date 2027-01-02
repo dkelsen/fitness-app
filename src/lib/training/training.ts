@@ -54,6 +54,7 @@ export {
 	type ExerciseProgress,
 	type ProgressChart,
 	type ProgressDay,
+	type ProgressLine,
 	type ProgressRow
 } from './progress.js';
 export type { SetProblems } from './set-values.js';

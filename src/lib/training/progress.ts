@@ -2,7 +2,7 @@ import { EXERCISE } from '#lib/exercises/exercises.js';
 import { searchExercises } from '#lib/exercises/search.js';
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
-import { loggedSets, readLogged, setsIn, type LiftingSession, type LoggedSet } from './records.js';
+import { loggedSets, readLogged, type LiftingSession, type LoggedSet } from './records.js';
 import { readSessions } from './running.js';
 import { boxOf, type SetBox } from './set-boxes.js';
 import { setText } from './set-values.js';
@@ -110,8 +110,12 @@ async function readResults(read: ReadRecords): Promise<Result[]> {
 		readLogged(read)
 	]);
 	const copyOf = new Map(logged.copies.map((copy) => [copy.id, copy]));
+	const setsOf = Map.groupBy(
+		logged.sets,
+		(set) => copyOf.get(String(set.prescriptionCopyId))?.parentId
+	);
 	return resultsOf(finished).flatMap((session) => {
-		const own = loggedSets(setsIn(logged, session.id));
+		const own = loggedSets(setsOf.get(session.id) ?? []);
 		if (!own.length) return [];
 		const sets = new Map<string, LoggedSet[]>();
 		for (const set of own) {

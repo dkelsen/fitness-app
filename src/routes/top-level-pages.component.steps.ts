@@ -13,7 +13,7 @@ interface World {
 const main = (world: World) => world.screen.getByRole('main');
 
 Given(
-	/^the Owner opens the (Home|Programs|Exercises|History|Settings|All Exercises|Archived|Added by you) page$/,
+	/^the Owner opens the (Home|Programs|Exercises|Progress|Settings|All Exercises|Archived|Added by you) page$/,
 	async (world: World, name: string) => {
 		world.screen = await openShellPageNamed(name);
 	}

@@ -102,6 +102,10 @@ _Avoid_: Exercise Note, Set note, workout note
 Doing a different **Exercise** from the one planned on the **Workout Day**, during a **Lifting Session**. It applies to that Lifting Session only, or to the Workout Day from then on.
 _Avoid_: Substitute, replace
 
+**Progress**:
+How your results in one **Exercise** change over time, worked out from finished **Lifting Sessions**.
+_Avoid_: History (for the page), stats, analytics
+
 ## App
 
 **Owner**:
@@ -109,7 +113,7 @@ The one person FitAlly is for.
 _Avoid_: User, admin, allowed account
 
 **Page**:
-One full screen of FitAlly, such as the Home page or the History page.
+One full screen of FitAlly, such as the Home page or the Progress page.
 _Avoid_: Section, screen, view
 
 **Device**:

@@ -31,7 +31,7 @@ export const pageMotions = (livePage?: Element) =>
 const PATHS: Record<PageTransition, [string, string]> = {
 	forward: ['/exercises/added', '/exercises/stage-squat'],
 	back: ['/exercises/stage-squat', '/exercises/added'],
-	fade: ['/exercises/added', '/history']
+	fade: ['/exercises/added', '/progress']
 };
 
 export function transitionOf(way: string): PageTransition {

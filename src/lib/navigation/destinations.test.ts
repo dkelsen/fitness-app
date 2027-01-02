@@ -7,7 +7,7 @@ describe('the navigation destinations', () => {
 			'Home',
 			'Programs',
 			'Exercises',
-			'History',
+			'Progress',
 			'Settings'
 		]);
 	});
@@ -17,7 +17,7 @@ describe('the navigation destinations', () => {
 			'/',
 			'/programs',
 			'/exercises',
-			'/history',
+			'/progress',
 			'/settings'
 		]);
 	});
@@ -53,7 +53,7 @@ it.each([
 	['/programs/archived', false],
 	['/exercises/all', false],
 	['/no-such-page', false],
-	['/history', true],
+	['/progress', true],
 	['/settings', true],
 	['/cycle-day', false],
 	['/logging', false]

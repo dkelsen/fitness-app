@@ -6,7 +6,7 @@ import AddedPage from '../../routes/exercises/added/+page.svelte';
 import AllPage from '../../routes/exercises/all/+page.svelte';
 import ArchivedPage from '../../routes/exercises/archived/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
-import HistoryPage from '../../routes/history/+page.svelte';
+import ProgressPage from '../../routes/progress/+page.svelte';
 import HomePage from '../../routes/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import SettingsPage from '../../routes/settings/+page.svelte';
@@ -15,7 +15,7 @@ const PAGES: Record<string, Component> = {
 	Home: HomePage,
 	Programs: ProgramsPage,
 	Exercises: ExercisesPage,
-	History: HistoryPage,
+	Progress: ProgressPage,
 	Settings: SettingsPage,
 	'All Exercises': AllPage,
 	Archived: ArchivedPage,

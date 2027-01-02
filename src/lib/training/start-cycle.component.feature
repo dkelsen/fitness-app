@@ -4,14 +4,14 @@ Feature: The Owner starts and ends a Cycle from a Program on the Programs page, 
   Scenario: Starting while another Cycle runs asks first
     Given a running Cycle of "Push Pull Legs" and the Program "Upper Lower"
     When the Owner asks to start a Cycle of "Upper Lower"
-    Then the app asks "End your current Cycle?": "Push Pull Legs ends when you start the new Cycle. Your logged Sets stay in History."
+    Then the app asks "End your current Cycle?": "Push Pull Legs ends when you start the new Cycle. Your logged Sets stay in Progress."
     And after the Owner goes on, "Upper Lower" is picked for the new Cycle
 
   @nominal @component
   Scenario: Ending the running Cycle
     Given a running Cycle of "Push Pull Legs"
     When the Owner asks to end the Cycle of "Push Pull Legs"
-    Then the app asks "End your current Cycle?": "Your logged Sets stay in History."
+    Then the app asks "End your current Cycle?": "Your logged Sets stay in Progress."
     And the Owner can then end the Cycle
 
   @limit @component
@@ -41,7 +41,7 @@ Feature: The Owner starts and ends a Cycle from a Program on the Programs page, 
     Then the app tells the Owner "Couldn't end the Cycle": "This Device could not save it. Try again."
     When the Device can save again
     And the Owner dismisses the message
-    Then the app asks "End your current Cycle?": "Your logged Sets stay in History."
+    Then the app asks "End your current Cycle?": "Your logged Sets stay in Progress."
     And the Owner can then end the Cycle
 
   @nominal @motion @component

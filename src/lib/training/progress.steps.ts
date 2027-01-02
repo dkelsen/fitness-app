@@ -66,7 +66,14 @@ Given(
 		day: string,
 		date: string
 	) => {
-		await logsBeforeSync(world, on, exercise, { weight: String(weight), count: String(count) }, Number(day), date);
+		await logsBeforeSync(
+			world,
+			on,
+			exercise,
+			{ weight: String(weight), count: String(count) },
+			Number(day),
+			date
+		);
 	}
 );
 

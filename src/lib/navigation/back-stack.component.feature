@@ -11,7 +11,7 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
   Scenario: From Home to two top-level pages, Back lands on Home, and Back again leaves the app
     Given the Owner came from elsewhere and opened the app at "/"
     When the Owner picks "Programs" in the navigation bar
-    And the Owner picks "History" in the navigation bar
+    And the Owner picks "Progress" in the navigation bar
     And the Owner goes Back
     Then the app is on "/"
     And after Back again the Owner has left the app
@@ -55,8 +55,8 @@ Feature: Back goes through the pages the Owner came by, and Home is always the l
   Scenario: Picking a page from deep under another lands on it, and Back lands on Home
     Given the Owner came from elsewhere and opened the app at "/"
     And the Owner picked "Exercises" and went to "/exercises/all"
-    When the Owner picks "History" in the navigation bar
-    Then the app is on "/history"
+    When the Owner picks "Progress" in the navigation bar
+    Then the app is on "/progress"
     When the Owner goes Back
     Then the app is on "/"
     And after Back again the Owner has left the app

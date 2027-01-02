@@ -162,6 +162,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `danger`            | The step that deletes an item, discards input, or ends something before it is complete: the confirm button, a ⋮ menu item, the background of a swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
 | `danger-soft`       | **App rule:** Delete as an icon button, in an app bar or a sheet. M3 makes these icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                            |
 
+- **App rule:** the small line of an Exercise in Progress is `accent` when the Exercise goes up, `danger` when it goes down and `muted` otherwise, although it is information.
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
 - A step that keeps the data (Sign out), skips something with Undo (Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
@@ -199,7 +200,7 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 - Use the `GLOSSARY.md` terms with a capital letter: "Workout Day", not "day" or "workout".
 - **App rule:** the UI explains itself. No page text tells the Owner how to use the UI. An empty state shows a title only ("No Programs yet"), and under it at most the name of the item that the title is about. A dialog body states consequences only.
 - No sync failure is silent: Settings shows it.
-- Cycles are calendar-free, so a Program never asks for a date. A date picker may only change the date of a logged session in History, or filter History by a date range.
+- Cycles are calendar-free, so a Program never asks for a date.
 
 ## Components
 
@@ -216,7 +217,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Items and lists
 
 - **App rule:** an item that other records can refer to (such as an Exercise) has one remove action: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. Never show two remove actions or a disabled one; this replaces the skill's advice to show an unusable menu item disabled. It acts at once with Undo, the same in the swipe, every ⋮ menu and the item page (`src/lib/exercises/item-action.ts`).
-- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
+- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. An Exercise with results has the Progress icon before Edit. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
 - An Archived item shows "Archived" under its name and has no Edit.
 - **App rule:** in every list, a row keeps its leading and trailing elements (drag handle, letter label, ⋮) centred vertically, also when it is 88 dp or taller. This replaces the top alignment in `list-swipe-and-item-menu.md` rule 6.
 - **App rule:** a drag handle is the last element of its row, after ⋮. By touch it drags only after a short hold, so a scroll never moves a row. This changes `list-swipe-and-item-menu.md` rule 10 and `reorder-and-selection-mode.md` rule 3.

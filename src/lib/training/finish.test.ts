@@ -246,26 +246,6 @@ describe('the Exercises of a done Cycle Day', () => {
 	});
 });
 
-describe('whether a Lifting Session is finished', () => {
-	it('is no before the first one is finished, and yes after', async () => {
-		const { world, log } = await pushOpen();
-		const hasFinished = () => world.training.hasFinished.read();
-		expect(await hasFinished()).toBe(false);
-		await log(1);
-		expect(await hasFinished()).toBe(false);
-		await mustFinish(world);
-		expect(await hasFinished()).toBe(true);
-	});
-
-	it('stays yes after its Program is Archived', async () => {
-		const { world, log } = await pushOpen();
-		await log(1);
-		await mustFinish(world);
-		await world.programs.archive((await runningCycle(world)).programId);
-		expect(await world.training.hasFinished.read()).toBe(true);
-	});
-});
-
 describe('a Lifting Session that arrived in part, because a pull stopped midway', () => {
 	it.each(['cycleId', 'week', 'day', 'programId', 'workoutDayId', 'name', 'startedAt'])(
 		'is hidden without its %s',

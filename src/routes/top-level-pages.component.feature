@@ -11,7 +11,7 @@ Feature: Each top-level page shows its title and only what is built
       | Home      |
       | Programs  |
       | Exercises |
-      | History   |
+      | Progress  |
       | Settings  |
 
   @nominal @component
@@ -23,7 +23,7 @@ Feature: Each top-level page shows its title and only what is built
       | page      |
       | Programs  |
       | Exercises |
-      | History   |
+      | Progress  |
       | Settings  |
 
   @limit @component
@@ -35,4 +35,4 @@ Feature: Each top-level page shows its title and only what is built
     Examples:
       | page     | title                   | how-to                 |
       | Programs | No Programs yet         | A Program is your plan |
-      | History  | No Workout Sessions yet | lands here             |
+      | Progress | No Lifting Sessions yet | lands here             |

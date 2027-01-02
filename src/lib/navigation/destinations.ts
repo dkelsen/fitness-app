@@ -34,9 +34,9 @@ const list = [
 		icon: { d: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12' }
 	},
 	{
-		id: 'history',
-		label: 'History',
-		href: resolve('/history'),
+		id: 'progress',
+		label: 'Progress',
+		href: resolve('/progress'),
 		icon: { d: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3' }
 	},
 	{

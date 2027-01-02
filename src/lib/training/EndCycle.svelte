@@ -11,7 +11,7 @@
 	import { askToFinishFirst, showRefused } from '#lib/problem/problem.svelte.js';
 	import type { RunningCycle } from './training.js';
 
-	const SETS_STAY = 'Your logged Sets stay in History.';
+	const SETS_STAY = 'Your logged Sets stay in Progress.';
 
 	let asked = $state<{ text: string; confirm: string; run: () => Promise<void> }>();
 	let busy = false;

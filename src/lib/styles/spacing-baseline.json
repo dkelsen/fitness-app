@@ -143,8 +143,10 @@
 	"src/lib/exercises/ExerciseSearch.svelte": {
 		"margin: 0 calc(-1 * var(--page-margin)) 8px": 1,
 		"padding: 0 var(--page-margin) 16px": 1,
-		"padding: 40px 0 8px": 1,
 		"margin-top: 12px": 1
+	},
+	"src/lib/exercises/SearchCount.svelte": {
+		"padding: 40px 0 8px": 1
 	},
 	"src/lib/exercises/NoteField.svelte": {
 		"padding-block: 15px": 1

@@ -23,7 +23,7 @@ export const variables = defineEnvVars({
 	},
 	SYNC_FRESH_START: {
 		description:
-			'Lets a Device start fresh when it sees a new change log ID, as after a staging database reset, when set, for example to 1. Staging only: production never sets it, so a Device there stops syncing instead and deletes nothing.',
+			'Lets a Device start fresh when it sees a new change log ID, as after a staging database reset, when set, for example to 1. Staging only: production never sets it, so a Device there stops syncing instead and deletes nothing. Settings there also offers "Load sample training".',
 		schema: optional
 	},
 	GOOGLE_FAKE_URL: {

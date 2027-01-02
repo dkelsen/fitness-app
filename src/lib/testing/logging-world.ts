@@ -46,6 +46,7 @@ export async function loggingPlace(world: LoggingWorld): Promise<LoggingPlace> {
 }
 
 async function showLogging(world: LoggingWorld) {
+	world.leave?.();
 	const page = world.training.logging(await loggingPlace(world)).live();
 	await new Promise<void>((resolve) => {
 		const stop = page.subscribe((shown) => shown !== undefined && resolve());

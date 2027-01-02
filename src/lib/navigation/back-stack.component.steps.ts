@@ -16,7 +16,7 @@ import {
 import RoutedPages from '#lib/testing/RoutedPages.svelte';
 import HomePage from '../../routes/+page.svelte';
 import ExercisesPage from '../../routes/exercises/+page.svelte';
-import HistoryPage from '../../routes/history/+page.svelte';
+import ProgressPage from '../../routes/progress/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import SettingsPage from '../../routes/settings/+page.svelte';
 import AllPage from '../../routes/exercises/all/+page.svelte';
@@ -34,7 +34,7 @@ const TOP_PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/programs': ProgramsPage,
 	'/exercises': ExercisesPage,
-	'/history': HistoryPage,
+	'/progress': ProgressPage,
 	'/settings': SettingsPage
 };
 

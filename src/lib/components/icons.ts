@@ -5,6 +5,7 @@ export const REMOVE_ICON = { d: 'M5 12h14' };
 export const SEARCH_ICON = { d: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20' };
 export const FORWARD_ICON = { d: 'M9 6l6 6-6 6' };
 export const CHECK_ICON = { d: 'M5 12l5 5L20 7' };
+export const DROP_ICON = { d: 'M7 10l5 5 5-5' };
 export const DRAG_ICON = {
 	d: 'M7.25 6a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0M13.25 6a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0M7.25 12a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0M13.25 12a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0M7.25 18a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0M13.25 18a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0',
 	filled: true

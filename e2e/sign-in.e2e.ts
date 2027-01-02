@@ -62,7 +62,7 @@ test('every page works signed out, with no redirect to sign in', async ({ page }
 		['/', 'Home'],
 		['/programs', 'Programs'],
 		['/exercises', 'Exercises'],
-		['/history', 'History'],
+		['/progress', 'Progress'],
 		['/settings', 'Settings']
 	]) {
 		await page.goto(path);

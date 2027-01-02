@@ -3,6 +3,7 @@ import type { Query, Store } from '#lib/sync/store.js';
 import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay } from './cycle-days.js';
+import { loadSampleTraining, readSampleLoaded } from './sample-training.js';
 import { skipCycleDay, undoSkip } from './skip-cycle-day.js';
 import { readLogging } from './logging-page.js';
 import { finishSession, logSet, type SetDraft } from './sessions.js';
@@ -17,7 +18,8 @@ import {
 import type { Swap } from './swap-facts.js';
 import { swapExercise, undoSwap } from './swaps.js';
 import { readHome } from './home.js';
-import { readHasFinished, readInProgress } from './running.js';
+import { readExerciseProgress, readProgress, type ChartPeriod } from './progress.js';
+import { readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
 import type { PrescriptionDraft } from '#lib/programs/programs.js';
 
@@ -48,6 +50,16 @@ export type {
 	SwappedInWorkoutDay,
 	WorkoutDayUpdate
 } from './swap-update.js';
+export {
+	CHART_PERIODS,
+	DEFAULT_CHART_PERIOD,
+	searchProgress,
+	type ChartPeriod,
+	type ExerciseProgress,
+	type ProgressChart,
+	type ProgressLine,
+	type ProgressRow
+} from './progress.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -66,7 +78,12 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 	return {
 		home: view(store, readHome),
 		inProgress: view(store, readInProgress),
-		hasFinished: view(store, readHasFinished),
+		progress: (timeZone: string) =>
+			view(store, (read) => readProgress(read, { now: now(), timeZone })),
+		exerciseProgress: (exerciseId: string, timeZone: string, period?: ChartPeriod) =>
+			view(store, (read) =>
+				readExerciseProgress(read, exerciseId, { now: now(), timeZone }, period)
+			),
 		startable: view(store, readStartable),
 		endedEarly: view(store, readEndedEarly),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),
@@ -91,7 +108,9 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		skipCycleDay: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),
-		end: (cycleId: string) => endCycle(store, cycleId)
+		end: (cycleId: string) => endCycle(store, cycleId),
+		sampleLoaded: view(store, readSampleLoaded),
+		loadSample: () => loadSampleTraining(store, now)
 	};
 }
 

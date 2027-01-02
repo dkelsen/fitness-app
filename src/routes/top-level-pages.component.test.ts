@@ -22,8 +22,8 @@ it('The <page> page has the title "<page>", no Back and no "FitAlly" label | Pro
 it('The <page> page has the title "<page>", no Back and no "FitAlly" label | Exercises |', () =>
 	showsTitleOnly('Exercises'));
 
-it('The <page> page has the title "<page>", no Back and no "FitAlly" label | History |', () =>
-	showsTitleOnly('History'));
+it('The <page> page has the title "<page>", no Back and no "FitAlly" label | Progress |', () =>
+	showsTitleOnly('Progress'));
 
 it('The <page> page has the title "<page>", no Back and no "FitAlly" label | Settings |', () =>
 	showsTitleOnly('Settings'));

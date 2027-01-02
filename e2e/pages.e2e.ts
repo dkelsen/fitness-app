@@ -7,7 +7,7 @@ test('each top-level page loads from the production build, and Settings shows it
 		['/', 'Home'],
 		['/programs', 'Programs'],
 		['/exercises', 'Exercises'],
-		['/history', 'History'],
+		['/progress', 'Progress'],
 		['/settings', 'Settings']
 	]) {
 		await page.goto(path);

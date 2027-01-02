@@ -51,7 +51,7 @@ export function typedAs({ weight, count }: LoggedSet): TypedSet {
 	return { weight: String(weight ?? ''), count: String(count) };
 }
 
-function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
+export function boxOf(number: number, set: LoggedSet | undefined, timed: boolean): SetBox {
 	if (!set) return { number, logged: undefined, text: '–' };
 	return {
 		number,

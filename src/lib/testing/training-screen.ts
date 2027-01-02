@@ -9,10 +9,12 @@ import { searchOf } from '#lib/training/cycle-day-address.js';
 import type { CycleDayPlace } from '#lib/training/training.js';
 import HomePage from '../../routes/+page.svelte';
 import CycleDayPage from '../../routes/cycle-day/+page.svelte';
-import HistoryPage from '../../routes/history/+page.svelte';
+import ExercisePage from '../../routes/exercises/[id]/+page.svelte';
 import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
-import { goto, openAppFromElsewhere } from './fake-router.svelte.js';
+import ProgressPage from '../../routes/progress/+page.svelte';
+import ExerciseProgressPage from '../../routes/progress/[id]/+page.svelte';
+import { goto, openAppFromElsewhere, page as router } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
 import { ROTATIONS } from './rotations.js';
 import RoutedPages from './RoutedPages.svelte';
@@ -25,14 +27,21 @@ export interface TrainingScreen {
 const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
-	'/history': HistoryPage,
+	'/exercises/[id]': ExercisePage,
+	'/progress': ProgressPage,
+	'/progress/[id]': ExerciseProgressPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };
 
-export async function openPage(world: TrainingScreen, path: string) {
+export async function openPage(
+	world: TrainingScreen,
+	path: string,
+	params: Record<string, string> = {}
+) {
 	await openAppFromElsewhere('/');
 	if (path !== '/') await goto(path);
+	router.params = params;
 	world.screen = await render(RoutedPages, { pages: PAGES }, { wrapper: AppShell });
 	await expect.element(world.screen.getByRole('main')).toBeVisible();
 }

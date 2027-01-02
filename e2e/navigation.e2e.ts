@@ -14,7 +14,7 @@ async function pick(page: Page, name: string) {
 	await expect(title(page, name)).toBeVisible();
 }
 
-test('opened at a sub-page, the page shows with no motion; History, then Back lands on Home, and Back again leaves the app', async ({
+test('opened at a sub-page, the page shows with no motion; Progress, then Back lands on Home, and Back again leaves the app', async ({
 	page
 }) => {
 	await comeFromElsewhere(page);
@@ -45,7 +45,7 @@ test('opened at a sub-page, the page shows with no motion; History, then Back la
 	);
 	expect(hit).not.toBe('HTML');
 
-	await pick(page, 'History');
+	await pick(page, 'Progress');
 
 	await page.goBack();
 	await expect(title(page, 'Home')).toBeVisible();

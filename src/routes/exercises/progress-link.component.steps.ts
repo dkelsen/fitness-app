@@ -1,0 +1,55 @@
+import { Given, Then, When } from 'quickpickle';
+import { expect } from 'vitest';
+import { deviceTimeZone, deviceTraining } from '#lib/device-store.js';
+import { addToDevice } from '#lib/testing/exercise-screens.js';
+import { givenDaysDone, requiredIdOnDevice } from '#lib/testing/progress-screen.js';
+import { openPage, type TrainingScreen as World } from '#lib/testing/training-screen.js';
+
+async function openPageOf(world: World, exercise: string) {
+	const id = await requiredIdOnDevice(exercise);
+	await openPage(world, `/exercises/${id}`, { id });
+	const main = world.screen.getByRole('main');
+	await expect.element(main.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+	await (await deviceTraining()).exerciseProgress(id, deviceTimeZone()).read();
+}
+
+const heading = (world: World, level: number, name: string) =>
+	world.screen.getByRole('main').getByRole('heading', { level, name, exact: true });
+
+Given(
+	/^the Owner opened Progress from the page of (Back Squat)$/,
+	async (world: World, exercise: string) => {
+		await givenDaysDone(exercise, ['29 December']);
+		await openPageOf(world, exercise);
+		await world.screen
+			.getByRole('main')
+			.getByRole('button', { name: 'Progress', exact: true })
+			.click();
+		await expect.element(heading(world, 2, 'History')).toBeVisible();
+	}
+);
+
+Given(/^the Owner never did (Drag Curl)$/, async (_: World, name: string) => {
+	await addToDevice(name, 'biceps');
+});
+
+When('the Owner goes back', async (world: World) => {
+	await world.screen.getByRole('button', { name: 'Back', exact: true }).click();
+});
+
+When(/^the Owner opens the page of (Drag Curl)$/, async (world: World, exercise: string) => {
+	await openPageOf(world, exercise);
+});
+
+Then(/^the page of (Back Squat) shows$/, async (world: World, exercise: string) => {
+	await expect.element(heading(world, 1, exercise)).toBeVisible();
+	await expect
+		.element(world.screen.getByRole('main').getByRole('button', { name: 'Edit', exact: true }))
+		.toBeVisible();
+});
+
+Then('the page has no link to Progress', async (world: World) => {
+	const main = world.screen.getByRole('main');
+	await expect.element(main.getByRole('link', { name: 'Progress' })).not.toBeInTheDocument();
+	await expect.element(main.getByRole('button', { name: 'Progress' })).not.toBeInTheDocument();
+});

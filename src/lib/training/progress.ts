@@ -4,8 +4,8 @@ import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { loggedSets, readLogged, setsIn, type LiftingSession, type LoggedSet } from './records.js';
 import { readSessions } from './running.js';
-import { typedAs, type SetBox } from './set-boxes.js';
-import { setParts, setText } from './set-values.js';
+import { boxOf, type SetBox } from './set-boxes.js';
+import { setText } from './set-values.js';
 import { resultsOf, setKey, shownSets } from './state.js';
 
 export interface ProgressRow {
@@ -56,10 +56,26 @@ function finishTime(session: LiftingSession, sets: readonly LoggedSet[]): number
 	return session.finishedAt ?? Math.max(...sets.map((set) => set.savedAt));
 }
 
+interface Logged {
+	set: LoggedSet;
+	loggedAt: number;
+}
+
+function inLoggedOrder(sets: readonly LoggedSet[]): Logged[] {
+	const first = new Map<string, number>();
+	for (const { prescriptionCopyId, number, savedAt } of sets) {
+		const key = setKey(prescriptionCopyId, number);
+		first.set(key, Math.min(savedAt, first.get(key) ?? savedAt));
+	}
+	return [...shownSets(sets)]
+		.map(([key, set]) => ({ set, loggedAt: first.get(key)! }))
+		.sort((a, b) => a.loggedAt - b.loggedAt || a.set.number - b.set.number);
+}
+
 interface Result {
 	name: string;
 	time: number;
-	sets: Map<string, LoggedSet[]>;
+	sets: Map<string, Logged[]>;
 }
 
 async function readResults(read: ReadRecords): Promise<Result[]> {
@@ -76,7 +92,8 @@ async function readResults(read: ReadRecords): Promise<Result[]> {
 			const exerciseId = String(copyOf.get(set.prescriptionCopyId)?.exerciseId);
 			sets.set(exerciseId, [...(sets.get(exerciseId) ?? []), set]);
 		}
-		return [{ name: session.name, time: finishTime(session, own), sets }];
+		const shown = new Map([...sets].map(([id, done]) => [id, inLoggedOrder(done)]));
+		return [{ name: session.name, time: finishTime(session, own), sets: shown }];
 	});
 }
 
@@ -134,29 +151,31 @@ export async function readProgress(
 		.map(({ row }) => row);
 }
 
-interface Logged {
-	set: LoggedSet;
-	loggedAt: number;
+interface Day {
+	day: string;
+	sessions: { name: string; time: number; logged: Logged[] }[];
+	heaviest: LoggedSet;
 }
 
-function inLoggedOrder(sets: readonly LoggedSet[]): Logged[] {
-	const first = new Map<string, number>();
-	for (const { prescriptionCopyId, number, savedAt } of sets) {
-		const key = setKey(prescriptionCopyId, number);
-		first.set(key, Math.min(savedAt, first.get(key) ?? savedAt));
-	}
-	return [...shownSets(sets)]
-		.map(([key, set]) => ({ set, loggedAt: first.get(key)! }))
-		.sort((a, b) => a.loggedAt - b.loggedAt || a.set.number - b.set.number);
-}
-
-function boxesOfSession(logged: readonly Logged[], timed: boolean): SetBox[] {
-	return logged.map(({ set }, at) => ({
-		number: at + 1,
-		logged: typedAs(set),
-		text: setText(set, timed),
-		parts: setParts(set, timed)
-	}));
+function daysOf(
+	results: readonly Result[],
+	exerciseId: string,
+	timed: boolean,
+	timeZone: string
+): Day[] {
+	const own = results
+		.flatMap(({ name, time, sets }) => {
+			const logged = sets.get(exerciseId);
+			return logged ? [{ name, time, logged }] : [];
+		})
+		.sort((a, b) => a.logged[0].loggedAt - b.logged[0].loggedAt);
+	const dayOf = dayIn(timeZone);
+	return [...Map.groupBy(own, ({ time }) => dayOf(time))]
+		.sort(([a], [b]) => b.localeCompare(a))
+		.map(([day, sessions]) => {
+			const sets = sessions.flatMap(({ logged }) => logged.map(({ set }) => set));
+			return { day, sessions, heaviest: heaviest(sets, timed) };
+		});
 }
 
 export async function readExerciseProgress(
@@ -166,31 +185,23 @@ export async function readExerciseProgress(
 ): Promise<ExerciseProgress | null> {
 	const [results, exercises] = await Promise.all([readResults(read), read(EXERCISE.name)]);
 	const exercise = exercises.find((one) => one.id === exerciseId);
-	const own = results
-		.flatMap(({ name, time, sets }) => {
-			const done = sets.get(exerciseId);
-			return done ? [{ name, time, logged: inLoggedOrder(done) }] : [];
-		})
-		.sort((a, b) => a.logged[0].loggedAt - b.logged[0].loggedAt);
-	if (typeof exercise?.name !== 'string' || !own.length) return null;
+	if (typeof exercise?.name !== 'string') return null;
 	const timed = exercise.timed === true;
-	const dayOf = dayIn(today.timeZone);
-	const days = [...Map.groupBy(own, ({ time }) => dayOf(time))]
-		.sort(([a], [b]) => b.localeCompare(a))
-		.map(([, sessions]) => sessions);
-	const heaviestText = (sessions: typeof own) => {
-		const sets = sessions.flatMap(({ logged }) => logged.map(({ set }) => set));
-		return setText(heaviest(sets, timed), timed);
-	};
+	const days = daysOf(results, exerciseId, timed, today.timeZone);
+	if (!days.length) return null;
+	const best = heaviest(
+		days.map((day) => day.heaviest),
+		timed
+	);
 	return {
 		name: exercise.name,
-		latest: heaviestText(days[0]),
-		best: heaviestText(own),
-		days: days.map((sessions) => ({
+		latest: setText(days[0].heaviest, timed),
+		best: setText(best, timed),
+		days: days.map(({ sessions }) => ({
 			date: dateText(sessions[0].time, today),
 			sessions: sessions.map(({ name, logged }) => ({
 				name: sessions.length > 1 ? name : undefined,
-				boxes: boxesOfSession(logged, timed)
+				boxes: logged.map(({ set }, at) => boxOf(at + 1, set, timed))
 			}))
 		}))
 	};

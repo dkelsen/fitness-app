@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dayOf, valueOf, type Lift, type Time } from './data.js';
+	import { dayOf, heaviest, textOf, valueOf, type Lift, type Time } from './data.js';
 
 	let {
 		lift,
@@ -18,11 +18,12 @@
 	const HEIGHT = 156;
 	const LEFT = 44;
 	const RIGHT = 7;
-	const TOP = 7;
-	const BOTTOM = 149;
+	const TOP = 6.5;
+	const BOTTOM = 149.5;
 
 	let width = $state(364);
 
+	const slides = $derived(times.length > 1);
 	const values = $derived(times.map((time) => valueOf(lift, time)));
 	const low = $derived(Math.min(...values));
 	const high = $derived(Math.max(...values));
@@ -52,6 +53,21 @@
 		choose(near);
 	}
 
+	function keys(event: KeyboardEvent) {
+		const last = times.length - 1;
+		const to: Record<string, number> = {
+			ArrowLeft: at - 1,
+			ArrowDown: at - 1,
+			ArrowRight: at + 1,
+			ArrowUp: at + 1,
+			Home: 0,
+			End: last
+		};
+		if (!(event.key in to) || event.altKey || event.ctrlKey || event.metaKey) return;
+		event.preventDefault();
+		choose(Math.min(last, Math.max(0, to[event.key])));
+	}
+
 	let pressed: { x: number; y: number } | undefined;
 	let sideways = false;
 
@@ -68,17 +84,23 @@
 	}
 </script>
 
-<div bind:clientWidth={width}>
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the arrow buttons do this by keyboard) -->
-	<svg
-		{width}
-		height={HEIGHT}
-		role="img"
-		aria-label="Chart: {label}, {dayOf(times[0].date)} to {dayOf(times.at(-1)!.date)}"
-		onclick={pick}
-		onpointerdown={press}
-		onpointermove={drag}
-	>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (a slider when it has a tabindex) -->
+<div
+	class="chart"
+	bind:clientWidth={width}
+	role={slides ? 'slider' : 'img'}
+	tabindex={slides ? 0 : undefined}
+	aria-label="Chart: {label}, {dayOf(times[0].date)} to {dayOf(times.at(-1)!.date)}"
+	aria-valuemin={slides ? 0 : undefined}
+	aria-valuemax={slides ? times.length - 1 : undefined}
+	aria-valuenow={slides ? at : undefined}
+	aria-valuetext={slides
+		? `${textOf(lift, heaviest(times[at].sets))}, ${dayOf(times[at].date)}`
+		: undefined}
+	onkeydown={slides ? keys : undefined}
+>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the slider around it does this by keyboard) -->
+	<svg {width} height={HEIGHT} onclick={pick} onpointerdown={press} onpointermove={drag}>
 		{#each high === low ? [high] : [low, high] as value (value)}
 			{@const y = high === low ? (TOP + BOTTOM) / 2 : value === high ? TOP : BOTTOM}
 			<line class="guide" x1={LEFT} x2={width} y1={y} y2={y} />
@@ -94,6 +116,12 @@
 </div>
 
 <style>
+	.chart {
+		margin-top: 22px;
+	}
+	.chart:focus-visible {
+		outline-offset: 4px;
+	}
 	svg {
 		display: block;
 		overflow: visible;

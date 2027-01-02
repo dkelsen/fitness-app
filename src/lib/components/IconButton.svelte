@@ -10,7 +10,6 @@
 		icon,
 		muted = false,
 		danger = false,
-		off = false,
 		tip = 'below',
 		align = 'center',
 		pressed,
@@ -23,7 +22,6 @@
 		icon: IconPath;
 		muted?: boolean;
 		danger?: boolean;
-		off?: boolean;
 		tip?: 'above' | 'below';
 		align?: 'center' | 'end';
 		pressed?: boolean;
@@ -37,9 +35,7 @@
 </script>
 
 <button
-	class="icon-button"
-	class:state-layer={!off}
-	class:off
+	class="icon-button state-layer"
 	class:muted
 	class:danger
 	class:toggle={pressed !== undefined}
@@ -48,8 +44,7 @@
 	aria-pressed={pressed}
 	aria-describedby={describedby}
 	aria-haspopup={haspopup}
-	aria-disabled={off || undefined}
-	onclick={(event) => !off && onclick(event)}
+	{onclick}
 	{onkeydown}
 	{@attach tooltip.anchor}
 	{@attach actOnlyOnOwnPress}
@@ -74,10 +69,6 @@
 	}
 	.danger {
 		color: var(--danger-soft);
-	}
-	.off {
-		color: var(--dim);
-		cursor: default;
 	}
 	.toggle {
 		color: var(--muted);

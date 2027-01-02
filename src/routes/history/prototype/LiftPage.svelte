@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { FORWARD_ICON } from '#lib/components/icons.js';
-	import IconButton from '#lib/components/IconButton.svelte';
 	import OverflowMenu from '#lib/components/OverflowMenu.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
@@ -25,11 +23,10 @@
 
 	const FIRST_CARDS = 5;
 	const MEASURED = {
-		weight: 'Heaviest Set each day, kg',
-		reps: 'Most reps each day',
-		seconds: 'Longest Set each day, s'
+		weight: 'Heaviest Set (kg)',
+		reps: 'Most reps',
+		seconds: 'Longest Set (s)'
 	};
-	const PREVIOUS_ICON = { d: 'M15 6l-6 6 6 6' };
 
 	let period = $state<string>();
 	let chosen = $state<string>();
@@ -44,17 +41,12 @@
 	});
 	const picked = $derived(times[at]);
 	const newest = $derived(lift.times.toReversed());
-	const shown = $derived(
-		Math.max(cards, newest.findIndex((time) => time.date === picked.date) + 1)
-	);
 
 	function choose(index: number) {
-		cards = shown;
 		chosen = times[index].date;
 	}
 
 	function show(next: Period) {
-		cards = shown;
 		period = next.label;
 		if (!next.times.some((time) => time.date === chosen)) chosen = undefined;
 	}
@@ -85,7 +77,7 @@
 	</dl>
 
 	<div class="above">
-		<p>{MEASURED[lift.measure]}</p>
+		<h2>{MEASURED[lift.measure]}</h2>
 		{#if periods.length > 1}
 			<div class="period">
 				<OverflowMenu
@@ -104,39 +96,21 @@
 
 	<Chart {lift} {times} {at} label={MEASURED[lift.measure]} {choose} />
 
-	<div class="readout">
-		{#if lift.times.length > 1}
-			<IconButton
-				label="Earlier Lifting Session"
-				icon={PREVIOUS_ICON}
-				off={at === 0}
-				onclick={() => choose(at - 1)}
-			/>
-		{/if}
-		<p aria-live="polite" aria-atomic="true">
-			<b>{textOf(lift, heaviest(picked.sets))}</b>
-			<span>{dayOf(picked.date)}</span>
-		</p>
-		{#if lift.times.length > 1}
-			<IconButton
-				label="Later Lifting Session"
-				icon={FORWARD_ICON}
-				off={at === times.length - 1}
-				onclick={() => choose(at + 1)}
-			/>
-		{/if}
-	</div>
+	<p class="readout">
+		<b>{textOf(lift, heaviest(picked.sets))}</b>
+		<span>{dayOf(picked.date)}</span>
+	</p>
 
 	<h2>History</h2>
 	<ul>
-		{#each newest.slice(0, shown) as time (time.date)}
-			<li class:chosen={time.date === picked.date} aria-current={time.date === picked.date}>
+		{#each newest.slice(0, cards) as time (time.date)}
+			<li>
 				<h3>{dayOf(time.date)}</h3>
 				<SetBoxes exercise={lift.name} boxes={boxes(time)} />
 			</li>
 		{/each}
 	</ul>
-	{#if shown < newest.length}
+	{#if cards < newest.length}
 		<div class="more">
 			<TextButton onclick={() => (cards = newest.length)}>Show all</TextButton>
 		</div>
@@ -175,31 +149,21 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
-		margin: 28px 0 12px;
+		margin-top: 28px;
 		white-space: nowrap;
 	}
-	.above p {
+	.above h2 {
 		margin: 0;
-		font-size: 13px;
-		line-height: 16px;
-		color: var(--muted);
 	}
 	.period {
 		margin: -8px 0;
 	}
 	.readout {
 		display: flex;
-		align-items: center;
-		justify-content: center;
-		margin-top: 12px;
-	}
-	.readout p {
-		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 8px;
-		width: 176px;
-		margin: 0;
+		margin: 22px 0 0;
 		white-space: nowrap;
 		font-size: 14px;
 		line-height: 16px;
@@ -226,13 +190,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 11px;
-		border: 1px solid transparent;
+		padding: 12px;
 		border-radius: var(--radius);
 		background: var(--surface);
-	}
-	li.chosen {
-		border-color: var(--accent);
 	}
 	h3 {
 		margin: 0;

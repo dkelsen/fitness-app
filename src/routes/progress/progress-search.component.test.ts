@@ -1,7 +1,6 @@
 import { page } from 'vitest/browser';
 import { expect, it } from 'vitest';
-import { devicePrograms, deviceTraining } from '#lib/device-store.js';
-import { ROTATIONS } from '#lib/testing/rotations.js';
+import { devicePrograms } from '#lib/device-store.js';
 import {
 	finishDay,
 	givenTrainableProgram,
@@ -13,12 +12,11 @@ import {
 } from '#lib/testing/training-screen.js';
 
 async function givenFinishedCableFly() {
-	const id = await givenTrainableProgram(Object.keys(ROTATIONS)[0]);
+	const id = await givenTrainableProgram('Push Pull Legs');
 	await startCycleOf(id);
 	const programs = await devicePrograms();
 	const [day] = await programs.workoutDays(id);
 	const [planned] = await programs.prescriptions(day.id);
-	await deviceTraining();
 	await logSets(planned, ['20 × 10']);
 	await finishDay(await placeOf(1, 1));
 }

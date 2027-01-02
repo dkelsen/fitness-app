@@ -20,4 +20,10 @@ export class SearchViewState {
 		this.query = '';
 		void openSheet('search');
 	};
+
+	reopen = (query: string) => {
+		this.query = query;
+		this.from = undefined;
+		void openSheet('search');
+	};
 }

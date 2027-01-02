@@ -67,11 +67,9 @@
 			void replaceState('', { sheets: page.state.sheets });
 			return;
 		}
-		search.query = text;
 		focusField = false;
 		resultLeft = page.state.searchResult;
-		search.from = undefined;
-		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
+		void replaceState('', { sheets: page.state.sheets }).then(() => search.reopen(text));
 	});
 
 	$effect(() => {

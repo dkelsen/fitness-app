@@ -1,5 +1,6 @@
 import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { exerciseNamed } from '../testing/program-world.js';
 import {
 	both,
 	daysBeforeToday,
@@ -90,7 +91,8 @@ Then('the list shows:', (world: World, table: DataTable) => {
 	).toEqual(table.hashes());
 });
 
-Then(/^(.+) is not in the list$/, (world: World, exercise: string) => {
+Then(/^(.+) is not in the list$/, async (world: World, exercise: string) => {
+	await exerciseNamed(world, exercise);
 	expect(row(world.progress, exercise)).toBeUndefined();
 });
 
@@ -107,5 +109,8 @@ Then(
 );
 
 Then(/^(.+) is not in the list on either Device$/, async (world: World, name: string) => {
-	for (const device of both(world)) expect(row(await progressOf(device), name)).toBeUndefined();
+	for (const device of both(world)) {
+		await exerciseNamed(device, name);
+		expect(row(await progressOf(device), name)).toBeUndefined();
+	}
 });

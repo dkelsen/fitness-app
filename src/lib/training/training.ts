@@ -17,7 +17,7 @@ import {
 import type { Swap } from './swap-facts.js';
 import { swapExercise, undoSwap } from './swaps.js';
 import { readHome } from './home.js';
-import { readProgress } from './progress.js';
+import { readExerciseProgress, readProgress } from './progress.js';
 import { readHasFinished, readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
 import type { PrescriptionDraft } from '#lib/programs/programs.js';
@@ -49,7 +49,7 @@ export type {
 	SwappedInWorkoutDay,
 	WorkoutDayUpdate
 } from './swap-update.js';
-export type { ProgressRow } from './progress.js';
+export type { ExerciseProgress, ProgressDay, ProgressRow } from './progress.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 
@@ -71,6 +71,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		hasFinished: view(store, readHasFinished),
 		progress: (timeZone: string) =>
 			view(store, (read) => readProgress(read, { now: now(), timeZone })),
+		exerciseProgress: (exerciseId: string, timeZone: string) =>
+			view(store, (read) => readExerciseProgress(read, exerciseId, { now: now(), timeZone })),
 		startable: view(store, readStartable),
 		endedEarly: view(store, readEndedEarly),
 		cycleDay: (place: CycleDayPlace) => view(store, (read) => readCycleDay(read, place)),

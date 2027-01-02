@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
@@ -19,8 +20,10 @@
 		<ul>
 			{#each $progress as row (row.exerciseId)}
 				<li class:archived={row.archived}>
-					<span class="name">{row.name}</span>
-					<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					<a class="state-layer" href={resolve('/progress/[id]', { id: row.exerciseId })}>
+						<span class="name">{row.name}</span>
+						<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+					</a>
 				</li>
 			{/each}
 		</ul>
@@ -35,13 +38,15 @@
 		padding: 0;
 		list-style: none;
 	}
-	li {
+	a {
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
 		gap: 2px;
 		min-height: 72px;
 		padding: 12px var(--page-margin);
+		color: inherit;
+		text-decoration: none;
 	}
 	li + li {
 		border-top: 1px solid var(--line);

@@ -3,13 +3,27 @@ import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { loggedSets, readLogged, setsIn, type LiftingSession, type LoggedSet } from './records.js';
 import { readSessions } from './running.js';
-import { resultsOf } from './state.js';
+import { typedAs, type SetBox } from './set-boxes.js';
+import { setParts, setText } from './set-values.js';
+import { resultsOf, setKey, shownSets } from './state.js';
 
 export interface ProgressRow {
 	exerciseId: string;
 	name: string;
 	archived: boolean;
 	since: string;
+}
+
+export interface ProgressDay {
+	date: string;
+	sessions: { name?: string; boxes: SetBox[] }[];
+}
+
+export interface ExerciseProgress {
+	name: string;
+	latest: string;
+	best: string;
+	days: ProgressDay[];
 }
 
 export interface Today {
@@ -41,23 +55,59 @@ function finishTime(session: LiftingSession, sets: readonly LoggedSet[]): number
 	return session.finishedAt ?? Math.max(...sets.map((set) => set.savedAt));
 }
 
-async function readLastTrained(read: ReadRecords): Promise<Map<string, number>> {
+interface Result {
+	name: string;
+	time: number;
+	sets: Map<string, LoggedSet[]>;
+}
+
+async function readResults(read: ReadRecords): Promise<Result[]> {
 	const [{ finished }, logged] = await Promise.all([
 		read(PROGRAM.name).then((programs) => readSessions(read, programs)),
 		readLogged(read)
 	]);
 	const copyOf = new Map(logged.copies.map((copy) => [copy.id, copy]));
-	const last = new Map<string, number>();
-	for (const session of resultsOf(finished)) {
+	return resultsOf(finished).flatMap((session) => {
 		const own = loggedSets(setsIn(logged, session.id));
-		if (!own.length) continue;
-		const time = finishTime(session, own);
+		if (!own.length) return [];
+		const sets = new Map<string, LoggedSet[]>();
 		for (const set of own) {
 			const exerciseId = String(copyOf.get(set.prescriptionCopyId)?.exerciseId);
-			last.set(exerciseId, Math.max(time, last.get(exerciseId) ?? time));
+			sets.set(exerciseId, [...(sets.get(exerciseId) ?? []), set]);
 		}
-	}
+		return [{ name: session.name, time: finishTime(session, own), sets }];
+	});
+}
+
+async function readLastTrained(read: ReadRecords): Promise<Map<string, number>> {
+	const last = new Map<string, number>();
+	for (const { time, sets } of await readResults(read))
+		for (const exerciseId of sets.keys())
+			last.set(exerciseId, Math.max(time, last.get(exerciseId) ?? time));
 	return last;
+}
+
+function heaviest(sets: readonly LoggedSet[], timed: boolean): LoggedSet {
+	const ranks = ({ weight, count }: LoggedSet) =>
+		timed ? [count, weight ?? 0] : [weight ?? 0, count];
+	return sets.reduce((best, set) => {
+		const [first, second] = ranks(set);
+		const [firstOfBest, secondOfBest] = ranks(best);
+		return (first - firstOfBest || second - secondOfBest) > 0 ? set : best;
+	});
+}
+
+function dateText(time: number, { now, timeZone }: Today): string {
+	const yearOf = (one: number) => dayIn(timeZone)(one).slice(0, 4);
+	return new Intl.DateTimeFormat('en-GB', {
+		timeZone,
+		weekday: 'short',
+		day: 'numeric',
+		month: 'long',
+		year: yearOf(time) === yearOf(now) ? undefined : 'numeric'
+	})
+		.format(time)
+		.replace(',', '');
 }
 
 export async function readProgress(
@@ -81,4 +131,66 @@ export async function readProgress(
 		})
 		.sort((a, b) => b.time - a.time || a.row.name.localeCompare(b.row.name))
 		.map(({ row }) => row);
+}
+
+interface Logged {
+	set: LoggedSet;
+	loggedAt: number;
+}
+
+function inLoggedOrder(sets: readonly LoggedSet[]): Logged[] {
+	const first = new Map<string, number>();
+	for (const { prescriptionCopyId, number, savedAt } of sets) {
+		const key = setKey(prescriptionCopyId, number);
+		first.set(key, Math.min(savedAt, first.get(key) ?? savedAt));
+	}
+	return [...shownSets(sets)]
+		.map(([key, set]) => ({ set, loggedAt: first.get(key)! }))
+		.sort((a, b) => a.loggedAt - b.loggedAt || a.set.number - b.set.number);
+}
+
+function boxesOfSession(logged: readonly Logged[], timed: boolean): SetBox[] {
+	return logged.map(({ set }, at) => ({
+		number: at + 1,
+		logged: typedAs(set),
+		text: setText(set, timed),
+		parts: setParts(set, timed)
+	}));
+}
+
+export async function readExerciseProgress(
+	read: ReadRecords,
+	exerciseId: string,
+	today: Today
+): Promise<ExerciseProgress | null> {
+	const [results, exercises] = await Promise.all([readResults(read), read(EXERCISE.name)]);
+	const exercise = exercises.find((one) => one.id === exerciseId);
+	const own = results
+		.flatMap(({ name, time, sets }) => {
+			const done = sets.get(exerciseId);
+			return done ? [{ name, time, logged: inLoggedOrder(done) }] : [];
+		})
+		.sort((a, b) => a.logged[0].loggedAt - b.logged[0].loggedAt);
+	if (typeof exercise?.name !== 'string' || !own.length) return null;
+	const timed = exercise.timed === true;
+	const dayOf = dayIn(today.timeZone);
+	const days = [...Map.groupBy(own, ({ time }) => dayOf(time))]
+		.sort(([a], [b]) => b.localeCompare(a))
+		.map(([, sessions]) => sessions);
+	const heaviestText = (sessions: typeof own) => {
+		const sets = sessions.flatMap(({ logged }) => logged.map(({ set }) => set));
+		return setText(heaviest(sets, timed), timed);
+	};
+	return {
+		name: exercise.name,
+		latest: heaviestText(days[0]),
+		best: heaviestText(own),
+		days: days.map((sessions) => ({
+			date: dateText(sessions[0].time, today),
+			sessions: sessions.map(({ name, logged }) => ({
+				name: sessions.length > 1 ? name : undefined,
+				boxes: boxesOfSession(logged, timed)
+			}))
+		}))
+	};
 }

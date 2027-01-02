@@ -8,7 +8,7 @@ import {
 	type ProgressWorld as World
 } from '../testing/progress-world.js';
 
-const onDay = (day: string) => expect.stringMatching(new RegExp(`^\\w{3} ${day}$`));
+const onDay = (day: string) => expect.stringMatching(new RegExp(`^\\w{3} ${day}$`)) as string;
 
 const set = (exercise: string, weight: number, count: number) => ({
 	exercise,

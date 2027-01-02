@@ -11,6 +11,7 @@ import { openPage, type TrainingScreen as World } from '#lib/testing/training-sc
 
 After(() => {
 	vi.useRealTimers();
+	return Promise.resolve();
 });
 
 Given('the Owner finished no Lifting Session', async () => {

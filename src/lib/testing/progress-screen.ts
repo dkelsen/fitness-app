@@ -59,12 +59,15 @@ export async function tapInProgress(world: TrainingScreen, exercise: string) {
 	if (!found) throw new Error(`no Exercise is named ${exercise}`);
 	await openPage(world, '/progress');
 	router.params = { id: found.id };
-	await world.screen.getByRole('main').getByRole('link', { name: exercise }).click();
+	await world.screen
+		.getByRole('main')
+		.getByRole('link', { name: new RegExp(`^${exercise} `) })
+		.click();
 }
 
 export async function expectDays(world: TrainingScreen, days: readonly string[]) {
 	const headings = world.screen.getByRole('main').getByRole('heading', { level: 3 });
 	await expect
 		.poll(() => headings.elements().map((heading) => heading.textContent?.trim()))
-		.toEqual(days.map((day) => expect.stringMatching(new RegExp(`^Tue ${day}$`))));
+		.toEqual(days.map((day) => `Tue ${day}`));
 }

@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest';
-import { deviceExercises, devicePrograms, deviceTraining } from '#lib/device-store.js';
+import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 import { page as router } from './fake-router.svelte.js';
 import {
 	finishDay,
@@ -9,7 +9,7 @@ import {
 	startCycleOf,
 	type TrainingScreen
 } from './training-screen.js';
-import { idOnDevice } from './exercise-screens.js';
+import { addToDevice, idOnDevice } from './exercise-screens.js';
 
 const noonOn = (day: string) => new Date(`${day} 2026 12:00:00`);
 
@@ -21,18 +21,15 @@ export function tuesdays(from: string, to: string): string[] {
 }
 
 async function givenCycleWith(exercise: string): Promise<string> {
-	const added = await (
-		await deviceExercises()
-	).add({ name: exercise, primaryMuscle: 'quads', secondaryMuscles: [], timed: false });
-	if (!added.ok) throw new Error(`could not add ${exercise}: ${added.problem}`);
+	const id = await addToDevice(exercise, 'quads');
 	const programs = await devicePrograms();
 	const programId = await givenProgramOnDevice('Push Pull Legs');
 	for (const day of await programs.workoutDays(programId)) {
-		const planned = await programs.addPrescriptions(day, [added.id]);
+		const planned = await programs.addPrescriptions(day, [id]);
 		if (!planned.ok) throw new Error(`could not add to ${day.name}: ${planned.problem}`);
 	}
 	await startCycleOf(programId);
-	return added.id;
+	return id;
 }
 
 export async function givenDaysDone(

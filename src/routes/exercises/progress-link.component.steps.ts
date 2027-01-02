@@ -1,6 +1,7 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
-import { deviceExercises, deviceTimeZone, deviceTraining } from '#lib/device-store.js';
+import { deviceTimeZone, deviceTraining } from '#lib/device-store.js';
+import { addToDevice } from '#lib/testing/exercise-screens.js';
 import { givenDaysDone, requiredIdOnDevice } from '#lib/testing/progress-screen.js';
 import { openPage, type TrainingScreen as World } from '#lib/testing/training-screen.js';
 
@@ -29,10 +30,7 @@ Given(
 );
 
 Given(/^the Owner never did (Drag Curl)$/, async (_: World, name: string) => {
-	const added = await (
-		await deviceExercises()
-	).add({ name, primaryMuscle: 'biceps', secondaryMuscles: [], timed: false });
-	if (!added.ok) throw new Error(`could not add ${name}: ${added.problem}`);
+	await addToDevice(name, 'biceps');
 });
 
 When('the Owner goes back', async (world: World) => {

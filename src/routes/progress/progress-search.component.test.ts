@@ -1,8 +1,8 @@
 import { page } from 'vitest/browser';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deviceExercises, devicePrograms } from '#lib/device-store.js';
+import { devicePrograms } from '#lib/device-store.js';
 import { back, page as router } from '#lib/testing/fake-router.svelte.js';
-import { givenDaysDone } from '#lib/testing/progress-screen.js';
+import { givenDaysDone, requiredIdOnDevice } from '#lib/testing/progress-screen.js';
 import {
 	finishDay,
 	givenTrainableProgram,
@@ -45,8 +45,7 @@ it('Back from a search result opens the search again with the same text', async 
 	const world = {} as TrainingScreen;
 	await givenDaysDone('Back Squat', ['22 December']);
 	await openPage(world, '/progress');
-	const found = (await (await deviceExercises()).list()).find((one) => one.name === 'Back Squat');
-	router.params = { id: found!.id };
+	router.params = { id: await requiredIdOnDevice('Back Squat') };
 	await world.screen.getByRole('button', { name: 'Search Exercises' }).click();
 	const search = world.screen.getByRole('dialog', { name: 'Search Exercises' });
 	await search.getByRole('searchbox').fill('squat');

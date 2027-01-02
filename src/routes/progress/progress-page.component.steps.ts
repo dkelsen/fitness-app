@@ -27,10 +27,12 @@ Given(
 );
 
 Given(
-	/^the Progress of Back Squat shows the 5 days from (\d+ \w+) back to (\d+ \w+)$/,
-	async (world: World, newest: string, oldest: string) => {
+	/^the Progress of Back Squat shows the (\d+) days from (\d+ \w+) back to (\d+ \w+)$/,
+	async (world: World, count: string, newest: string, oldest: string) => {
+		const days = tuesdays(oldest, newest).toReversed();
+		expect(days).toHaveLength(Number(count));
 		await tapInProgress(world, 'Back Squat');
-		await expectDays(world, tuesdays(oldest, newest).toReversed());
+		await expectDays(world, days);
 	}
 );
 

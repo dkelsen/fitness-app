@@ -50,10 +50,6 @@ export async function readInProgress(read: ReadRecords): Promise<InProgress | nu
 	return inProgressIn(await readTrained(read, await read(PROGRAM.name))) ?? null;
 }
 
-export async function readHasFinished(read: ReadRecords): Promise<boolean> {
-	return (await readSessions(read, await read(PROGRAM.name))).finished.length > 0;
-}
-
 export async function readTrained(
 	read: ReadRecords,
 	programs: readonly MaybeArchived[]

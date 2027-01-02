@@ -1,7 +1,7 @@
 import { After, Given, Then, When } from 'quickpickle';
 import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { deviceTraining } from '#lib/device-store.js';
+import { deviceTimeZone, deviceTraining } from '#lib/device-store.js';
 import {
 	expectDays,
 	givenDaysDone,
@@ -17,7 +17,9 @@ After(() => {
 
 Given('the Owner finished no Lifting Session', async () => {
 	const training = await deviceTraining();
-	if (await training.hasFinished.read()) throw new Error('a Lifting Session is finished');
+	const { cycle, finished } = await training.home.read();
+	const listed = await training.progress(deviceTimeZone()).read();
+	if (cycle || finished || listed.length) throw new Error('a Lifting Session may be finished');
 });
 
 Given(

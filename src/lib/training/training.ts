@@ -19,7 +19,7 @@ import type { Swap } from './swap-facts.js';
 import { swapExercise, undoSwap } from './swaps.js';
 import { readHome } from './home.js';
 import { readExerciseProgress, readProgress, type ChartPeriod } from './progress.js';
-import { readHasFinished, readInProgress } from './running.js';
+import { readInProgress } from './running.js';
 import type { CycleDayPlace, LoggingPlace } from './records.js';
 import type { PrescriptionDraft } from '#lib/programs/programs.js';
 
@@ -79,7 +79,6 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 	return {
 		home: view(store, readHome),
 		inProgress: view(store, readInProgress),
-		hasFinished: view(store, readHasFinished),
 		progress: (timeZone: string) =>
 			view(store, (read) => readProgress(read, { now: now(), timeZone })),
 		exerciseProgress: (exerciseId: string, timeZone: string, period?: ChartPeriod) =>

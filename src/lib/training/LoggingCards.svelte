@@ -112,7 +112,7 @@
 	ul {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--card-gap);
 		margin: 0;
 		padding: 0;
 		list-style: none;

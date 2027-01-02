@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -34,6 +34,140 @@ describe('styles use the DESIGN.md tokens', () => {
 			.filter((line) => /^\s*(transition|animation)(-duration)?\s*:/.test(line))
 			.filter((line) => /\b\d+(\.\d+)?m?s\b/.test(line.replace(/\b0m?s\b/g, '')));
 		expect(timed).toEqual([]);
+	});
+});
+
+const SPACING =
+	/(?<=^|[;{}]\s*)(?:(?:row-|column-)?gap|(?:margin|padding)(?:-[a-z-]+)?)\s*:[^;{}]*/g;
+
+function typedSpacing(css: string): string[] {
+	return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(SPACING)]
+		.map(([declaration]) =>
+			declaration
+				.replace(/\s+/g, ' ')
+				.replace(/\( /g, '(')
+				.replace(/ \)/g, ')')
+				.replace(/ ?: ?/, ': ')
+				.trim()
+		)
+		.filter((declaration) =>
+			[...declaration.matchAll(/(\d*\.?\d+)px/g)].some(([, px]) => Number(px) !== 0)
+		);
+}
+
+describe('the spacing check finds typed-in pixels', () => {
+	it.each([
+		'gap: 12px',
+		'row-gap: 8px',
+		'column-gap: 0.5px',
+		'margin: -8px 0 0',
+		'margin-inline: 4px',
+		'padding-block-start: 4px',
+		'margin: 0 calc(-1 * var(--page-margin) + 4px)'
+	])('finds %s', (declaration) => {
+		expect(typedSpacing(`a {\n\t${declaration};\n}`)).toEqual([declaration]);
+	});
+
+	it('reads a declaration over several lines, and the last one without a semicolon', () => {
+		expect(
+			typedSpacing('a {\n\tpadding:\n\t\tcalc(\n\t\t\t8px + var(--safe-top)\n\t\t)\n\t\t0;gap:4px}')
+		).toEqual(['padding: calc(8px + var(--safe-top)) 0', 'gap: 4px']);
+	});
+
+	it.each([
+		'gap: var(--space-sm)',
+		'margin: 0px auto',
+		'padding: 10.0rem',
+		'scroll-padding: 8px',
+		'scroll-margin-block: 8px',
+		'--page-margin: 24px',
+		'width: 12px',
+		'/* gap: 12px; */'
+	])('passes %s', (declaration) => {
+		expect(typedSpacing(`a {\n\t${declaration};\n}`)).toEqual([]);
+	});
+});
+
+const BASELINE = 'src/lib/styles/spacing-baseline.json';
+
+const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')) as Record<
+	string,
+	Record<string, number>
+>;
+
+const exceptions: { file: string; declaration: string; reason: string }[] = [];
+
+const USE_INSTEAD =
+	'Use a spacing variable: --space-xs (8px), --space-sm (12px), --space-md (20px), ' +
+	'--space-lg (28px), --page-margin (24px, page sides) or --card-gap (12px, between cards). ' +
+	`Add nothing to ${BASELINE}: it only gets shorter.`;
+
+function spacingProblems(file: string): string[] {
+	const found = existsSync(file) ? typedSpacing(styleOf(file)) : [];
+	const excepted = exceptions.filter((entry) => entry.file === file);
+	const declarations = new Set([
+		...found,
+		...Object.keys(baseline[file] ?? {}),
+		...excepted.map((entry) => entry.declaration)
+	]);
+	return [...declarations].flatMap((declaration) => {
+		const count = found.filter((other) => other === declaration).length;
+		const accepted =
+			(baseline[file]?.[declaration] ?? 0) +
+			excepted.filter((entry) => entry.declaration === declaration).length;
+		const where = `${file} "${declaration}": ${count} in the code, ${accepted} accepted.`;
+		if (count > accepted) return [`${where} ${USE_INSTEAD}`];
+		if (count < accepted) {
+			return [`${where} Delete the stale entry or lower its count in ${BASELINE} or exceptions.`];
+		}
+		return [];
+	});
+}
+
+describe('styles type in no new spacing, and the baseline only gets shorter', () => {
+	const checked = new Set([
+		...stylesheets('src'),
+		...Object.keys(baseline),
+		...exceptions.map((entry) => entry.file)
+	]);
+
+	it.each([...checked])('%s uses spacing variables', (file) => {
+		const problems = spacingProblems(file);
+		expect(problems, problems.join('\n')).toEqual([]);
+	});
+
+	it('has a written reason for each exception', () => {
+		expect(exceptions.filter((entry) => !entry.reason.trim())).toEqual([]);
+	});
+});
+
+function designSpacing(): [string, string][] {
+	const front = readFileSync('DESIGN.md', 'utf8').split(/^---$/m)[1];
+	const block = front.split(/^spacing:$/m)[1].split(/^\S/m)[0];
+	return [...block.matchAll(/^ {2}([\w-]+): (.+)$/gm)].map(([, name, value]) => [
+		name,
+		value.trim()
+	]);
+}
+
+describe('the spacing variables are the DESIGN.md spacing steps', () => {
+	const steps = designSpacing().filter(([name]) => name !== 'page');
+
+	it('finds the steps in DESIGN.md', () => {
+		expect(steps.map(([name]) => name)).toEqual(['xs', 'sm', 'md', 'lg']);
+	});
+
+	it.each(steps)('--space-%s is %s', (name, value) => {
+		expect(cssToken(`--space-${name}`)).toBe(value);
+	});
+
+	it('--page-margin is the page step', () => {
+		const global = readFileSync('src/lib/styles/global.css', 'utf8');
+		expect(/--page-margin: (.+);/.exec(global)?.[1]).toBe(Object.fromEntries(designSpacing()).page);
+	});
+
+	it('--card-gap is the sm step', () => {
+		expect(cssToken('--card-gap')).toBe(Object.fromEntries(designSpacing()).sm);
 	});
 });
 

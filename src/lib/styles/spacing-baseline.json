@@ -1,0 +1,285 @@
+{
+	"src/lib/components/BasicDialog.svelte": {
+		"padding: 24px 24px 16px": 1,
+		"margin: -4px -24px": 1,
+		"padding: 4px 24px": 1,
+		"margin: 0 0 16px": 1,
+		"margin-top: 16px": 1,
+		"gap: 8px": 1,
+		"margin-top: 24px": 1,
+		"padding: 0 12px": 1
+	},
+	"src/lib/components/ButtonGroup.svelte": {
+		"gap: 8px": 1,
+		"padding: 10px": 1
+	},
+	"src/lib/components/EmptyCard.svelte": {
+		"margin-top: 28px": 1,
+		"padding: 28px 20px": 1,
+		"margin-bottom: 4px": 1
+	},
+	"src/lib/components/FastScroll.svelte": {
+		"padding-inline: 16px": 1
+	},
+	"src/lib/components/FilterChip.svelte": {
+		"padding: 0 16px": 1,
+		"margin-left: -8px": 1
+	},
+	"src/lib/components/FullScreenDialog.svelte": {
+		"gap: 4px": 1,
+		"padding: calc(8px + var(--safe-top)) 8px 8px 4px": 1,
+		"margin: 0 0 20px": 1,
+		"margin: 2px 0 0": 1,
+		"padding: 0 16px": 1,
+		"padding: var(--dialog-body-top) var(--page-margin) calc(32px + var(--safe-bottom))": 1
+	},
+	"src/lib/components/NavBar.svelte": {
+		"padding: 8px 4px calc(12px + var(--safe-bottom))": 1,
+		"gap: 4px": 1
+	},
+	"src/lib/components/NumberField.svelte": {
+		"gap: 6px": 1,
+		"gap: 8px": 1,
+		"padding: 0 12px": 1,
+		"padding-left: 6px": 1
+	},
+	"src/lib/components/OverflowMenu.svelte": {
+		"padding: 8px 0": 1,
+		"margin: 8px 0": 1,
+		"padding: 0 16px": 1
+	},
+	"src/lib/components/Radio.svelte": {
+		"margin: 0 2px": 1
+	},
+	"src/lib/components/Scaffold.svelte": {
+		"padding: 0 var(--page-margin) calc(20px + var(--snackbar-room))": 1,
+		"padding-bottom: 20px": 1,
+		"padding: 12px var(--page-margin) calc(12px + var(--snackbar-room) + var(--safe-bottom))": 1
+	},
+	"src/lib/components/SearchBar.svelte": {
+		"gap: 12px": 1,
+		"padding: 0 16px": 1,
+		"padding-right: 4px": 1
+	},
+	"src/lib/components/SearchView.svelte": {
+		"padding: 24px calc(var(--page-margin) + 4px) 8px": 1,
+		"padding: 8px var(--page-margin) calc(32px + var(--safe-bottom))": 1
+	},
+	"src/lib/components/Sheet.svelte": {
+		"padding: 0 var(--page-margin) calc(24px + var(--safe-bottom))": 1,
+		"margin-bottom: -10px": 1
+	},
+	"src/lib/components/Snackbar.svelte": {
+		"gap: 8px": 1,
+		"padding: 0 4px 0 16px": 1,
+		"margin: 14px 0": 1,
+		"padding: 0 12px": 1
+	},
+	"src/lib/components/SwipeRow.svelte": {
+		"gap: 2px": 1
+	},
+	"src/lib/components/Tabs.svelte": {
+		"padding-right: calc(var(--page-margin) - 12px)": 1,
+		"gap: 8px": 1,
+		"padding-left: calc(var(--page-margin) - 16px)": 1,
+		"padding: 0 16px": 1
+	},
+	"src/lib/components/TextButton.svelte": {
+		"gap: 8px": 1,
+		"padding: 0 16px": 1,
+		"padding-left: 12px": 1
+	},
+	"src/lib/components/Tooltip.svelte": {
+		"padding: 4px 8px": 1
+	},
+	"src/lib/components/TopAppBar.svelte": {
+		"gap: 4px": 1,
+		"padding: var(--safe-top) 4px 0": 1,
+		"padding: 0 12px 0 calc(var(--page-margin) - 4px)": 1,
+		"padding-left: 4px": 1,
+		"padding: calc(var(--safe-top) + 24px) var(--page-margin) 16px": 1,
+		"padding-left: calc(var(--page-margin) - 12px)": 1,
+		"padding-right: calc(var(--page-margin) - 12px)": 1,
+		"gap: 8px": 1,
+		"padding: 4px var(--page-margin) 20px": 1,
+		"margin: 8px 0 0": 1
+	},
+	"src/lib/components/settings/Group.svelte": {
+		"margin: 28px 0 0": 1
+	},
+	"src/lib/components/settings/Pill.svelte": {
+		"padding: 3px 8px": 1
+	},
+	"src/lib/components/settings/Row.svelte": {
+		"gap: 12px": 1,
+		"padding: 12px 0": 1,
+		"gap: 2px": 1,
+		"gap: 8px": 1
+	},
+	"src/lib/components/settings/WideButton.svelte": {
+		"padding: 16px 0": 1,
+		"gap: 8px": 1,
+		"padding: 14px": 1
+	},
+	"src/lib/exercises/ExerciseDialog.svelte": {
+		"gap: 12px": 3,
+		"padding: 12px": 1,
+		"padding: 11px": 1,
+		"gap: 2px": 1,
+		"padding: 8px 0": 1,
+		"column-gap: 4px": 1,
+		"padding: 0 12px": 1,
+		"margin: 20px 0 2px": 1,
+		"margin: 0 2px": 1,
+		"margin-top: -2px": 1,
+		"gap: 6px": 1,
+		"margin-top: calc(var(--support-gap) - 6px)": 1
+	},
+	"src/lib/exercises/ExerciseRow.svelte": {
+		"padding-right: calc(var(--page-margin) - 12px)": 1,
+		"gap: 2px": 1,
+		"padding: 12px 0 12px var(--page-margin)": 1
+	},
+	"src/lib/exercises/ExerciseSearch.svelte": {
+		"margin: 0 calc(-1 * var(--page-margin)) 8px": 1,
+		"padding: 0 var(--page-margin) 16px": 1,
+		"padding: 40px 0 8px": 1,
+		"margin-top: 12px": 1
+	},
+	"src/lib/exercises/NoteField.svelte": {
+		"padding-block: 15px": 1
+	},
+	"src/lib/exercises/SectionedList.svelte": {
+		"margin-top: 20px": 1,
+		"padding: 8px var(--page-margin)": 1
+	},
+	"src/lib/programs/ExercisePicker.svelte": {
+		"padding: 16px var(--page-margin) 8px": 1,
+		"margin: 8px 0 0": 2,
+		"margin: 16px 0 0": 1,
+		"margin: 28px 0 0": 1,
+		"gap: 8px": 1,
+		"margin-top: 16px": 1,
+		"padding: 7px 0": 1,
+		"gap: 16px": 1,
+		"padding: 12px var(--page-margin)": 1,
+		"gap: 2px": 1,
+		"margin: 0 2px": 1,
+		"margin-top: -2px": 1,
+		"padding: 40px 0 8px": 1
+	},
+	"src/lib/programs/PrescriptionDialog.svelte": {
+		"gap: 20px": 1,
+		"margin: 4px 0 0": 1
+	},
+	"src/lib/programs/PrescriptionRow.svelte": {
+		"gap: 8px": 1,
+		"padding-right: calc(var(--page-margin) - 12px)": 1,
+		"gap: 20px": 1,
+		"padding: 12px 0 12px var(--page-margin)": 1,
+		"gap: 2px": 1
+	},
+	"src/lib/programs/ProgramDialog.svelte": {
+		"gap: 20px": 1
+	},
+	"src/lib/programs/ProgramRow.svelte": {
+		"gap: 8px": 1,
+		"padding-right: calc(var(--page-margin) - 12px)": 1,
+		"gap: 2px": 1,
+		"padding: 12px 0 12px var(--page-margin)": 1
+	},
+	"src/lib/programs/SupersetSign.svelte": {
+		"margin: 10px": 1
+	},
+	"src/lib/styles/global.css": {
+		"margin-top: 28px": 1,
+		"gap: 6px": 1,
+		"padding: 12px": 1,
+		"margin: 0 0 28px": 1,
+		"margin: -1px": 1
+	},
+	"src/lib/training/CycleDayPlan.svelte": {
+		"padding: 16px": 1,
+		"margin-top: 20px": 1,
+		"margin-right: 4px": 1,
+		"margin-top: 10px": 1,
+		"margin-top: 4px": 1
+	},
+	"src/lib/training/CycleWeeks.svelte": {
+		"gap: 8px": 2,
+		"margin: 0 calc(-1 * var(--page-margin)) 20px": 1,
+		"padding: 8px var(--page-margin)": 1,
+		"gap: 16px": 1,
+		"padding: 16px": 1,
+		"margin-top: -24px": 1,
+		"padding: 0 12px": 1
+	},
+	"src/lib/training/LogSet.svelte": {
+		"margin: 4px 0 16px": 1,
+		"gap: 12px": 2,
+		"gap: 8px": 1,
+		"padding-inline: 8px": 1,
+		"padding-right: calc(0.8em + 10px)": 1,
+		"margin-top: 8px": 1
+	},
+	"src/lib/training/LoggingCards.svelte": {
+		"padding: 16px": 1,
+		"gap: 4px": 1,
+		"margin-bottom: 10px": 1,
+		"margin: -10px -21px -10px 0": 1,
+		"margin-right: 4px": 1,
+		"gap: 8px": 1,
+		"margin: 8px -8px -14px": 1,
+		"padding: 0 8px": 1
+	},
+	"src/lib/training/NoteSheet.svelte": {
+		"gap: 8px": 1
+	},
+	"src/lib/training/ResumeBar.svelte": {
+		"gap: 16px": 1,
+		"padding: 4px var(--page-margin)": 1
+	},
+	"src/lib/training/SetBoxes.svelte": {
+		"gap: 8px": 1,
+		"padding: 4px 2px": 1
+	},
+	"src/lib/training/StartCycle.svelte": {
+		"gap: 28px": 1,
+		"gap: 8px": 1,
+		"gap: 16px": 1,
+		"padding: 8px var(--page-margin)": 1
+	},
+	"src/lib/training/SupersetLink.svelte": {
+		"gap: 12px": 1,
+		"margin: 14px 0": 1
+	},
+	"src/lib/training/SwapChoice.svelte": {
+		"gap: 16px": 1,
+		"margin: 0 -24px": 1,
+		"padding: 8px 24px": 1
+	},
+	"src/routes/+error.svelte": {
+		"margin: 0 0 12px": 1
+	},
+	"src/routes/exercises/+page.svelte": {
+		"padding-block: 7px": 1,
+		"margin-top: 16px": 1,
+		"padding-top: 12px": 1,
+		"padding-block: 6px": 1
+	},
+	"src/routes/exercises/[id]/+page.svelte": {
+		"margin-top: 12px": 1,
+		"margin: 4px 0 0": 1
+	},
+	"src/routes/logging/+page.svelte": {
+		"margin-top: 12px": 1
+	},
+	"src/routes/programs/+page.svelte": {
+		"margin-top: 16px": 1,
+		"padding-top: 12px": 1,
+		"padding: 6px var(--page-margin)": 1
+	},
+	"src/routes/programs/[program]/+page.svelte": {
+		"margin: 8px var(--page-margin) 0": 1
+	}
+}

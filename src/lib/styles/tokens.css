@@ -17,6 +17,12 @@
 
 	--radius: 6px;
 
+	--space-xs: 8px;
+	--space-sm: 12px;
+	--space-md: 20px;
+	--space-lg: 28px;
+	--card-gap: var(--space-sm);
+
 	--state-pressed: color-mix(in srgb, currentColor 10%, transparent);
 
 	--font-ui: 'Space Grotesk', sans-serif;

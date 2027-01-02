@@ -185,7 +185,7 @@
 	.head {
 		display: flex;
 		align-items: flex-start;
-		gap: 8px;
+		gap: var(--space-xs);
 	}
 	.head :global(.icon-button:focus-visible) {
 		outline-offset: -3px;
@@ -205,13 +205,13 @@
 	.problems {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 12px;
+		gap: var(--space-sm);
 	}
 	@media (max-width: 411px) {
 		.fields,
 		.problems {
 			grid-template-columns: 12fr 7fr;
-			gap: 8px;
+			gap: var(--space-xs);
 		}
 	}
 	.text-field {

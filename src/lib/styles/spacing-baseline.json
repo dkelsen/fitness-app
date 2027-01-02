@@ -215,9 +215,8 @@
 		"padding: 0 12px": 1
 	},
 	"src/lib/training/LogSet.svelte": {
-		"margin: 4px 0 16px": 1,
-		"gap: 12px": 2,
-		"gap: 8px": 1,
+		"margin: -6px 0 16px": 1,
+		"padding-block: calc((48px - 1lh) / 2)": 1,
 		"padding-inline: 8px": 1,
 		"padding-right: calc(0.8em + 10px)": 1,
 		"margin-top: 8px": 1

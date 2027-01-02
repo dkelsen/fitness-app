@@ -209,7 +209,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
-- **App rule:** the second tap of a double tap never acts on what the first tap opened: the same place takes no tap for 300 ms, also on the scrim (`guardSecondTap`). This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10.
+- **App rule:** the second tap of a double tap never acts on what the first tap opened, or on what lies behind a sheet it closed (Clear): the same place takes no tap for 300 ms, also on the scrim (`guardSecondTap`). This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm has a `muted` dismiss. A `danger` confirm has an `accent` dismiss.
 - **App rule:** inside a card or row, icon buttons may touch each other, and a text line that opens something may touch the control next to it, so that the card stays short. Filled controls keep the 8px gap. This replaces `touch-targets-and-accessibility.md` rule 2 there.
 

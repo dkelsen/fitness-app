@@ -5,6 +5,7 @@
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
 	import IconButton from '#lib/components/IconButton.svelte';
+	import { guardSecondTap } from '#lib/components/motion.js';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
@@ -90,8 +91,14 @@
 		void save(event.currentTarget, () => onlog({ ...box.place, weight, count }));
 	}
 
+	async function clearSet() {
+		const cleared = await onclear(box.place);
+		if (cleared.ok) guardSecondTap();
+		return cleared;
+	}
+
 	function clear() {
-		if (form) void save(form, () => onclear(box.place));
+		if (form) void save(form, clearSet);
 	}
 </script>
 
@@ -108,7 +115,14 @@
 		<div class="head">
 			<h2>{exercise.exercise}</h2>
 			{#if box.logged}
-				<IconButton label="Clear" icon={ACTION_ICONS.delete} danger align="end" onclick={clear} />
+				<IconButton
+					label="Clear"
+					icon={ACTION_ICONS.delete}
+					danger
+					tip="above"
+					align="end"
+					onclick={clear}
+				/>
 			{/if}
 		</div>
 		<p class="set">Set {box.number}</p>
@@ -172,6 +186,9 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 8px;
+	}
+	.head :global(.icon-button:focus-visible) {
+		outline-offset: -3px;
 	}
 	h2 {
 		flex: 1;

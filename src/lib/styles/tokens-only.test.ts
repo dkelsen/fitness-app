@@ -15,8 +15,13 @@ function stylesheets(dir: string): string[] {
 
 function styleOf(path: string): string {
 	const source = readFileSync(path, 'utf8');
-	if (path.endsWith('.css')) return source;
-	return [...source.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((block) => block[1]).join('\n');
+	return path.endsWith('.css') ? source : styleBlocks(source);
+}
+
+function styleBlocks(source: string): string {
+	return [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+		.map((block) => block[1])
+		.join('\n');
 }
 
 const files = stylesheets('src').filter(
@@ -55,7 +60,30 @@ function typedSpacing(css: string): string[] {
 		);
 }
 
+const STYLE_ATTRIBUTE = /\sstyle=(["'])([\s\S]*?)\1/g;
+const STYLE_DIRECTIVE = /\sstyle:([a-z-]+)(?:\|important)?=(?:\{\s*)?(["'`])([\s\S]*?)\2/g;
+
+function componentCss(source: string): string {
+	return [
+		styleBlocks(source),
+		...[...source.matchAll(STYLE_ATTRIBUTE)].map(([, , css]) => css),
+		...[...source.matchAll(STYLE_DIRECTIVE)].map(([, property, , value]) => `${property}: ${value}`)
+	].join(';\n');
+}
+
 describe('the spacing check finds typed-in pixels', () => {
+	it.each([
+		['<style lang="postcss">\n\ta {\n\t\tgap: 13px;\n\t}\n</style>', 'gap: 13px'],
+		['<div style="gap: 13px"></div>', 'gap: 13px'],
+		["<div style='color: red; margin: 0 13px'></div>", 'margin: 0 13px'],
+		['<div style:gap="13px"></div>', 'gap: 13px'],
+		["<div style:margin={'13px'}></div>", 'margin: 13px'],
+		['<div style:padding-top={"13px"}></div>', 'padding-top: 13px'],
+		['<div style:row-gap|important={`13px`}></div>', 'row-gap: 13px']
+	])('finds typed-in spacing in %s', (source, declaration) => {
+		expect(typedSpacing(componentCss(source))).toEqual([declaration]);
+	});
+
 	it.each([
 		'gap: 12px',
 		'row-gap: 8px',
@@ -97,13 +125,18 @@ const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')) as Record<
 
 const exceptions: { file: string; declaration: string; reason: string }[] = [];
 
+function spacingCss(file: string): string {
+	const source = readFileSync(file, 'utf8');
+	return file.endsWith('.css') ? source : componentCss(source);
+}
+
 const USE_INSTEAD =
 	'Use a spacing variable: --space-xs (8px), --space-sm (12px), --space-md (20px), ' +
 	'--space-lg (28px), --page-margin (24px, page sides) or --card-gap (12px, between cards). ' +
 	`Add nothing to ${BASELINE}: it only gets shorter.`;
 
 function spacingProblems(file: string): string[] {
-	const found = existsSync(file) ? typedSpacing(styleOf(file)) : [];
+	const found = existsSync(file) ? typedSpacing(spacingCss(file)) : [];
 	const excepted = exceptions.filter((entry) => entry.file === file);
 	const declarations = new Set([
 		...found,
@@ -134,6 +167,16 @@ describe('styles type in no new spacing, and the baseline only gets shorter', ()
 	it.each([...checked])('%s uses spacing variables', (file) => {
 		const problems = spacingProblems(file);
 		expect(problems, problems.join('\n')).toEqual([]);
+	});
+
+	it('has a baseline total no higher than when the check started', () => {
+		const total = Object.values(baseline)
+			.flatMap((declarations) => Object.values(declarations))
+			.reduce((sum, count) => sum + count, 0);
+		expect(
+			total,
+			`${BASELINE} grew. Use a spacing variable, or add an entry to exceptions with a written reason.`
+		).toBeLessThanOrEqual(184);
 	});
 
 	it('has a written reason for each exception', () => {

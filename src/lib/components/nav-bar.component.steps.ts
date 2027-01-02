@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { resetRouter } from '../testing/fake-router.svelte.js';
 import AppShell from './AppShell.svelte';
-import HistoryPage from '../../routes/history/+page.svelte';
+import ProgressPage from '../../routes/progress/+page.svelte';
 import {
 	destination,
 	expectCurrent,
@@ -46,7 +46,7 @@ Given(
 	'the Owner is on {string}, scrolled {int} pixels down a long page',
 	async (world: World, path: string, top: number) => {
 		await resetRouter(path);
-		world.nav = await render(HistoryPage as Component, {}, { wrapper: AppShell });
+		world.nav = await render(ProgressPage as Component, {}, { wrapper: AppShell });
 		const filler = document.createElement('div');
 		filler.style.height = '3000px';
 		world.nav.getByRole('main').element().append(filler);

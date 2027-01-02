@@ -9,9 +9,9 @@ import { searchOf } from '#lib/training/cycle-day-address.js';
 import type { CycleDayPlace } from '#lib/training/training.js';
 import HomePage from '../../routes/+page.svelte';
 import CycleDayPage from '../../routes/cycle-day/+page.svelte';
-import HistoryPage from '../../routes/history/+page.svelte';
 import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
+import ProgressPage from '../../routes/progress/+page.svelte';
 import { goto, openAppFromElsewhere } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
 import { ROTATIONS } from './rotations.js';
@@ -25,7 +25,7 @@ export interface TrainingScreen {
 const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
-	'/history': HistoryPage,
+	'/progress': ProgressPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };

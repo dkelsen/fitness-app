@@ -1,9 +1,11 @@
 import type { Exercise } from './exercises.js';
 import { muscleName } from './muscles.js';
 
-export interface SearchResult {
-	found: Exercise[];
-	archived: Exercise[];
+type Searched = Pick<Exercise, 'name' | 'archived'>;
+
+export interface SearchResult<T extends Searched = Exercise> {
+	found: T[];
+	archived: T[];
 }
 
 export const ABBREVIATIONS: Readonly<Record<string, string>> = {
@@ -65,12 +67,15 @@ function tierOf(name: string, query: string[]): number | undefined {
 	return query.every((typed) => prefixed(typed) || typo(typed)) ? TYPOS : undefined;
 }
 
-export function searchExercises(list: readonly Exercise[], query: string): SearchResult {
+export function searchExercises<T extends Searched>(
+	list: readonly T[],
+	query: string
+): SearchResult<T> {
 	const typed = queryWords(query);
 	if (!typed.length) return { found: [], archived: [] };
 	const ranked = list
 		.map((exercise) => ({ exercise, tier: tierOf(exercise.name, typed) }))
-		.filter((hit): hit is { exercise: Exercise; tier: number } => hit.tier !== undefined)
+		.filter((hit): hit is { exercise: T; tier: number } => hit.tier !== undefined)
 		.sort((a, b) => a.tier - b.tier || a.exercise.name.localeCompare(b.exercise.name, 'en'))
 		.map((hit) => hit.exercise);
 	return {

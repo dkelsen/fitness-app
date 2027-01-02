@@ -19,8 +19,8 @@
 	} from '#lib/navigation/navigation.js';
 	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
+	import SearchCount from './SearchCount.svelte';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
-	import { exerciseCount } from './browse.js';
 	import { searchInList } from './search.js';
 
 	let {
@@ -163,15 +163,7 @@
 		onclose={() => void closeSheet()}
 	>
 		{#if q}
-			<div role="status">
-				{#if total}
-					<p class="lead">{exerciseCount(total)}</p>
-				{:else}
-					<div class="empty">
-						<p class="title-small">No Exercise matches “{q}”</p>
-					</div>
-				{/if}
-			</div>
+			<SearchCount query={q} count={total} />
 			{#if results.here.length}
 				<section aria-label="On this page">
 					{#each results.here as exercise (exercise.id)}
@@ -215,19 +207,6 @@
 		z-index: 2;
 		margin: 0 calc(-1 * var(--page-margin)) 8px;
 		padding: 0 var(--page-margin) 16px;
-	}
-	.empty {
-		padding: 40px 0 8px;
-		text-align: center;
-		color: var(--muted);
-	}
-	.empty p {
-		margin: 0;
-	}
-	.title-small {
-		font-size: 18px;
-		font-weight: 700;
-		color: var(--ink);
 	}
 	.add {
 		display: flex;

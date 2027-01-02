@@ -217,7 +217,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 ### Items and lists
 
 - **App rule:** an item that other records can refer to (such as an Exercise) has one remove action: Delete when nothing refers to it, Archive when something does, Restore when it is Archived. Never show two remove actions or a disabled one; this replaces the skill's advice to show an unusable menu item disabled. It acts at once with Undo, the same in the swipe, every ⋮ menu and the item page (`src/lib/exercises/item-action.ts`).
-- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
+- An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. An Exercise with results has the Progress icon before Edit. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
 - An Archived item shows "Archived" under its name and has no Edit.
 - **App rule:** in every list, a row keeps its leading and trailing elements (drag handle, letter label, ⋮) centred vertically, also when it is 88 dp or taller. This replaces the top alignment in `list-swipe-and-item-menu.md` rule 6.
 - **App rule:** a drag handle is the last element of its row, after ⋮. By touch it drags only after a short hold, so a scroll never moves a row. This changes `list-swipe-and-item-menu.md` rule 10 and `reorder-and-selection-mode.md` rule 3.

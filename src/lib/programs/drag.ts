@@ -48,20 +48,77 @@ export function edgeSpeed(y: number, band: { top: number; bottom: number }): num
 	return 0;
 }
 
+export const TOUCH_HOLD_MS = 150;
+const HOLD_SLOP_PX = 8;
+
+export function dragHandle(ongrab: (handle: HTMLElement, y: number) => void) {
+	return (handle: HTMLElement) => {
+		let waiting: AbortController | undefined;
+		let byFinger = false;
+		let grabbed = false;
+
+		const stopWaiting = () => waiting?.abort();
+
+		function down(event: PointerEvent) {
+			if (event.button !== 0) return;
+			event.preventDefault();
+			event.stopPropagation();
+			stopWaiting();
+			byFinger = event.pointerType === 'touch' || event.pointerType === 'pen';
+			grabbed = false;
+			if (!byFinger) return ongrab(handle, event.clientY);
+
+			const { pointerId, clientX, clientY } = event;
+			const listening = (waiting = new AbortController());
+			const options = { signal: listening.signal };
+			const timer = setTimeout(() => {
+				listening.abort();
+				grabbed = true;
+				ongrab(handle, clientY);
+			}, TOUCH_HOLD_MS);
+			listening.signal.addEventListener('abort', () => clearTimeout(timer));
+			const over = (other: PointerEvent) => {
+				if (other.pointerId === pointerId) listening.abort();
+			};
+			const move = (moved: PointerEvent) => {
+				if (Math.hypot(moved.clientX - clientX, moved.clientY - clientY) > HOLD_SLOP_PX)
+					over(moved);
+			};
+			addEventListener('pointermove', move, options);
+			addEventListener('pointerup', over, options);
+			addEventListener('pointercancel', over, options);
+			addEventListener('popstate', stopWaiting, options);
+		}
+		const keepPageStill = (event: TouchEvent) => {
+			if (grabbed && event.cancelable) event.preventDefault();
+		};
+		const refuseMenu = (event: Event) => {
+			if (byFinger) event.preventDefault();
+		};
+
+		handle.addEventListener('pointerdown', down);
+		handle.addEventListener('touchmove', keepPageStill, { passive: false });
+		handle.addEventListener('contextmenu', refuseMenu);
+		return () => {
+			stopWaiting();
+			handle.removeEventListener('pointerdown', down);
+			handle.removeEventListener('touchmove', keepPageStill);
+			handle.removeEventListener('contextmenu', refuseMenu);
+		};
+	};
+}
+
 export function dragRow(
-	event: PointerEvent,
+	handle: HTMLElement,
+	startY: number,
 	list: HTMLElement,
 	onmove: (to: number) => void,
 	onend: (cancelled: boolean) => unknown
 ) {
-	event.preventDefault();
-	event.stopPropagation();
-	const handle = event.currentTarget as HTMLElement;
 	const row = handle.closest('[data-row]') as HTMLElement;
 	const scroller = scrollerOf(list);
 	let at: number | undefined;
-	let pointerY = event.clientY;
-	const startY = event.clientY;
+	let pointerY = startY;
 	const startTop = layoutTop(row);
 	row.style.transition = '';
 	row.style.zIndex = '10';

@@ -160,10 +160,10 @@ A workout tracker for one Owner, used with one hand on an upright phone, often m
 | `dim`               | Disabled or Archived items. Never for text or a control that must be seen.                                                                                                                                                                                       |
 | `accent`            | What the Owner can do, what is selected or on now, and what names or links a group. One filled button per screen, for the main action. Never for information, such as a letter label, a count, "Next" or a logged Set: that is `muted` or `ink`.                 |
 | `danger`            | The step that deletes an item, discards input, or ends something before it is complete: the confirm button, a ⋮ menu item, the background of a swipe. Also errors, such as a field error, and the dot for a sync problem. Nothing else, and not an app bar icon. |
-| `danger-soft`       | **App rule:** Delete in the app bar of an item page. M3 makes app bar icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                                       |
+| `danger-soft`       | **App rule:** Delete as an icon button, in an app bar or a sheet. M3 makes these icons neutral; Edit, Archive and Restore stay `ink`.                                                                                                                            |
 
 - Use the custom properties (`var(--accent)`). Hard-code no colour.
-- A step that keeps the data (Sign out), empties a value or skips something with Undo (Clear, Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
+- A step that keeps the data (Sign out), skips something with Undo (Skip), or only opens a question (End Cycle in a ⋮ menu) is not `danger`. Deleting an item is, also with Undo.
 - Use no shadows. Depth comes from `bg`, then `surface`, then `raised`.
 
 ## Typography
@@ -209,7 +209,7 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 
 - **App rule:** icons are outline icons, drawn by `Icon`, everywhere. This replaces the skill's advice to use filled icons, also in the app bar and the FAB.
 - A pressed control, or one whose menu is open, shows a state layer: use the `.state-layer` class, or on a filled control its token `--state-pressed` over the fill, as `Fab` does.
-- **App rule:** the second tap of a double tap never acts on what the first tap opened: the same place takes no tap for 300 ms, also on the scrim (`guardSecondTap`). This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10.
+- **App rule:** the second tap of a double tap never acts on what the first tap opened or uncovered: the same place takes no tap for 300 ms, also on the scrim (`guardSecondTap`). This narrows `bottom-sheet.md` rule 5 and `dialog-and-full-screen-form.md` rule 10.
 - **App rule:** the two actions of a dialog differ in colour, where M3 uses one colour. An `accent` confirm has a `muted` dismiss. A `danger` confirm has an `accent` dismiss.
 - **App rule:** inside a card or row, icon buttons may touch each other, and a text line that opens something may touch the control next to it, so that the card stays short. Filled controls keep the 8px gap. This replaces `touch-targets-and-accessibility.md` rule 2 there.
 
@@ -219,6 +219,8 @@ Use the shared components in `src/lib/components/`, or add the new case to them;
 - An item page's app bar holds Edit, then the remove action, as `IconButton`s, with no ⋮. Edit opens the full-screen edit dialog. The page itself has no Edit button. After a Delete the page goes back.
 - An Archived item shows "Archived" under its name and has no Edit.
 - **App rule:** in every list, a row keeps its leading and trailing elements (drag handle, letter label, ⋮) centred vertically, also when it is 88 dp or taller. This replaces the top alignment in `list-swipe-and-item-menu.md` rule 6.
+- **App rule:** a drag handle is the last element of its row, after ⋮. By touch it drags only after a short hold, so a scroll never moves a row. This changes `list-swipe-and-item-menu.md` rule 10 and `reorder-and-selection-mode.md` rule 3.
+- **App rule:** in a sheet, a delete is an icon button at the top right, away from the main button.
 - Dividers go between list items only, never after the last item of a list or group.
 
 ### Selection

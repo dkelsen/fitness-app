@@ -5,6 +5,7 @@
 	import { listKeys } from '#lib/components/list-keys.js';
 	import SwipeRow from '#lib/components/SwipeRow.svelte';
 	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
+	import { dragHandle } from './drag.js';
 	import type { Prescription } from './programs.js';
 	import { supportLineOf } from './row-text.js';
 
@@ -25,7 +26,7 @@
 		grouped?: boolean;
 		menu: MenuItem[];
 		onopen: (from?: DOMRect) => void;
-		ongrab: (event: PointerEvent) => void;
+		ongrab: (handle: HTMLElement, y: number) => void;
 		onmove?: (way: 'up' | 'down') => void;
 		onremove: () => Promise<boolean>;
 	} = $props();
@@ -89,22 +90,22 @@
 			>
 				{@render text()}
 			</button>
+			<OverflowMenu
+				name={`row-menu:${prescription.id}`}
+				label={`More actions for ${prescription.exercise}`}
+				items={menu}
+			/>
 			<span
 				class="grip state-layer"
 				role="button"
 				tabindex="-1"
 				data-list-stop
 				aria-label="Reorder {prescription.exercise}"
-				onpointerdown={ongrab}
+				{@attach dragHandle((handle, y) => ongrab(handle, y))}
 				{@attach gripActions}
 			>
 				<Icon icon={DRAG_ICON} />
 			</span>
-			<OverflowMenu
-				name={`row-menu:${prescription.id}`}
-				label={`More actions for ${prescription.exercise}`}
-				items={menu}
-			/>
 		</div>
 	</SwipeRow>
 {/if}
@@ -175,7 +176,9 @@
 		width: 48px;
 		height: 48px;
 		color: var(--muted);
-		touch-action: none;
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-touch-callout: none;
 		cursor: grab;
 	}
 </style>

@@ -213,23 +213,49 @@ function sameSet(a: readonly MuscleKey[], b: readonly MuscleKey[]): boolean {
 	return a.length === b.length && a.every((muscle) => b.includes(muscle));
 }
 
+const NAME_ORDER = new Intl.Collator('en');
+const LETTERS_ONLY = new Intl.Collator('en', { sensitivity: 'base' });
+const PLAIN_LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const AFTER_ANY_NAME = '\uFFFF';
+
 function byName(a: Exercise, b: Exercise): number {
-	return a.name.localeCompare(b.name, 'en');
+	return NAME_ORDER.compare(a.name, b.name);
 }
 
 function exercisesOf(records: Shown[]): Exercise[] {
 	return records.map(toExercise).sort(byName);
 }
 
+export const NUMBER_GROUP = '#';
+const IN_NUMBER_GROUP = /^[\p{Nd}#]/u;
+
+function headerOf(name: string): string {
+	const [first = ''] = name;
+	const plain = PLAIN_LETTERS.find(
+		(letter) =>
+			LETTERS_ONLY.compare(first, letter) >= 0 &&
+			LETTERS_ONLY.compare(first, letter + AFTER_ANY_NAME) < 0
+	);
+	if (plain) return plain;
+	const unaccented = first.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
+	return (unaccented || first).toUpperCase();
+}
+
 export function byFirstLetter(list: readonly Exercise[]): [string, Exercise[]][] {
-	const groups: [string, Exercise[]][] = [];
+	const groups = new Map<string, Exercise[]>();
+	const numbers: Exercise[] = [];
 	for (const exercise of list) {
-		const letter = exercise.name.charAt(0).toUpperCase();
-		const last = groups.at(-1);
-		if (last?.[0] === letter) last[1].push(exercise);
-		else groups.push([letter, [exercise]]);
+		if (IN_NUMBER_GROUP.test(exercise.name)) {
+			numbers.push(exercise);
+			continue;
+		}
+		const letter = headerOf(exercise.name);
+		const group = groups.get(letter);
+		if (group) group.push(exercise);
+		else groups.set(letter, [exercise]);
 	}
-	return groups;
+	if (numbers.length) groups.set(NUMBER_GROUP, numbers);
+	return [...groups];
 }
 
 export function nameContains(list: readonly Exercise[], query: string): Exercise[] {

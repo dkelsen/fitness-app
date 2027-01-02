@@ -2,7 +2,7 @@
 	import CountedName from '#lib/components/CountedName.svelte';
 	import FastScroll from '#lib/components/FastScroll.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
-	import type { Exercise } from './exercises.js';
+	import { NUMBER_GROUP, type Exercise } from './exercises.js';
 
 	let {
 		sections,
@@ -21,9 +21,17 @@
 
 <div bind:this={parts}>
 	{#each sections as [name, list] (name)}
-		<section aria-label={name}>
+		{@const numbers = name === NUMBER_GROUP}
+		{@const spoken = numbers ? 'Numbers' : name}
+		<section aria-label={spoken} data-thumb={name}>
 			<div class="label sec sticky">
-				{#if counted}<CountedName {name} count={list.length} />{:else}{name}{/if}
+				{#if counted}
+					<CountedName {name} count={list.length} />
+				{:else if numbers}
+					<span aria-hidden="true">{name}</span><span class="visually-hidden">{spoken}</span>
+				{:else}
+					{name}
+				{/if}
 			</div>
 			{#each list as exercise (exercise.id)}<ExerciseRow {exercise} {dim} {muscle} />{/each}
 		</section>

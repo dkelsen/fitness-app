@@ -4,9 +4,12 @@
 	import { decimalOnly } from '#lib/components/decimal-field.js';
 	import { enterMovesOn } from '#lib/components/enter-next.js';
 	import { focusWhenOpen } from '#lib/components/focus.js';
+	import IconButton from '#lib/components/IconButton.svelte';
+	import { guardSecondTap } from '#lib/components/motion.js';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import WideButton from '#lib/components/settings/WideButton.svelte';
 	import { watchHeight } from '#lib/components/watch-height.js';
+	import { ACTION_ICONS } from '#lib/exercises/item-action.js';
 	import { closeSheet } from '#lib/navigation/navigation.js';
 	import { isFinishFirst } from '#lib/problem/finish-first.js';
 	import { showFinishFirst } from '#lib/problem/problem.svelte.js';
@@ -88,8 +91,14 @@
 		void save(event.currentTarget, () => onlog({ ...box.place, weight, count }));
 	}
 
+	async function clearSet() {
+		const cleared = await onclear(box.place);
+		if (cleared.ok) guardSecondTap();
+		return cleared;
+	}
+
 	function clear() {
-		if (form) void save(form, () => onclear(box.place));
+		if (form) void save(form, clearSet);
 	}
 </script>
 
@@ -103,7 +112,19 @@
 		{@attach enterMovesOn}
 		{@attach followSheetHeight}
 	>
-		<h2>{exercise.exercise}</h2>
+		<div class="head">
+			<h2>{exercise.exercise}</h2>
+			{#if box.logged}
+				<IconButton
+					label="Clear"
+					icon={ACTION_ICONS.delete}
+					danger
+					tip="above"
+					align="end"
+					onclick={clear}
+				/>
+			{/if}
+		</div>
 		<p class="set">Set {box.number}</p>
 		<div class="fields">
 			<label class="text-field">
@@ -151,10 +172,7 @@
 			class="log"
 			{@attach (bar: HTMLElement) => watchHeight(bar, (height) => (logHeight = height))}
 		>
-			{#if box.logged}
-				<WideButton variant="surface" onclick={clear}>Clear</WideButton>
-			{/if}
-			<div class="submit"><WideButton variant="primary" type="submit">Log</WideButton></div>
+			<WideButton variant="primary" type="submit">Log</WideButton>
 		</div>
 	</form>
 </Sheet>
@@ -164,12 +182,23 @@
 	p {
 		margin: 0;
 	}
+	.head {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+	.head :global(.icon-button:focus-visible) {
+		outline-offset: -3px;
+	}
 	h2 {
+		flex: 1;
+		min-width: 0;
+		padding-block: calc((48px - 1lh) / 2);
 		font-size: 19px;
 		overflow-wrap: anywhere;
 	}
 	.set {
-		margin: 4px 0 16px;
+		margin: -6px 0 16px;
 		color: var(--muted);
 	}
 	.fields,
@@ -212,12 +241,7 @@
 	.log {
 		position: sticky;
 		bottom: 0;
-		display: flex;
-		gap: 12px;
 		background: var(--raised);
-	}
-	.submit {
-		flex: 1;
 	}
 	.problems {
 		align-content: start;

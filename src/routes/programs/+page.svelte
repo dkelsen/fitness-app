@@ -8,6 +8,7 @@
 	import { devicePrograms, deviceTraining } from '#lib/device-store.js';
 	import NewProgram from '#lib/programs/NewProgram.svelte';
 	import ProgramRow from '#lib/programs/ProgramRow.svelte';
+	import RenameProgram from '#lib/programs/RenameProgram.svelte';
 	import { programCount, type Program, type ProgramMenuItem } from '#lib/programs/programs.js';
 	import EndCycle from '#lib/training/EndCycle.svelte';
 	import StartCycle from '#lib/training/StartCycle.svelte';
@@ -48,6 +49,7 @@
 	}>();
 
 	let startCycle = $state<{ open: (programId: string) => void }>();
+	let renameProgram = $state<{ open: (program: Program) => void }>();
 	let newProgram = $state<{ open: (from: DOMRect) => void }>();
 </script>
 
@@ -55,7 +57,11 @@
 	{#if active.length}
 		<p class="lead">{programCount(active.length)}</p>
 		{#each active as program (program.id)}
-			<ProgramRow {program} cycleItem={cycleItem(program)} />
+			<ProgramRow
+				{program}
+				cycleItem={cycleItem(program)}
+				onrename={() => renameProgram?.open(program)}
+			/>
 		{/each}
 	{:else if $all}
 		<EmptyCard title="No Programs yet" />
@@ -77,6 +83,7 @@
 {/snippet}
 
 <NewProgram bind:this={newProgram} {programs} />
+<RenameProgram bind:this={renameProgram} {programs} />
 <EndCycle bind:this={endCycle} />
 <StartCycle bind:this={startCycle} programs={$startable ?? []} />
 

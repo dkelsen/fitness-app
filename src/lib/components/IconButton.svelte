@@ -35,6 +35,7 @@
 </script>
 
 <button
+	type="button"
 	class="icon-button state-layer"
 	class:muted
 	class:danger

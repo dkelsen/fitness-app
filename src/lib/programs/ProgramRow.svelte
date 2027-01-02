@@ -18,8 +18,14 @@
 	let {
 		program,
 		dim = false,
-		cycleItem
-	}: { program: Program; dim?: boolean; cycleItem?: ProgramMenuItem } = $props();
+		cycleItem,
+		onrename
+	}: {
+		program: Program;
+		dim?: boolean;
+		cycleItem?: ProgramMenuItem;
+		onrename?: () => void;
+	} = $props();
 
 	let library = $state<ProgramLibrary>();
 	onMount(async () => {
@@ -100,6 +106,7 @@
 					label={`More actions for ${program.name}`}
 					items={programMenu({
 						cycle: cycleItem,
+						rename: onrename && { label: 'Rename', run: onrename },
 						duplicate,
 						remove: { label: action.label, danger: action.danger, run: keepFocus(action.run) }
 					})}

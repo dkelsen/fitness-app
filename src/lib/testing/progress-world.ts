@@ -215,11 +215,7 @@ export function progressOf(world: LoggingWorld): Promise<ProgressRow[]> {
 	return world.training.progress(ZONE).read();
 }
 
-export async function exerciseProgressOf(
-	world: LoggingWorld,
-	name: string,
-	period?: ChartPeriod
-) {
+export async function exerciseProgressOf(world: LoggingWorld, name: string, period?: ChartPeriod) {
 	const { id } = await exerciseNamed(world, name);
 	world.time = timeOf(TODAY);
 	return world.training.exerciseProgress(id, ZONE, period).read();

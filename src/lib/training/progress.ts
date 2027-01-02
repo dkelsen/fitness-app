@@ -52,7 +52,9 @@ export interface Today {
 }
 
 const DAY_MS = 24 * 3_600_000;
-const CHART_MONTHS = 3;
+export const CHART_PERIODS = ['3 months', '6 months', '1 year', 'All'] as const;
+export type ChartPeriod = (typeof CHART_PERIODS)[number];
+const PERIOD_MONTHS = { '3 months': 3, '6 months': 6, '1 year': 12, All: undefined };
 const LINE_DAYS = 12;
 const RECENT_DAYS = 4;
 
@@ -239,16 +241,22 @@ function monthsBefore(day: string, months: number): string {
 	return new Date(before).toISOString().slice(0, 10);
 }
 
-function daysInPeriod<T extends Day>(days: readonly T[], months: number): T[] {
+function daysInPeriod<T extends Day>(days: readonly T[], period: ChartPeriod): readonly T[] {
+	const months = PERIOD_MONTHS[period];
+	if (!months) return days;
 	const start = monthsBefore(days[0].day, months);
 	return days.filter(({ day }) => day >= start);
 }
 
-function chartOf(days: readonly (Day & { date: string })[], timed: boolean): ProgressChart {
+function chartOf(
+	days: readonly (Day & { date: string })[],
+	timed: boolean,
+	period: ChartPeriod
+): ProgressChart {
 	const weighted = byWeight(days, timed);
 	return {
 		name: timed ? 'Longest Set (s)' : weighted ? 'Heaviest Set (kg)' : 'Most reps',
-		points: daysInPeriod(days, CHART_MONTHS)
+		points: daysInPeriod(days, period)
 			.toReversed()
 			.map(({ day, date, heaviest }) => ({
 				day,
@@ -262,7 +270,8 @@ function chartOf(days: readonly (Day & { date: string })[], timed: boolean): Pro
 export async function readExerciseProgress(
 	read: ReadRecords,
 	exerciseId: string,
-	today: Today
+	today: Today,
+	period: ChartPeriod = CHART_PERIODS[0]
 ): Promise<ExerciseProgress | null> {
 	const [results, exercises] = await Promise.all([readResults(read), read(EXERCISE.name)]);
 	const exercise = exercises.find((one) => one.id === exerciseId);
@@ -281,7 +290,7 @@ export async function readExerciseProgress(
 		name: exercise.name,
 		latest: setText(days[0].heaviest, timed),
 		best: setText(best, timed),
-		chart: chartOf(days, timed),
+		chart: chartOf(days, timed, period),
 		days: days.map(({ date, sessions }) => ({
 			date,
 			sessions: sessions.map(({ name, logged }) => ({

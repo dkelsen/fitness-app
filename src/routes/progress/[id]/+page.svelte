@@ -1,26 +1,41 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import type { Readable } from 'svelte/store';
+	import FilterChip from '#lib/components/FilterChip.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
 	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import ProgressCard from '#lib/training/ProgressCard.svelte';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
-	import type { ExerciseProgress } from '#lib/training/training.js';
+	import {
+		CHART_PERIODS,
+		type ChartPeriod,
+		type ExerciseProgress,
+		type TrainingLog
+	} from '#lib/training/training.js';
 	import Chart from './Chart.svelte';
 
 	const NEWEST = 5;
 
-	let progress = $state<Readable<ExerciseProgress | null | undefined>>();
+	let source = $state.raw<{ training: TrainingLog; exerciseId: string }>();
+	let period = $state<ChartPeriod>(CHART_PERIODS[0]);
+	let shown = $state.raw<ExerciseProgress | null>();
 	let all = $state(false);
 
 	onMount(async () => {
-		const timeZone = deviceTimeZone();
-		progress = (await deviceTraining()).exerciseProgress(page.params.id!, timeZone).live();
+		const exerciseId = page.params.id!;
+		source = { training: await deviceTraining(), exerciseId };
 	});
 
-	const shown = $derived($progress);
+	$effect(() =>
+		source?.training
+			.exerciseProgress(source.exerciseId, deviceTimeZone(), period)
+			.live()
+			.subscribe((next) => {
+				if (next !== undefined) shown = next;
+			})
+	);
+
 	const days = $derived(shown?.days.slice(0, all ? undefined : NEWEST) ?? []);
 </script>
 
@@ -35,8 +50,24 @@
 			{/each}
 		</dl>
 		<section aria-labelledby="chart-name">
-			<h2 id="chart-name">{shown.chart.name}</h2>
-			<Chart {...shown.chart} />
+			<div class="heading">
+				<h2 id="chart-name">{shown.chart.name}</h2>
+				<FilterChip
+					label={period}
+					menu={{
+						name: 'row-menu:period',
+						label: 'Period',
+						items: CHART_PERIODS.map((one) => ({
+							label: one,
+							checked: one === period,
+							run: () => (period = one)
+						}))
+					}}
+				/>
+			</div>
+			{#key period}
+				<Chart {...shown.chart} />
+			{/key}
 		</section>
 		<h2>History</h2>
 		<ol>
@@ -85,8 +116,15 @@
 		margin: var(--space-lg) 0 var(--space-sm);
 		font-size: 18px;
 	}
-	section h2 {
-		margin-bottom: 0;
+	.heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-xs);
+		margin: calc(var(--space-lg) - var(--space-xs)) 0 calc(var(--space-xs) * -1);
+	}
+	.heading h2 {
+		margin: 0;
 	}
 	ol {
 		display: flex;

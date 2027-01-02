@@ -1,9 +1,16 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { CHECK_ICON } from './icons.js';
+	import { CHECK_ICON, DROP_ICON } from './icons.js';
 	import { enter } from './motion.js';
+	import type { Sheet } from '#lib/navigation/navigation.js';
+	import OverflowMenu, { type MenuItem } from './OverflowMenu.svelte';
 
-	let { label, on, onclick }: { label: string; on: boolean; onclick: () => void } = $props();
+	type Props = { label: string } & (
+		| { on: boolean; onclick: () => void; menu?: never }
+		| { menu: { name: Sheet; label: string; items: MenuItem[] }; on?: never; onclick?: never }
+	);
+
+	let { label, on, onclick, menu }: Props = $props();
 
 	function reveal(mark: HTMLElement) {
 		const width = mark.offsetWidth;
@@ -14,14 +21,27 @@
 	}
 </script>
 
-<button type="button" class="chip" class:on aria-pressed={on} {onclick}>
-	<span class="pill">
-		{#if on}
-			<span class="mark" transition:reveal><Icon icon={CHECK_ICON} size={18} /></span>
-		{/if}
-		{label}
-	</span>
-</button>
+{#if menu}
+	<OverflowMenu name={menu.name} items={menu.items}>
+		{#snippet trigger(opener)}
+			<button {...opener} type="button" class="chip on menu" aria-label="{menu.label}: {label}">
+				<span class="pill">
+					{label}
+					<Icon icon={DROP_ICON} size={18} />
+				</span>
+			</button>
+		{/snippet}
+	</OverflowMenu>
+{:else}
+	<button type="button" class="chip" class:on aria-pressed={on} {onclick}>
+		<span class="pill">
+			{#if on}
+				<span class="mark" transition:reveal><Icon icon={CHECK_ICON} size={18} /></span>
+			{/if}
+			{label}
+		</span>
+	</button>
+{/if}
 
 <style>
 	.chip {
@@ -47,7 +67,8 @@
 			border-color var(--motion-effects-duration) var(--motion-effects),
 			color var(--motion-effects-duration) var(--motion-effects);
 	}
-	.chip:active .pill {
+	.chip:active .pill,
+	.chip[aria-expanded='true'] .pill {
 		background-image: linear-gradient(var(--state-pressed), var(--state-pressed));
 	}
 	.mark {
@@ -64,6 +85,10 @@
 		border-color: var(--surface);
 		background: var(--surface);
 		color: var(--ink);
+	}
+	.menu .pill {
+		gap: var(--space-xs);
+		padding-right: var(--space-xs);
 	}
 	.chip:focus-visible {
 		outline: none;

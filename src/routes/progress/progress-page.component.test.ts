@@ -115,3 +115,18 @@ it('shows one day as one dot in the middle that can not be chosen', async () => 
 	const middle = (44 + widthOf(chart.element())) / 2;
 	expect(dotsOf(chart.element())).toEqual([{ x: middle, y: 78 }]);
 });
+
+it('charts the chosen period and chooses its last day again', async () => {
+	await givenDaysDone('Back Squat', ['8 July', '15 December', '22 December']);
+	const world = {} as TrainingScreen;
+	await tapInProgress(world, 'Back Squat');
+	const chart = world.screen.getByRole('slider');
+	await expect.element(chart).toHaveAttribute('aria-valuemax', '1');
+	press(chart.element(), 'Home');
+	await expect.element(chart).toHaveAttribute('aria-valuenow', '0');
+	await world.screen.getByRole('button', { name: 'Period: 3 months' }).click();
+	await world.screen.getByRole('menuitemradio', { name: 'All' }).click();
+	await expect.element(world.screen.getByRole('button', { name: 'Period: All' })).toBeVisible();
+	await expect.element(chart).toHaveAttribute('aria-valuemax', '2');
+	await expect.element(chart).toHaveAttribute('aria-valuenow', '2');
+});

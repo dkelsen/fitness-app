@@ -17,7 +17,8 @@ function serverSays(world: World, health: object) {
 }
 
 After('@component', () => {
-	vi.mocked(window.fetch).mockRestore?.();
+	vi.restoreAllMocks();
+	return Promise.resolve();
 });
 
 Given('the app runs on staging', (world: World) => serverSays(world, { staging: true }));

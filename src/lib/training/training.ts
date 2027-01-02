@@ -3,6 +3,7 @@ import type { Query, Store } from '#lib/sync/store.js';
 import { canUndoClear, clearSet, undoClear, type ClearedSet } from './clear-set.js';
 import { endCycle, readEndedEarly, readStartable, startCycle, type CycleDraft } from './cycles.js';
 import { readCycleDay } from './cycle-days.js';
+import { loadSampleTraining } from './sample-training.js';
 import { skipCycleDay, undoSkip } from './skip-cycle-day.js';
 import { readLogging } from './logging-page.js';
 import { finishSession, logSet, type SetDraft } from './sessions.js';
@@ -102,7 +103,8 @@ export function trainingLog(store: TrainingStore, { now }: { now: () => number }
 		skipCycleDay: (place: CycleDayPlace) => skipCycleDay(store, place),
 		undoSkip: (place: CycleDayPlace) => undoSkip(store, place),
 		start: (draft: CycleDraft) => startCycle(store, now, draft),
-		end: (cycleId: string) => endCycle(store, cycleId)
+		end: (cycleId: string) => endCycle(store, cycleId),
+		loadSample: () => loadSampleTraining(store, now)
 	};
 }
 

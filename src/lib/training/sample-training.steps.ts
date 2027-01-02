@@ -1,19 +1,19 @@
 import { DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import type { LoggingWorld } from '../testing/logging-world.js';
 import { exerciseProgressOf, progressOf } from '../testing/progress-world.js';
 import {
 	givenRotation,
 	holds,
 	openTraining,
 	runningCycle,
-	startCycle,
-	type TrainingWorld
+	startCycle
 } from '../testing/training-world.js';
 import type { ExerciseProgress, ProgressRow } from './training.js';
 
-type World = TrainingWorld & { before: Awaited<ReturnType<typeof everything>> };
-
 interface Shown extends ProgressRow, Pick<ExerciseProgress, 'days'> {}
+
+type World = LoggingWorld & { before: Shown[] };
 
 const noonOn = (day: string) => Date.parse(`${day} 2026 12:00:00 GMT+0100`);
 

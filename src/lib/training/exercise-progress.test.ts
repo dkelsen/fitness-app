@@ -153,3 +153,26 @@ it('charts 3 months back from the last Set, also from a month end', async () => 
 	expect(shown?.chart.points.map(({ day }) => day)).toEqual(['2031-02-28', '2031-05-31']);
 	expect(shown?.days).toHaveLength(3);
 });
+
+describe('the chart of a lift', () => {
+	const chartOf = async (days: readonly string[]) => {
+		const world = await givenTraining(['Cable Fly']);
+		for (const text of days) {
+			world.time += 24 * 60 * MINUTE;
+			await trainNextDay(world, { texts: [text] });
+		}
+		const chart = (await progressOf(world, 'Cable Fly'))?.chart;
+		return { name: chart?.name, values: chart?.points.map(({ value }) => value) };
+	};
+
+	it('plots the reps of a lift that never had weight', async () => {
+		expect(await chartOf(['BW × 8', 'BW × 12'])).toEqual({ name: 'Most reps', values: [8, 12] });
+	});
+
+	it('stays by weight when the last day has none', async () => {
+		expect(await chartOf(['10 × 6', 'BW × 12'])).toEqual({
+			name: 'Heaviest Set (kg)',
+			values: [10, 0]
+		});
+	});
+});

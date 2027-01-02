@@ -1,12 +1,7 @@
 <script lang="ts">
 	import type { ProgressChart } from '#lib/training/training.js';
 
-	let {
-		name,
-		points,
-		at,
-		choose
-	}: ProgressChart & { at: number; choose: (index: number) => void } = $props();
+	let { name, points }: ProgressChart = $props();
 
 	const HEIGHT = 156;
 	const LEFT = 44;
@@ -19,6 +14,18 @@
 	const DRAG_START = 12;
 
 	let width = $state(364);
+	let chosen = $state<string>();
+
+	const at = $derived.by(() => {
+		const found = points.findIndex((point) => point.day === chosen);
+		return found < 0 ? points.length - 1 : found;
+	});
+	const first = $derived(points[0].date);
+	const last = $derived(points[points.length - 1].date);
+
+	function choose(index: number) {
+		chosen = points[index].day;
+	}
 
 	const slides = $derived(points.length > 1);
 	const values = $derived(points.map((point) => point.value));
@@ -88,7 +95,7 @@
 	bind:clientWidth={width}
 	role={slides ? 'slider' : 'img'}
 	tabindex={slides ? 0 : undefined}
-	aria-label="Chart: {name}, {points[0].date} to {points[points.length - 1].date}"
+	aria-label="Chart: {name}, {slides ? `${first} to ${last}` : first}"
 	aria-valuemin={slides ? 0 : undefined}
 	aria-valuemax={slides ? points.length - 1 : undefined}
 	aria-valuenow={slides ? at : undefined}
@@ -113,6 +120,10 @@
 		{/if}
 	</svg>
 </div>
+<p>
+	<b>{points[at].text}</b>
+	<span>{points[at].date}</span>
+</p>
 
 <style>
 	div {
@@ -149,5 +160,20 @@
 	}
 	.chosen {
 		fill: var(--accent);
+	}
+	p {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-xs);
+		margin: var(--space-lg) 0 0;
+		font-size: 14px;
+		color: var(--muted);
+		overflow-wrap: anywhere;
+	}
+	b {
+		font: 700 28px/32px var(--font-num);
+		color: var(--ink);
+		white-space: nowrap;
 	}
 </style>

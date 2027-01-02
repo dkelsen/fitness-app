@@ -11,6 +11,8 @@ export type ProgressWorld = LoggingWorld &
 	TwoDevicesWorld & {
 		progress: ProgressRow[];
 		unfinished: string;
+		found: ProgressRow[];
+		liftedDays?: number;
 	};
 
 const ZONE = 'Europe/Amsterdam';
@@ -51,11 +53,7 @@ async function givenCycleOf(world: LoggingWorld, exercises: readonly string[]) {
 	world.time = timeOf('1 January 12:00');
 	await givenRotation(world, 'Progress', DAYS);
 	for (const [at, day] of DAYS.entries()) {
-		const id = await givenExercise(world, exercises[at % exercises.length]);
-		const found = await findWorkoutDay(world, day);
-		if (!found) throw new Error(`no Workout Day is shown as ${day}`);
-		const added = await world.programs.addPrescriptions(found.day, [id]);
-		if (!added.ok) throw new Error(`could not add to ${day}: ${added.problem}`);
+		await addToDay(world, day, exercises[at % exercises.length]);
 	}
 	const started = await startCycle(world, 'Progress', 10);
 	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
@@ -72,14 +70,34 @@ interface Typed {
 	count: string;
 }
 
-export async function givenLifts(world: LoggingWorld, lifts: readonly Lift[]) {
-	await givenCycleOf(
-		world,
-		lifts.map(({ exercise }) => exercise)
-	);
+async function addToDay(world: LoggingWorld, day: string, exercise: string) {
+	const id = await givenExercise(world, exercise);
+	const found = await findWorkoutDay(world, day);
+	if (!found) throw new Error(`no Workout Day is shown as ${day}`);
+	const added = await world.programs.addPrescriptions(found.day, [id]);
+	if (!added.ok) throw new Error(`could not add to ${day}: ${added.problem}`);
+}
+
+export async function givenNeverDone(world: LoggingWorld, exercise: string) {
+	await openTraining(world);
+	await givenExercise(world, exercise);
+}
+
+export async function givenLifts(world: ProgressWorld, lifts: readonly Lift[]) {
+	const before = world.liftedDays ?? 0;
+	if (!before) {
+		await givenCycleOf(
+			world,
+			lifts.map(({ exercise }) => exercise)
+		);
+	} else {
+		for (const [at, { exercise }] of lifts.entries())
+			await addToDay(world, DAYS[before + at], exercise);
+	}
+	world.liftedDays = before + lifts.length;
 	for (const [at, { exercise, finished }] of lifts.entries()) {
 		world.time = timeOf(finished);
-		await openLogging(world, at + 1);
+		await openLogging(world, before + at + 1);
 		await mustLog(world, { exercise, number: 1 });
 		await mustFinish(world);
 	}

@@ -49,7 +49,7 @@ export type {
 	SwappedInWorkoutDay,
 	WorkoutDayUpdate
 } from './swap-update.js';
-export type { ProgressRow } from './progress.js';
+export { searchProgress, type ProgressRow } from './progress.js';
 export type { SetProblems } from './set-values.js';
 export type { CycleDay } from './state.js';
 

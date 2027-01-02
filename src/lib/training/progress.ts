@@ -1,4 +1,5 @@
 import { EXERCISE } from '#lib/exercises/exercises.js';
+import { searchExercises } from '#lib/exercises/search.js';
 import { PROGRAM } from '#lib/programs/programs.js';
 import type { ReadRecords } from '#lib/sync/store.js';
 import { loggedSets, readLogged, setsIn, type LiftingSession, type LoggedSet } from './records.js';
@@ -81,4 +82,10 @@ export async function readProgress(
 		})
 		.sort((a, b) => b.time - a.time || a.row.name.localeCompare(b.row.name))
 		.map(({ row }) => row);
+}
+
+export function searchProgress(rows: readonly ProgressRow[], query: string): ProgressRow[] {
+	const { found, archived } = searchExercises(rows, query);
+	const matches = new Set([...found, ...archived]);
+	return rows.filter((row) => matches.has(row));
 }

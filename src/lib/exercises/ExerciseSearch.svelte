@@ -19,8 +19,9 @@
 	} from '#lib/navigation/navigation.js';
 	import ExerciseDialog from './ExerciseDialog.svelte';
 	import ExerciseRow from './ExerciseRow.svelte';
+	import SearchCount from './SearchCount.svelte';
+	import { SearchViewState } from './search-view-state.svelte.js';
 	import { normalizeName, sameName, type Exercise, type ExerciseDraft } from './exercises.js';
-	import { exerciseCount } from './browse.js';
 	import { searchInList } from './search.js';
 
 	let {
@@ -43,28 +44,17 @@
 		children: Snippet;
 	} = $props();
 
-	const HINT = 'Search Exercises';
-
 	const exercises = $derived(loaded ?? []);
 	const searchable = $derived(!loaded || loaded.some(onPage));
 
-	let query = $state('');
+	const search = new SearchViewState();
 	let focusField = $state(true);
 	let resultLeft = $state<string>();
 	let draftName = $state('');
 	let fabBox = $state<DOMRect>();
-	let barBox = $state<DOMRect>();
 	let leaving = false;
-	let bar: HTMLButtonElement | undefined;
 
-	function keepBar(element: HTMLButtonElement) {
-		bar = element;
-		return () => {
-			if (bar === element) bar = undefined;
-		};
-	}
-
-	const q = $derived(normalizeName(query));
+	const q = $derived(normalizeName(search.query));
 	const results = $derived(searchInList(exercises, q, onPage));
 	const total = $derived(results.here.length + results.elsewhere.length + results.archived.length);
 	const exists = $derived(!!q && !!sameName(q, exercises));
@@ -77,11 +67,9 @@
 			void replaceState('', { sheets: page.state.sheets });
 			return;
 		}
-		query = text;
 		focusField = false;
 		resultLeft = page.state.searchResult;
-		barBox = undefined;
-		void replaceState('', { sheets: page.state.sheets }).then(() => openSheet('search'));
+		void replaceState('', { sheets: page.state.sheets }).then(() => search.reopen(text));
 	});
 
 	$effect(() => {
@@ -89,15 +77,13 @@
 	});
 
 	function openSearch(bar: HTMLElement) {
-		barBox = bar.getBoundingClientRect();
-		query = '';
 		focusField = true;
 		resultLeft = undefined;
-		void openSheet('search');
+		search.open(bar);
 	}
 
 	async function openResult(exercise: Exercise) {
-		const text = query;
+		const text = search.query;
 		const path = resolve('/exercises/[id]', { id: exercise.id });
 		leaving = true;
 		await closeSheetsFrom('search');
@@ -120,7 +106,7 @@
 		const result = await (await deviceExercises()).add(draft);
 		if (!result.ok) return result.problem;
 		await closeAll();
-		query = '';
+		search.query = '';
 		await goto(resolve('/exercises/[id]', { id: result.id }));
 	}
 
@@ -135,13 +121,13 @@
 	{subtitle}
 	{back}
 	search={searchAppBar && searchable
-		? { hint: HINT, onclick: openSearch, attach: keepBar }
+		? { hint: search.hint, onclick: openSearch, attach: search.attach }
 		: undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
 	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
-			<SearchBar hint={HINT} onclick={openSearch} attach={keepBar} />
+			<SearchBar hint={search.hint} onclick={openSearch} attach={search.attach} />
 		</div>{/if}
 	{@render children()}
 </Scaffold>
@@ -154,24 +140,16 @@
 
 {#if isSheetOpen('search')}
 	<SearchView
-		hint={HINT}
-		bind:query
+		hint={search.hint}
+		bind:query={search.query}
 		focus={focusField}
 		{resultLeft}
-		from={barBox}
-		returnTo={() => bar}
+		from={search.from}
+		returnTo={search.returnTo}
 		onclose={() => void closeSheet()}
 	>
 		{#if q}
-			<div role="status">
-				{#if total}
-					<p class="lead">{exerciseCount(total)}</p>
-				{:else}
-					<div class="empty">
-						<p class="title-small">No Exercise matches “{q}”</p>
-					</div>
-				{/if}
-			</div>
+			<SearchCount query={q} count={total} />
 			{#if results.here.length}
 				<section aria-label="On this page">
 					{#each results.here as exercise (exercise.id)}
@@ -215,19 +193,6 @@
 		z-index: 2;
 		margin: 0 calc(-1 * var(--page-margin)) 8px;
 		padding: 0 var(--page-margin) 16px;
-	}
-	.empty {
-		padding: 40px 0 8px;
-		text-align: center;
-		color: var(--muted);
-	}
-	.empty p {
-		margin: 0;
-	}
-	.title-small {
-		font-size: 18px;
-		font-weight: 700;
-		color: var(--ink);
 	}
 	.add {
 		display: flex;

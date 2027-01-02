@@ -57,7 +57,6 @@ export {
 	type ChartPeriod,
 	type ExerciseProgress,
 	type ProgressChart,
-	type ProgressDay,
 	type ProgressLine,
 	type ProgressRow
 } from './progress.js';

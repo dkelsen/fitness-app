@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { mustFinish, mustLog, openLogging, openRedo, type LoggingWorld } from './logging-world.js';
 import { exerciseNamed, findWorkoutDay } from './program-world.js';
 import { givenRotation, openTraining, runningCycle, startCycle } from './training-world.js';
@@ -10,7 +11,6 @@ export { both };
 export type ProgressWorld = LoggingWorld &
 	TwoDevicesWorld & {
 		progress: ProgressRow[];
-		unfinished: string;
 		opened: ExerciseProgress | null;
 		found: ProgressRow[];
 		liftedDays?: number;
@@ -27,6 +27,9 @@ const ZONE = 'Europe/Amsterdam';
 const DAYS = ['Day 1', 'Day 2', 'Day 3'];
 const TODAY = '31 December 12:00';
 const DAY_MS = 24 * 3_600_000;
+
+export const onDay = (day: string) =>
+	expect.stringMatching(new RegExp(`^\\w{3} ${day}$`)) as string;
 
 export function dayOf(day: string): string {
 	const [date, month, year = '2026'] = day.split(' ');

@@ -1,10 +1,12 @@
 import { Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
-import { finishesWorkoutDay, type ProgressWorld as World } from '../testing/progress-world.js';
+import {
+	finishesWorkoutDay,
+	type ProgressWorld as World,
+	onDay
+} from '../testing/progress-world.js';
 
-const onDay = (day: string) => expect.stringMatching(new RegExp(`^\\w{3} ${day}$`)) as string;
-
-const points = (world: World) => world.opened?.chart?.points ?? [];
+const points = (world: World) => world.opened?.chart.points ?? [];
 
 Given(
 	/^on (\d+ \w+) the Owner finished "([^"]+)" with Bench Press ([\d.]+) × (\d+)$/,
@@ -67,7 +69,7 @@ Then(
 );
 
 Then('the chart is named {string}', (world: World, name: string) => {
-	expect(world.opened?.chart?.name).toBe(name);
+	expect(world.opened?.chart.name).toBe(name);
 });
 
 Then(

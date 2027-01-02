@@ -20,7 +20,7 @@ function serverSaysStaging() {
 it('says that the sample training is already loaded when a load writes nothing', async () => {
 	serverSaysStaging();
 	await (await deviceTraining()).loadSample();
-	render(Settings);
+	await render(Settings);
 
 	await page.getByRole('button', { name: 'Load sample training' }).click();
 

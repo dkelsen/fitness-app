@@ -5,10 +5,9 @@ import {
 	exerciseProgressOf,
 	finishesDayOne,
 	redoesDayOne,
-	type ProgressWorld as World
+	type ProgressWorld as World,
+	onDay
 } from '../testing/progress-world.js';
-
-const onDay = (day: string) => expect.stringMatching(new RegExp(`^\\w{3} ${day}$`)) as string;
 
 const set = (exercise: string, weight: number, count: number) => ({
 	exercise,

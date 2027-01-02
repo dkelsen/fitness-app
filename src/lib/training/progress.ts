@@ -26,7 +26,7 @@ export interface ProgressDay {
 	sessions: { name?: string; boxes: SetBox[] }[];
 }
 
-export interface ChartPoint {
+interface ChartPoint {
 	day: string;
 	date: string;
 	value: number;

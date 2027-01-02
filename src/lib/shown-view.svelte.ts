@@ -1,9 +1,5 @@
 import type { Readable } from 'svelte/store';
 
-/**
- * The newest value of a view. It reads the view again each time the app becomes visible,
- * because a view that says "Today" goes stale without a change of the records.
- */
 export function shownView<T>(view: () => Readable<T | undefined> | undefined) {
 	let value = $state.raw<T>();
 	let shows = $state(0);

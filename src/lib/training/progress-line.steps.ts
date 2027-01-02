@@ -104,29 +104,26 @@ Given(
 Then(
 	/^the line of ((?:(?! has ).)+) is (green|red|gray)$/,
 	(world: World, name: string, colour: string) => {
-		expect(lineOf(world, name)?.trend).toBe(TRENDS[colour]);
+		expect(lineOf(world, name).trend).toBe(TRENDS[colour]);
 	}
 );
 
 Then(/^the line of (.+) has (\d+) points$/, (world: World, name: string, points: string) => {
-	expect(lineOf(world, name)?.points).toHaveLength(Number(points));
+	expect(lineOf(world, name).points).toHaveLength(Number(points));
 });
 
 Then(
 	/^its last two points are (\d+ \w+) and (\d+ \w+)$/,
 	(world: World, first: string, second: string) => {
-		const points = lineOf(world, plannedDays(world).exercise)?.points;
-		expect(points?.slice(-2).map(({ day }) => day)).toEqual([dayOf(first), dayOf(second)]);
+		const points = lineOf(world, plannedDays(world).exercise).points;
+		expect(points.slice(-2).map(({ day }) => day)).toEqual([dayOf(first), dayOf(second)]);
 	}
 );
 
 Then(
 	/^the line of (.+) has points for (\d+ \w+) and (\d+ \w+)$/,
 	(world: World, name: string, first: string, second: string) => {
-		expect(lineOf(world, name)?.points.map(({ day }) => day)).toEqual([
-			dayOf(first),
-			dayOf(second)
-		]);
+		expect(lineOf(world, name).points.map(({ day }) => day)).toEqual([dayOf(first), dayOf(second)]);
 	}
 );
 
@@ -134,6 +131,6 @@ Then(
 	/^the line of (.+) has (\d+) points and is (green|red|gray)$/,
 	(world: World, name: string, points: string, colour: string) => {
 		const line = lineOf(world, name);
-		expect([line?.points.length, line?.trend]).toEqual([Number(points), TRENDS[colour]]);
+		expect([line.points.length, line.trend]).toEqual([Number(points), TRENDS[colour]]);
 	}
 );

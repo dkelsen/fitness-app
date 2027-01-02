@@ -1,4 +1,3 @@
-import { PRESCRIPTION_COPY, SET } from '../training/records.js';
 import type { LoggingPage, LoggingPlace } from '../training/training.js';
 import {
 	cycleDayPlace,
@@ -117,30 +116,17 @@ export async function mustLog(world: LoggingWorld, set: TypedSet) {
 		throw new Error(`could not log Set ${set.number} of ${set.exercise}: ${logged.problem}`);
 }
 
-export async function clearAsOlderApp(world: LoggingWorld, exercise: string, number: number) {
-	const { sessionId, prescriptionId, exerciseId } = await setPlace(world, exercise, number);
-	const copies = new Set(
-		(await world.store.read(PRESCRIPTION_COPY.name))
-			.filter(
-				(copy) =>
-					copy.parentId === sessionId &&
-					copy.prescriptionId === prescriptionId &&
-					copy.exerciseId === exerciseId
-			)
-			.map((copy) => copy.id)
-	);
-	const ids = (await world.store.read(SET.name))
-		.filter((set) => copies.has(String(set.prescriptionCopyId)) && set.number === number)
-		.sort((a, b) => Number(b.savedAt) - Number(a.savedAt))
-		.map((set) => set.id);
-	if (!ids.length) throw new Error(`Set ${number} of ${exercise} is not logged`);
-	await world.store.removeMany(ids.map((id) => ({ recordType: SET.name, id })));
-	world.undo = async () => {
-		await world.store.writeMany(
-			ids.map((id) => ({ recordType: SET.name, id, fields: { deleted: false } }))
-		);
-		return { ok: true };
-	};
+export async function clearSet(world: LoggingWorld, exercise: string, number: number) {
+	const place = await loggingPlace(world);
+	const cleared = await world.training.clear(place, await setPlace(world, exercise, number));
+	world.result = cleared;
+	if (cleared.ok) world.undo = () => world.training.undoClear(cleared.cleared);
+	return cleared;
+}
+
+export async function mustClear(world: LoggingWorld, exercise: string, number: number) {
+	const cleared = await clearSet(world, exercise, number);
+	if (!cleared.ok) throw new Error(`could not clear Set ${number}: ${cleared.problem}`);
 }
 
 export async function givenInProgress(world: LoggingWorld, name: string, day?: number) {

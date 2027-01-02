@@ -1,4 +1,4 @@
-Feature: A Set is saved when the Owner logs it, and can be corrected until the Lifting Session is finished
+Feature: A Set is saved when the Owner logs it, and can be corrected or cleared until the Lifting Session is finished
 
   @nominal @domain
   Scenario Outline: What a logged Set shows

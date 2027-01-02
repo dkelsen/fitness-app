@@ -9,9 +9,10 @@ import {
 	trainNextDay
 } from '../testing/last-time-world.js';
 import {
+	clearSet,
 	loggingPage,
 	loggingPlace,
-	clearAsOlderApp,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -39,6 +40,11 @@ async function today(exercises = [FLY]) {
 const noteOn = async (world: World, exercise = FLY) => (await notesOn(world, exercise)).today;
 
 const lastNoteOn = async (world: World, exercise = FLY) => (await notesOn(world, exercise)).last;
+
+async function clearOnlySet(world: World) {
+	await mustClear(world, FLY, 1);
+	return world.undo as () => Promise<{ ok: boolean }>;
+}
 
 describe('a Session Note before the first Set', () => {
 	it('is not a Lifting Session', async () => {
@@ -136,13 +142,27 @@ describe('a Session Note in the redo of a done Cycle Day', () => {
 });
 
 describe('a Session Note when the only Set is cleared', () => {
+	it('stays, and stays through Undo', async () => {
+		const world = await today();
+		await mustLog(world, { exercise: FLY, number: 1 });
+		await mustWriteNote(world, FLY, 'Go heavier');
+
+		const undo = await clearOnlySet(world);
+		expect((await loggingPage(world)).inProgress).toBe(false);
+		expect(await noteOn(world)).toBe('Go heavier');
+
+		expect(await undo()).toEqual({ ok: true });
+		expect((await loggingPage(world)).inProgress).toBe(true);
+		expect(await noteOn(world)).toBe('Go heavier');
+	});
+
 	it('is the note written last: in the Lifting Session, after an older kept note', async () => {
 		const world = await today();
 		await mustWriteNote(world, FLY, 'Zero pain');
 		await mustLog(world, { exercise: FLY, number: 1 });
 		await mustWriteNote(world, FLY, 'A bit tight');
 
-		await clearAsOlderApp(world, FLY, 1);
+		await clearOnlySet(world);
 
 		expect(await noteOn(world)).toBe('A bit tight');
 	});
@@ -151,7 +171,7 @@ describe('a Session Note when the only Set is cleared', () => {
 		const world = await today();
 		await mustLog(world, { exercise: FLY, number: 1 });
 		await mustWriteNote(world, FLY, 'Zero pain');
-		await clearAsOlderApp(world, FLY, 1);
+		await clearOnlySet(world);
 
 		await mustWriteNote(world, FLY, 'A bit tight');
 
@@ -166,10 +186,25 @@ describe('a Session Note when the only Set is cleared', () => {
 		await mustLog(world, { exercise: FLY, number: 1 });
 		await mustWriteNote(world, FLY, '');
 
-		await clearAsOlderApp(world, FLY, 1);
+		await clearOnlySet(world);
 
 		expect(await noteOn(world)).toBe('');
 	});
+
+	it.each(['A bit tight', ''])(
+		'Undo keeps the change to "%s" made after the clear',
+		async (note) => {
+			const world = await today();
+			await mustLog(world, { exercise: FLY, number: 1 });
+			await mustWriteNote(world, FLY, 'Zero pain');
+			const undo = await clearOnlySet(world);
+			await mustWriteNote(world, FLY, note);
+
+			expect(await undo()).toEqual({ ok: true });
+
+			expect(await noteOn(world)).toBe(note);
+		}
+	);
 
 	it('stays when the only Set of a redo is cleared', async () => {
 		const world = await today();
@@ -180,7 +215,7 @@ describe('a Session Note when the only Set is cleared', () => {
 		await mustLog(world, { exercise: FLY, number: 1 });
 		await mustWriteNote(world, FLY, 'Slower');
 
-		await clearAsOlderApp(world, FLY, 1);
+		await clearSet(world, FLY, 1);
 
 		expect(await notesOn(world, FLY)).toEqual({ today: 'Slower', last: 'Go heavier' });
 	});
@@ -195,7 +230,7 @@ it("last session's note does not come from a redo of that Cycle Day that has no 
 	await mustWriteNote(world, FLY, 'Kept for the redo');
 	await mustLog(world, { exercise: FLY, number: 1 });
 	await mustWriteNote(world, FLY, 'Slower');
-	await clearAsOlderApp(world, FLY, 1);
+	await clearOnlySet(world);
 
 	await openNextDay(world, FLY);
 

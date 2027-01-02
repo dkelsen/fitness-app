@@ -6,7 +6,7 @@ import { givenCycleWith, type LastTimeWorld } from '../testing/last-time-world.j
 import {
 	boxesOf,
 	inProgress,
-	clearAsOlderApp,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging
@@ -169,7 +169,7 @@ Given(
 When(
 	'the {device} clears Set {int} and both Devices sync',
 	async (world: World, on: string, number: number) => {
-		await clearAsOlderApp(world.devices[on], 'Cable Fly', number);
+		await mustClear(world.devices[on], 'Cable Fly', number);
 		await bothSync(world);
 	}
 );

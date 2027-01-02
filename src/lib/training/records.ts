@@ -144,7 +144,7 @@ function sessionArrived(record: Shown): boolean {
 	);
 }
 
-function liftingSessions(records: readonly Shown[]): LiftingSession[] {
+export function liftingSessions(records: readonly Shown[]): LiftingSession[] {
 	return records.filter(sessionArrived).map((record) => ({
 		id: record.id,
 		cycleId: String(record.cycleId),

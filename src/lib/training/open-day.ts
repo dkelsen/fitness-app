@@ -6,7 +6,7 @@ import { readRefusal } from './running.js';
 import { readLoggedRows, typedAs, type SetPlace } from './set-boxes.js';
 
 const CANT_LOG = "This Cycle Day can't be logged.";
-const NOT_LOGGED = 'This Set is not logged any more.';
+export const NOT_LOGGED = 'This Set is not logged any more.';
 const OPEN_AGAIN = 'Close this and open the Set again.';
 const LOGGED_MEANWHILE = `This Set was logged in the meantime. ${OPEN_AGAIN}`;
 const CHANGED_MEANWHILE = `This Set was changed in the meantime. ${OPEN_AGAIN}`;

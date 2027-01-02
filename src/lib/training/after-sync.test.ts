@@ -5,7 +5,7 @@ import type { LastTimeWorld } from '#lib/testing/last-time-world.js';
 import {
 	boxesOf,
 	loggingPage,
-	clearAsOlderApp,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -51,7 +51,7 @@ async function log(
 
 async function clear(device: LastTimeWorld, time: string, number: number, exercise = FLY) {
 	device.time = at(time);
-	await clearAsOlderApp(device, exercise, number);
+	await mustClear(device, exercise, number);
 }
 
 const texts = async (device: LastTimeWorld, exercise = FLY) =>
@@ -117,6 +117,30 @@ describe.each(ORDERS)('when the %s syncs before the %s', (...order) => {
 		await clear(phone, '10:13:00', 2);
 		await sync();
 		await expectBoth(['20 × 12', '–', '–']);
+	});
+
+	it('Undo of a clear brings back the correction that the other Device made before it', async () => {
+		const { phone, laptop, sync, expectBoth } = await shared(order);
+		await log(laptop, '10:10:00', 1, '22.5 × 9');
+		await clear(phone, '10:10:05', 1);
+		await sync();
+		phone.time = at('10:20:00');
+		expect(await phone.undo()).toEqual({ ok: true });
+		await sync();
+		await expectBoth(['22.5 × 9', '–', '–']);
+	});
+
+	it('Undo of a clear is refused when the other Device corrected the Set after it', async () => {
+		const { phone, laptop, sync, expectBoth } = await shared(order);
+		await clear(phone, '10:10:00', 1);
+		await log(laptop, '10:10:05', 1, '22.5 × 9');
+		await sync();
+		expect(await phone.undo()).toEqual({
+			ok: false,
+			problem: 'This Set was logged again.',
+			final: true
+		});
+		await expectBoth(['22.5 × 9', '–', '–']);
 	});
 
 	it('of two corrections the later one shows whole, and one clear leaves neither', async () => {

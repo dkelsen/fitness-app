@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { openNextDay } from '../testing/last-time-world.js';
 import {
 	loggingPage,
-	clearAsOlderApp,
+	mustClear,
 	mustFinish,
 	mustLog,
 	openLogging,
@@ -31,7 +31,7 @@ const STATES: [string, (world: World) => Promise<void>][] = [
 		'after a clear',
 		async (world) => {
 			await mustLog(world, { exercise: FLY, number: 1 });
-			await clearAsOlderApp(world, FLY, 1);
+			await mustClear(world, FLY, 1);
 		}
 	],
 	[

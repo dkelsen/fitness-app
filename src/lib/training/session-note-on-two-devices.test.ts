@@ -32,6 +32,12 @@ async function openNoteDevice() {
 			const logged = await training.log(place, { ...set, weight: '20', count: '12' });
 			expect(logged).toEqual({ ok: true });
 		},
+		async clear(place: CycleDayPlace) {
+			const page = await training.logging(place).read();
+			const cleared = await training.clear(place, page!.exercises[0].boxes[0].place);
+			if (!cleared.ok) throw new Error(cleared.problem);
+			return () => training.undoClear(cleared.cleared);
+		},
 		async finish(place: CycleDayPlace) {
 			const page = await training.logging(place).read();
 			expect(await training.finish(place, page?.sessionId)).toEqual({ ok: true });
@@ -132,6 +138,19 @@ describe.each(['phone', 'laptop'] as const)('when the %s syncs first', (first) =
 		const { phone, laptop, place, syncInOrder, expectNote } = await openBoth();
 		await phone.write(place, 'Left shoulder tight', 2000);
 		await laptop.log(place, 1);
+
+		await syncInOrder();
+
+		await expectNote('Left shoulder tight');
+	});
+
+	it('a note written on another Device after the clear of the only Set stays through Undo', async () => {
+		const { phone, laptop, place, sync, syncInOrder, expectNote } = await openBoth();
+		await phone.log(place, 1);
+		const undo = await phone.clear(place);
+		await sync();
+		await laptop.write(place, 'Left shoulder tight', 2000);
+		expect(await undo()).toEqual({ ok: true });
 
 		await syncInOrder();
 

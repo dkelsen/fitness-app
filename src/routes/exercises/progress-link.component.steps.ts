@@ -1,11 +1,11 @@
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { deviceExercises, deviceTimeZone, deviceTraining } from '#lib/device-store.js';
-import { givenDaysDone, idOnDevice } from '#lib/testing/progress-screen.js';
+import { givenDaysDone, requiredIdOnDevice } from '#lib/testing/progress-screen.js';
 import { openPage, type TrainingScreen as World } from '#lib/testing/training-screen.js';
 
 async function openPageOf(world: World, exercise: string) {
-	const id = await idOnDevice(exercise);
+	const id = await requiredIdOnDevice(exercise);
 	await openPage(world, `/exercises/${id}`, { id });
 	const main = world.screen.getByRole('main');
 	await expect.element(main.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();

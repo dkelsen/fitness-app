@@ -9,6 +9,7 @@ import {
 	startCycleOf,
 	type TrainingScreen
 } from './training-screen.js';
+import { idOnDevice } from './exercise-screens.js';
 
 const noonOn = (day: string) => new Date(`${day} 2026 12:00:00`);
 
@@ -54,14 +55,14 @@ export async function givenDaysDone(exercise: string, days: readonly string[]) {
 	vi.setSystemTime(noonOn('31 December'));
 }
 
-export async function idOnDevice(exercise: string): Promise<string> {
-	const found = (await (await deviceExercises()).list()).find((one) => one.name === exercise);
-	if (!found) throw new Error(`no Exercise is named ${exercise}`);
-	return found.id;
+export async function requiredIdOnDevice(exercise: string): Promise<string> {
+	const id = await idOnDevice(exercise);
+	if (!id) throw new Error(`no Exercise is named ${exercise}`);
+	return id;
 }
 
 export async function tapInProgress(world: TrainingScreen, exercise: string) {
-	const id = await idOnDevice(exercise);
+	const id = await requiredIdOnDevice(exercise);
 	await openPage(world, '/progress');
 	router.params = { id };
 	await world.screen

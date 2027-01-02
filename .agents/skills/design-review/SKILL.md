@@ -17,7 +17,7 @@ Read `docs/agents/ui-review.md`, if it exists, for this project's app, screen, r
    - the diff, `git diff $(git merge-base origin/main HEAD)`, and the untracked files, `git ls-files --others --exclude-standard :/`,
    - the behaviour rule file for each element that the change adds or alters.
 
-2. **Review.** Start three fresh subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the "For reviewers" section of `docs/agents/ui-review.md`, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI. Send back a Fail that has no evidence. Drop a Fail that names no changed or deleted line, or new element, as its cause.
+2. **Review.** Start three fresh subagents in one message, one for each [area](#area-briefs): Rules, Consistency and Native feel. Give each one the scope, the "For reviewers" section of `docs/agents/ui-review.md`, the [shared brief](#shared-brief) and the brief of its area, in full. Give them no opinion about the UI and no expected values, such as a gap or a text size. Send back a Fail that has no evidence. Drop a Fail that names no changed or deleted line, or new element, as its cause.
 
 3. **Fix.** Give the Fails to an implementer subagent. It fixes each one by following the rule it cites. List these for the user instead of fixing them:
    - a Fail where the rule seems wrong for this UI; leave the rule as it is,
@@ -64,7 +64,7 @@ Read `docs/agents/ui-review.md`, if it exists, for this project's app, screen, r
 
 ### Consistency
 
-> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list the shared components. Compare each new or modified action with the same action on existing pages: the component, the place, the words, the Undo and the Back. Compare the corner radius of each new card, button and field with the existing components. It must use the shared value, not its own number. A mistake in the existing page is not a Fail. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
+> **Read** `GLOSSARY.md` and the Components section of `DESIGN.md`, and list the shared components. Compare each new or modified action with the same action on existing pages: the component, the place, the words, the Undo and the Back. In the running app, measure the gap between cards, the padding, the text size and the corner radius on the new or changed page and on existing pages, and compare them. Each new card, button and field must use the shared value, not its own number. A mistake in the existing page is not a Fail. Also check one word for one thing, and `GLOSSARY.md` terms with a capital letter.
 
 ### Native feel
 

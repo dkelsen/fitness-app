@@ -4,7 +4,7 @@
 	import type { Readable } from 'svelte/store';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
-	import { deviceTraining } from '#lib/device-store.js';
+	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
 	import ProgressCard from '#lib/training/ProgressCard.svelte';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import type { ExerciseProgress } from '#lib/training/training.js';
@@ -15,7 +15,7 @@
 	let all = $state(false);
 
 	onMount(async () => {
-		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		const timeZone = deviceTimeZone();
 		progress = (await deviceTraining()).exerciseProgress(page.params.id!, timeZone).live();
 	});
 

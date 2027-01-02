@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
-	import { deviceExercises } from '#lib/device-store.js';
+	import { deviceExercises, deviceTraining } from '#lib/device-store.js';
 	import ExerciseDialog from '#lib/exercises/ExerciseDialog.svelte';
 	import {
 		loggedAs,
@@ -16,14 +18,20 @@
 	import { closeSheet, isSheetOpen, openSheet } from '#lib/navigation/navigation.js';
 	import { back } from '#lib/navigation/browser-history.js';
 	import { ACTION_ICONS, EDIT_ICON, itemAction } from '#lib/exercises/item-action.js';
+	import type { ExerciseProgress } from '#lib/training/training.js';
+
+	const PROGRESS_ICON = { d: 'M4 4v16h16M7 15l4-5 3 3 5-7' };
 
 	let library = $state<ExerciseLibrary>();
 	let all = $state<Readable<Exercise[] | undefined>>();
 	let loggedAsFixed = $state(false);
+	let progress = $state<Readable<ExerciseProgress | null | undefined>>();
 
 	onMount(async () => {
 		library = await deviceExercises();
 		all = library.live();
+		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		progress = (await deviceTraining()).exerciseProgress(page.params.id!, timeZone).live();
 	});
 
 	let leaving = $state<Exercise>();
@@ -92,6 +100,13 @@
 
 {#snippet actions()}
 	{#if action}
+		{#if $progress}
+			<IconButton
+				label="Progress"
+				icon={PROGRESS_ICON}
+				onclick={() => exercise && goto(resolve('/progress/[id]', { id: exercise.id }))}
+			/>
+		{/if}
 		{#if action.kind !== 'restore'}
 			<IconButton
 				label="Edit"

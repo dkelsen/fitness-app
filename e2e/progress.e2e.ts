@@ -2,33 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { goOffline } from './offline.js';
 import { addOwnExercise, createProgram, pickInto } from './programs.js';
 import { waitForServiceWorker } from './service-worker.js';
+import { finishWithSetsMissing, logFirstSet, openTopLevel, startCycle } from './training.js';
 
 const main = (page: Page) => page.getByRole('main');
 
-const openTopLevel = (page: Page, name: string) =>
-	page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
-
 async function finishLiftingSession(page: Page, exercise: string, weight: string, reps: string) {
-	await openTopLevel(page, 'Home');
-	await main(page).getByRole('button', { name: 'Start a Cycle', exact: true }).click();
-	const form = page.getByRole('dialog', { name: 'Start a Cycle', exact: true });
-	await form.getByRole('radio', { name: /^Push Pull Legs/ }).check();
-	await form.getByRole('button', { name: 'Start', exact: true }).click();
-	await expect(form).toBeHidden();
+	await startCycle(page, 'Push Pull Legs');
 	await main(page).getByRole('link', { name: 'Start', exact: true }).first().click();
-	await main(page)
-		.getByRole('button', { name: /^Set 1\b/ })
-		.click();
-	const sheet = page.getByRole('dialog', { name: `${exercise}, Set 1`, exact: true });
-	await sheet.getByRole('textbox', { name: 'Weight' }).fill(weight);
-	await sheet.getByRole('textbox', { name: 'Reps' }).fill(reps);
-	await sheet.getByRole('button', { name: 'Log', exact: true }).click();
-	await expect(sheet).toBeHidden();
-	await main(page).getByRole('button', { name: 'Finish', exact: true }).click();
-	await page
-		.getByRole('alertdialog', { name: /^Finish with/ })
-		.getByRole('button', { name: 'Finish', exact: true })
-		.click();
+	await logFirstSet(page, exercise, weight, reps);
+	await finishWithSetsMissing(page, /^Finish with/);
 	await expect(main(page).getByText('Done', { exact: true })).toBeVisible();
 }
 

@@ -1,4 +1,5 @@
 import { save, type CommandResult } from '#lib/commands.js';
+import type { ReadRecords } from '#lib/sync/store.js';
 import { EXERCISE } from '#lib/exercises/exercises.js';
 import type { MuscleKey } from '#lib/exercises/muscles.js';
 import { PROGRAM, WORKOUT_DAY } from '#lib/programs/programs.js';
@@ -147,14 +148,17 @@ async function sampleWrites(now: number): Promise<RecordWrite[]> {
 	return writes;
 }
 
+export async function readSampleLoaded(read: ReadRecords): Promise<boolean> {
+	const cycleId = await sampleId('cycle');
+	return (await readCycles(read)).some(({ id }) => id === cycleId);
+}
+
 export function loadSampleTraining(
 	store: Pick<Store, 'writeMany' | 'snapshot'>,
 	now: () => number
 ): Promise<CommandResult> {
 	return save(async () => {
-		const cycles = await store.snapshot(readCycles);
-		const cycleId = await sampleId('cycle');
-		if (cycles.some(({ id }) => id === cycleId)) return;
+		if (await store.snapshot(readSampleLoaded)) return;
 		await store.writeMany(await sampleWrites(now()));
 	});
 }

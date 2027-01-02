@@ -33,13 +33,17 @@
 	onMount(() => {
 		void fetch(resolve('/api/health'))
 			.then((response) => response.json())
-			.then((health: { staging?: boolean }) => (staging = health.staging === true))
-			.catch(() => {});
+			.then((health: { staging?: boolean }) => health.staging === true)
+			.catch(() => false)
+			.then((answer) => (staging = answer));
 	});
 
 	async function loadSample() {
-		const loaded = await (await deviceTraining()).loadSample();
-		if (loaded.ok) showSnackbar({ text: 'Sample training loaded' });
+		const training = await deviceTraining();
+		const before = await training.sampleLoaded.read();
+		const loaded = await training.loadSample();
+		if (loaded.ok)
+			showSnackbar({ text: `Sample training ${before ? 'is already loaded' : 'loaded'}` });
 		else showProblem({ headline: "Couldn't load", text: loaded.problem });
 	}
 

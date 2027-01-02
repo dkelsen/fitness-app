@@ -54,6 +54,28 @@ describe('the heaviest Set', () => {
 });
 
 describe('the Sets of a day', () => {
+	it('count for the Exercise they were logged with, also after a Swap', async () => {
+		const world = await givenTraining(['Cable Fly']);
+		await openNextDay(world, 'Cable Fly');
+		await logTexts(world, 'Cable Fly', ['20 × 8']);
+		await mustSwap(world, 'Cable Fly', 'Push-Up');
+		await logTexts(world, 'Push-Up', ['BW × 12']);
+		await mustFinish(world);
+		expect(await shownDays(world, 'Cable Fly')).toEqual([[{ name: undefined, texts: ['20 × 8'] }]]);
+		expect(await shownDays(world, 'Push-Up')).toEqual([[{ name: undefined, texts: ['BW × 12'] }]]);
+	});
+
+	it('count a corrected Set with its new numbers only', async () => {
+		const world = await givenTraining(['Cable Fly']);
+		await openNextDay(world, 'Cable Fly');
+		await logLater(world, 1, '100', '8');
+		await logLater(world, 1, '10', '8');
+		await mustFinish(world);
+		const shown = await progressOf(world, 'Cable Fly');
+		expect([shown?.latest, shown?.best]).toEqual(['10 × 8', '10 × 8']);
+		expect(await shownDays(world, 'Cable Fly')).toEqual([[{ name: undefined, texts: ['10 × 8'] }]]);
+	});
+
 	it('are in the order in which they were logged, also after one is changed', async () => {
 		const world = await givenTraining(['Cable Fly']);
 		await openNextDay(world, 'Cable Fly');

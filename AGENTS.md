@@ -42,6 +42,10 @@ Open the PR as a draft when you push the first commit of a branch that will merg
 
 Put all work for one issue in one PR. Don't open a stack of small PRs.
 
+## Reuse before building
+
+Before UI work, prototype or real, list for each part of the UI the existing component and page that it copies. Give a written reason for each new part or new value.
+
 ## App rules
 
 Record an exception to Material 3 behaviour (an App rule) in `DESIGN.md`. Never write it in `.agents/skills/material-behaviour/`.

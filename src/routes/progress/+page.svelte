@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
@@ -9,6 +10,7 @@
 	import SearchCount from '#lib/exercises/SearchCount.svelte';
 	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
 	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
+	import { isPlainClick } from '#lib/navigation/plain-click.js';
 	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
 
 	const search = new SearchViewState();
@@ -17,6 +19,14 @@
 
 	const q = $derived(normalizeName(search.query));
 	const results = $derived(searchProgress($progress ?? [], q));
+
+	$effect(search.reopenOnBack);
+
+	function openResult(event: MouseEvent, path: string) {
+		if (!isPlainClick(event)) return;
+		event.preventDefault();
+		void search.openResult(path);
+	}
 
 	onMount(async () => {
 		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
@@ -42,23 +52,28 @@
 	<SearchView
 		hint={search.hint}
 		bind:query={search.query}
+		focus={search.focus}
+		resultLeft={search.resultLeft}
 		from={search.from}
 		returnTo={search.returnTo}
 		onclose={() => void closeSheet()}
 	>
 		{#if q}
 			<SearchCount query={q} count={results.length} />
-			{@render list(results)}
+			{@render list(results, openResult)}
 		{/if}
 	</SearchView>
 {/if}
 
-{#snippet list(rows: ProgressRow[])}
+{#snippet list(rows: ProgressRow[], onopen?: (event: MouseEvent, path: string) => void)}
 	<ul>
 		{#each rows as row (row.exerciseId)}
+			{@const path = resolve('/progress/[id]', { id: row.exerciseId })}
 			<li class:archived={row.archived}>
-				<span class="name">{row.name}</span>
-				<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+				<a class="state-layer" href={path} onclick={(event) => onopen?.(event, path)}>
+					<span class="name">{row.name}</span>
+					<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+				</a>
 			</li>
 		{/each}
 	</ul>
@@ -70,13 +85,14 @@
 		padding: 0;
 		list-style: none;
 	}
-	li {
+	a {
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: 2px;
 		min-height: 72px;
-		padding: 12px var(--page-margin);
+		padding: var(--space-sm) var(--page-margin);
+		color: inherit;
+		text-decoration: none;
 	}
 	li + li {
 		border-top: 1px solid var(--line);

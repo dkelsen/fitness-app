@@ -12,6 +12,7 @@ import CycleDayPage from '../../routes/cycle-day/+page.svelte';
 import LoggingRoute from '../../routes/logging/+page.svelte';
 import ProgramsPage from '../../routes/programs/+page.svelte';
 import ProgressPage from '../../routes/progress/+page.svelte';
+import ExerciseProgressPage from '../../routes/progress/[id]/+page.svelte';
 import { goto, openAppFromElsewhere } from './fake-router.svelte.js';
 import { exerciseId } from './program-screen.js';
 import { ROTATIONS } from './rotations.js';
@@ -26,6 +27,7 @@ const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
 	'/progress': ProgressPage,
+	'/progress/[id]': ExerciseProgressPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };

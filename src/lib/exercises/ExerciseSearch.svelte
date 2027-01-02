@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { goto, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import Fab from '#lib/components/Fab.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
@@ -11,7 +10,6 @@
 	import { comeBackOnScrollUp } from '#lib/components/scroll-back.js';
 	import { deviceExercises } from '#lib/device-store.js';
 	import {
-		cameByMenuTo,
 		closeSheet,
 		closeSheetsFrom,
 		isSheetOpen,
@@ -48,47 +46,22 @@
 	const searchable = $derived(!loaded || loaded.some(onPage));
 
 	const search = new SearchViewState();
-	let focusField = $state(true);
-	let resultLeft = $state<string>();
 	let draftName = $state('');
 	let fabBox = $state<DOMRect>();
-	let leaving = false;
 
 	const q = $derived(normalizeName(search.query));
 	const results = $derived(searchInList(exercises, q, onPage));
 	const total = $derived(results.here.length + results.elsewhere.length + results.archived.length);
 	const exists = $derived(!!q && !!sameName(q, exercises));
 
-	$effect(() => {
-		const text = page.state.search;
-		const byMenu = cameByMenuTo(page.url.pathname);
-		if (text === undefined || leaving || isSheetOpen('search')) return;
-		if (byMenu) {
-			void replaceState('', { sheets: page.state.sheets });
-			return;
-		}
-		focusField = false;
-		resultLeft = page.state.searchResult;
-		void replaceState('', { sheets: page.state.sheets }).then(() => search.reopen(text));
-	});
+	$effect(search.reopenOnBack);
 
 	$effect(() => {
 		if (!isSheetOpen('exercise-add')) fabBox = undefined;
 	});
 
-	function openSearch(bar: HTMLElement) {
-		focusField = true;
-		resultLeft = undefined;
-		search.open(bar);
-	}
-
-	async function openResult(exercise: Exercise) {
-		const text = search.query;
-		const path = resolve('/exercises/[id]', { id: exercise.id });
-		leaving = true;
-		await closeSheetsFrom('search');
-		await replaceState('', { sheets: page.state.sheets, search: text, searchResult: path });
-		await goto(path);
+	function openResult(exercise: Exercise) {
+		void search.openResult(resolve('/exercises/[id]', { id: exercise.id }));
 	}
 
 	function startAdding(name: string, fab?: HTMLElement) {
@@ -121,13 +94,13 @@
 	{subtitle}
 	{back}
 	search={searchAppBar && searchable
-		? { hint: search.hint, onclick: openSearch, attach: search.attach }
+		? { hint: search.hint, onclick: search.open, attach: search.attach }
 		: undefined}
 	inert={isSheetOpen('search')}
 	fab={canAdd ? fab : undefined}
 >
 	{#if !searchAppBar && searchable}<div class="bar" {@attach comeBackOnScrollUp}>
-			<SearchBar hint={search.hint} onclick={openSearch} attach={search.attach} />
+			<SearchBar hint={search.hint} onclick={search.open} attach={search.attach} />
 		</div>{/if}
 	{@render children()}
 </Scaffold>
@@ -142,8 +115,8 @@
 	<SearchView
 		hint={search.hint}
 		bind:query={search.query}
-		focus={focusField}
-		{resultLeft}
+		focus={search.focus}
+		resultLeft={search.resultLeft}
 		from={search.from}
 		returnTo={search.returnTo}
 		onclose={() => void closeSheet()}

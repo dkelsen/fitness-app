@@ -4,7 +4,9 @@
 
 	let { pages }: { pages: Record<string, Component> } = $props();
 
-	const Shown = $derived(pages[page.url.pathname]);
+	const Shown = $derived(
+		pages[page.url.pathname] ?? pages[page.url.pathname.replace(/\/[^/]+$/, '/[id]')]
+	);
 </script>
 
 {#key page.url.pathname}

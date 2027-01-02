@@ -4,10 +4,28 @@
 	import type { Readable } from 'svelte/store';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
+	import SearchView from '#lib/components/SearchView.svelte';
 	import { deviceTraining } from '#lib/device-store.js';
-	import type { ProgressRow } from '#lib/training/training.js';
+	import { normalizeName } from '#lib/exercises/exercises.js';
+	import SearchCount from '#lib/exercises/SearchCount.svelte';
+	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
+	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
+	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
+
+	const search = new SearchViewState();
 
 	let progress = $state<Readable<ProgressRow[] | undefined>>();
+
+	const q = $derived(normalizeName(search.query));
+	const results = $derived(searchProgress($progress ?? [], q));
+
+	$effect(search.reopenOnBack);
+
+	function openResult(event: MouseEvent, path: string) {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		void search.openResult(path);
+	}
 
 	onMount(async () => {
 		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
@@ -15,22 +33,50 @@
 	});
 </script>
 
-<Scaffold title="Progress">
+<Scaffold
+	title="Progress"
+	search={$progress?.length
+		? { hint: search.hint, onclick: search.open, attach: search.attach }
+		: undefined}
+	inert={isSheetOpen('search')}
+>
 	{#if $progress?.length}
-		<ul>
-			{#each $progress as row (row.exerciseId)}
-				<li class:archived={row.archived}>
-					<a class="state-layer" href={resolve('/progress/[id]', { id: row.exerciseId })}>
-						<span class="name">{row.name}</span>
-						<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
+		{@render list($progress)}
 	{:else if $progress}
 		<EmptyCard title="No Lifting Sessions yet" />
 	{/if}
 </Scaffold>
+
+{#if isSheetOpen('search')}
+	<SearchView
+		hint={search.hint}
+		bind:query={search.query}
+		focus={search.focus}
+		resultLeft={search.resultLeft}
+		from={search.from}
+		returnTo={search.returnTo}
+		onclose={() => void closeSheet()}
+	>
+		{#if q}
+			<SearchCount query={q} count={results.length} />
+			{@render list(results, openResult)}
+		{/if}
+	</SearchView>
+{/if}
+
+{#snippet list(rows: ProgressRow[], onopen?: (event: MouseEvent, path: string) => void)}
+	<ul>
+		{#each rows as row (row.exerciseId)}
+			{@const path = resolve('/progress/[id]', { id: row.exerciseId })}
+			<li class:archived={row.archived}>
+				<a class="state-layer" href={path} onclick={(event) => onopen?.(event, path)}>
+					<span class="name">{row.name}</span>
+					<span class="support">{row.archived ? `Archived · ${row.since}` : row.since}</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <style>
 	ul {

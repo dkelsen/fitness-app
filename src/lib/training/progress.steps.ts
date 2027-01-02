@@ -49,7 +49,7 @@ Given(
 );
 
 Given(
-	/^the Owner last did (.+) on (\d+ \w+)$/,
+	/^the Owner last did (?!the Archived )(.+) on (\d+ \w+)$/,
 	async (world: World, exercise: string, day: string) => {
 		await givenLifts(world, [{ exercise, finished: `${day} 12:00` }]);
 	}

@@ -1,9 +1,9 @@
-import { mustFinish, mustLog, openLogging, type LoggingWorld } from './logging-world.js';
+import { mustFinish, mustLog, openLogging, openRedo, type LoggingWorld } from './logging-world.js';
 import { exerciseNamed, findWorkoutDay } from './program-world.js';
 import { givenRotation, openTraining, startCycle } from './training-world.js';
 import { both, openBoth, type TwoDevicesWorld } from './two-devices-world.js';
 import type { LastTimeWorld } from './last-time-world.js';
-import type { ProgressRow } from '../training/training.js';
+import type { ExerciseProgress, ProgressRow } from '../training/training.js';
 
 export { both };
 
@@ -11,6 +11,7 @@ export type ProgressWorld = LoggingWorld &
 	TwoDevicesWorld & {
 		progress: ProgressRow[];
 		unfinished: string;
+		opened: ExerciseProgress | null;
 	};
 
 const ZONE = 'Europe/Amsterdam';
@@ -46,19 +47,49 @@ async function givenExercise(world: LoggingWorld, name: string): Promise<string>
 	return added.id;
 }
 
-async function givenCycleOf(world: LoggingWorld, exercises: readonly string[]) {
+async function givenCycleOfDays(world: LoggingWorld, days: readonly (readonly string[])[]) {
 	await openTraining(world);
 	world.time = timeOf('1 January 12:00');
 	await givenRotation(world, 'Progress', DAYS);
 	for (const [at, day] of DAYS.entries()) {
-		const id = await givenExercise(world, exercises[at % exercises.length]);
+		const ids = [];
+		for (const name of days[at % days.length]) ids.push(await givenExercise(world, name));
 		const found = await findWorkoutDay(world, day);
 		if (!found) throw new Error(`no Workout Day is shown as ${day}`);
-		const added = await world.programs.addPrescriptions(found.day, [id]);
+		const added = await world.programs.addPrescriptions(found.day, ids);
 		if (!added.ok) throw new Error(`could not add to ${day}: ${added.problem}`);
 	}
 	const started = await startCycle(world, 'Progress', 10);
 	if (!started.ok) throw new Error(`could not start a Cycle: ${started.problem}`);
+}
+
+function givenCycleOf(world: LoggingWorld, exercises: readonly string[]) {
+	return givenCycleOfDays(
+		world,
+		exercises.map((exercise) => [exercise])
+	);
+}
+
+export interface Done extends Typed {
+	exercise: string;
+}
+
+async function logsSets(world: LoggingWorld, sets: readonly Done[]) {
+	for (const set of sets) await mustLog(world, { ...set, number: 1 });
+}
+
+export async function finishesDayOne(world: LoggingWorld, date: string, sets: readonly Done[]) {
+	await givenCycleOfDays(world, [sets.map(({ exercise }) => exercise), ['Cable Fly']]);
+	world.time = timeOf(`${date} 12:00`);
+	await openLogging(world, 1);
+	await logsSets(world, sets);
+	await mustFinish(world);
+}
+
+export async function redoesDayOne(world: LoggingWorld, date: string, sets: readonly Done[]) {
+	world.time = timeOf(`${date} 12:00`);
+	await openRedo(world, 1);
+	await logsSets(world, sets);
 }
 
 interface Lift {
@@ -67,7 +98,7 @@ interface Lift {
 	archived?: boolean;
 }
 
-interface Typed {
+export interface Typed {
 	weight: string;
 	count: string;
 }
@@ -125,6 +156,12 @@ export async function logsBeforeSync(
 export function progressOf(world: LoggingWorld): Promise<ProgressRow[]> {
 	world.time = timeOf(TODAY);
 	return world.training.progress(ZONE).read();
+}
+
+export async function exerciseProgressOf(world: LoggingWorld, name: string) {
+	const { id } = await exerciseNamed(world, name);
+	world.time = timeOf(TODAY);
+	return world.training.exerciseProgress(id, ZONE).read();
 }
 
 export async function opensProgress(world: ProgressWorld) {

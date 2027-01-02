@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import type { Readable } from 'svelte/store';
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import SearchView from '#lib/components/SearchView.svelte';
@@ -11,15 +10,17 @@
 	import { SearchViewState } from '#lib/exercises/search-view-state.svelte.js';
 	import { closeSheet, isSheetOpen } from '#lib/navigation/navigation.js';
 	import { isPlainClick } from '#lib/navigation/plain-click.js';
-	import { searchProgress, type ProgressRow } from '#lib/training/training.js';
+	import { shownView } from '#lib/shown-view.svelte.js';
+	import { searchProgress, type ProgressRow, type TrainingLog } from '#lib/training/training.js';
 	import ProgressLine from './ProgressLine.svelte';
 
 	const search = new SearchViewState();
 
-	let progress = $state<Readable<ProgressRow[] | undefined>>();
+	let training = $state.raw<TrainingLog>();
+	const progress = shownView(() => training?.progress(deviceTimeZone()).live());
 
 	const q = $derived(normalizeName(search.query));
-	const results = $derived(searchProgress($progress ?? [], q));
+	const results = $derived(searchProgress(progress.value ?? [], q));
 
 	$effect(search.reopenOnBack);
 
@@ -30,21 +31,20 @@
 	}
 
 	onMount(async () => {
-		const timeZone = deviceTimeZone();
-		progress = (await deviceTraining()).progress(timeZone).live();
+		training = await deviceTraining();
 	});
 </script>
 
 <Scaffold
 	title="Progress"
-	search={$progress?.length
+	search={progress.value?.length
 		? { hint: search.hint, onclick: search.open, attach: search.attach }
 		: undefined}
 	inert={isSheetOpen('search')}
 >
-	{#if $progress?.length}
-		{@render list($progress)}
-	{:else if $progress}
+	{#if progress.value?.length}
+		{@render list(progress.value)}
+	{:else if progress.value}
 		<EmptyCard title="No Lifting Sessions yet" />
 	{/if}
 </Scaffold>

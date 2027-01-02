@@ -5,13 +5,13 @@
 	import Scaffold from '#lib/components/Scaffold.svelte';
 	import TextButton from '#lib/components/TextButton.svelte';
 	import { deviceTraining, deviceTimeZone } from '#lib/device-store.js';
+	import { shownView } from '#lib/shown-view.svelte.js';
 	import ProgressCard from '#lib/training/ProgressCard.svelte';
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import {
 		CHART_PERIODS,
 		DEFAULT_CHART_PERIOD,
 		type ChartPeriod,
-		type ExerciseProgress,
 		type TrainingLog
 	} from '#lib/training/training.js';
 	import Chart from './Chart.svelte';
@@ -20,7 +20,6 @@
 
 	let source = $state.raw<{ training: TrainingLog; exerciseId: string }>();
 	let period = $state<ChartPeriod>(DEFAULT_CHART_PERIOD);
-	let shown = $state.raw<ExerciseProgress | null>();
 	let all = $state(false);
 
 	onMount(async () => {
@@ -28,14 +27,10 @@
 		source = { training: await deviceTraining(), exerciseId };
 	});
 
-	$effect(() =>
-		source?.training
-			.exerciseProgress(source.exerciseId, deviceTimeZone(), period)
-			.live()
-			.subscribe((next) => {
-				if (next !== undefined) shown = next;
-			})
+	const view = shownView(() =>
+		source?.training.exerciseProgress(source.exerciseId, deviceTimeZone(), period).live()
 	);
+	const shown = $derived(view.value);
 
 	const days = $derived(shown?.days.slice(0, all ? undefined : NEWEST) ?? []);
 </script>

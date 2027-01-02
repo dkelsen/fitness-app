@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { givenDaysDone, tapInProgress } from '#lib/testing/progress-screen.js';
-import type { TrainingScreen } from '#lib/testing/training-screen.js';
+import { openPage, type TrainingScreen } from '#lib/testing/training-screen.js';
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -153,4 +153,33 @@ it('chooses the last day when a period hides the chosen day, and keeps it', asyn
 	await shows(2, 1);
 	await choose('3 months', 'All');
 	await shows(3, 2);
+});
+
+const showAgainOn = (date: Date) => {
+	vi.setSystemTime(date);
+	document.dispatchEvent(new Event('visibilitychange'));
+};
+
+it('counts the time since the last day again when the app shows again on a later day', async () => {
+	await givenDaysDone('Back Squat', ['31 December']);
+	const world = {} as TrainingScreen;
+	await openPage(world, '/progress');
+	const row = world.screen.getByRole('main').getByRole('link', { name: /^Back Squat / });
+	await expect.element(row.getByText('Today', { exact: true })).toBeVisible();
+
+	showAgainOn(new Date('1 January 2027 12:00:00'));
+
+	await expect.element(row.getByText('Yesterday', { exact: true })).toBeVisible();
+});
+
+it('shows the year of a day when the app shows again in a later year', async () => {
+	const chart = await openChartOf(['31 December']);
+	const day = chart.getByRole('img', { name: /^Chart: / });
+	await expect.element(day).toHaveAttribute('aria-label', expect.stringMatching(/31 December$/));
+
+	showAgainOn(new Date('1 January 2027 12:00:00'));
+
+	await expect
+		.element(day)
+		.toHaveAttribute('aria-label', expect.stringMatching(/31 December 2026$/));
 });

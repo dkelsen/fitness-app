@@ -116,17 +116,41 @@ it('shows one day as one dot in the middle that can not be chosen', async () => 
 	expect(dotsOf(chart.element())).toEqual([{ x: middle, y: 78 }]);
 });
 
-it('charts the chosen period and chooses its last day again', async () => {
+async function openLongChart() {
 	await givenDaysDone('Back Squat', ['8 July', '15 December', '22 December']);
 	const world = {} as TrainingScreen;
 	await tapInProgress(world, 'Back Squat');
 	const chart = world.screen.getByRole('slider');
-	await expect.element(chart).toHaveAttribute('aria-valuemax', '1');
+	const choose = async (from: string, to: string) => {
+		await world.screen.getByRole('button', { name: `Period: ${from}` }).click();
+		await world.screen.getByRole('menuitemradio', { name: to }).click();
+	};
+	const shows = async (days: number, chosen: number) => {
+		await expect.element(chart).toHaveAttribute('aria-valuemax', String(days - 1));
+		await expect.element(chart).toHaveAttribute('aria-valuenow', String(chosen));
+	};
+	await shows(2, 1);
+	return { chart, choose, shows };
+}
+
+it('keeps the chosen day in a period that shows it', async () => {
+	const { chart, choose, shows } = await openLongChart();
 	press(chart.element(), 'Home');
-	await expect.element(chart).toHaveAttribute('aria-valuenow', '0');
-	await world.screen.getByRole('button', { name: 'Period: 3 months' }).click();
-	await world.screen.getByRole('menuitemradio', { name: 'All' }).click();
-	await expect.element(world.screen.getByRole('button', { name: 'Period: All' })).toBeVisible();
-	await expect.element(chart).toHaveAttribute('aria-valuemax', '2');
-	await expect.element(chart).toHaveAttribute('aria-valuenow', '2');
+	await shows(2, 0);
+	await choose('3 months', 'All');
+	await shows(3, 1);
+	await choose('All', '3 months');
+	await shows(2, 0);
+});
+
+it('chooses the last day when a period hides the chosen day, and keeps it', async () => {
+	const { chart, choose, shows } = await openLongChart();
+	await choose('3 months', 'All');
+	await shows(3, 2);
+	press(chart.element(), 'Home');
+	await shows(3, 0);
+	await choose('All', '3 months');
+	await shows(2, 1);
+	await choose('3 months', 'All');
+	await shows(3, 2);
 });

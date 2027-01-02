@@ -54,6 +54,7 @@ export interface Today {
 const DAY_MS = 24 * 3_600_000;
 export const CHART_PERIODS = ['3 months', '6 months', '1 year', 'All'] as const;
 export type ChartPeriod = (typeof CHART_PERIODS)[number];
+export const DEFAULT_CHART_PERIOD: ChartPeriod = '3 months';
 const PERIOD_MONTHS = { '3 months': 3, '6 months': 6, '1 year': 12, All: undefined };
 const LINE_DAYS = 12;
 const RECENT_DAYS = 4;
@@ -271,7 +272,7 @@ export async function readExerciseProgress(
 	read: ReadRecords,
 	exerciseId: string,
 	today: Today,
-	period: ChartPeriod = CHART_PERIODS[0]
+	period: ChartPeriod = DEFAULT_CHART_PERIOD
 ): Promise<ExerciseProgress | null> {
 	const [results, exercises] = await Promise.all([readResults(read), read(EXERCISE.name)]);
 	const exercise = exercises.find((one) => one.id === exerciseId);

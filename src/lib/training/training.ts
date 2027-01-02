@@ -52,6 +52,7 @@ export type {
 } from './swap-update.js';
 export {
 	CHART_PERIODS,
+	DEFAULT_CHART_PERIOD,
 	searchProgress,
 	type ChartPeriod,
 	type ExerciseProgress,

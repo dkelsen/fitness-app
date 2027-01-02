@@ -9,6 +9,7 @@
 	import SetBoxes from '#lib/training/SetBoxes.svelte';
 	import {
 		CHART_PERIODS,
+		DEFAULT_CHART_PERIOD,
 		type ChartPeriod,
 		type ExerciseProgress,
 		type TrainingLog
@@ -18,7 +19,7 @@
 	const NEWEST = 5;
 
 	let source = $state.raw<{ training: TrainingLog; exerciseId: string }>();
-	let period = $state<ChartPeriod>(CHART_PERIODS[0]);
+	let period = $state<ChartPeriod>(DEFAULT_CHART_PERIOD);
 	let shown = $state.raw<ExerciseProgress | null>();
 	let all = $state(false);
 
@@ -65,9 +66,7 @@
 					}}
 				/>
 			</div>
-			{#key period}
-				<Chart {...shown.chart} />
-			{/key}
+			<Chart {...shown.chart} />
 		</section>
 		<h2>History</h2>
 		<ol>

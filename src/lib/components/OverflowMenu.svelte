@@ -128,17 +128,7 @@
 {#if trigger}
 	{@render trigger(opener)}
 {:else}
-	<button
-		class="more state-layer"
-		id="{id}-more"
-		aria-label={label}
-		aria-haspopup="menu"
-		aria-expanded={open}
-		bind:this={button}
-		onclick={toggle}
-		{@attach tooltip.anchor}
-		{@attach actOnlyOnOwnPress}
-	>
+	<button class="more state-layer" aria-label={label} {@attach tooltip.anchor} {...opener}>
 		⋮
 		<Tooltip tip={tooltip} text="More actions" align="end" />
 	</button>

@@ -20,6 +20,9 @@
 		const found = points.findIndex((point) => point.day === chosen);
 		return found < 0 ? points.length - 1 : found;
 	});
+	$effect(() => {
+		if (chosen !== undefined && !points.some((point) => point.day === chosen)) chosen = undefined;
+	});
 	const first = $derived(points[0].date);
 	const last = $derived(points[points.length - 1].date);
 

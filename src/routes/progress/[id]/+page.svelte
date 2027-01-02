@@ -152,7 +152,7 @@
 		font-weight: 500;
 		color: var(--muted);
 	}
-	p {
+	li p {
 		margin: 0;
 		font-size: 14px;
 		overflow-wrap: anywhere;

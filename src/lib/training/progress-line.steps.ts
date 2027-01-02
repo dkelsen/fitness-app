@@ -62,7 +62,7 @@ Given(
 );
 
 Given(
-	/^the Owner did (?!.* (?:on each|on the last|for) )(.+) on (\d+ \w+)$/,
+	/^the Owner did (?!.* (?:on each|on the last|for) )([^×]+) on (\d+ \w+)$/,
 	(world: World, exercise: string, date: string) => {
 		plansDays(world, exercise, [date]);
 	}

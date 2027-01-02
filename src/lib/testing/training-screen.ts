@@ -26,6 +26,7 @@ const PAGES: Record<string, Component> = {
 	'/': HomePage,
 	'/cycle-day': CycleDayPage,
 	'/history': HistoryPage,
+	'/progress': HistoryPage,
 	'/logging': LoggingRoute,
 	'/programs': ProgramsPage
 };

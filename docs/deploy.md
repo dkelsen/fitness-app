@@ -135,7 +135,7 @@ After a merge, code on `main` can use the key. So a PR that changes a workflow o
 
 Staging gets some environment variables that production never gets. They turn on features for tests. The setup script sets them on the staging app only (`STAGING_ONLY_VARS` in `scripts/setup.sh`). If the staging app was made before a setting existed, run the setup script again: it adds the setting and deploys staging again. It does not change production.
 
-- `SYNC_FRESH_START=1` lets the Devices start fresh after a [reset of the staging database](#reset-the-staging-database). The server's change log has an ID, the change log ID. A reset gives it a new one. When a Device sees the new change log ID, it deletes the data it synced with the old log, keeps its changes that wait to be sent, and pulls from the start. Without this setting, as on production, the Device stops syncing instead, Settings shows "Sync stopped because of an error", and the Device deletes nothing.
+- `SYNC_FRESH_START=1` lets the Devices start fresh after a [reset of the staging database](#reset-the-staging-database). The server's change log has an ID, the change log ID. A reset gives it a new one. When a Device sees the new change log ID, it deletes the data it synced with the old log, keeps its changes that wait to be sent, and pulls from the start. Without this setting, as on production, the Device stops syncing instead, Settings shows "Sync stopped because of an error", and the Device deletes nothing. The setting also makes `/api/health` report staging, and Settings then offers "Load sample training".
 
 Never set these variables on production. If one is there by mistake, delete it in Dokploy (the `fitally` app, "Environment") and deploy again.
 
